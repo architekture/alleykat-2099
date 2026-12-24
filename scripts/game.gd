@@ -96,6 +96,7 @@ var loadout := {"FRAME": 0, "BARS": 0, "RIMS": 0, "CRANKS": 0, "TIRES": 0, "HEAD
 var binds := {}
 var volumes := {}             # bus -> 0..LOUDEST
 var subtitles := true
+var fullscreen := -1          # 1 yes, 0 no, -1 never asked: then only if the window is too big for the screen
 var save_path := "user://garage.cfg"
 var args := OS.get_cmdline_user_args()
 var _pool: Array[AudioStreamPlayer] = []
@@ -150,6 +151,7 @@ func load_settings() -> void:
 	level = clampi(int(cfg.get_value("garage", "LEVEL", 0)), 0, CityMap.LEVELS.size() - 1)
 	for b in BUSES: volumes[b] = clampi(int(cfg.get_value("sound", b, LOUDEST)), 0, LOUDEST)
 	subtitles = bool(cfg.get_value("sound", "SUBTITLES", true))
+	fullscreen = clampi(int(cfg.get_value("display", "FULLSCREEN", -1)), -1, 1)
 	apply_volumes()
 	for a in ACTIONS:
 		for dev in ["key", "pad"]:
@@ -180,9 +182,31 @@ func save_settings() -> void:
 	cfg.set_value("garage", "LEVEL", level)
 	for b in BUSES: cfg.set_value("sound", b, volumes[b])
 	cfg.set_value("sound", "SUBTITLES", subtitles)
+	cfg.set_value("display", "FULLSCREEN", fullscreen)
 	for a in ACTIONS:
 		for dev in ["key", "pad"]: cfg.set_value("controls", a + "_" + dev, binds[a][dev])
 	cfg.save(save_path)
+
+
+## When the game opens.
+func open_window() -> void:
+	if "--test" in args or DisplayServer.get_name() == "headless": return
+	var room := DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen()).size
+	var need := DisplayServer.window_get_size_with_decorations()
+	if fullscreen == 1 or fullscreen == -1 and (need.x > room.x or need.y > room.y): _fill(true)
+
+
+## F11.
+func toggle_fullscreen() -> void:
+	var on := not DisplayServer.window_get_mode() in [DisplayServer.WINDOW_MODE_FULLSCREEN, DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]
+	fullscreen = int(on)
+	_fill(on)
+	save_settings()
+
+
+func _fill(on: bool) -> void:                               # exclusive: the other kind leaves a line of pixels round the edge on Windows
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN if on else DisplayServer.WINDOW_MODE_WINDOWED)
+	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN if on else Input.MOUSE_MODE_VISIBLE
 
 
 # ---------------------------------------------------------------- controls
@@ -219,7 +243,7 @@ static func to_event(id: String) -> InputEvent:
 static func from_event(e: InputEvent) -> String:
 	if e is InputEventKey and e.pressed and not e.echo:
 		var k: int = e.physical_keycode if e.physical_keycode else e.keycode
-		return "k:%d" % k if k else ""
+		return "k:%d" % k if k and k != KEY_F11 else ""      # F11 is fullscreen, everywhere
 	if e is InputEventJoypadButton and e.pressed:
 		return "b:%d" % e.button_index
 	if e is InputEventJoypadMotion and absf(e.axis_value) > 0.6:

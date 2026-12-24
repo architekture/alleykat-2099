@@ -420,6 +420,8 @@ func flow() -> void:
 	add_child(main)
 	await ticks(20)
 	check(main.screen is Film, "boots to the film")
+	await press(KEY_F11)
+	check(main.screen is Film and Game.fullscreen != -1, "F11 is fullscreen, and does not skip it")
 	await key("accept")
 	check(main.screen is Menu and main.screen.page == "title", "a button skips it to the title screen, and no further")
 	await ticks(20)
@@ -823,11 +825,14 @@ func options() -> void:
 	for i in 200: await get_tree().process_frame
 	var wide := m.ui.size.y / (2.0 * tan(deg_to_rad(m.cam.fov) / 2.0)) / (m.cam.global_position - at.origin).dot(at.basis.z) * Menu.SCREEN.x
 	check(absf(wide - Menu.DESKTOP.x) < 0.5 and m.cam.global_basis.z.dot(at.basis.z) > 0.99999, "the camera sits square to the laptop, pixel for pixel (%.2f of %d wide)" % [wide, Menu.DESKTOP.x])
+	Game.fullscreen = 1
 	Game.save_settings()
 	for b in Game.BUSES: Game.volumes[b] = 10
 	Game.subtitles = true
+	Game.fullscreen = -1
 	Game.load_settings()
 	check(Game.BUSES.all(func(b: String) -> bool: return Game.volumes[b] == 3) and not Game.subtitles and db.call("MUSIC") < -15.0, "volumes and subtitles survive a restart")
+	check(Game.fullscreen == 1, "so does fullscreen")
 	main.free()
 	boot()
 	check(r._loops.values().all(func(a: AudioStreamPlayer) -> bool: return a.bus == "AMBIENT") and Game._pool.all(func(a: AudioStreamPlayer) -> bool: return a.bus == "AMBIENT") and Game._music.bus == "MUSIC", "every sound in a race goes through a slider")

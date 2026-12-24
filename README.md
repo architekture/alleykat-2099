@@ -33,6 +33,7 @@ A PS1-style messenger race through condensed, near-future cities. Godot 4.8 + Bl
 | Aero tuck (hold) | B | Shift |
 | Get up faster | mash A or X | mash E / Enter |
 | Look back / reset / pause | Y / Back / Start | Q / R / Esc |
+| Fullscreen | | F11 |
 
 **Menu:** any button gets you off the title screen. Q / E (LB / RB) pans between Races, Bike, Fits and Options, and goes round at the ends. Up / down (W / S) picks a row. Left / right (A / D, D-pad) or Enter (A) changes it; on Races, left / right crosses to the other column. Enter on a city, or R (Start) anywhere, starts the race. Esc (B) asks whether to go back to the title screen or exit the game.
 
@@ -60,6 +61,8 @@ These are the defaults. Remap them in the game under **Options > Controls** in t
 **Rebuild assets:** `tools/build_assets.sh` (needs Blender). Hand edits to `assets/blend/*.blend` are overwritten by this. To keep one, export it to `assets/models/*.glb` yourself and stop running the script for it. Material names (`denim`, `noise#ff0000`) map to `assets/textures/` through `scripts/psx.gd`.
 
 **Re-record voices:** `tools/setup_voices.sh` once (needs `uv`; downloads about 5 GB into `build/voices`, which you can delete any time), then edit `assets/voice/lines.json` and run `build/voices/env/bin/python tools/make_voices.py`. It only records lines that changed. Kokoro (Apache 2.0) invents each character, Chatterbox (MIT) performs the lines, Whisper (MIT) checks they are intelligible. No real person's voice is copied.
+
+**Windows build:** `tools/build_windows.sh` makes a zip with one `.exe` in `build/windows/` (64-bit Intel or AMD). Needs the export templates for your Godot version (Editor > Manage Export Templates), not Windows. Settings are in `export_presets.cfg`.
 
 **Test:** `tests/run.sh` (a couple of minutes, headless). Flicker checks: `tests/flicker.py`. Screenshots: `tests/shots.tscn` with `tour_tokyo`, `ride_tokyo`, `zoo_tokyo` (any city), or `look_tokyo x,z,x,z` to stand somewhere and look somewhere else. Frame times: `legs tokyo` (every street), `drive tokyo` (55 s of a race), and `census` to count what a city makes the renderer draw.
 

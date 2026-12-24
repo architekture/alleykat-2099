@@ -30,6 +30,7 @@ func _ready() -> void:
 	r.material = m
 	layer.add_child(r)
 	add_child(layer)
+	Game.open_window()
 	if "--race" in Game.args: race.call_deferred("--autopilot" in Game.args)
 	else: attract()
 
@@ -126,6 +127,10 @@ func _looks() -> void:
 func _input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_TAB:
 		_looks()
+		get_viewport().set_input_as_handled()
+		return
+	if e is InputEventKey and e.physical_keycode == KEY_F11:
+		if e.pressed and not e.echo: Game.toggle_fullscreen()
 		get_viewport().set_input_as_handled()
 		return
 	if e is InputEventJoypadMotion and _calm > 0.0 or not Game.any_press(e): return
