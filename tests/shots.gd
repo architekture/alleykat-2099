@@ -1,0 +1,1135 @@
+extends Node
+## Visual check. godot --path . res://tests/shots.tscn -- <out_dir> <set>    sets: any function below, e.g. menu, city, ride1, station, hats, tops, worn, fast; tour_<city>, zoo_<city>, ride_<city>
+var out := ""
+var _posted := false
+
+func _ready() -> void:
+	out = Game.args[0]
+	AudioServer.set_bus_mute(0, true)
+	get_window().size = Vector2i(960, 540)
+	if has_method(Game.args[1]): await call(Game.args[1])
+	else: await call(Game.args[1].get_slice("_", 0), CityMap.LEVELS.find(Game.args[1].get_slice("_", 1)))      # tour_tokyo, zoo_milan, ride_bogota
+	get_tree().quit()
+
+func snap(id: String) -> void:
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out, id])
+
+func post() -> void:
+	if _posted: return                                      # one is enough: the race stages ask for it every time
+	_posted = true
+	var l := CanvasLayer.new()
+	l.layer = 0
+	var r := ColorRect.new()
+	r.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/post.gdshader")
+	r.material = m
+	l.add_child(r)
+	add_child(l)
+
+func model() -> void:
+	var root := Node3D.new()
+	add_child(root)
+	root.add_child(Psx.environment())
+	root.add_child(Psx.sun())
+	var cam := Camera3D.new()
+	cam.fov = 40
+	root.add_child(cam)
+	var poses := []
+	for i in 4:
+		var b := BikeVisual.new()
+		var r := RiderRig.new()
+		root.add_child(b)
+		root.add_child(r)
+		b.setup({"FRAME": i % 3, "BARS": i % 3, "RIMS": i % 3, "CRANKS": i % 3, "TIRES": i % 3})
+		r.setup()
+		b.crank_angle = i * 0.9
+		b.pose(0, 0)
+		b.position.x = i * 1.5
+		r.position = b.position
+		if i == 3:
+			r.position.x += 1.0
+			r.stand(1.0, 1.0, 0.0)
+		else: r.ride(b, 0.0, 0.0, 0.45 if i == 2 else 0.0, 1)
+		poses.append(r)
+	for v in [["side", Vector3(4.2, 1.2, 0.0), Vector3(0, 0.85, 0)], ["front", Vector3(-1.6, 1.4, -3.4), Vector3(0, 0.9, 0)], ["back", Vector3(1.0, 1.7, 3.4), Vector3(0, 0.95, 0)], ["left", Vector3(-3.6, 1.0, 0.6), Vector3(0, 0.85, 0)], ["row", Vector3(2.6, 1.7, -6.5), Vector3(2.6, 0.9, 0)]]:
+		cam.position = v[1]
+		cam.look_at(v[2])
+		for k in 4:
+			var solo: bool = v[0] != "row"
+			root.get_children().filter(func(n: Node) -> bool: return n is BikeVisual)[k].visible = k == 0 or not solo
+			poses[k].visible = k == 0 or not solo
+		await get_tree().process_frame
+		await snap("model_" + v[0])
+
+func close() -> void:
+	var root := Node3D.new()
+	add_child(root)
+	root.add_child(Psx.environment())
+	root.add_child(Psx.sun())
+	var cam := Camera3D.new()
+	cam.fov = 30
+	root.add_child(cam)
+	var b := BikeVisual.new()
+	var r := RiderRig.new()
+	root.add_child(b)
+	root.add_child(r)
+	b.setup({"FRAME": 0, "BARS": 0, "RIMS": 0, "CRANKS": 0, "TIRES": 0})
+	r.setup()
+	b.crank_angle = 0.8
+	b.pose(0, 0)
+	for v in [["front", Vector3(1.6, 1.5, -2.8), Vector3(0, 1.15, 0)], ["back", Vector3(-1.4, 1.7, 2.9), Vector3(0, 1.1, 0)], ["bike", Vector3(3.4, 0.7, 0.0), Vector3(0, 0.5, 0)], ["bikel", Vector3(-3.4, 0.9, 0.3), Vector3(0, 0.5, 0)], ["swing", Vector3(1.4, 1.6, -3.6), Vector3(0.2, 1.1, 0)], ["stand", Vector3(-1.5, 1.3, -4.6), Vector3(0, 0.85, 0)]]:
+		cam.position = v[1]
+		cam.look_at(v[2])
+		if v[0] == "stand": r.stand(0.6, 0.5, 0.0)
+		else: r.ride(b, 0.0, 0.0, 0.48 if v[0] == "swing" else 0.0, 1)
+		b.visible = v[0] != "stand"
+		await get_tree().process_frame
+		await snap("close_" + v[0])
+	cam.position = Vector3(-1.7, 1.7, -2.3)
+	cam.look_at(Vector3(0, 1.3, -0.1))
+	b.visible = true
+	for e in [0.15, 0.5]:
+		r.ride(b, 0.0, 0.0, 0.0, 1, 0.0, 0.0, e)
+		await get_tree().process_frame
+		await snap("close_eat%d" % int(e * 100))
+
+func frames(n: int) -> void:
+	for i in n: await get_tree().process_frame
+
+func _menu(section := 0) -> Menu:
+	post()
+	var m := Menu.new()
+	add_child(m)
+	m.page = "garage"
+	m._pan(section)
+	return m
+
+## The workshop as it opens with each city picked, seen from the rider's corner.
+func rooms() -> void:
+	post()
+	for i in CityMap.LEVELS.size():
+		Game.level = i
+		var m := Menu.new()
+		add_child(m)
+		m.page = "garage"
+		m._pan(2)
+		await frames(90)
+		await snap("room_%d" % i)
+		m.queue_free()
+		await frames(2)
+
+## The race list with each city picked.
+func globe() -> void:
+	var m := _menu()
+	for i in CityMap.LEVELS.size():
+		await frames(150)
+		await snap("globe_%d" % i)
+		m._move(1)
+
+func menu() -> void:
+	post()
+	var m := Menu.new()
+	add_child(m)
+	await frames(30)
+	await snap("menu_title")
+	m.page = "garage"
+	await frames(90)
+	await snap("menu_races")
+	for i in 2:
+		m._move(1)
+		await frames(25)
+		await snap("menu_spin%d" % i)
+		await frames(130)
+		await snap("menu_city%d" % i)
+	m._pan(1)
+	await frames(12)
+	await snap("menu_pan")
+	await frames(80)
+	await snap("menu_bike")
+
+## The bed and the laptop: on the way there, each kind of row, and the key list.
+func options() -> void:
+	var m := _menu(2)
+	await frames(60)
+	m._pan(1)
+	for i in 5:
+		await frames([14, 14, 14, 20, 90][i])
+		await snap("options_in%d" % i)
+	for k in [["ANNOUNCER", 3], ["OPPONENTS", 5], ["MUSIC", 10], ["SUBTITLES", 0], ["CONTROLS", 0]]:
+		m.row = Menu.SETTINGS.find(k[0])
+		for i in k[1]: m._swap(-1)
+		await frames(20)
+		await snap("options_" + k[0].to_lower())
+	m.page = "controls"
+	m.crow = 1
+	await frames(120)
+	await snap("options_keys")
+	m.crow = 4
+	m.waiting = 4.5
+	await frames(3)
+	await snap("options_waiting")
+	m.waiting = 0.0
+	m.page = "garage"
+	m._pan(1)
+	for i in 6:
+		await frames(9)
+		await snap("options_out%d" % i)
+
+func station() -> void:                                     # the repair stand, row by row
+	var m := _menu(1)
+	for i in 5:
+		m.row = i
+		m._swap(1)
+		await frames(80)
+		await snap("station_%d" % i)
+
+func _gear(cat: String) -> void:
+	var m := _menu(2)
+	m.row = Menu.CATS[Menu.FITS].find(cat)
+	for k in Game.PARTS[cat].size():
+		m._inspect()
+		await frames(95)
+		await snap("fit_%s_%d" % [cat, k])
+		m._swap(1)
+
+func hats() -> void: await _gear("HEADWEAR")
+func tops() -> void: await _gear("TOP")
+func bottoms() -> void: await _gear("BOTTOM")
+func shoes() -> void: await _gear("SHOES")
+func bags() -> void: await _gear("BAG")
+
+func idle() -> void:                                        # nobody touching anything
+	var m := _menu(2)
+	Game.loadout.merge({"TOP": 4, "HEADWEAR": 5, "BOTTOM": 3, "SHOES": 1, "BAG": 3}, true)
+	m.rig.setup(Game.loadout)
+	m.row = 2
+	m.look_t = 0.0
+	for i in 8:
+		await frames(68)
+		await snap("idle_%d" % i)
+
+func fit_check() -> void:                                  # close-ups of the places where clothes and hands meet
+	var m := _menu(2)
+	m.set_process(false)
+	m.ui.visible = false
+	var n := 0
+	for k in [["BOTTOM", {"BOTTOM": 1}, 0.75, 0.0], ["BOTTOM", {"BOTTOM": 0}, 0.75, 0.9], ["BOTTOM", {"BOTTOM": 2}, 0.75, -0.9], ["BOTTOM", {"BOTTOM": 3, "TOP": 4}, 0.85, 0.5], ["TOP", {"TOP": 3}, 1.2, 0.0], ["TOP", {"TOP": 4, "BAG": 2}, 1.2, 0.8], ["", {"TOP": 0, "BAG": 3}, 1.2, 0.3], ["", {"TOP": 3, "BAG": 3}, 1.2, -0.8],
+			["", {"TOP": 4, "BAG": 1}, 1.25, 0.0], ["", {"TOP": 0}, 1.25, 1.2], ["", {"TOP": 3}, 1.25, -1.2], ["HEADWEAR", {"HEADWEAR": 3}, 1.5, 0.3], ["HEADWEAR", {"HEADWEAR": 4}, 1.5, 0.3], ["itch", {"TOP": 4}, 1.35, 2.6], ["BAG", {"TOP": 0}, 1.2, 0.0], ["back", {"TOP": 3, "BAG": 2}, 1.0, 2.8]]:
+		m.rig.setup(k[1])
+		m.rig.idle(4.3 if k[0] == "itch" else 0.6, {} if k[0] in ["", "itch", "back"] else {k[0]: 1.0})
+		var at := Menu.RIDER + Vector3(0, k[2], 0)
+		m.cam.look_at_from_position(at + Vector3(sin(k[3]), 0.15, cos(k[3])) * 1.15, at)
+		await frames(2)
+		await snap("fc_%02d" % n)
+		n += 1
+
+func tuck() -> void:                                       # upright and tucked on each bar
+	var root := Node3D.new()
+	add_child(root)
+	root.add_child(Psx.environment())
+	root.add_child(Psx.sun())
+	var cam := Camera3D.new()
+	cam.fov = 32
+	root.add_child(cam)
+	for i in 6:
+		var b := BikeVisual.new()
+		var r := RiderRig.new()
+		root.add_child(b)
+		root.add_child(r)
+		var fit := {"BARS": i / 2, "TOP": i / 2, "BAG": [0, 3, 2][i / 2], "HEADWEAR": 0}
+		b.setup(fit)
+		r.setup(fit)
+		b.crank_angle = 0.9
+		b.pose(0, 0)
+		b.position.z = i * 2.0
+		r.position = b.position
+		r.ride(b, 0.0, 0.0, 0.0, 1, 0.0, 0.0, 0.0, float(i % 2))
+	for v in 3:
+		cam.position = Vector3(6.4, 1.1, v * 4.0 + 1.0)
+		cam.look_at(Vector3(0, 0.85, v * 4.0 + 1.0))
+		await frames(2)
+		await snap("tuck_%d" % v)
+	cam.position = Vector3(-1.6, 1.6, -2.6)
+	cam.look_at(Vector3(0, 0.95, 1.0))
+	await frames(2)
+	await snap("tuck_3")
+
+func worn() -> void:                                        # every outfit on a bike, in race poses
+	var root := Node3D.new()
+	add_child(root)
+	root.add_child(Psx.environment())
+	root.add_child(Psx.sun())
+	var cam := Camera3D.new()
+	cam.fov = 34
+	root.add_child(cam)
+	for i in 6:
+		var b := BikeVisual.new()
+		var r := RiderRig.new()
+		root.add_child(b)
+		root.add_child(r)
+		var fit := {"BARS": i % 3, "TOP": i % 5, "BOTTOM": i % 4, "SHOES": i % 3, "BAG": i % 4, "HEADWEAR": 5 - i}
+		b.setup(fit)
+		r.setup(fit)
+		b.crank_angle = i * 1.1
+		b.pose(0, 0)
+		b.position.x = i * 1.25
+		r.position = b.position
+		r.ride(b, 0.0, 0.0, 0.45 if i == 2 else 0.0, 1)
+	for v in [["back", Vector3(3.1, 1.8, 6.4)], ["front", Vector3(3.1, 1.6, -6.6)], ["side", Vector3(9.2, 1.7, -3.2)], ["under", Vector3(-2.6, 1.0, 2.6)]]:
+		cam.position = v[1]
+		cam.look_at(Vector3(3.1, 0.85, 0) if v[0] in ["back", "front"] else (Vector3(5.6, 0.9, 0) if v[0] == "side" else Vector3(0.6, 0.9, 0)))
+		await frames(2)
+		await snap("worn_" + v[0])
+
+func rivals() -> void:                                      # all of them on their own bikes, five to a picture
+	var root := Node3D.new()
+	add_child(root)
+	root.add_child(Psx.environment())
+	root.add_child(Psx.sun())
+	var cam := Camera3D.new()
+	cam.fov = 30
+	root.add_child(cam)
+	for i in Rival.ROSTER.size():
+		var o: Array = Rival.ROSTER[i]
+		var b := BikeVisual.new()
+		var r := RiderRig.new()
+		root.add_child(b)
+		root.add_child(r)
+		b.setup(o[1])
+		r.setup(o[1], o[2], o[3])
+		b.pose(0, 0)
+		b.position = Vector3(i % 5 * 1.25, 0, i / 5 * 40.0)
+		r.position = b.position
+		r.ride(b, 0.0, 0.0, 0.0, 1)
+	for k in ceili(Rival.ROSTER.size() / 5.0):
+		cam.position = Vector3(3.9, 1.6, k * 40.0 - 6.6)
+		cam.look_at(Vector3(2.5, 0.85, k * 40.0))
+		await frames(3)
+		await snap("rivals_%d" % k)
+
+func fast() -> void:
+	Game.level = 0
+	CityMap.load_level(0)
+	var r := await _stage(3, Vector2(-130, -1000), 12.0)
+	var p := r.player
+	p.ai = null
+	Input.action_press("throttle", 1.0)
+	await _wait(20)
+	await snap("fast_0plain")
+	var o := r.bikes[1]
+	o.ai = null
+	for i in 50:
+		o.pos = p.pos + Vector2(0, 3.0)
+		o.heading = p.heading
+		o.vel = p.vel
+		await _wait(1)
+	await snap("fast_1draft")
+	p.eat()
+	await _wait(26)
+	await snap("fast_2bite")
+	await _wait(40)
+	await snap("fast_3fuel")
+	Input.action_press("look_back")
+	await _wait(6)
+	await snap("fast_4back")
+	await _wait(60)
+	await snap("fast_5back")
+
+func talk() -> void:
+	Game.level = 1
+	CityMap.load_level(1)
+	var r := await _stage(3, Vector2(-150, 0), 12.0)
+	r.time = 20.0
+	r.player.bars = 1
+	r.voices._quiet = 0.0
+	await _wait(10)
+	r.bikes[2].place_at(r.player.pos + Vector2(-1.5, 1.5), r.player.heading)
+	r.bikes[2].struck(r.player, Vector2.DOWN)
+	r.bikes[2].struck(r.player, Vector2.DOWN)
+	await _wait(50)
+	await snap("talk_0")
+
+## The start line in every city, and a field of ten on the results screen.
+func field() -> void:
+	post()
+	for i in CityMap.LEVELS.size():
+		seed(3)
+		Game.level = i
+		var r := Race.new()
+		add_child(r)
+		await _wait(100)
+		await snap("field_%s" % CityMap.LEVELS[i])
+		if i == 0:
+			r.countdown = 0.0
+			r.player.ai = Rival.new(1.0, 0.8, 0.0)
+			for b in r.bikes: b.state = Bike.S.RIDE
+			await _wait(420)
+			await snap("field_racing")
+			r.player.place = 7
+			r.player.state = Bike.S.DONE
+			r._finish_race()
+			await _wait(120)
+			await snap("field_results")
+		r.queue_free()
+		await _wait(3)
+
+## The field skidding in over the line: yours first, then what you see behind you. Add city names for other cities.
+func finish() -> void:
+	post()
+	for i in CityMap.LEVELS.size():
+		if not _wanted(i): continue
+		Game.level = i
+		CityMap.load_level(i)
+		var e := CityMap.leg_dir(CityMap.FINISH)
+		var r := await _stage(CityMap.FINISH, CityMap.ROUTE[CityMap.FINISH] - e * 45.0, 13.5)
+		for c in r.traffic.cars.duplicate():
+			if c.pos.distance_to(r.player.pos) < 60.0:
+				r.traffic.cars.erase(c)
+				c.queue_free()
+		while r.player.state == Bike.S.RIDE: await _wait(1)
+		if "win" in Game.args: r.player.stop_style = RiderRig.POSES.LOCK
+		for k in 9:
+			await snap("finish_%s_%d" % [CityMap.LEVELS[i], k])
+			await _wait([18, 18, 24, 24, 36, 40, 50, 90, 1][k])
+		r.queue_free()
+		await _wait(3)
+
+## Each closing pose, in the slide and at rest, close up.
+func stops() -> void:
+	post()
+	Game.level = 0
+	CityMap.load_level(0)
+	var r := await _stage(CityMap.FINISH, CityMap.ROUTE[CityMap.FINISH] - CityMap.leg_dir(CityMap.FINISH) * 8.0, 13.5)
+	r.traffic.target = 0
+	for c in r.traffic.cars: c.queue_free()
+	r.traffic.cars.clear()
+	r.hud.visible = false
+	r.crowd.resize(0)
+	for b in r.bikes: b.place_at(b.pos - CityMap.leg_dir(CityMap.FINISH) * 90.0, r.player.heading)
+	for b in r.bikes: b.state = Bike.S.WRECKED
+	var cam := Camera3D.new()
+	cam.fov = 34
+	add_child(cam)
+	for pose in RiderRig.POSES.size():
+		var b := r.bikes[pose + 1]
+		b.state = Bike.S.RIDE
+		b.place_at(CityMap.ROUTE[CityMap.FINISH] - CityMap.leg_dir(CityMap.FINISH), r.player.heading)
+		b.gate = CityMap.FINISH
+		b.vel = CityMap.leg_dir(CityMap.FINISH) * 13.0
+		b.stop_t = 0.0
+		while b.state == Bike.S.RIDE: await _wait(1)
+		b.stop_style = pose
+		for k in 5:
+			await _wait([14, 26, 40, 50, 30][k])
+			b.stop_style = pose
+			var e := CityMap.leg_dir(CityMap.FINISH)
+			cam.position = b.position + Vector3(e.x, 0, e.y) * 3.6 + Vector3(-e.y, 0, e.x) * (1.8 if k % 2 else -1.8) + Vector3.UP * 1.25
+			cam.look_at(b.position + Vector3.UP * 0.85)
+			cam.make_current()
+			await get_tree().process_frame
+			await snap("stops_%d_%d" % [pose, k])
+		b.place_at(b.pos + CityMap.leg_dir(CityMap.FINISH) * 60.0, 0.0)
+		b.stop_to = b.pos
+		b._stop_from = b.pos
+		b._stop_mid = b.pos
+
+func start() -> void:
+	post()
+	Game.level = 1
+	CityMap.load_level(1)
+	add_child(Race.new(true))
+	await _wait(60)
+	await snap("start_0")
+
+func city() -> void:
+	post()
+	CityMap.load_level(0)
+	add_child(Psx.environment())
+	add_child(Psx.sun(CityMap.level.MOOD))
+	var c := City.new()
+	add_child(c)
+	var t0 := Time.get_ticks_msec()
+	c.build()
+	print("city build ms ", Time.get_ticks_msec() - t0)
+	var cam := Camera3D.new()
+	cam.fov = 70
+	cam.far = 900
+	add_child(cam)
+	for v in [["mall", Vector3(0, 2.2, -1215), Vector3(0, 14, -1300)], ["start", Vector3(0, 2.5, -1284), Vector3(0, 2, -1200)], ["drag", Vector3(-128, 2.5, -1080), Vector3(-131, 4, -900)], ["capitol", Vector3(0, 2.5, -330), Vector3(0, 14, -500)],
+			["congress", Vector3(3, 3, -260), Vector3(0, 8, 0)], ["sixth", Vector3(60, 2.5, 2), Vector3(300, 6, 0)], ["i35", Vector3(385, 2.5, 3), Vector3(470, 4, 0)], ["east", Vector3(640, 2.5, 2), Vector3(820, 4, 0)], ["pedernales", Vector3(1042, 2.5, 60), Vector3(1040, 5, -160)],
+			["bridge", Vector3(30, 9, 262), Vector3(0, 0, 340)], ["aerial", Vector3(-300, 260, 420), Vector3(250, 0, -100)], ["turn", Vector3(-128, 2.5, -480), Vector3(-130, 4, -420)]]:
+		cam.position = v[1]
+		cam.look_at(v[2])
+		for i in 2: await get_tree().process_frame
+		await snap("city_" + v[0])
+
+func _stage(gate: int, at: Vector2, speed := 14.0) -> Race:
+	seed(5)
+	post()
+	var r := Race.new(true)
+	add_child(r)
+	await _wait(20)                                              # a moment on the grid, as in a real race
+	r.countdown = 0.0
+	var d := CityMap.leg_dir(gate)
+	var rt := Vector2(-d.y, d.x)
+	for i in r.bikes.size():
+		var b := r.bikes[i]
+		b.state = Bike.S.RIDE
+		b.place_at(at + d * [0, 7, 12, -9, 18, 26, 10, 15, 22, 5][i] + rt * [2, 4, 0, 3, 5, 2, 6, 2, 0, 0][i], atan2(-d.x, -d.y))
+		b.gate = gate
+		b.vel = d * speed
+	r.traffic.target = r.rules.traffic
+	r.traffic._cells.clear()
+	r.traffic.focus = at
+	for c in r.traffic.cars: c.queue_free()
+	r.traffic.cars.clear()
+	r.traffic.setup(r.city, at)
+	r.crowd.resize(r.rules.crowd)
+	r._camera(1.0, true)
+	return r
+
+func _wait(n: int) -> void:
+	for i in n: await get_tree().physics_frame
+
+func tucson() -> void:
+	post()
+	CityMap.load_level(1)
+	add_child(Psx.environment(1))
+	add_child(Psx.sun(CityMap.level.MOOD))
+	var c := City.new()
+	add_child(c)
+	var t0 := Time.get_ticks_msec()
+	c.build()
+	print("tucson build ms ", Time.get_ticks_msec() - t0)
+	var cam := Camera3D.new()
+	cam.fov = 70
+	cam.far = 1400
+	add_child(cam)
+	var h := func(x: float, z: float, up: float) -> Vector3: return Vector3(x, CityMap.height(Vector2(x, z)) + up, z)
+	for v in [["start", Vector3(476, 2.5, -340), Vector3(400, 2, -340)], ["oldmain", Vector3(450, 3, -340), Vector3(520, 9, -340)], ["fourth", Vector3(3, 2.5, -300), Vector3(0, 4, -100)], ["underpass", Vector3(-2, 2.5, -130), Vector3(0, 4, -60)], ["congress", Vector3(-20, 2.5, 3), Vector3(-200, 7, 0)],
+			["courthouse", Vector3(-225, 2.5, 5), Vector3(-290, 9, -20)], ["i10", Vector3(-350, 2.5, 2), Vector3(-500, 5, 0)], ["amtn", Vector3(-440, 3, 3), Vector3(-700, 40, 60)], ["grande", Vector3(-558, 2.5, -60), Vector3(-560, 4, -300)], ["speedway", Vector3(-640, 2.5, -442), Vector3(-800, 10, -440)],
+			["pass1", h.call(-930, -492, 3), h.call(-1010, -545, 6)], ["pass2", h.call(-1150, -515, 3), h.call(-1240, -455, 6)], ["pass3", h.call(-1420, -532, 3), h.call(-1510, -556, 6)], ["pass4", h.call(-1640, -476, 3), h.call(-1720, -469, 7)], ["aerial", Vector3(-1500, 190, -180), Vector3(-1350, 20, -520)]]:
+		cam.position = v[1]
+		cam.look_at(v[2])
+		for i in 2: await get_tree().process_frame
+		await snap("tuc_" + v[0])
+
+func tride() -> void:
+	Game.level = 1
+	CityMap.load_level(1)
+	await _stage(3, Vector2(-150, 0))
+	for i in 3:
+		await _wait(220)
+		await snap("tride_%d" % i)
+
+func sf() -> void:
+	post()
+	CityMap.load_level(2)
+	add_child(Psx.environment(2))
+	add_child(Psx.sun(CityMap.level.MOOD))
+	var c := City.new()
+	add_child(c)
+	var t0 := Time.get_ticks_msec()
+	c.build()
+	print("sf build ms ", Time.get_ticks_msec() - t0)
+	var cam := Camera3D.new()
+	cam.fov = 70
+	cam.near = 0.25
+	cam.far = 1500
+	add_child(cam)
+	var h := func(x: float, z: float, up: float) -> Vector3: return Vector3(x, CityMap.height(Vector2(x, z)) + up, z)
+	for v in [["ferry", h.call(440, 3, 3), h.call(550, 0, 22)], ["market1", h.call(474, 3, 2.6), h.call(300, 0, 6)], ["market2", h.call(60, 3, 2.6), h.call(-200, 0, 8)], ["pyramid", h.call(120, -90, 2.6), h.call(210, -225, 50)], ["castro", h.call(-299, 4, 2.6), h.call(-303, 90, 6)],
+			["rainbow", h.call(-300, 118, 3), h.call(-303, 160, 0)], ["divis1", h.call(-478, 60, 2.6), h.call(-480, -200, 5)], ["divis2", h.call(-478, -210, 2.6), h.call(-480, -300, 6)], ["crest", h.call(-478, -292, 3), h.call(-480, -450, 1)], ["ladies", h.call(-486, -205, 2.6), h.call(-466, -250, 5)],
+			["lombard", h.call(-500, -447, 2.6), h.call(-640, -455, 8)], ["finearts", h.call(-560, -447, 3), h.call(-600, -500, 10)], ["presidio1", h.call(-690, -449, 3), h.call(-760, -456, 6)], ["presidio2", h.call(-880, -546, 3), h.call(-960, -558, 5)], ["presidio3", h.call(-1070, -662, 3), h.call(-1180, -672, 6)],
+			["gate1", h.call(-1215, -712, 3), h.call(-1394, -848, 34)], ["gate2", h.call(-1330, -800, 3), h.call(-1500, -927, 20)], ["gate3", h.call(-1600, -1002, 3), h.call(-1760, -1122, 25)], ["finish", h.call(-1770, -1130, 3), h.call(-1880, -1212, 8)], ["aerial", Vector3(-900, 230, -1250), Vector3(-1450, 30, -850)], ["citymap", Vector3(560, 260, 420), Vector3(-100, 0, -150)]]:
+		cam.position = v[1]
+		cam.look_at(v[2])
+		for i in 2: await get_tree().process_frame
+		await snap("sf_" + v[0])
+
+func climb() -> void:
+	Game.level = 1
+	CityMap.load_level(1)
+	await _stage(8, Vector2(-1210, -462))
+	for i in 3:
+		await _wait(260)
+		await snap("climb_%d" % i)
+
+func ride1() -> void:
+	Game.level = 0
+	CityMap.load_level(0)
+	await _stage(3, Vector2(-130, -1000))
+	for i in 3:
+		await _wait(130)
+		await snap("ride1_%d" % i)
+
+func ride2() -> void:
+	Game.level = 0
+	CityMap.load_level(0)
+	await _stage(6, Vector2(150, 0))
+	for i in 3:
+		await _wait(200)
+		await snap("ride2_%d" % i)
+
+func ride3() -> void:
+	CityMap.load_level(0)
+	var r := await _stage(9, Vector2(1040, 90))
+	await _wait(120)
+	await snap("ride3_0")
+	r.player.pos = Vector2(1042, -140)
+	await _wait(170)
+	await snap("ride3_1")
+	await _wait(120)
+	await snap("ride3_2")
+
+func action() -> void:
+	CityMap.load_level(0)
+	var r := await _stage(5, Vector2(0, -330))
+	var p := r.player
+	p.ai = null
+	r.bikes[1].ai = null
+	r.bikes[1].place_at(Vector2(-4.2, -330), PI)
+	r.bikes[1].vel = Vector2(0, 14)
+	p.attack()
+	await _wait(14)
+	await snap("act_swing")
+	Input.action_press("skid", 0.8)
+	Input.action_press("right", 1.0)
+	await _wait(26)
+	await snap("act_slide")
+	Input.action_release("skid")
+	Input.action_release("right")
+	p.heading = PI
+	p.crash("CAR", Vector2(0, -1), 14.0)
+	await _wait(24)
+	await snap("act_crash")
+	await _wait(62)
+	await snap("act_up")
+	await _wait(62)
+	await snap("act_lift")
+	p.hp = 0.1
+	p.crash("BUS", Vector2(0, -1), 14.0)
+	await _wait(130)
+	await snap("act_totaled")
+
+func perf_austin() -> void:
+	await _perf(0, 5, Vector2(0, -330))
+
+func sfride() -> void:
+	Game.level = 2
+	CityMap.load_level(2)
+	for v in [[1, Vector2(200, 0)], [4, Vector2(-480, -170)], [4, Vector2(-480, -318)], [8, Vector2(-1000, -612)], [11, Vector2(-1360, -822)]]:
+		var r := await _stage(v[0], v[1])
+		await _wait(110)
+		await snap("sfride_%d" % int(-v[1].x + 200 - v[1].y))
+		r.queue_free()
+		await _wait(2)
+
+func perf_sf() -> void:
+	await _perf(2, 4, Vector2(-480, -120))
+
+func perf_market() -> void:
+	await _perf(2, 1, Vector2(380, 0))
+
+func perf_bridge() -> void:
+	await _perf(2, 11, Vector2(-1300, -777))
+
+## Ten riders skidding in over the line.
+func perf_finish() -> void:
+	for i in CityMap.LEVELS.size():
+		if not _wanted(i): continue
+		CityMap.load_level(i)
+		await _perf(i, CityMap.FINISH, CityMap.ROUTE[CityMap.FINISH] - CityMap.leg_dir(CityMap.FINISH) * 40.0, 600)
+
+func perf_tucson() -> void:
+	await _perf(1, 8, Vector2(-1000, -545))
+
+## perf_all <cities>: the start of every leg, one after another.
+func perf_all() -> void:
+	for level in CityMap.LEVELS.size():
+		if not _wanted(level): continue
+		CityMap.load_level(level)
+		for g in range(1, CityMap.FINISH + 1, 3):
+			printraw(CityMap.LEVELS[level], " leg ", g, " ")
+			await _perf(level, g, CityMap.ROUTE[g - 1].lerp(CityMap.ROUTE[g], 0.3), 200)
+
+## drive <cities>: 55 seconds of a real race from the grid, the computer riding for you. How long frames take, and where the slow ones are.
+func drive() -> void:
+	for level in CityMap.LEVELS.size():
+		if not _wanted(level): continue
+		seed(4)
+		Game.difficulty = 1
+		Game.level = level
+		CityMap.load_level(level)
+		var r := Race.new(true)
+		add_child(r)
+		post()
+		await _wait(30)
+		var took := []
+		var slow := []
+		var t := Time.get_ticks_usec()
+		var from := t
+		while t - from < 55000000:
+			await get_tree().process_frame
+			var ms := (Time.get_ticks_usec() - t) / 1000.0
+			t = Time.get_ticks_usec()
+			took.append(ms)
+			if ms > 16.7: slow.append("%.0f ms at %.0f s %s" % [ms, (t - from) / 1e6, r.player.pos.round()])
+		took.sort()
+		var n := took.size()
+		print("DRIVE %s: avg %.2f p95 %.2f p99 %.2f worst %.1f | over 8.3 ms: %.1f%%, over 16.7 ms: %d %s" % [CityMap.LEVELS[level], 55000.0 / n, took[int(n * 0.95)], took[int(n * 0.99)], took[-1], 100.0 * took.filter(func(x: float) -> bool: return x > 8.33).size() / n, slow.size(), slow.slice(0, 6)])
+		r.queue_free()
+		await _wait(3)
+
+## What a city is made of: things to draw, by kind.
+func _census(c: City) -> void:
+	var n := {"blocks": 0, "chunks": 0, "landmarks": 0}
+	var props := {}
+	for o in c.get_children():
+		if o is MultiMeshInstance3D:
+			var h: float = o.multimesh.mesh.get_aabb().size.y
+			var id := "%s %.1f m" % [",".join(range(o.multimesh.mesh.get_surface_count()).map(func(i: int) -> String: return o.multimesh.mesh.surface_get_material(i).resource_name).slice(0, 2)), h]
+			props[id] = props.get(id, 0) + o.multimesh.mesh.get_surface_count()
+		elif o is MeshInstance3D:
+			if o.visibility_range_end > 0.0: n.chunks += 1
+			n["blocks" if o.visibility_range_end > 0.0 else "landmarks"] += o.mesh.get_surface_count()
+	var ids := props.keys()
+	ids.sort_custom(func(a: String, b: String) -> bool: return props[a] > props[b])
+	print("avg ", n, " props ", props.values().reduce(func(a: int, b: int) -> int: return a + b, 0), " ", ids.slice(0, 14).map(func(i: String) -> String: return "%s: %d" % [i, props[i]]))
+
+## The same count for every city, without a window: godot --headless ... census
+func census() -> void:
+	for level in CityMap.LEVELS.size():
+		if not _wanted(level): continue
+		Game.level = level
+		CityMap.load_level(level)
+		var c := City.new()
+		add_child(c)
+		c.build()
+		printraw(CityMap.LEVELS[level], " ")
+		_census(c)
+		c.free()
+
+## film <name> [index of a place in RACES, RACES, CRUISES, RACES, FINISHES]: the opening film, two pictures a bar
+func film() -> void:
+	post()
+	get_window().size = Vector2i(480, 270)
+	var f := Film.new()
+	f.sync = false
+	if Game.args.size() > 7:
+		for i in 5:
+			var n := int(Game.args[3 + i])
+			f.picks.append([Film.RACES, Film.RACES, Film.CRUISES, Film.RACES][i][n] if i < 4 else [Film.FINISHES[n], 0, 0.0])
+	add_child(f)
+	print("FILM ", f.picks)
+	var next := 0.1
+	if Game.args[2].begins_with("strip"):                    # the moving shots, eight pictures a bar, to watch the movement
+		while f.t < 31.0:
+			await get_tree().process_frame
+			if f.card == "" and f.shot in ["swoop", "lead", "curb", "crane", "dolly", "skid", "orbit"] and f.t >= next:
+				next = f.t + 0.12
+				await snap("%s_%05.2f_%s" % [Game.args[2], f.t, f.shot])
+		return
+	while f.t < 33.0:
+		await get_tree().process_frame
+		if f.t >= next:
+			await snap("film_%s_%05.2f" % [Game.args[2], next])
+			next += 0.5 if next < 30.0 else 0.1875
+
+## attract: the real thing in real time, to see that it keeps up with the music. No --fixed-fps.
+func attract() -> void:
+	var main: Node = load("res://scenes/main.tscn").instantiate()
+	add_child(main)
+	var f: Film = main.screen
+	print("FILM ", f.picks)
+	var slow := []
+	var off := 0.0
+	var n := 0
+	var last := Time.get_ticks_usec()
+	while main.screen == f:
+		await get_tree().process_frame
+		if main.screen != f: break
+		var now := Time.get_ticks_usec()
+		var ms := (now - last) / 1000.0
+		last = now
+		if f.card == "" and f.race:
+			n += 1
+			if ms > 20.0: slow.append("%.1f ms at bar %.2f (%s)" % [ms, f.t, f.shot])
+			off = maxf(off, absf(Game.music_at() / Film.BAR - f.t))
+		elif ms > 100.0: print("  load %.0f ms behind '%s', done at bar %.2f" % [ms, f.card, f.t])
+	print("  %d frames on screen, %d over 20 ms, furthest off the music %.0f ms" % [n, slow.size(), off * Film.BAR * 1000.0], slow)
+	print("  then: ", main.screen.get("page"), ", music ", Game._music.stream.resource_path)
+
+## demos <cities>: the demo race of each city, a picture every 7 seconds until it is over
+func demos() -> void:
+	post()
+	get_window().size = Vector2i(480, 270)
+	for i in CityMap.LEVELS.size():
+		if not _wanted(i): continue
+		var c: String = CityMap.LEVELS[i]
+		var r := Film.demo(c)
+		add_child(r)
+		var n := 0
+		while r.age < 45.0 and r.over_time < 8.0:
+			await get_tree().process_frame
+			if r.age >= 1.0 + n * 7.0:
+				await snap("demo_%s_%d" % [c, n])
+				n += 1
+		print("DEMO %s %s: %.0f s, place %d of %d, %d crashes, finished %d, %s" % [c, r.player.racer, r.age, r.standings().find(r.player) + 1, r.bikes.size(), r.player.crashes, r.player.place, Bike.S.keys()[r.player.state]])
+		r.free()
+
+## scenic <cities>: a small picture of every leg from the saddle, to pick good stretches from (scripts/film.gd)
+func scenic() -> void:
+	post()
+	get_window().size = Vector2i(480, 270)
+	for level in CityMap.LEVELS.size():
+		if not _wanted(level): continue
+		CityMap.load_level(level)
+		var r := Race.new()
+		r.mode = Race.FILM
+		r.level = level
+		r.star = 0
+		r.riders = 1
+		add_child(r)
+		for g in range(1, CityMap.FINISH + 1):
+			var a := CityMap.near_s(CityMap.ROUTE[g - 1])
+			var b := CityMap.near_s(CityMap.ROUTE[g])
+			for f in [0.15, 0.55]:
+				var p := CityMap.line_point(lerpf(a, b, f))
+				var d := Vector3(p[1].x, 0, p[1].y)
+				r.cam.position = Vector3(p[0].x, CityMap.height(p[0]) + 3.0, p[0].y)
+				r.cam.look_at(r.cam.position + d + Vector3.UP * 0.06)
+				for k in 3: await get_tree().process_frame
+				await snap("scenic_%s_%02d_%d" % [CityMap.LEVELS[level], g, f * 100])
+		r.free()
+
+## legs <cities>: every leg, with the time split up. Add no_rain, no_cars, no_crowd, no_city or no_shadow to leave something out.
+func legs() -> void:
+	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
+	for level in CityMap.LEVELS.size():
+		if not _wanted(level): continue
+		Game.difficulty = 1
+		Game.level = level
+		CityMap.load_level(level)
+		var all := []
+		for g in range(1, CityMap.FINISH + 1):
+			var r := await _stage(g, CityMap.ROUTE[g - 1].lerp(CityMap.ROUTE[g], 0.3))
+			for n in r.find_children("*", "CPUParticles3D", true, false): if "no_rain" in Game.args and n.amount > 200: n.queue_free()
+			if "no_cars" in Game.args: r.traffic.visible = false
+			if "no_crowd" in Game.args: r.crowd.visible = false
+			if "no_city" in Game.args: r.city.visible = false
+			for n in r.city.get_children():
+				var kind := "no_props" if n is MultiMeshInstance3D else ("no_blocks" if n is MeshInstance3D and n.visibility_range_end > 0.0 else "no_landmarks")
+				if kind in Game.args: n.visible = false
+			if g == 1 and "census" in Game.args: _census(r.city)
+			for k in 60: await get_tree().process_frame
+			var took := []
+			var cpu := 0.0
+			var gpu := 0.0
+			var t := Time.get_ticks_usec()
+			for k in 300:
+				await get_tree().process_frame
+				took.append((Time.get_ticks_usec() - t) / 1000.0)
+				t = Time.get_ticks_usec()
+				cpu += RenderingServer.viewport_get_measured_render_time_cpu(get_viewport().get_viewport_rid()) / 300.0
+				gpu += RenderingServer.viewport_get_measured_render_time_gpu(get_viewport().get_viewport_rid()) / 300.0
+			all.append_array(took)
+			took.sort()
+			print("%s %d: avg %.2f p95 %.2f p99 %.2f | render cpu %.2f gpu %.2f | cars %d draws %d ktris %d" % [CityMap.LEVELS[level], g, took.reduce(func(a: float, b: float) -> float: return a + b) / 300.0, took[285], took[297], cpu, gpu, r.traffic.cars.size(), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000])
+			r.queue_free()
+			await _wait(2)
+		all.sort()
+		print("ALL %s: avg %.2f p95 %.2f p99 %.2f" % [CityMap.LEVELS[level], all.reduce(func(a: float, b: float) -> float: return a + b) / all.size(), all[int(all.size() * 0.95)], all[int(all.size() * 0.99)]])
+
+func _perf(level: int, gate: int, at: Vector2, frames := 900) -> void:
+	Game.difficulty = 2
+	Game.level = level
+	CityMap.load_level(level)
+	var r := await _stage(gate, at)
+	for k in 60: await get_tree().process_frame
+	var t0 := Time.get_ticks_usec()
+	var worst := 0
+	for k in frames:
+		var t := Time.get_ticks_usec()
+		await get_tree().process_frame
+		var took := Time.get_ticks_usec() - t
+		worst = maxi(worst, took)
+		if took > 25000: print("hitch: %d ms at frame %d, player %s doing %s, bikes %s" % [took / 1000, k, r.player.pos.round(), Bike.S.keys()[r.player.state], r.bikes.map(func(b: Bike) -> String: return Bike.S.keys()[b.state])])
+	print("cars %d" % r.traffic.cars.size())
+	print("perf: avg %.2f ms, worst %.2f ms, draw calls %d, tris %d" % [(Time.get_ticks_usec() - t0) / 1000.0 / frames, worst / 1000.0, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)])
+	r.queue_free()
+	await _wait(2)
+
+## Flicker check: creep the camera (step=0.015 m a frame) and dump raw frames. A pixel that changes and changes straight back is a flicker; tests/flicker.py counts them.
+const CREEP := {0: [[Vector3(-128, 2.2, -1080), Vector3(-131, 2.0, -900)], [Vector3(0, 2.2, -330), Vector3(0, 3, -520)], [Vector3(3, 2.2, -260), Vector3(0, 4, 0)], [Vector3(60, 2.2, 2), Vector3(300, 3, 0)], [Vector3(640, 2.2, 2), Vector3(820, 3, 0)], [Vector3(0, 2.2, -1270), Vector3(0, 3, -1180)]],
+	1: [[Vector3(476, 2.2, -340), Vector3(400, 2, -340)], [Vector3(3, 2.2, -300), Vector3(0, 3, -100)], [Vector3(-20, 2.2, 3), Vector3(-200, 4, 0)], [Vector3(-350, 2.2, 2), Vector3(-500, 3, 0)], [Vector3(-558, 2.2, -60), Vector3(-560, 3, -300)], [Vector3(-640, 2.2, -442), Vector3(-800, 5, -440)], [Vector3(-1420, 0, -532), Vector3(-1510, 0, -556)]],
+	2: [[Vector3(474, 0, 3), Vector3(300, 0, 0)], [Vector3(-299, 0, 4), Vector3(-303, 0, 90)], [Vector3(-478, 0, 60), Vector3(-480, 0, -200)], [Vector3(-478, 0, -292), Vector3(-480, 0, -450)], [Vector3(-880, 0, -546), Vector3(-960, 0, -558)], [Vector3(-1330, 0, -800), Vector3(-1500, 0, -927)], [Vector3(-1600, 0, -1002), Vector3(-1760, 0, -1122)]]}
+
+var _held: Shader
+
+## The slow checks do every city, or only the ones named after them.
+func _wanted(level: int) -> bool:
+	return CityMap.LEVELS[level] in Game.args or not Array(Game.args).any(func(a: String) -> bool: return a in CityMap.LEVELS)
+
+func creep() -> void:
+	for a in Game.args.slice(2):                                 # try a shader change without editing it: "from=>to"
+		if "=>" in a:
+			_held = load("res://shaders/psx.gdshader")                # keep a reference, or it is reloaded unchanged
+			assert(a.get_slice("=>", 0) in _held.code)
+			_held.code = _held.code.replace(a.get_slice("=>", 0), a.get_slice("=>", 1))
+	for level in CityMap.LEVELS.size():
+		if not _wanted(level): continue
+		CityMap.load_level(level)
+		var views: Array = CREEP.get(level, [])
+		if views.is_empty():
+			for g in range(1, CityMap.FINISH + 1):
+				var a := CityMap.ROUTE[g - 1].lerp(CityMap.ROUTE[g], 0.35)
+				var b := a + CityMap.leg_dir(g) * 120.0
+				views.append([Vector3(a.x, 0, a.y), Vector3(b.x, 0, b.y)])
+		var root := Node3D.new()
+		add_child(root)
+		root.add_child(Psx.environment(CityMap.level.MOOD))
+		root.add_child(Psx.sun(CityMap.level.MOOD))
+		var c := City.new()
+		root.add_child(c)
+		c.build()
+		var cam := Camera3D.new()
+		cam.fov = 70
+		cam.near = 0.25
+		var step := 0.015
+		for a in Game.args.slice(2):
+			if a.begins_with("near="): cam.near = float(a.trim_prefix("near="))
+			if a.begins_with("step="): step = float(a.trim_prefix("step="))
+		cam.far = 900
+		root.add_child(cam)
+		for k in views.size():
+			var v: Array = views[k].duplicate()
+			if v[0].y == 0.0: for i in 2: v[i].y = CityMap.height(Vector2(v[i].x, v[i].z)) + 2.2
+			var f := FileAccess.open("%s/creep_%d_%d.raw" % [out, level, k], FileAccess.WRITE)
+			for i in 14:
+				cam.position = v[0] + (v[1] - v[0]).normalized() * i * step
+				cam.look_at(v[1])
+				await RenderingServer.frame_post_draw
+				if i > 1:
+					var img := get_viewport().get_texture().get_image()
+					img.convert(Image.FORMAT_RGB8)
+					if i == 2: f.store_32(img.get_width()); f.store_32(img.get_height())
+					f.store_buffer(img.get_data())
+		root.free()
+
+## Every triangle in every city and every model, for tests/flicker.py to search for overlapping surfaces.
+func tris() -> void:
+	var dump := func(f: FileAccess, name_: String, mesh: Mesh, xf: Transform3D, override: Callable) -> void:
+		for s in mesh.get_surface_count():
+			var arr := mesh.surface_get_arrays(s)
+			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var idx: Variant = arr[Mesh.ARRAY_INDEX]
+			var order: Array = Array(idx) if idx != null else range(v.size())
+			var id: String = override.call(s)
+			for i in range(0, order.size(), 3):
+				var p: Array = [0, 1, 2].map(func(k: int) -> String: var q: Vector3 = xf * v[order[i + k]]; return "%.4f %.4f %.4f" % [q.x, q.y, q.z])
+				f.store_line("%s|%s|%s" % [name_, id, " ".join(p)])
+	for level in CityMap.LEVELS.size():
+		if not _wanted(level): continue
+		CityMap.load_level(level)
+		var c := City.new()
+		c._flush_ids = true
+		add_child(c)
+		c.build()
+		var f := FileAccess.open("%s/tris_%d.txt" % [out, level], FileAccess.WRITE)
+		for m in c.get_children():
+			if m is MeshInstance3D and m.mesh is ArrayMesh and m.has_meta("ids"): dump.call(f, "city", m.mesh, m.transform, func(s: int) -> String: return m.get_meta("ids")[s])
+		c.free()
+	var f := FileAccess.open(out + "/tris_models.txt", FileAccess.WRITE)
+	for m in ["bike", "rider", "vehicles", "landmarks"] + CityMap.LEVELS.slice(1):
+		Psx._load(m)
+		for o in Psx._scenes[m]:
+			var mesh: Mesh = Psx._scenes[m][o]
+			dump.call(f, m + "/" + o, mesh, Transform3D.IDENTITY, func(s: int) -> String: return mesh.surface_get_material(s).resource_name)
+
+## Everybody in the crowd, front and back, standing and mid-stride; then on the street.
+func peds() -> void:
+	var root := Node3D.new()
+	add_child(root)
+	root.add_child(Psx.environment())
+	root.add_child(Psx.sun())
+	var cam := Camera3D.new()
+	cam.fov = 24
+	root.add_child(cam)
+	Crowd._build_meshes()
+	for back in 2:
+		for k in Crowd.KINDS.size():
+			var m := MultiMesh.new()
+			m.transform_format = MultiMesh.TRANSFORM_3D
+			m.use_custom_data = true
+			m.use_colors = true
+			m.mesh = Crowd._meshes[k][0]
+			m.instance_count = 1
+			m.set_instance_transform(0, Transform3D(Basis(Vector3.UP, 0.35 + PI * back), Vector3(k % 6 * 1.05, 0, -20.0 * (k / 6) - 80.0 * back)))
+			m.set_instance_color(0, Color.WHITE)
+			m.set_instance_custom_data(0, Color(k * 0.7, 0.9 if back else 0.0, 0.0, (k * 5 + 2) % 16 * 16 + (k * 7 + 1) % 16))
+			var n := MultiMeshInstance3D.new()
+			n.multimesh = m
+			n.material_override = Crowd._look
+			root.add_child(n)
+	for v in 6:
+		var z := -20.0 * (v % 3) - 80.0 * (v / 3)
+		cam.position = Vector3(2.6, 1.15, z - 8.2)
+		cam.look_at(Vector3(2.6, 0.98, z))
+		await _wait(3)
+		await snap("peds_%d" % v)
+		for half in 2:
+			cam.position = Vector3(1.05 + 3.15 * half, 1.45, z - 5.2)
+			cam.look_at(Vector3(1.05 + 3.15 * half, 0.98, z))
+			await _wait(3)
+			await snap("pedclose_%d_%d" % [v, half])
+
+func walkers() -> void:
+	for v in [[0, 4, Vector2(9.6, -300)], [0, 6, Vector2(300, 10.2)], [1, 2, Vector2(-10, -260)], [2, 1, Vector2(250, 12)], [2, 4, Vector2(-489.5, -120)]]:
+		Game.level = v[0]
+		CityMap.load_level(v[0])
+		var r := await _stage(v[1], v[2], 9.0)
+		r.player.invuln = INF
+		for k in 3:
+			await _wait(35)
+			await snap("walkers_%d_%d_%d" % [v[0], v[1], k])
+		r.queue_free()
+		await _wait(2)
+
+## Riding into somebody, frame by frame.
+func pedhit() -> void:
+	for v in [[0, 0.0], [1, 0.48]]:
+		Game.level = 0
+		CityMap.load_level(0)
+		var r := await _stage(5, Vector2(12.5, -290))
+		r.crowd.target = 0
+		r.crowd.peds.clear()
+		for k in 3:
+			var q := Crowd.Ped.new()
+			q.kind = [3, 12, 6][k]
+			q.block = 3
+			q.side = 3
+			q.t = [106.0, 92.0, 84.0][k]
+			q.off = 2.5
+			q.want = 2.5
+			q.wear = [50, 87, 133][k]
+			q.state = Crowd.P.STAND
+			q.stay = 99.0
+			q.wary = 99.0
+			q.facing = Vector2(0, -1)
+			q.tall = Crowd._meshes[q.kind][1]
+			r.crowd._place(q)
+			r.crowd.peds.append(q)
+		r.player.place_at(r.crowd._at(3, 3, 118.0, 2.5) + Vector2(v[1], 0), PI)
+		r.player.ai = null
+		r.player.vel = Vector2(0, 12)
+		r._camera(1.0, true)
+		for k in 9:
+			await _wait(16)
+			await snap("pedhit_%d_%d" % [v[0], k])
+		r.queue_free()
+		await _wait(2)
+
+
+## Every leg of a route: from its start, and from the middle. Then the finish and two views from the air.
+func tour(level: int) -> void:
+	post()
+	Game.level = level
+	CityMap.load_level(level)
+	add_child(Psx.environment(CityMap.level.MOOD))
+	add_child(Psx.sun(CityMap.level.MOOD))
+	var c := City.new()
+	add_child(c)
+	var t0 := Time.get_ticks_msec()
+	c.build()
+	print("build ms ", Time.get_ticks_msec() - t0)
+	var cam := Camera3D.new()
+	cam.fov = 70
+	cam.near = 0.25
+	cam.far = Psx.MOODS[CityMap.level.MOOD].far
+	add_child(cam)
+	var k := 0
+	for g in range(1, CityMap.FINISH + 1):
+		var a := CityMap.ROUTE[g - 1]
+		var b := CityMap.ROUTE[g]
+		var d := CityMap.leg_dir(g)
+		for f in ([0.0, 0.5] if a.distance_to(b) > 170.0 else [0.2]):
+			var p := a.lerp(b, f) + d * (12.0 if f == 0.0 else 0.0) + d.orthogonal() * -1.5
+			var q := p + d * 40.0
+			cam.position = Vector3(p.x, CityMap.height(p) + 2.6, p.y)
+			cam.look_at(Vector3(q.x, CityMap.height(q) + 6.0, q.y))
+			for i in 2: await get_tree().process_frame
+			await snap("tour_%s_%02d" % [CityMap.LEVELS[level], k])
+			k += 1
+	var mid := Vector2.ZERO
+	for p in CityMap.ROUTE: mid += p / CityMap.ROUTE.size()
+	for v in 2:
+		cam.far = 3000
+		cam.position = Vector3(mid.x + [330, -520][v], [260, 330][v], mid.y + [520, 420][v])
+		cam.look_at(Vector3(mid.x, 0, mid.y))
+		for i in 2: await get_tree().process_frame
+		await snap("tour_%s_air%d" % [CityMap.LEVELS[level], v])
+
+
+## From wherever you like: look_nyc 0,0,50,-60 1.8,-300,-90,-300,0 ... stands at x,z (or height,x,z) and looks at x,z.
+func look(level: int) -> void:
+	Game.level = level
+	CityMap.load_level(level)
+	add_child(Psx.environment(CityMap.level.MOOD))
+	add_child(Psx.sun(CityMap.level.MOOD))
+	var c := City.new()
+	add_child(c)
+	c.build()
+	var cam := Camera3D.new()
+	cam.fov = 70
+	cam.far = 3000
+	add_child(cam)
+	post()
+	for k in range(2, Game.args.size()):
+		var v := Array(Game.args[k].split_floats(","))
+		if v.size() < 4: continue
+		if v.size() < 5: v.push_front(2.2)
+		var high: bool = v[0] > 20.0
+		cam.position = Vector3(v[1], CityMap.height(Vector2(v[1], v[2])) + v[0], v[2])
+		cam.look_at(Vector3(v[3], 0.0 if high else cam.position.y + 4.0, v[4]))
+		for i in 3: await get_tree().process_frame
+		await snap("look_%s_%d" % [CityMap.LEVELS[level], k - 2])
+
+
+## Every model made for a city, on its own, from the front corner.
+func zoo(level: int) -> void:
+	Game.level = level
+	CityMap.load_level(level)
+	var root := Node3D.new()
+	add_child(root)
+	root.add_child(Psx.environment(2))
+	root.add_child(Psx.sun())
+	var cam := Camera3D.new()
+	cam.fov = 35
+	cam.far = 5000
+	root.add_child(cam)
+	Psx._load(CityMap.LEVELS[level])
+	for o in Psx._scenes[CityMap.LEVELS[level]]:
+		var m := Psx.part(CityMap.LEVELS[level], o)
+		root.add_child(m)
+		var b := m.mesh.get_aabb()
+		var r := b.size.length() * 0.5
+		cam.position = b.get_center() + Vector3(0.55, 0.28, 1.0).normalized() * r * 3.4
+		cam.look_at(b.get_center())
+		for i in 2: await get_tree().process_frame
+		await snap("zoo_%s_%s" % [CityMap.LEVELS[level], o])
+		m.free()
+
+
+## Mid-race on three streets of a city, with everybody about.
+func ride(level: int) -> void:
+	for g in [1, 3, CityMap.info(level).ROUTE.size() - 2]:
+		Game.level = level
+		CityMap.load_level(level)
+		var r := await _stage(g, CityMap.ROUTE[g - 1] + CityMap.leg_dir(g) * 40.0)
+		await _wait(100)
+		await snap("ride_%s_%d" % [CityMap.LEVELS[level], g])
+		r.queue_free()
+		await _wait(2)

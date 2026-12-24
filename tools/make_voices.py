@@ -1,0 +1,144 @@
+"""Acts out every line in assets/voice/lines.json with open-source neural speech, then crushes it like a mid-'90s arcade board.
+
+Kokoro makes a short sample of an invented person, Chatterbox performs the lines in that voice, Whisper checks that each take can
+still be understood after crushing, and the liveliest clear take wins. No real person's voice is used.
+Takes are cached in build/voices/takes, so editing one line only re-records that line. Set up once with tools/setup_voices.sh.
+usage: build/voices/env/bin/python tools/make_voices.py [group ...]"""
+import hashlib, json, os, re, sys, wave, warnings
+ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")); OUT = os.path.join(ROOT, "assets", "voice"); WORK = os.path.join(ROOT, "build", "voices")
+os.environ.setdefault("HF_HOME", os.path.join(WORK, "models")); os.environ.setdefault("PYTORCH_ENABLE_MPS_FALLBACK", "1"); os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
+import numpy as np
+warnings.filterwarnings("ignore")
+SR = 24000; TAKES = 3; WORKERS = ("mps", "cpu", "cpu")
+# sample: Kokoro voices blended, speed, pitch | performance: exaggeration, cfg weight, temperature | finish: pitch, output rate, bits, drive, echo
+VOICES = {
+    "ann": ("am_fenrir,am_puck", 1.15, 1.02, 1.15, .35, .8, .93, 16000, 8, 3.0, .30),
+    "driver_a": ("am_onyx,am_santa", 1.05, 1.00, 1.3, .35, .85, .98, 11025, 7, 3.6, 0), "driver_b": ("af_bella,af_kore", 1.1, 1.04, 1.3, .35, .85, 1.02, 11025, 7, 3.4, 0), "driver_c": ("am_adam,am_eric", 1.1, 1.06, 1.3, .35, .85, 1.02, 11025, 7, 3.6, 0),
+    "r0": ("am_michael", 1.05, .98, .95, .4, .8, 1.0, 11025, 8, 3.0, 0), "r1": ("af_heart,af_nova", 1.1, 1.0, .95, .4, .8, 1.0, 11025, 8, 3.0, 0), "r2": ("bm_george,am_onyx", 1.0, .90, 1.05, .35, .85, .95, 11025, 8, 3.4, 0),
+    "r3": ("am_liam,am_puck", 1.15, 1.12, 1.05, .4, .85, 1.06, 11025, 8, 3.0, 0), "r4": ("bf_emma", 1.05, .98, .9, .4, .8, 1.0, 11025, 8, 3.0, 0),
+    # from elsewhere: Kokoro's French, Japanese, Spanish and Italian voices speaking English, so everyone sounds like they are from somewhere
+    "r5": ("ff_siwis", 1.1, .95, 1.05, .4, .8, 1.0, 11025, 8, 3.0, 0), "r6": ("jm_kumo", 1.12, 1.03, 1.05, .4, .8, 1.02, 11025, 8, 3.0, 0), "r7": ("ef_dora", 1.1, 1.0, 1.1, .4, .8, 1.0, 11025, 8, 3.0, 0),
+    "r8": ("im_nicola", 1.08, 1.0, 1.05, .4, .8, 1.0, 11025, 8, 3.0, 0), "r9": ("em_alex", 1.15, 1.04, 1.1, .4, .8, 1.03, 11025, 8, 3.0, 0),
+    "r10": ("bm_daniel,bf_alice", 1.12, .94, 1.1, .4, .82, 1.0, 11025, 8, 3.0, 0), "r11": ("hm_omega,am_puck", 1.18, 1.06, 1.1, .4, .82, 1.03, 11025, 8, 3.0, 0), "r12": ("em_santa,em_alex", 1.12, .92, 1.15, .4, .82, .97, 11025, 8, 3.2, 0),
+    "r13": ("ff_siwis,bm_fable", 1.05, .88, 1.0, .4, .8, .98, 11025, 8, 3.0, 0), "r14": ("am_eric,am_fenrir", 1.18, 1.0, 1.2, .35, .85, 1.0, 11025, 8, 3.4, 0), "r15": ("bm_lewis,am_onyx", 1.0, .92, .9, .4, .8, .94, 11025, 8, 3.2, 0),
+    "ped_a": ("bf_isabella,af_sarah", .98, .92, 1.2, .35, .85, .95, 11025, 7, 3.4, 0), "ped_b": ("bm_lewis,am_echo", 1.08, .96, 1.3, .35, .85, .98, 11025, 7, 3.6, 0),
+    "ped_c": ("af_sky,af_jessica", 1.12, 1.05, 1.2, .35, .85, 1.03, 11025, 7, 3.4, 0), "ped_d": ("bm_fable,am_santa", .98, .94, 1.25, .35, .85, .95, 11025, 7, 3.6, 0)}
+SAMPLE = "Hey! Look out! Are you serious right now? Come on, come on, move it! That was unbelievable! I have never seen anything like it in my entire life! Go, go, go! Oh, you have got to be kidding me!"
+
+
+def spoken(t):
+    """'I'M ON IT!' -> 'I'm on it!'"""
+    if "|" in t: return t.split("|")[1]
+    t = re.sub(r"\bi\b", "I", t.lower()); return re.sub(r"(^|[.!?]\s+)([a-z])", lambda m: m[1] + m[2].upper(), t)
+
+
+def shift(x, k): return x if k == 1 else np.interp(np.arange(0, len(x) - 1, k), np.arange(len(x)), x)
+
+
+def band(x, sr, lo, hi):
+    f = np.fft.rfft(x); q = np.fft.rfftfreq(len(x), 1 / sr); return np.fft.irfft(f * (q > lo) / (1 + (q / hi) ** 8) ** .5, len(x))
+
+
+def trim(x, sr):
+    e = np.sqrt(np.convolve(x ** 2, np.ones(480) / 480, "same")); on = np.nonzero(e > e.max() * .04)[0]; return x[max(0, on[0] - int(.02 * sr)):on[-1] + int(.07 * sr)]
+
+
+def crush(x, v):
+    _, _, _, _, _, _, pitch, rate, bits, drive, echo = VOICES[v]
+    x = trim(np.asarray(x, float), SR); x = shift(x, pitch); x = band(x, SR, 130, rate * .47)
+    e = np.sqrt(np.convolve(x ** 2, np.ones(1200) / 1200, "same")); x = x / (e + e.max() * .18)                      # level it, so no word gets lost in traffic
+    x = np.tanh(x / np.abs(x).max() * drive)
+    if echo:
+        dry = np.concatenate([x, np.zeros(int(SR * .5))]); x = dry.copy()
+        for k, d in enumerate((.10, .21, .33)): i = int(d * SR); x[i:] += band(dry, SR, 250, 3000)[:-i] * echo * .55 ** k
+    x = np.interp(np.arange(0, len(x) - 1, SR / rate), np.arange(len(x)), x); x /= np.abs(x).max(); q = 2 ** (bits - 1); x = np.round(x * q) / q
+    n = min(len(x), int(rate * .02)); x[-n:] *= np.linspace(1, 0, n); return x * .88, rate
+
+
+def liveliness(x):
+    """Spread of the voice's pitch in semitones: shouting swings, reading aloud does not."""
+    f0 = []
+    for i in range(0, len(x) - 1440, 480):
+        w = x[i:i + 1440] - x[i:i + 1440].mean()
+        if np.sqrt((w ** 2).mean()) < .15 * np.abs(x).max(): continue
+        a = np.fft.irfft(np.abs(np.fft.rfft(w * np.hanning(1440), 4096)) ** 2)[:400]; k = 48 + int(np.argmax(a[48:320]))
+        if a[k] > .45 * a[0]: f0.append(SR / k)
+    return (float(np.std(12 * np.log2(np.array(f0) / np.median(f0)))), float(np.median(f0))) if len(f0) > 5 else (0., 0.)
+
+
+def samples():
+    todo = [v for v in VOICES if not os.path.exists(ref(v))]
+    if not todo: return
+    from kokoro import KPipeline; import soundfile as sf; speaks = lambda v: VOICES[v][0][0] if VOICES[v][0][0] in "ab" else "a"                   # English either way
+    pipe = {c: KPipeline(lang_code=c, repo_id="hexgrad/Kokoro-82M") for c in {speaks(v) for v in todo}}
+    for v in todo:
+        name, speed, pitch = VOICES[v][:3]; x = np.concatenate([np.asarray(r.audio) for r in pipe[speaks(v)](SAMPLE, voice=name, speed=speed)]); os.makedirs(os.path.dirname(ref(v)), exist_ok=True); sf.write(ref(v), shift(x, pitch), SR)
+
+
+def key(*a): return hashlib.sha1(json.dumps(a).encode()).hexdigest()[:14]
+def ref(v): return os.path.join(WORK, "samples", "%s_%s.wav" % (v, key(SAMPLE, *VOICES[v][:3])))
+def take(v, text, k): return os.path.join(WORK, "takes", "%s_%s.npy" % (v, key(text, k, *VOICES[v][:6])))
+
+
+def perform(device, queue):
+    import logging, queue as q, torch, contextlib, io; logging.disable(logging.WARNING)
+    from chatterbox.tts import ChatterboxTTS
+    m = torch.set_num_threads(4); m = ChatterboxTTS.from_pretrained(device=device if torch.backends.mps.is_available() else "cpu"); assert m.sr == SR; who = {}
+    while True:
+        try: v, text, k = queue.get(timeout=3)
+        except q.Empty: return
+        if v not in who: m.prepare_conditionals(ref(v), exaggeration=VOICES[v][3]); who[v] = m.conds
+        m.conds = who[v]; torch.manual_seed(int(key(text, k), 16) % 2 ** 31)
+        with contextlib.redirect_stderr(io.StringIO()): x = m.generate(text, exaggeration=VOICES[v][3], cfg_weight=VOICES[v][4], temperature=VOICES[v][5])
+        np.save(take(v, text, k), x.squeeze().cpu().numpy())
+        print(".", end="", flush=True)
+
+
+def words(t): return re.sub(r"[^a-z0-9 ]", "", re.sub(r"\d", lambda m: "zero one two three four five six seven eight nine".split()[int(m[0])], t.lower()).replace("-", " ").replace("breaks", "brakes").replace("peddle", "pedal")).split()
+def heard_wrong(want, got):
+    a, b = "".join(words(want)), "".join(words(got))[:200]; d = list(range(len(b) + 1))                                     # letters, not words: "pay ment" is fine
+    for i, c in enumerate(a, 1):
+        p, d[0] = d[0], i
+        for j, e in enumerate(b, 1): p, d[j] = d[j], min(d[j] + 1, d[j - 1] + 1, p + (c != e))
+    return min(1., d[-1] / max(1, len(a)))
+
+
+def record(want):
+    todo = sorted({j for j in want if not os.path.exists(take(*j))}); print("recording", len(todo), "takes")
+    if not todo: return
+    import multiprocessing as mp; c = mp.get_context("spawn"); queue = c.Queue(); [queue.put(j) for j in todo]; ps = [c.Process(target=perform, args=(d, queue)) for d in WORKERS[:len(todo)]]
+    [p.start() for p in ps]; [p.join() for p in ps]; print()
+    if any(p.exitcode for p in ps): sys.exit("recording failed")
+
+
+def judge(v, t):
+    """The best take so far: clear first, then lively and loud."""
+    import mlx_whisper; best = None
+    for k in range(TAKES + 5):
+        if not os.path.exists(take(v, t, k)): continue
+        raw = np.load(take(v, t, k)); x, rate = crush(raw, v); up = np.interp(np.arange(0, len(x) - 1, rate / 16000), np.arange(len(x)), x).astype("f4")
+        got = mlx_whisper.transcribe(up, path_or_hf_repo="mlx-community/whisper-small.en-mlx", language="en", temperature=0., condition_on_previous_text=False)["text"].strip()
+        bad = heard_wrong(t, got); live, f0 = liveliness(raw); slow = max(0., len(x) / rate - .9 - .095 * len(t)); loud = 12 * np.log2(max(f0, 60) / 150)
+        score = -3 * max(0., bad - .08) + .10 * min(live, 6) + .03 * min(max(loud, 0), 14) - .5 * slow
+        if best is None or score > best[0]: best = (score, x, rate, bad, live, f0, got, k)
+    return best
+
+
+def main():
+    lines = json.load(open(os.path.join(OUT, "lines.json"))); only = sys.argv[1:]
+    jobs = {"%s_%d" % (g, i): (d["voice"], spoken(t)) for g, d in lines.items() if g[0] != "_" for i, t in enumerate(d["lines"])}
+    mine = {n: j for n, j in jobs.items() if not only or n.rsplit("_", 1)[0] in only}
+    os.makedirs(os.path.join(WORK, "takes"), exist_ok=True); samples()
+    record([(v, t, k) for v, t in mine.values() for k in range(TAKES)]); weak = {j for j in mine.values() if judge(*j)[3] > .12}
+    record([(v, t, k) for v, t in weak for k in range(TAKES, TAKES + 5)]); report = []                                   # mumbled every time: try again
+    for n, (v, t) in mine.items():
+        _, x, rate, bad, live, f0, got, k = judge(v, t); report.append((bad, n, t, got, live, f0, len(x) / rate))
+        with wave.open(os.path.join(OUT, n + ".wav"), "wb") as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(rate); w.writeframes((x * 32767).astype("<i2").tobytes())
+    for f in os.listdir(OUT):                       # drop recordings of lines that were removed from the list
+        if f.endswith(".wav") and f[:-4] not in jobs: [os.remove(os.path.join(OUT, f + e)) for e in ("", ".import") if os.path.exists(os.path.join(OUT, f + e))]
+    report.sort(reverse=True); print("voices: %d lines, longest %.1f s, %d heard perfectly" % (len(report), max(r[-1] for r in report), sum(r[0] == 0 for r in report)))
+    for bad, n, t, got, live, f0, sec in report:
+        if bad > .15 or only: print("  %-16s %3d%% off  swing %.1f st, %3.0f Hz, %.1f s  %r -> %r" % (n, bad * 100, live, f0, sec, t, got))
+
+
+if __name__ == "__main__": main()

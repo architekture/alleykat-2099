@@ -1,0 +1,260 @@
+class_name RiderRig extends Node3D
+## Poses the rigid-segment rider with two-bone IK: feet follow the pedals, hands follow the bars or the swinging U-lock.
+
+enum POSES {LOCK, HIPS, BACK, ARMS, SPENT}      # after the finish: U-lock in the air, hands on hips, looking back, arms out, finished
+const THIGH := 0.42
+const SHIN := 0.42
+const UPPER := 0.31
+const FORE := 0.30
+# where the U-lock rides on each bag
+const LOCK := {"messenger": Transform3D(Basis(Vector3.FORWARD, 1.3), Vector3(0.08, 0.10, 0.345)), "sling": Transform3D(Basis(Vector3.FORWARD, 1.05), Vector3(0.09, 0.10, 0.285)),
+	"rolltop": Transform3D(Basis(Vector3.UP, PI / 2), Vector3(0.185, 0.34, 0.19))}
+# how far the front of the thigh is from the bone in each pair of pants
+const GIRTH := {"cutoffs": 0.094, "cargo": 0.109, "lycra": 0.090, "work": 0.094}
+var parts := {}
+var girth := 0.1
+var hold := Vector3.ZERO        # where the hand takes hold of the hat: wide brims are held by the edge
+var hat_node: MeshInstance3D
+var lock_hand: MeshInstance3D
+var lock_bag: MeshInstance3D
+var bar: MeshInstance3D
+
+
+## Dress the rider from a loadout. Call again to change clothes.
+func setup(build := {}, skin := Color.WHITE, cap := Color.WHITE) -> void:
+	for c in get_children(): c.free()
+	parts.clear()
+	var tints := {"skin": skin, "face": skin, "arm": skin, "cap": cap, "knit": cap, "bucket": cap, "helmet": cap}
+	var top: PackedStringArray = Game.option("TOP", build)[1].split("/")
+	var bag: PackedStringArray = Game.option("BAG", build)[1].split("/")
+	var pants: String = Game.option("BOTTOM", build)[1]
+	girth = GIRTH[pants]
+	var shoes: String = Game.option("SHOES", build)[1]
+	var hat: String = Game.option("HEADWEAR", build)[1]
+	var swap := {"shirt": top[1], "bag": bag[1]}
+	var style := {"Pelvis": pants, "Thigh": pants, "Torso": top[0], "UpperArm": top[0], "Foot": shoes, "Bag": bag[0], "Shin": "work" if pants == "work" else ""}
+	for n in ["Pelvis", "Torso", "Bag", "Head", "UpperArmL", "UpperArmR", "ForearmL", "ForearmR", "ThighL", "ThighR", "ShinL", "ShinR", "FootL", "FootR"]:
+		var kind: String = style.get(n.trim_suffix("L").trim_suffix("R"), "")
+		var p := Psx.part("rider", n + ("_" + kind if kind != "" else ""), swap, tints)
+		parts[n] = p
+		(parts["Torso"] if n in ["Bag", "Head"] else self).add_child(p)
+	parts.Head.position = Vector3(0, 0.545, -0.015)
+	hold = {"bucket": Vector3(0.180, 0.135, -0.105), "cone": Vector3(0.203, 0.160, -0.09)}.get(hat, Vector3(0.135, 0.155, -0.125))
+	hat_node = Psx.part("rider", "Hat_" + hat.get_slice("_", 0), {"cap": hat, "brim": hat.replace("cap", "brim")} if hat.begins_with("cap") else {}, tints)
+	parts.Head.add_child(hat_node)
+	bar = Psx.part("rider", "Bar")
+	bar.visible = false
+	add_child(bar)
+	lock_hand = Psx.part("rider", "ULock")
+	add_child(lock_hand)
+	lock_bag = Psx.part("rider", "ULock")
+	lock_bag.transform = LOCK[bag[0]]
+	parts.Torso.add_child(lock_bag)
+
+
+static func _segment(from: Vector3, to: Vector3, front: Vector3) -> Transform3D:
+	var y := (from - to).normalized()
+	var f := front - y * front.dot(y)
+	if f.length_squared() < 1e-6:
+		f = Vector3.FORWARD
+	var z := -f.normalized()
+	return Transform3D(Basis(y.cross(z), y, z), from)
+
+
+func _limb(upper: String, lower: String, a: Vector3, target: Vector3, pole: Vector3, l1: float, l2: float, flip: bool) -> Transform3D:
+	var d := target - a
+	var l := clampf(d.length(), 0.08, l1 + l2 - 0.002)
+	var dir := d.normalized()
+	var c := (l1 * l1 + l * l - l2 * l2) / (2.0 * l1 * l)
+	var perp := (pole - dir * pole.dot(dir)).normalized()
+	var mid := a + dir * l1 * c + perp * l1 * sqrt(maxf(0.0, 1.0 - c * c))
+	var end := a + dir * l
+	var front := -perp if flip else perp
+	parts[upper].transform = _segment(a, mid, front)
+	parts[lower].transform = _segment(mid, end, front)
+	return Transform3D(parts[lower].basis, end)
+
+
+func _body(hip: Vector3, spine: Basis, head_pitch: float, head_yaw := 0.0) -> void:
+	parts.Pelvis.transform = Transform3D(Basis().slerp(spine, 0.8), hip)       # hips follow the back, or they would come out through the shirt
+	parts.Torso.transform = Transform3D(spine, hip)
+	parts.Head.basis = Basis(Vector3.UP, head_yaw) * Basis(Vector3.RIGHT, head_pitch)
+
+
+func _shoulder(i: int) -> Vector3:
+	return parts.Torso.transform * Vector3(0.205 * (1 if i else -1), 0.435, 0.0)
+
+
+func _show_lock(in_hand: bool) -> void:
+	lock_hand.visible = in_hand
+	lock_bag.visible = not in_hand
+	bar.visible = false
+
+
+func _foot(i: int, ankle: Vector3, pitch: float, yaw := 0.0) -> void:
+	parts["FootR" if i else "FootL"].transform = Transform3D(Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch), ankle)
+
+
+## swing: 0 = both hands on the bars, 0..1 = progress of an attack to `side` (-1 left, 1 right). eat: 0..1 = left hand to the mouth and back. tuck: 0..1 = down into the aero position.
+func ride(bike: BikeVisual, effort: float, sway: float, swing := 0.0, side := 1, flinch := 0.0, look := 0.0, eat := 0.0, tuck := 0.0) -> void:
+	var standing := effort * 0.10 * (1.0 - tuck)
+	var bob := sin(bike.crank_angle * 2.0) * 0.012 * effort
+	var hip := Vector3(sway * 0.05 + sin(bike.crank_angle) * 0.02 * effort, 1.0 + standing * 0.6 + bob, 0.24 - standing * 0.9)
+	var lean: float = BikeVisual.LEAN[bike.bars] + flinch * 0.4
+	lean = lerpf(lean, 1.34, tuck)
+	var twist := 0.0
+	var bite := smoothstep(0.0, 0.22, eat) * (1.0 - smoothstep(0.80, 1.0, eat)) if swing <= 0.0 else 0.0
+	if swing > 0.0:
+		twist = side * lerpf(-0.45, 0.35, smoothstep(0.25, 0.6, swing)) * sin(PI * minf(swing * 1.4, 1.0))
+		lean -= 0.12
+	_body(hip, Basis(Vector3.UP, twist) * Basis(Vector3.BACK, -sway * 0.12 + flinch * 0.3) * Basis(Vector3.RIGHT, -lean), lean * 0.72, look)
+	for i in 2:
+		var s := 1 if i else -1
+		var p := bike.pedal(i)
+		var pitch := -0.18 + 0.22 * sin(bike.crank_angle + (0.0 if i else PI))
+		var ankle := p + Vector3(-s * 0.005, 0.115, 0.09)
+		var e := _limb("ThighR" if i else "ThighL", "ShinR" if i else "ShinL", hip + Vector3(s * 0.088, -0.03, 0.0), ankle, Vector3(s * 0.12, 0.35, -1), THIGH, SHIN, false)
+		_foot(i, e.origin, pitch)
+		var hand := bike.grip(i)
+		var pole := Vector3(s * 0.75, -0.6, 0.35).lerp(Vector3(s * 0.55, -0.9, 0.5), tuck)      # elbows drop and tuck in
+		if swing > 0.0 and s == side:
+			var sh := _shoulder(i)
+			var wind := sh + Vector3(s * 0.22, 0.42, 0.22)
+			var hit := sh + Vector3(s * 0.56, 0.06, -0.12)
+			var follow := sh + Vector3(s * 0.20, -0.22, -0.46)
+			if swing < 0.3: hand = hand.lerp(wind, smoothstep(0.0, 0.3, swing))
+			elif swing < 0.5: hand = wind.lerp(hit, (swing - 0.3) / 0.2)
+			elif swing < 0.7: hand = hit.lerp(follow, (swing - 0.5) / 0.2)
+			else: hand = follow.lerp(hand, smoothstep(0.7, 1.0, swing))
+			pole = Vector3(s, 0.1, 0.6)
+		elif i == 0 and bite > 0.0:
+			var mouth: Vector3 = parts.Torso.transform * (parts.Head.transform * Vector3(-0.04, 0.02 + 0.012 * sin(eat * 40.0), -0.215))
+			hand = hand.lerp(mouth, bite)
+			pole = pole.lerp(Vector3(-0.8, -0.7, -0.2), bite)
+		var h := _limb("UpperArmR" if i else "UpperArmL", "ForearmR" if i else "ForearmL", _shoulder(i), hand, pole, UPPER, FORE, true)
+		if s == side:
+			lock_hand.transform = Transform3D(h.basis * Basis(Vector3.RIGHT, 0.5), h.origin)
+		if i == 0 and bite > 0.0: bar.transform = Transform3D(parts.Torso.basis * parts.Head.basis * Basis(Vector3.FORWARD, -0.5), h.origin + h.basis * Vector3(0, -0.05, -0.03))
+	_show_lock(swing > 0.0)
+	bar.visible = bite > 0.15
+
+
+## Sideways over the finish line. turn: 1 = the bike came round to the left. down: how far into the slide, rest: how far back up
+## with a foot on the ground, show: how far into the closing pose. All 0..1. Same space as ride(), so it leans with the bike.
+func skid_stop(bike: BikeVisual, turn: float, down: float, rest: float, pose: int, show: float, t: float, tuck := 0.0) -> void:
+	var up := Vector3.UP * bike.transform.basis
+	var breath := sin(t * (4.2 if pose == POSES.SPENT else 2.6)) * rest
+	var hip := Vector3(0, 1.0, 0.24).lerp(Vector3(turn * 0.05, 0.985, 0.20), down).lerp(Vector3(-turn * 0.02, 0.945, 0.03), rest)
+	var tall: float = [0.02, 0.0, 0.22, -0.06, 0.92][pose]
+	var lean: float = lerpf(lerpf(BikeVisual.LEAN[bike.bars], 1.34, tuck), 0.62, down)
+	lean = lerpf(lerpf(lean, 0.50, rest), tall, show) + 0.02 * breath
+	var ahead := -turn * 0.95 * down * (1.0 - rest)                    # eyes on where the bike is sliding
+	var line := turn * show if pose == POSES.BACK else 0.0             # then back at whoever is still coming
+	var nod: float = {POSES.LOCK: 0.20 + 0.06 * sin(t * 9.0), POSES.ARMS: 0.14, POSES.SPENT: -0.35}.get(pose, 0.0) * show
+	_body(hip, Basis(Vector3.UP, turn * -0.25 * down * (1.0 - rest) + line * 0.40) * Basis(Vector3.BACK, -turn * 0.22 * down * (1.0 - rest) - turn * 0.10 * rest) * Basis(Vector3.RIGHT, -lean), lean * 0.72 * (1.0 - show) + nod, ahead + line * 0.85 + 0.12 * sin(t * 0.9) * show)
+	var flat := bike.transform.basis.inverse()
+	for i in 2:
+		var s := 1.0 if i else -1.0
+		var inside := s == -turn
+		var ankle := bike.pedal(i) + Vector3(-s * 0.005, 0.115, 0.09)
+		var pole := Vector3(s * 0.12, 0.35, -1)
+		if inside:
+			ankle = ankle.lerp(flat * Vector3(s * 0.74, 0.12, -0.26), down).lerp(flat * Vector3(s * 0.33, 0.10, -0.02), rest)      # skims the ground, then stands on it
+			pole = pole.lerp(Vector3(s * 0.25, 0.3, -1), down)
+		var e := _limb("ThighR" if i else "ThighL", "ShinR" if i else "ShinL", hip + Vector3(s * 0.088, -0.03, 0.0), ankle, pole, THIGH, SHIN, false)
+		_foot(i, e.origin, -0.15 if not inside else 0.25 * down * (1.0 - rest), -s * 0.5 * down if inside else 0.0)
+		var sh := _shoulder(i)
+		var hand := bike.grip(i)
+		var bend := Vector3(s * 0.75, -0.6, 0.35)
+		var torso: Transform3D = parts.Torso.transform
+		var goal := hand
+		var goal_bend := bend
+		match pose:
+			POSES.LOCK:
+				goal = sh + up * (0.50 + 0.07 * sin(t * 9.0)) + Vector3(s * 0.16, 0, -0.06) if i else torso * Vector3(-0.235, 0.10, 0.0)
+				goal_bend = Vector3(1, 0.2, 0.3) if i else Vector3(-1, 0.1, 0.45)
+			POSES.HIPS:
+				goal = torso * Vector3(s * 0.235, 0.10, 0.0)
+				goal_bend = Vector3(s, 0.1, 0.45)
+			POSES.BACK:
+				if s == turn: goal = torso * Vector3(s * 0.235, 0.10, 0.0)
+				goal_bend = Vector3(s, 0.1, 0.45) if s == turn else bend
+			POSES.ARMS:
+				goal = sh + Vector3(s * 0.47, 0.08 + 0.03 * sin(t * 3.0), -0.17)
+				goal_bend = Vector3(s * 0.2, -1, 0.3)
+		hand = hand.lerp(goal, show) + Vector3(s * 0.12, 0, 0) * sin(PI * show) * (1.0 if goal != bike.grip(i) else 0.0)
+		var h := _limb("UpperArmR" if i else "UpperArmL", "ForearmR" if i else "ForearmL", sh, hand, bend.lerp(goal_bend, show), UPPER, FORE, true)
+		if i: lock_hand.transform = Transform3D(h.basis * Basis(Vector3.UP, 0.8) * Basis(Vector3.RIGHT, 0.25), h.origin)
+	_show_lock(pose == POSES.LOCK and show > 0.05)
+
+
+## On foot. phase drives the legs, reach 0..1 puts the hands on the bars at `grips` (rig space).
+func stand(phase: float, stride: float, crouch: float, grips := [], reach := 0.0) -> void:
+	var hip := Vector3(0, 0.90 - crouch * 0.42 + absf(sin(phase)) * 0.03 * stride, 0)
+	_body(hip, Basis(Vector3.RIGHT, -0.12 - crouch * 0.8 - reach * 0.25), 0.1 + crouch * 0.5)
+	for i in 2:
+		var s := 1 if i else -1
+		var ph := phase + (0.0 if i else PI)
+		var ankle := Vector3(s * 0.10, 0.10 + maxf(0.0, cos(ph)) * 0.20 * stride, -sin(ph) * 0.34 * stride)
+		var e := _limb("ThighR" if i else "ThighL", "ShinR" if i else "ShinL", hip + Vector3(s * 0.088, -0.03, 0), ankle, Vector3(0, 0, -1), THIGH, SHIN, false)
+		_foot(i, e.origin, -0.3 * cos(ph) * stride)
+		var hand := _shoulder(i) + Vector3(s * 0.10, -0.46, -0.10 + sin(ph) * 0.26 * stride)
+		if grips.size() == 2: hand = hand.lerp(grips[i], reach)
+		_limb("UpperArmR" if i else "UpperArmL", "ForearmR" if i else "ForearmL", _shoulder(i), hand, Vector3(s * 0.4, -0.2, 1), UPPER, FORE, true)
+	_show_lock(false)
+
+
+## Hanging around in the garage. w: how much (0..1) they are checking out each piece of gear, by category.
+func idle(t: float, w: Dictionary) -> void:
+	var hat: float = w.get("HEADWEAR", 0.0)
+	var top: float = w.get("TOP", 0.0)
+	var pants: float = w.get("BOTTOM", 0.0)
+	var shoes: float = w.get("SHOES", 0.0)
+	var bag: float = w.get("BAG", 0.0)
+	var busy := clampf(hat + top + pants + shoes + bag, 0.0, 1.0)
+	var breath := sin(t * 1.7)
+	var sway := clampf(sin(t * 0.8) * 1.5, -1.0, 1.0) * (1.0 - 0.7 * busy)       # leans on one leg, then the other
+	var look := sin(t * 0.63)
+	var glance := signf(look) * smoothstep(0.35, 0.75, absf(look)) * 0.55 * (1.0 - busy)
+	var turn := fmod(t, 9.0)                                                 # every so often: scratch the neck, then tap a foot
+	var itch := smoothstep(3.0, 3.6, turn) * (1.0 - smoothstep(5.0, 5.6, turn)) * (1.0 - busy)
+	var tap := smoothstep(6.3, 6.5, turn) * (1.0 - smoothstep(8.3, 8.5, turn)) * (1.0 - busy) * maxf(0.0, sin(t * 11.0))
+	var hip := Vector3(sway * 0.040 - 0.055 * shoes, 0.948 + breath * 0.004 - 0.05 * pants - 0.03 * shoes, 0.07 * pants + 0.05 * shoes)
+	var bend := 0.03 + 0.06 * top + 0.44 * pants + 0.30 * shoes - 0.02 * breath
+	_body(hip, Basis(Vector3.UP, sway * 0.06 - 0.12 * bag) * Basis(Vector3.BACK, sway * 0.05 - 0.05 * itch + 0.05 * shoes) * Basis(Vector3.RIGHT, -bend),
+		0.02 + 0.02 * breath - 0.16 * itch - 0.42 * top - 0.18 * pants - 0.30 * shoes + 0.06 * hat, glance + 0.10 * sin(t * 2.1) * top - 0.22 * shoes + 0.95 * bag)
+	hat_node.basis = Basis(Vector3.UP, 0.10 * sin(t * 5.0) * hat) * Basis(Vector3.RIGHT, 0.05 * sin(t * 5.0 + 1.0) * hat)
+	var torso: Transform3D = parts.Torso.transform
+	var head: Transform3D = torso * parts.Head.transform
+	for i in 2:
+		var s := 1.0 if i else -1.0
+		var ankle := Vector3(s * 0.115, 0.10, s * 0.03)
+		var up := shoes if i else 0.0                                     # hold one foot up and turn it about
+		ankle = ankle.lerp(Vector3(0.12, 0.40, -0.36), up)
+		var e := _limb("ThighR" if i else "ThighL", "ShinR" if i else "ShinL", hip + Vector3(s * 0.088, -0.03, 0.0), ankle, Vector3(s * 0.18, 0.0, -1.0), THIGH, SHIN, false)
+		_foot(i, e.origin, up * 0.30 + (0.28 * tap if i == 0 else 0.0), -s * 0.22 + up * 0.55 * sin(t * 2.6))
+		var shoulder := _shoulder(i)
+		var hand := shoulder + Vector3(s * (0.11 + 0.01 * breath), -0.545, -0.05 + 0.02 * sway * s)
+		var pole := Vector3(s * 0.5, -0.1, 1.0)
+		for k in [[itch if i else 0.0, head * Vector3(0.095 + 0.012 * sin(t * 14.0), 0.075 + 0.02 * sin(t * 14.0), 0.13), Vector3(1.0, 0.7, 0.1)],
+				[hat if i else 0.0, head * (hold + Vector3.ONE * 0.010 * sin(t * 5.0) * Vector3(1, 1, 0)), Vector3(1.0, -0.55, -0.1)],                                                                  # tug the brim straight
+				[top, torso * (Vector3(0.03 + 0.10 * sin(t * 3.0), 0.31, -0.235) if i else Vector3(-0.13, 0.09, -0.19 - 0.03 * maxf(0.0, sin(t * 3.0)))), Vector3(s, -0.55, 0.15)],      # sweep a hand across the print, tug the hem
+				[pants, parts["ThighR" if i else "ThighL"].transform * Vector3(s * 0.02, -0.20 - 0.06 * sin(t * 4.5), -girth - 0.055), Vector3(s, 0.1, 0.5)],                                                                    # brush them down
+				[shoes, shoulder + Vector3(s * 0.34, -0.36, -0.10 + 0.03 * sin(t * 2.6)), Vector3(s * 0.4, -0.6, 1.0)],                                                             # arms out for balance
+				[bag, torso * (Vector3(0.135, 0.40 + 0.02 * sin(t * 4.0), -0.175) if i else Vector3(-0.27, 0.06, 0.05)), Vector3(s, -0.6, 0.2)]]:                                       # thumb under the strap
+			hand = hand.lerp(k[1], k[0]) + Vector3(s * 0.20, 0.0, signf(k[1].z - shoulder.z) * 0.10) * sin(PI * k[0])      # swing out and round, not through the body
+			pole = pole.lerp(k[2], k[0])
+		_limb("UpperArmR" if i else "UpperArmL", "ForearmR" if i else "ForearmL", shoulder, hand, pole, UPPER, FORE, true)
+	_show_lock(false)
+
+
+## Airborne / sliding: limbs trail and flail. Origin is the hips.
+func tumble(t: float, limp: float) -> void:
+	_body(Vector3.ZERO, Basis(Vector3.RIGHT, -0.35 * (1.0 - limp)), 0.2)
+	for i in 2:
+		var s := 1 if i else -1
+		var f := sin(t * 17.0 + i * 2.2) * (1.0 - limp)
+		var e := _limb("ThighR" if i else "ThighL", "ShinR" if i else "ShinL", Vector3(s * 0.088, -0.03, 0), Vector3(s * (0.16 + 0.12 * absf(f)), -0.62 - 0.1 * limp, -0.18 * f), Vector3(s * 0.3, 0, -1), THIGH, SHIN, false)
+		_foot(i, e.origin, 0.5 * limp)
+		_limb("UpperArmR" if i else "UpperArmL", "ForearmR" if i else "ForearmL", _shoulder(i), _shoulder(i) + Vector3(s * 0.32, 0.34 + 0.14 * f, -0.18 + 0.2 * f), Vector3(s, 0, 0.5), UPPER, FORE, true)
+	_show_lock(false)

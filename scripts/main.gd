@@ -1,0 +1,138 @@
+extends Node
+## Swaps between the film, the title, the garage and the races, and owns the full-screen PS1 post pass.
+## Left alone it goes round like an arcade cabinet: film, title, demo race, title, demo race, title, film ...
+
+const SHOW := ["film", "demo", "demo"]     # what the title screen gives way to, in turn
+const PATIENCE := 30.0                     # seconds on the title before it does
+const LOOPING := 15.0                      # the same, once a demo has come and gone and nobody is there
+const DEMO := 45.0                         # seconds of demo race
+
+var screen: Node
+var show := 0
+var idle := 0.0                            # seconds on the title with nothing pressed
+var patience := PATIENCE
+var _deck := []                            # cities left to demo before any comes up twice
+var _calm := 0.0                           # a stick pushed over counts once, not all the way there and back
+var _busy := false                         # loading
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	var layer := CanvasLayer.new()
+	layer.layer = 0                       # under the HUD so text stays crisp
+	var r := ColorRect.new()
+	r.set_anchors_preset(Control.PRESET_FULL_RECT)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/post.gdshader")
+	r.material = m
+	layer.add_child(r)
+	add_child(layer)
+	if "--race" in Game.args: race.call_deferred("--autopilot" in Game.args)
+	else: attract()
+
+
+func _swap(n: Node) -> void:
+	get_tree().paused = false
+	Game.duck(0.0)
+	if screen:
+		screen.process_mode = Node.PROCESS_MODE_DISABLED      # not one more step: the map under it is about to change
+		screen.queue_free()
+	screen = n
+	screen.process_mode = Node.PROCESS_MODE_PAUSABLE
+	add_child(n)
+
+
+func menu(page: String) -> void:
+	var m := Menu.new()
+	m.page = page
+	m.start.connect(race)
+	idle = 0.0
+	_swap(m)
+	Game.music("menu")
+
+
+func race(autopilot := false) -> void:
+	var r := Race.new(autopilot)
+	r.done.connect(_on_race)
+	_open(func() -> Race: return r, "NOW LOADING", "")
+
+
+## Loading a city takes a moment: say so first.
+func _open(make: Callable, big: String, small: String) -> void:
+	_busy = true
+	var wait := PixelUI.new()
+	var l := CanvasLayer.new()
+	l.layer = 5
+	l.add_child(wait)
+	add_child(l)
+	wait.draw.connect(func() -> void:
+		wait.draw_rect(Rect2(Vector2.ZERO, wait.size), Color(0.05, 0.02, 0.09))
+		wait.txt(big, wait.size.x / 2, wait.size.y / 2 - 10, PixelUI.YEL, 3, 1)
+		wait.txt(small, wait.size.x / 2, wait.size.y / 2 + 20, PixelUI.CYAN, 1, 1))
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_swap(make.call())
+	l.queue_free()
+	_busy = false
+
+
+## Nobody is playing: put something on.
+func attract() -> void:
+	var what: String = SHOW[show % SHOW.size()]
+	show += 1
+	if what == "film":
+		var f := Film.new()
+		f.finished.connect(_curtain.bind(PATIENCE if screen == null else LOOPING))
+		_swap(f)
+		return
+	if _deck.is_empty():
+		_deck = CityMap.LEVELS.duplicate()
+		_deck.shuffle()
+	var city: String = _deck.pop_back()
+	_open(Film.demo.bind(city), "DEMO RACE", CityMap.info(CityMap.LEVELS.find(city)).PLACE)
+
+
+func _curtain(wait: float) -> void:
+	patience = wait
+	menu("title")
+
+
+func _attracting() -> bool:
+	return screen is Film or screen is Race and screen.mode == Race.DEMO
+
+
+func _input(e: InputEvent) -> void:
+	if e is InputEventJoypadMotion and _calm > 0.0 or not Game.any_press(e): return
+	var title: bool = screen is Menu and screen.page == "title"
+	if _busy or not (title or _attracting()): return
+	if e is InputEventJoypadMotion: _calm = 0.6
+	get_viewport().set_input_as_handled()
+	if title: screen.enter()
+	else: _curtain(PATIENCE)
+
+
+func _on_race(action: String) -> void:
+	match action:
+		"retry": race()
+		"garage": menu("garage")
+
+
+func _pause(on: bool) -> void:
+	get_tree().paused = on
+	screen.hud.paused = on
+
+
+func _process(dt: float) -> void:
+	_calm = maxf(0.0, _calm - dt)
+	if _busy: return
+	if screen is Menu and screen.page == "title":
+		idle += dt
+		if idle > patience: attract()
+	if not (screen is Race): return
+	if screen.mode == Race.DEMO:
+		if screen.age > DEMO or screen.over_time > 8.0: _curtain(LOOPING)
+		return
+	if screen.over: return
+	if Input.is_action_just_pressed("pause"): _pause(not get_tree().paused)
+	elif get_tree().paused and Input.is_action_just_pressed("quit_race"): menu("garage")

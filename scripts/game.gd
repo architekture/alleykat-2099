@@ -1,0 +1,370 @@
+extends Node
+## Autoload: input map, garage catalogue, saved loadout, one-shot audio.
+
+# action: name, keyboard defaults, pad defaults. The first entry of each list is the main one: it is shown in prompts and replaced by remapping.
+const ACTIONS := {
+	"throttle": ["PEDAL", ["k:%d" % KEY_W, "k:%d" % KEY_UP], ["a:%d:1" % JOY_AXIS_TRIGGER_RIGHT]],
+	"skid": ["SKID", ["k:%d" % KEY_S, "k:%d" % KEY_SPACE, "k:%d" % KEY_DOWN], ["a:%d:1" % JOY_AXIS_TRIGGER_LEFT]],
+	"left": ["STEER LEFT", ["k:%d" % KEY_A, "k:%d" % KEY_LEFT], ["a:%d:-1" % JOY_AXIS_LEFT_X, "b:%d" % JOY_BUTTON_DPAD_LEFT]],
+	"right": ["STEER RIGHT", ["k:%d" % KEY_D, "k:%d" % KEY_RIGHT], ["a:%d:1" % JOY_AXIS_LEFT_X, "b:%d" % JOY_BUTTON_DPAD_RIGHT]],
+	"attack": ["SWING U-LOCK", ["k:%d" % KEY_E], ["b:%d" % JOY_BUTTON_X, "b:%d" % JOY_BUTTON_RIGHT_SHOULDER]],
+	"eat": ["EAT NUTRITION BAR", ["k:%d" % KEY_F], ["b:%d" % JOY_BUTTON_A]],
+	"aero": ["AERO TUCK (HOLD)", ["k:%d" % KEY_SHIFT], ["b:%d" % JOY_BUTTON_B]],
+	"look_back": ["LOOK BACK", ["k:%d" % KEY_Q], ["b:%d" % JOY_BUTTON_Y, "b:%d" % JOY_BUTTON_LEFT_SHOULDER]],
+	"reset_bike": ["RESET BIKE", ["k:%d" % KEY_R], ["b:%d" % JOY_BUTTON_BACK]],
+	"pause": ["PAUSE", ["k:%d" % KEY_ESCAPE], ["b:%d" % JOY_BUTTON_START]]}
+# menu navigation is not remappable, so no set of bindings can lock you out
+const FIXED := {
+	"menu_up": ["k:%d" % KEY_W, "k:%d" % KEY_UP, "b:%d" % JOY_BUTTON_DPAD_UP, "a:%d:-1" % JOY_AXIS_LEFT_Y],
+	"menu_down": ["k:%d" % KEY_S, "k:%d" % KEY_DOWN, "b:%d" % JOY_BUTTON_DPAD_DOWN, "a:%d:1" % JOY_AXIS_LEFT_Y],
+	"menu_left": ["k:%d" % KEY_Q, "b:%d" % JOY_BUTTON_LEFT_SHOULDER],                 # one page over
+	"menu_right": ["k:%d" % KEY_E, "b:%d" % JOY_BUTTON_RIGHT_SHOULDER],
+	"accept": ["k:%d" % KEY_ENTER, "k:%d" % KEY_SPACE, "b:%d" % JOY_BUTTON_A],
+	"back": ["k:%d" % KEY_ESCAPE, "k:%d" % KEY_BACKSPACE, "b:%d" % JOY_BUTTON_B],
+	"opt_prev": ["k:%d" % KEY_A, "k:%d" % KEY_LEFT, "b:%d" % JOY_BUTTON_DPAD_LEFT, "a:%d:-1" % JOY_AXIS_LEFT_X],      # change what is on it
+	"opt_next": ["k:%d" % KEY_D, "k:%d" % KEY_RIGHT, "b:%d" % JOY_BUTTON_DPAD_RIGHT, "a:%d:1" % JOY_AXIS_LEFT_X],
+	"go": ["k:%d" % KEY_R, "b:%d" % JOY_BUTTON_START],
+	"quit_race": ["k:%d" % KEY_BACKSPACE, "b:%d" % JOY_BUTTON_B]}
+const PAD_NAMES := {JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY_BUTTON_Y: "Y", JOY_BUTTON_BACK: "BACK", JOY_BUTTON_START: "START",
+	JOY_BUTTON_GUIDE: "GUIDE", JOY_BUTTON_LEFT_STICK: "L3", JOY_BUTTON_RIGHT_STICK: "R3", JOY_BUTTON_LEFT_SHOULDER: "LB", JOY_BUTTON_RIGHT_SHOULDER: "RB",
+	JOY_BUTTON_DPAD_UP: "D-PAD UP", JOY_BUTTON_DPAD_DOWN: "D-PAD DOWN", JOY_BUTTON_DPAD_LEFT: "D-PAD LEFT", JOY_BUTTON_DPAD_RIGHT: "D-PAD RIGHT"}
+const SPARES := {"key": [KEY_F, KEY_G, KEY_C, KEY_V, KEY_X], "pad": [JOY_BUTTON_A, JOY_BUTTON_RIGHT_STICK, JOY_BUTTON_LEFT_STICK, JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN]}
+const STATS := ["SPEED", "ACCEL", "HANDLING", "TOUGHNESS"]
+const BASE := [3, 3, 3, 3]
+const MUSIC_DB := -13.0
+const BUSES := ["ANNOUNCER", "OPPONENTS", "DRIVERS", "AMBIENT", "MUSIC"]      # one volume each. DRIVERS has the people on the sidewalk too, AMBIENT every sound effect
+const LOUDEST := 10
+# each option: display name, model/material key, stat deltas, blurb
+const PARTS := {
+	"FRAME": [["RUST BUCKET", "beater", [0, 1, 1, 3], "PULLED FROM A CREEK. WILL OUTLIVE YOU."],
+		["KEIRIN SURPLUS", "keirin", [2, 1, 2, 1], "STAMPED STEEL. TWITCHY AND PROUD."],
+		["LO-PRO 2099", "lopro", [3, 2, 1, -1], "STOLEN AERO. FAST, BRITTLE."]],
+	"BARS": [["CHOPPED FLATS", "chop", [0, 0, 2, 0], "HACKSAWED TO FIT BETWEEN MIRRORS."],
+		["BULLHORNS", "bull", [0, 2, 0, 0], "LEVERAGE FOR STANDING STARTS."],
+		["TRACK DROPS", "drop", [2, 0, -1, 0], "LOW, LONG, UNCOMFORTABLE."]],
+	"RIMS": [["BENT BOX RIMS", "box", [0, 1, 0, 1], "32 SPOKES, 29 OF THEM TIGHT."],
+		["DEEP-V PINKS", "deep", [1, 0, 0, 2], "HEAVY, LOUD, HARD TO KILL."],
+		["TRI-SPOKES", "tri", [2, 0, 1, -1], "HUMS LIKE A UFO ABOVE 30."]],
+	"CRANKS": [["STEEL 46T", "steel", [0, 2, 0, 0], "SPINNY. JUMPS OFF THE LINE."],
+		["ALLOY 48T", "alloy", [1, 1, 0, 0], "THE HONEST GEAR."],
+		["DISC 53T", "disc", [3, -1, 0, 0], "A WALL AT LOW SPEED, A MISSILE AFTER."]],
+	"TIRES": [["BALD SLICKS", "202022", [0, 0, -1, 0], "LONG, GREASY SKIDS."],
+		["GUMWALLS", "a87840", [0, 0, 1, 0], "GRIPPY. MATCHES NOTHING."],
+		["HOT PINKS", "e83aa8", [0, 0, 2, -1], "SOFT COMPOUND. STICKS TO EVERYTHING."]],
+	# clothes. Key = models named <Part>_<key> in rider.blend; "model/texture" where one model wears several textures
+	"TOP": [["DEAD SPOKES TEE", "tee/shirt", [0, 0, 0, 0], "TOUR 2099. YOU WERE THERE."],
+		["CHAIN WITCH TEE", "tee/shirt_b", [0, 0, 0, 0], "DOOM FROM MARFA."],
+		["SKID PATCH TEE", "tee/shirt_c", [0, 0, 0, 0], "TWO CHORDS, NO BRAKES."],
+		["NO BRAKES TANK", "tank/tank", [0, 0, 0, 0], "SUNSCREEN IS FOR THE SLOW."],
+		["'91 TEAM JERSEY", "jersey/jersey", [0, 0, 0, 0], "THREE CRASHES. ZERO WINS. ALL THE COLORS."]],
+	"BOTTOM": [["CUTOFFS", "cutoffs", [0, 0, 0, 0], "THESE USED TO BE JEANS."],
+		["CARGO SHORTS", "cargo", [0, 0, 0, 0], "ELEVEN POCKETS. ALL ZIP TIES."],
+		["BIKE SHORTS", "lycra", [0, 0, 0, 0], "THE PADDING IS NOT NEGOTIABLE."],
+		["WORK PANTS", "work", [0, 0, 0, 0], "ONE LEG ROLLED. YOU KNOW WHY."]],
+	"SHOES": [["CANVAS HI-TOPS", "hitop", [0, 0, 0, 0], "HOLES IN THEM BY FRIDAY."],
+		["SHELL-TOE LOWS", "lowtop", [0, 0, 0, 0], "TOO CLEAN. FIX THAT."],
+		["CLIPLESS SHOES", "road", [0, 0, 0, 0], "CLACK CLACK CLACK CLACK."]],
+	"BAG": [["RUSH 99", "messenger/bag", [0, 0, 0, 0], "SMELLS LIKE BLUEPRINTS AND COFFEE."],
+		["DAILY GRIND", "messenger/bag_b", [0, 0, 0, 0], "CARRIED THE NEWS, BACK WHEN THERE WAS ANY."],
+		["CAMO SLING", "sling/bag_c", [0, 0, 0, 0], "CAPACITY: ONE BURRITO."],
+		["ROLLTOP PACK", "rolltop/bag_roll", [0, 0, 0, 0], "WATERPROOF. THE REST OF YOU ISN'T."]],
+	"HEADWEAR": [["ATX99 RACING CAP", "cap", [0, 0, 0, 0], "BRIM UP. ALWAYS."],
+		["CLIMBER'S DOTS", "cap_dots", [0, 0, 0, 0], "YOU LIVE IN A FLAT TOWN."],
+		["WATCH CAP", "beanie", [0, 0, 0, 0], "98 DEGREES. STILL WEARING IT."],
+		["CREEK BUCKET", "bucket", [0, 0, 0, 0], "SMELLS LIKE BARTON SPRINGS."],
+		["TRAFFIC CONE", "cone", [0, 0, 0, 0], "TECHNICALLY HIGH VISIBILITY."],
+		["CITY HELMET", "helmet", [0, 0, 0, 0], "YOUR MOM CALLED. SHE'S PROUD."]]}
+const RENAMED := {"TOP": "TEE", "HEADWEAR": "HAT"}      # what older save files call them
+
+# damage: bike damage taken. stall: time spent off the bike. grace: seconds of protection after remounting.
+# bump: m/s of impact you can shrug off. traffic: cars nearby. pace / temper: rival speed and aggression. shove: how hard their hits unbalance you.
+# band: how much a rival far ahead of you eases off. chase: how much faster one far behind you can go. Both grow in a straight line with the gap.
+# bars: nutrition bars you start with; takedowns earn more. rude: share of drivers who will not lift for you.
+const DIFFICULTY := [
+	["EASY", {"damage": 0.32, "stall": 0.80, "grace": 3.0, "bump": 6.0, "traffic": 42, "pace": 0.91, "temper": 0.6, "shove": 0.75, "band": 0.18, "chase": 0.10, "bars": 3, "rude": 0.15, "crowd": 40}, "A FAIR FIGHT. A FEW CRASHES WON'T END YOU."],
+	["NORMAL", {"damage": 0.50, "stall": 1.0, "grace": 2.2, "bump": 4.5, "traffic": 65, "pace": 1.0, "temper": 1.0, "shove": 1.0, "band": 0.12, "chase": 0.16, "bars": 1, "rude": 0.30, "crowd": 60}, "RUSH HOUR. THEY WANT YOUR TEETH."],
+	["HARD", {"damage": 0.95, "stall": 1.25, "grace": 1.4, "bump": 3.6, "traffic": 90, "pace": 1.06, "temper": 1.6, "shove": 1.35, "band": 0.07, "chase": 0.19, "bars": 0, "rude": 0.50, "crowd": 80}, "GRIDLOCK. NO MERCY. BRING A BETTER BIKE."]]
+const SONGS := [["race_1", "RED LIGHT ROMANCE", "DEAD SPOKES"], ["race_2", "NO REFUNDS, NO REGRETS", "SKID PATCH"],
+	["race_3", "DETENTION BICYCLE CLUB", "THE FLAT TIRES"], ["race_4", "LAST BUS OUT OF TOWN", "CHAIN WITCH"],
+	["race_5", "YOUR COUCH, MY PROBLEM", "TWO DOLLAR TUBES"], ["race_6", "32 SPOKES OF FURY", "U-LOCK CLAN"],
+	["race_7", "PORCH LIGHT SUNDAY", "CORNER STORE CREW"], ["race_8", "VILLAIN IN THE BIKE LANE", "IRON HELMET"]]
+
+var level := 0
+var song := -1
+var difficulty := 1
+var loadout := {"FRAME": 0, "BARS": 0, "RIMS": 0, "CRANKS": 0, "TIRES": 0, "HEADWEAR": 0, "TOP": 0, "BOTTOM": 0, "SHOES": 0, "BAG": 0}
+var binds := {}
+var volumes := {}             # bus -> 0..LOUDEST
+var subtitles := true
+var save_path := "user://garage.cfg"
+var args := OS.get_cmdline_user_args()
+var _pool: Array[AudioStreamPlayer] = []
+var _music: AudioStreamPlayer
+
+
+func _enter_tree() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	for a in ACTIONS:
+		InputMap.add_action(a, 0.12)
+	for a in FIXED:
+		InputMap.add_action(a, 0.5)
+		for id in FIXED[a]: InputMap.action_add_event(a, to_event(id))
+	InputMap.add_action("mash", 0.5)
+	if "--test" in args:                                   # never touch the player's real save from a test
+		save_path = "user://test_%d.cfg" % OS.get_process_id()
+	for b in BUSES:
+		volumes[b] = LOUDEST
+		AudioServer.add_bus()
+		AudioServer.set_bus_name(AudioServer.bus_count - 1, b)
+	reset_binds()
+	load_settings()
+	apply_volumes()
+	for i in 10:
+		var p := AudioStreamPlayer.new()
+		p.bus = "AMBIENT"
+		add_child(p)
+		_pool.append(p)
+	_music = AudioStreamPlayer.new()
+	_music.volume_db = MUSIC_DB
+	_music.bus = "MUSIC"
+	add_child(_music)
+
+
+func _exit_tree() -> void:                                  # drop static caches so shutdown is clean
+	Psx._mats.clear()
+	Psx._scenes.clear()
+	Voices.lines = {}
+	PixelUI.font = null
+
+
+func load_settings() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load(save_path) != OK:
+		return
+	for k in loadout:
+		loadout[k] = clampi(int(cfg.get_value("garage", k, cfg.get_value("garage", RENAMED.get(k, k), 0))), 0, PARTS[k].size() - 1)
+	difficulty = clampi(int(cfg.get_value("garage", "DIFFICULTY", 1)), 0, DIFFICULTY.size() - 1)
+	level = clampi(int(cfg.get_value("garage", "LEVEL", 0)), 0, CityMap.LEVELS.size() - 1)
+	for b in BUSES: volumes[b] = clampi(int(cfg.get_value("sound", b, LOUDEST)), 0, LOUDEST)
+	subtitles = bool(cfg.get_value("sound", "SUBTITLES", true))
+	apply_volumes()
+	for a in ACTIONS:
+		for dev in ["key", "pad"]:
+			var ids: Variant = cfg.get_value("controls", a + "_" + dev, [])
+			if ids is Array:
+				var ok: Array = ids.filter(func(id: Variant) -> bool: return id is String and is_pad(id) == (dev == "pad") and to_event(id) != null)
+				if not ok.is_empty(): binds[a][dev] = ok
+	for a in ACTIONS:                                       # an action added since this file was saved must not steal a key you already use
+		for dev in ["key", "pad"]:
+			if cfg.has_section_key("controls", a + "_" + dev): continue
+			var taken := []
+			for o in ACTIONS:
+				if o != a: taken += binds[o][dev]
+			if binds[a][dev].any(func(id: String) -> bool: return id in taken):
+				for n in SPARES[dev]:
+					var id := ("k:%d" if dev == "key" else "b:%d") % n
+					if id not in taken:
+						binds[a][dev] = [id]
+						break
+	apply_binds()
+
+
+func save_settings() -> void:
+	var cfg := ConfigFile.new()
+	for k in loadout:
+		cfg.set_value("garage", k, loadout[k])
+	cfg.set_value("garage", "DIFFICULTY", difficulty)
+	cfg.set_value("garage", "LEVEL", level)
+	for b in BUSES: cfg.set_value("sound", b, volumes[b])
+	cfg.set_value("sound", "SUBTITLES", subtitles)
+	for a in ACTIONS:
+		for dev in ["key", "pad"]: cfg.set_value("controls", a + "_" + dev, binds[a][dev])
+	cfg.save(save_path)
+
+
+# ---------------------------------------------------------------- controls
+# A binding is a short string: "k:<physical keycode>", "b:<pad button>" or "a:<pad axis>:<sign>".
+static func is_pad(id: String) -> bool:
+	return not id.begins_with("k:")
+
+
+static func to_event(id: String) -> InputEvent:
+	var f := id.split(":")
+	if f.size() < 2 or not f[1].is_valid_int():
+		return null
+	match f[0]:
+		"k":
+			var e := InputEventKey.new()
+			e.physical_keycode = int(f[1]) as Key
+			return e
+		"b":
+			var e := InputEventJoypadButton.new()
+			e.button_index = int(f[1]) as JoyButton
+			e.device = -1
+			return e
+		"a":
+			if f.size() < 3: return null
+			var e := InputEventJoypadMotion.new()
+			e.axis = int(f[1]) as JoyAxis
+			e.axis_value = signf(float(f[2]))
+			e.device = -1
+			return e if e.axis_value != 0.0 else null
+	return null
+
+
+## The binding a raw press represents, or "" if it is not a deliberate press.
+static func from_event(e: InputEvent) -> String:
+	if e is InputEventKey and e.pressed and not e.echo:
+		var k: int = e.physical_keycode if e.physical_keycode else e.keycode
+		return "k:%d" % k if k else ""
+	if e is InputEventJoypadButton and e.pressed:
+		return "b:%d" % e.button_index
+	if e is InputEventJoypadMotion and absf(e.axis_value) > 0.6:
+		return "a:%d:%d" % [e.axis, int(signf(e.axis_value))]
+	return ""
+
+
+func reset_binds() -> void:
+	binds = {}
+	for a in ACTIONS:
+		binds[a] = {"key": ACTIONS[a][1].duplicate(), "pad": ACTIONS[a][2].duplicate()}
+	apply_binds()
+
+
+func apply_binds() -> void:
+	for a in ACTIONS:
+		InputMap.action_erase_events(a)
+		for id in binds[a].key + binds[a].pad: InputMap.action_add_event(a, to_event(id))
+	InputMap.action_erase_events("mash")                    # getting up: whatever swings the lock, plus Enter / A
+	for id in binds.attack.key + binds.attack.pad + ["k:%d" % KEY_ENTER, "b:%d" % JOY_BUTTON_A]:
+		InputMap.action_add_event("mash", to_event(id))
+
+
+## Make `id` the main binding of `action`. Another action holding it falls back to its spare,
+## or takes our old one if it has none, so nothing is ever left unbound.
+func rebind(action: String, id: String) -> String:
+	if action == "pause" and id in ["k:%d" % KEY_BACKSPACE, "b:%d" % JOY_BUTTON_B]:
+		return "%s QUITS TO THE GARAGE WHILE PAUSED" % name_of(id)
+	var dev := "pad" if is_pad(id) else "key"
+	var old: String = binds[action][dev][0]
+	var note := "%s IS NOW %s" % [ACTIONS[action][0], name_of(id)]
+	if id != old:
+		binds[action][dev].erase(id)
+		for a in ACTIONS:
+			var list: Array = binds[a][dev]
+			if a == action or id not in list:
+				continue
+			if list.size() == 1:
+				list[0] = old
+				note = "SWAPPED WITH " + ACTIONS[a][0]
+			else:
+				list.erase(id)
+				note = "%s TAKEN FROM %s, WHICH KEEPS %s" % [name_of(id), ACTIONS[a][0], name_of(list[0])]
+		binds[action][dev][0] = id
+	apply_binds()
+	save_settings()
+	return note
+
+
+static func name_of(id: String) -> String:
+	var f := id.split(":")
+	var n := int(f[1])
+	match f[0]:
+		"k":
+			if n == KEY_ESCAPE: return "ESC"
+			var s := ""
+			if DisplayServer.get_name() != "headless":          # show what is printed on this keyboard's keycap
+				s = OS.get_keycode_string(DisplayServer.keyboard_get_label_from_physical(n as Key))
+			for c in s:
+				if c.unicode_at(0) > 122: s = ""
+			return (s if s != "" else OS.get_keycode_string(n as Key)).to_upper()
+		"b": return PAD_NAMES.get(n, "BUTTON %d" % n)
+		_:
+			if n == JOY_AXIS_TRIGGER_LEFT: return "LT"
+			if n == JOY_AXIS_TRIGGER_RIGHT: return "RT"
+			var plus := int(f[2]) > 0
+			var dir := ("RIGHT" if plus else "LEFT") if n in [JOY_AXIS_LEFT_X, JOY_AXIS_RIGHT_X] else ("DOWN" if plus else "UP")
+			return ("L" if n < JOY_AXIS_RIGHT_X else "R") + "-STICK " + dir
+
+
+## Main binding for prompts, for whichever device is in use.
+func label(action: String) -> String:
+	return name_of(binds[action]["pad" if has_pad() else "key"][0])
+
+
+func steer_label() -> String:
+	var l := label("left")
+	var r := label("right")
+	return "L-STICK" if l == "L-STICK LEFT" and r == "L-STICK RIGHT" else l + "/" + r
+
+
+func option(cat: String, build: Dictionary) -> Array:
+	return PARTS[cat][build.get(cat, 0)]
+
+
+func stats(build: Dictionary) -> Array:
+	var s := BASE.duplicate()
+	for cat in PARTS:
+		for i in 4:
+			s[i] += option(cat, build)[2][i]
+	return s.map(func(v: int) -> int: return clampi(v, 1, 12))
+
+
+func has_pad() -> bool:
+	return not Input.get_connected_joypads().is_empty()
+
+
+func stream(id: String, loop := false) -> AudioStreamWAV:
+	var s: AudioStreamWAV = load("res://assets/audio/%s.wav" % id)
+	if loop:
+		s = s.duplicate()                                     # load() hands everyone the same copy: looping that one would make sfx() play it for ever
+		s.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		s.loop_end = int(s.get_length() * s.mix_rate)
+	return s
+
+
+## Half way down sounds about half as loud; 0 is silent.
+func apply_volumes() -> void:
+	for b in BUSES:
+		var i := AudioServer.get_bus_index(b)
+		AudioServer.set_bus_mute(i, volumes[b] == 0)
+		AudioServer.set_bus_volume_db(i, 40.0 * log(maxf(volumes[b], 1.0) / LOUDEST) / log(10.0))
+
+
+func sfx(id: String, volume := 0.0, pitch := 1.0) -> void:
+	for p in _pool:
+		if not p.playing:
+			p.stream = stream(id)
+			p.volume_db = volume
+			p.pitch_scale = pitch
+			p.play()
+			return
+
+
+## Pull the music down by this many dB while somebody is talking.
+func duck(db: float) -> void:
+	_music.volume_db = move_toward(_music.volume_db, MUSIC_DB - db, 0.6)
+
+
+func music(id: String, loop := true) -> void:
+	_music.stream = stream(id, loop)
+	_music.volume_db = MUSIC_DB
+	_music.play()
+
+
+## How far into the music we are, or -1 if it is not playing.
+func music_at() -> float:
+	return _music.get_playback_position() + AudioServer.get_time_since_last_mix() - AudioServer.get_output_latency() if _music.playing else -1.0
+
+
+## Did somebody just press something? Any key, any button, a click, or a good shove of a stick.
+static func any_press(e: InputEvent) -> bool:
+	if e is InputEventKey and e.physical_keycode in [KEY_META, KEY_CTRL, KEY_ALT]: return false      # on their way to another window
+	return from_event(e) != "" or (e is InputEventMouseButton or e is InputEventAction) and e.pressed
+
+
+## Random race track, never the same one twice in a row. Returns [file, title, band].
+func race_music() -> Array:
+	song = randi() % SONGS.size() if song < 0 else (song + 1 + randi() % (SONGS.size() - 1)) % SONGS.size()
+	music(SONGS[song][0])
+	return SONGS[song]

@@ -1,0 +1,30 @@
+# Changelog
+
+[Semantic versioning](https://semver.org), before 1.0: the middle number is for milestones that change what the game is (0.2.0 was pedestrians). Everything else, features, cities and fixes alike, bumps the last.
+The number also lives in `project.godot` (`config/version`), and each version from 0.2.9 on has a git tag. Earlier ones were counted afterwards from the request history and have no save point.
+
+## 2026-12-24
+- **0.2.9** Intro film: smooth camera, no repeated passes, no cars in shot
+- **0.2.8** Attract mode: intro film, demo race for every city, announcer on the title screen. Menu: Q/E changes page, A/D changes options
+- **0.2.7** Jakarta runs faster. Front wheels turn on damaged bikes
+- **0.2.6** Melbourne, Jakarta, Mexico City, Paris, New York, Warsaw
+- **0.2.5** Skid sound stops when the race does
+- **0.2.4** Skid stop at the finish. Options on the laptop: controls, difficulty, volumes, subtitles
+
+## 2026-12-23
+- **0.2.3** Ten riders, one from each city. Starting grid clear of oncoming traffic
+- **0.2.2** Workshop floor back on the ground
+- **0.2.1** Montreal, Seattle, Tokyo, Barcelona, London, Milan, Bogota
+- **0.2.0** Pedestrians
+- **0.1.11** Hitting something solid or being hit by a car ends a boost, a nudge does not
+- **0.1.10** U-lock swings, powerslides and being hit by a rival end a boost
+- **0.1.9** Aero tuck. Rivals close the gap when you lead
+- **0.1.8** Globe takes the short way round, still camera on the bike, clothes clip less
+- **0.1.7** Main menu sections: globe, bike stand, outfits
+- **0.1.6** San Francisco. Realistic crushed voices, harsher lines
+- **0.1.5** Nutrition bars for takedowns. First voices. Flickering fixed
+- **0.1.4** Drafting, nutrition bars, faster traffic, hip hop tracks, hats
+- **0.1.3** Tucson. More traffic, more songs, difficulty rebalanced
+- **0.1.2** Difficulty settings, lower top speed, pop punk music
+- **0.1.1** Remappable controls
+- **0.1.0** First prototype: Austin
