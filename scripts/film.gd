@@ -70,8 +70,7 @@ class Overlay extends PixelUI:
 			draw_rect(Rect2(0, 0, W, H), Color(0.05, 0.02, 0.09))
 			draw_colored_polygon(PackedVector2Array([Vector2(0, 100), Vector2(W, 84), Vector2(W, 170), Vector2(0, 186)]), ink)
 			var big := mini(7, int((W - 24) / (film.card.length() * 6)))
-			draw_set_transform(Vector2(0, 0))
-			for k in [[3, Color(0.05, 0.02, 0.09)], [0, PixelUI.INK]]: txt(film.card, W / 2 + k[0], 135 - big * 3.5 + k[0], k[1], big, 1, "card")
+			txt(film.card, W / 2, 135 - big * 3.5, PixelUI.INK, big, 1, "card")
 			return
 		if t >= Film.LOGO:
 			draw_rect(Rect2(0, 0, W, H), Color(0.05, 0.02, 0.09, 0.78))

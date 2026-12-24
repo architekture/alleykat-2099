@@ -478,7 +478,7 @@ func flow() -> void:
 	await ticks(5)
 	check(main.screen is Menu and main.screen.page == "garage" and not get_tree().paused, "quit from pause returns to the garage")
 
-## Text over a chunky world: the world at half the size of the canvas, blown up in hard pixels, and a window that shows the canvas in whole pixels.
+## Text over a chunky world: the world at a quarter of the size of the canvas, blown up in hard pixels, and a window that shows the canvas in whole pixels.
 func crisp() -> void:
 	var v := get_viewport()
 	var g := func(k: String) -> Variant: return ProjectSettings.get_setting(k)
@@ -487,6 +487,7 @@ func crisp() -> void:
 	check(shown == shown.round() and shown.x == shown.y, "the window shows every pixel at %s" % shown)
 	check(canvas * v.scaling_3d_scale == Vector2(480, 270), "the world is %s" % (canvas * v.scaling_3d_scale))
 	check(v.scaling_3d_mode == Viewport.SCALING_3D_MODE_NEAREST, "and its pixels are hard (mode %d)" % v.scaling_3d_mode)      # the Mac has its own setting for this
+	for k in PixelUI.DETAIL: check(PixelUI.FINE % int(PixelUI.DETAIL[k]) == 0, "%s text: %d pixels to one of the world" % [k, PixelUI.DETAIL[k]])
 	PixelUI.width("A")
 	var same := true
 	for c in range(32, 96): same = same and PixelUI.font_fine.get_string_size(char(c), 0, -1, 16) == PixelUI.font.get_string_size(char(c), 0, -1, 8) * 2.0
@@ -602,6 +603,7 @@ func attract() -> void:
 	main.screen.sync = false                                  # faster than the music
 	await until(func() -> bool: return not main.screen is Film, 4000)
 	check(main.screen is Menu and main.screen.page == "title" and main.patience == 30.0, "the film ends on the title screen")
+	check(main.screen._shout.playing and main.screen._shout.stream.resource_path.contains("ann_title") and main.screen._shout.bus == "ANNOUNCER", "ALLEYKAT! TWENTY! NINETY-NINE! as it comes up, nothing pressed")
 	await ticks(2)
 	check(not get_tree().physics_interpolation, "and leaves the races running as they always did")
 	await ticks(60 * 28)
@@ -637,14 +639,16 @@ func attract() -> void:
 	axis(JOY_AXIS_LEFT_X, 0.0)
 	await ticks(2)
 	check(main.screen is Menu and main.screen.page == "title", "a shove of the stick: title, and no further")
+	main.screen._shout.stop()
 	await press(KEY_ESCAPE)
 	check(main.screen.page == "garage", "any key: garage")
-	check(main.screen._shout.playing and main.screen._shout.stream.resource_path.contains("ann_title") and main.screen._shout.bus == "ANNOUNCER", "ALLEYKAT! TWENTY! NINETY-NINE!")
-	main.screen._shout.stop()
+	check(not main.screen._shout.playing, "no announcer on the way in")
 	await ticks(60 * 35)
 	check(main.screen is Menu and main.screen.page == "garage", "no demo starts while you are in the garage")
 	check(str([Game.level, Game.difficulty, Game.loadout, Game.binds, Game.volumes]) == mine, "your city, difficulty, bike and settings are as you left them")
 	check(not FileAccess.file_exists(Game.save_path), "nothing was saved")
+	await key("back")
+	check(main.screen.page == "title" and main.screen._shout.playing, "back out to the title and the announcer calls it again")
 
 ## Looks through the film's camera once everything has moved: how suddenly does it change speed?
 class Steady extends Node:

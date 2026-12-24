@@ -6,7 +6,7 @@ var _posted := false
 func _ready() -> void:
 	out = Game.args[0]
 	AudioServer.set_bus_mute(0, true)
-	get_window().size = Vector2i(960, 540)
+	get_window().size = Vector2i(1920, 1080)
 	if has_method(Game.args[1]): await call(Game.args[1])
 	else: await call(Game.args[1].get_slice("_", 0), CityMap.LEVELS.find(Game.args[1].get_slice("_", 1)))      # tour_tokyo, zoo_milan, ride_bogota
 	get_tree().quit()
@@ -715,7 +715,7 @@ func census() -> void:
 ## film <name> [index of a place in RACES, RACES, CRUISES, RACES, FINISHES]: the opening film, two pictures a bar
 func film() -> void:
 	post()
-	get_window().size = Vector2i(960, 540)
+	get_window().size = Vector2i(1920, 1080)
 	var f := Film.new()
 	f.sync = false
 	if Game.args.size() > 7:
@@ -765,7 +765,7 @@ func attract() -> void:
 ## demos <cities>: the demo race of each city, a picture every 7 seconds until it is over
 func demos() -> void:
 	post()
-	get_window().size = Vector2i(960, 540)
+	get_window().size = Vector2i(1920, 1080)
 	for i in CityMap.LEVELS.size():
 		if not _wanted(i): continue
 		var c: String = CityMap.LEVELS[i]
@@ -783,7 +783,7 @@ func demos() -> void:
 ## fonts: the big text in every look of PixelUI.LOOKS, in the places it turns up
 func fonts() -> void:
 	post()
-	get_window().size = Vector2i(960, 540)
+	get_window().size = Vector2i(1920, 1080)
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var each := func(what: String) -> void:
 		for i in PixelUI.LOOKS.size():
@@ -834,7 +834,7 @@ func fonts() -> void:
 ## scenic <cities>: a small picture of every leg from the saddle, to pick good stretches from (scripts/film.gd)
 func scenic() -> void:
 	post()
-	get_window().size = Vector2i(960, 540)
+	get_window().size = Vector2i(1920, 1080)
 	for level in CityMap.LEVELS.size():
 		if not _wanted(level): continue
 		CityMap.load_level(level)

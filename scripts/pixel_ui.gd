@@ -1,6 +1,6 @@
 class_name PixelUI extends Control
 ## Immediate-mode drawing helpers. Everything is laid out on a 480x270 grid, the size the world is drawn at, but the screen is FINE times that,
-## so letters from a font file come out twice as sharp as the world behind them, still in hard pixels.
+## so letters can be sharper than the world behind them, still in hard pixels. DETAIL says how much, for each kind of text.
 
 const INK := Color("f4ecd8")
 const DIM := Color("8a7fa0")
@@ -18,7 +18,8 @@ const LOOKS := [
 	["ARCADE RACER", {"small": ["", 1.0], "number": ["RacingSansOne", 1.1], "loud": ["RacingSansOne", 1.1], "card": ["RacingSansOne", 1.1], "name": ["RacingSansOne", 1.1], "logo": ["RacingSansOne", 1.15]}],
 	["ORIGINAL", {"small": ["", 1.0], "number": ["", 1.0], "loud": ["", 1.0], "card": ["", 1.0], "name": ["", 1.0], "logo": ["", 1.0]}]]
 static var look := 0
-const FINE := 2
+const FINE := 4
+const DETAIL := {"small": 2, "number": 2, "loud": 2, "card": 4, "name": 4, "logo": 4}      # pixels of text to a pixel of the world: 1, 2 or 4. Our own letters stop at 2
 var fine := FINE                     # 1 for a screen inside the world: the laptop
 static var font: Font                # our own letters
 static var font_fine: Font           # the same, twice as fine
@@ -28,7 +29,7 @@ static var _fits := {}               # what _fit worked out before
 
 func _init(p_fine := FINE) -> void:
 	fine = p_fine
-	anchor_right = 1.0 / fine            # half the screen, drawn twice the size
+	anchor_right = 1.0 / fine            # a quarter of the screen, drawn four times the size
 	anchor_bottom = 1.0 / fine
 	scale = Vector2.ONE * fine
 	mouse_filter = MOUSE_FILTER_IGNORE
@@ -61,9 +62,10 @@ static func _fit(s: String, scale_: int, role: String) -> Array:
 	var k: Array = _files[f[0]]
 	var room := s.length() * 6.0 * scale_                         # never wider than our own letters would be
 	if role == "logo": room = minf(room * 1.25, 452.0)             # nothing beside it to bump into but the edge of the screen
-	var size_ := maxi(6, roundi(7.0 * scale_ * f[1] / k[1] * FINE))      # in fine pixels
-	while size_ > 6 and k[0].get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size_).x > room * FINE: size_ -= 1
-	_fits[key] = [k[0], size_, k[0].get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size_).x / FINE]
+	var d: int = DETAIL[role]
+	var size_ := maxi(6, roundi(7.0 * scale_ * f[1] / k[1] * d))      # in pixels of text
+	while size_ > 6 and k[0].get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size_).x > room * d: size_ -= 1
+	_fits[key] = [k[0], size_, k[0].get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size_).x / d]
 	return _fits[key]
 
 
@@ -87,18 +89,25 @@ static func width(s: String, scale_ := 1, role := "") -> float:
 	return _fit(s, scale_, role)[2]
 
 
+## How far the shadow falls: a pixel or two under small text, and hardly further under the big stuff.
+static func _drop(scale_: int, d: int) -> float:
+	return float(scale_) if scale_ < 3 else roundf((1.5 + scale_ * 0.15) * d) / d
+
+
 ## align: 0 left, 1 centre, 2 right. Capitals stand 7 * scale_ tall with their feet 8 * scale_ below y, whatever the font.
 func txt(s: String, x: float, y: float, col := INK, scale_ := 1, align := 0, role := "") -> void:
 	var f := _fit(s, scale_, role)
-	var ox := floorf(x - f[2] * align * 0.5)
+	var d: int = mini(fine, DETAIL[role if role != "" else _role(s, scale_)])
+	var ox := floorf((x - f[2] * align * 0.5) * d) / d
+	var oy := floorf(y * d) / d
 	for pass_ in 2:
 		var ink := Color(0.03, 0.01, 0.06, col.a * 0.9) if pass_ == 0 else col
-		var at := Vector2(ox, floorf(y)) + (Vector2.ONE * scale_ if pass_ == 0 else Vector2.ZERO)
+		var at := Vector2(ox, oy) + (Vector2.ONE * _drop(scale_, d) if pass_ == 0 else Vector2.ZERO)
 		if f[0] == null:
-			draw_set_transform(at, 0, Vector2.ONE * scale_ / fine)
-			draw_string(font if fine == 1 else font_fine, Vector2(0, 8 * fine), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 8 * fine, ink)
+			draw_set_transform(at, 0, Vector2.ONE * scale_ / d)
+			draw_string(font if d == 1 else font_fine, Vector2(0, 8 * d), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 8 * d, ink)
 		else:
-			draw_set_transform(at + Vector2(0, 8 * scale_), 0, Vector2.ONE / FINE)
+			draw_set_transform(at + Vector2(0, 8 * scale_), 0, Vector2.ONE / d)
 			draw_string(f[0], Vector2.ZERO, s, HORIZONTAL_ALIGNMENT_LEFT, -1, f[1], ink)
 	draw_set_transform(Vector2.ZERO)
 

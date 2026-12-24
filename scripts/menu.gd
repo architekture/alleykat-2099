@@ -49,7 +49,7 @@ var laptop := Laptop_.new(1)
 var kat: MeshInstance3D
 var _glass := SubViewport.new()
 var _voice := AudioStreamPlayer.new()      # lets you hear the volume you just set
-var _shout := AudioStreamPlayer.new()      # the announcer, on your way in
+var _shout := AudioStreamPlayer.new()      # the announcer, when the title comes up
 var _entered := -1
 var _sample := 0.0          # seconds until it plays
 var _heard := ""            # what it said, as a subtitle
@@ -87,7 +87,6 @@ class Panel_ extends PixelUI:
 			return
 		if menu.section == Menu.RACES: _races(pad)
 		else: _parts(W)
-		if menu._shout.playing and Game.subtitles: txt(String(Voices.lines.ann_title.lines[0]).get_slice("|", 0), W / 2 + 92, 32, PixelUI.YEL, 1, 1)
 		panel(Rect2(0, H - 38, W, 38), Color(0.05, 0.02, 0.10, 0.85), PixelUI.DIM)
 		txt(("LB/RB SECTION    D-PAD PICK    A RACE" if pad else "Q/E SECTION    W/A/S/D PICK    ENTER RACE") if menu.section == Menu.RACES else ("LB/RB SECTION    UP/DOWN PICK    LEFT/RIGHT CHANGE    START RACE" if pad else "Q/E SECTION    W/S PICK    A/D CHANGE    R RACE"), W / 2, H - 32, PixelUI.INK, 1, 1)
 		txt("%s PEDAL  %s SKID  %s STEER  %s SWING LOCK  %s EAT  %s AERO  %s LOOK BACK" % [Game.label("throttle"), Game.label("skid"), Game.steer_label(), Game.label("attack"), Game.label("eat"), Game.label("aero"), Game.label("look_back")], W / 2, H - 18, PixelUI.DIM, 1, 1)
@@ -287,6 +286,7 @@ func _ready() -> void:
 	var layer := CanvasLayer.new()
 	layer.add_child(ui)
 	add_child(layer)
+	if page == "title": _welcome()
 
 
 func _build_room() -> void:
@@ -557,6 +557,7 @@ func _navigate() -> void:
 	elif on.call("back"):
 		Game.save_settings()
 		page = "title"
+		_welcome()
 
 
 func _race() -> void:
@@ -592,7 +593,6 @@ func enter() -> void:
 	page = "garage"
 	_entered = Engine.get_process_frames() + 1
 	Game.sfx("select", -6.0)
-	_welcome()
 
 
 ## "ALLEYKAT! TWENTY! NINETY-NINE!"
