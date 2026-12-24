@@ -11,21 +11,39 @@ GLOW = 40
 def out(t, name): t.save(os.path.join(ROOT, "textures", name + ".png"))
 
 # ---------------------------------------------------------------- font
-def font():
-    cols, cw, ch = 16, 6, 9
+def fine(m):
+    """The same letter on a grid twice as fine. Where two dots touch only at a corner, the stairs between them become a slope; square corners stay square."""
+    p = np.pad(m, 1)
+    f = m.repeat(2, 0).repeat(2, 1)
+    for y, x in zip(*np.nonzero(~m)):
+        for dy, dx in ((-1, -1), (-1, 1), (1, -1), (1, 1)):
+            if p[y + 1 + dy, x + 1] and p[y + 1, x + 1 + dx] and not p[y + 1 + dy, x + 1 + dx]:
+                f[y * 2 + (dy > 0), x * 2 + (dx > 0)] = True
+    return f
+
+
+def font(name="alley", k=1):
+    """alley: 5x7 dots, for screens inside the world. alley2: the same letters on a grid twice as fine, for text over it."""
+    cols, cw, ch = 16, 6 * k, 9 * k
     t = Tex(cols * cw, 4 * ch + 4, "#ffffff", 0)
-    lines = ['info face="alley" size=8 bold=0 italic=0 charset="" unicode=1 stretchH=100 smooth=0 aa=1 padding=0,0,0,0 spacing=0,0',
-             'common lineHeight=10 base=8 scaleW=%d scaleH=%d pages=1 packed=0' % (t.w, t.h), 'page id=0 file="alley.png"']
+    lines = ['info face="%s" size=%d bold=0 italic=0 charset="" unicode=1 stretchH=100 smooth=0 aa=1 padding=0,0,0,0 spacing=0,0' % (name, 8 * k),
+             'common lineHeight=%d base=%d scaleW=%d scaleH=%d pages=1 packed=0' % (10 * k, 8 * k, t.w, t.h), 'page id=0 file="%s.png"' % name]
     chars = []
     for i in range(64):
         x, y = (i % cols) * cw, (i // cols) * ch
-        t.mask(glyph(chr(32 + i)), x, y, "#ffffff", 255)
+        g = glyph(chr(32 + i))
+        t.mask(fine(g) if k == 2 else g, x, y, "#ffffff", 255)
         ids = [32 + i] + ([64 + i] if 33 <= i <= 58 else [])   # lowercase reuses caps
         for c in ids:
-            chars.append("char id=%d x=%d y=%d width=5 height=7 xoffset=0 yoffset=1 xadvance=6 page=0 chnl=15" % (c, x, y))
+            chars.append("char id=%d x=%d y=%d width=%d height=%d xoffset=0 yoffset=%d xadvance=%d page=0 chnl=15" % (c, x, y, 5 * k, 7 * k, k, 6 * k))
     lines += ["chars count=%d" % len(chars)] + chars
-    t.save(os.path.join(ROOT, "fonts", "alley.png"))
-    open(os.path.join(ROOT, "fonts", "alley.fnt"), "w").write("\n".join(lines) + "\n")
+    t.save(os.path.join(ROOT, "fonts", name + ".png"))
+    open(os.path.join(ROOT, "fonts", name + ".fnt"), "w").write("\n".join(lines) + "\n")
+
+
+def fonts():
+    font()
+    font("alley2", 2)
 
 # ---------------------------------------------------------------- rider
 def skull_wheel(t, cx, cy, c):
@@ -647,5 +665,5 @@ def peds():
     t = Tex(32, 32, "#d8d8d8", seed=202).noise(10); t.rect(0, 0, 32, 10, "#ececec"); t.rect(0, 10, 32, 1, "#7a7a7a"); t.rect(13, 8, 6, 5, "#c8b46a"); cell(30, t)
     cell(31, Tex(32, 32, "#bfeaff", 0, seed=203).noise(6)); out(T, "peds")
 
-for fn in (font, rider, bike, ground, facades, signs, props, tucson, sanfran, fits, garage, peds, cities_tex.build, cities2_tex.build): fn()
+for fn in (fonts, rider, bike, ground, facades, signs, props, tucson, sanfran, fits, garage, peds, cities_tex.build, cities2_tex.build): fn()
 print("textures:", len(os.listdir(os.path.join(ROOT, "textures"))))

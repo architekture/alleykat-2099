@@ -1,5 +1,6 @@
 class_name PixelUI extends Control
-## Immediate-mode drawing helpers on the 480x270 canvas, using the generated 5x7 font.
+## Immediate-mode drawing helpers. Everything is laid out on a 480x270 grid, the size the world is drawn at, but the screen is FINE times that,
+## so letters from a font file come out twice as sharp as the world behind them, still in hard pixels.
 
 const INK := Color("f4ecd8")
 const DIM := Color("8a7fa0")
@@ -17,13 +18,19 @@ const LOOKS := [
 	["ARCADE RACER", {"small": ["", 1.0], "number": ["RacingSansOne", 1.1], "loud": ["RacingSansOne", 1.1], "card": ["RacingSansOne", 1.1], "name": ["RacingSansOne", 1.1], "logo": ["RacingSansOne", 1.15]}],
 	["ORIGINAL", {"small": ["", 1.0], "number": ["", 1.0], "loud": ["", 1.0], "card": ["", 1.0], "name": ["", 1.0], "logo": ["", 1.0]}]]
 static var look := 0
-static var font: Font
+const FINE := 2
+var fine := FINE                     # 1 for a screen inside the world: the laptop
+static var font: Font                # our own letters
+static var font_fine: Font           # the same, twice as fine
 static var _files := {}              # path -> [font, height of a capital per point]
 static var _fits := {}               # what _fit worked out before
 
 
-func _init() -> void:
-	set_anchors_preset(PRESET_FULL_RECT)
+func _init(p_fine := FINE) -> void:
+	fine = p_fine
+	anchor_right = 1.0 / fine            # half the screen, drawn twice the size
+	anchor_bottom = 1.0 / fine
+	scale = Vector2.ONE * fine
 	mouse_filter = MOUSE_FILTER_IGNORE
 
 
@@ -36,7 +43,9 @@ static func _fit(s: String, scale_: int, role: String) -> Array:
 	if role == "": role = _role(s, scale_)
 	var f: Array = LOOKS[look][1][role]
 	if f[0] == "":
-		if font == null: font = load("res://assets/fonts/alley.fnt")
+		if font == null:
+			font = load("res://assets/fonts/alley.fnt")
+			font_fine = load("res://assets/fonts/alley2.fnt")
 		return [null, 8, s.length() * 6 * scale_ - scale_]
 	if not _files.has(f[0]):
 		var file: FontFile = load("res://assets/fonts/%s.ttf" % f[0])
@@ -44,6 +53,7 @@ static func _fit(s: String, scale_: int, role: String) -> Array:
 		file.hinting = TextServer.HINTING_NONE
 		file.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
 		file.generate_mipmaps = false
+		file.oversampling = 1.0
 		_files[f[0]] = [file, _capital(file)]
 	var key := [s, scale_, role]
 	if _fits.has(key): return _fits[key]
@@ -51,9 +61,9 @@ static func _fit(s: String, scale_: int, role: String) -> Array:
 	var k: Array = _files[f[0]]
 	var room := s.length() * 6.0 * scale_                         # never wider than our own letters would be
 	if role == "logo": room = minf(room * 1.25, 452.0)             # nothing beside it to bump into but the edge of the screen
-	var size_ := maxi(6, roundi(7.0 * scale_ * f[1] / k[1]))
-	while size_ > 6 and k[0].get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size_).x > room: size_ -= 1
-	_fits[key] = [k[0], size_, k[0].get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size_).x]
+	var size_ := maxi(6, roundi(7.0 * scale_ * f[1] / k[1] * FINE))      # in fine pixels
+	while size_ > 6 and k[0].get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size_).x > room * FINE: size_ -= 1
+	_fits[key] = [k[0], size_, k[0].get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size_).x / FINE]
 	return _fits[key]
 
 
@@ -85,11 +95,11 @@ func txt(s: String, x: float, y: float, col := INK, scale_ := 1, align := 0, rol
 		var ink := Color(0.03, 0.01, 0.06, col.a * 0.9) if pass_ == 0 else col
 		var at := Vector2(ox, floorf(y)) + (Vector2.ONE * scale_ if pass_ == 0 else Vector2.ZERO)
 		if f[0] == null:
-			draw_set_transform(at, 0, Vector2.ONE * scale_)
-			draw_string(font, Vector2(0, 8), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, ink)
+			draw_set_transform(at, 0, Vector2.ONE * scale_ / fine)
+			draw_string(font if fine == 1 else font_fine, Vector2(0, 8 * fine), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 8 * fine, ink)
 		else:
-			draw_set_transform(Vector2.ZERO)
-			draw_string(f[0], at + Vector2(0, 8 * scale_), s, HORIZONTAL_ALIGNMENT_LEFT, -1, f[1], ink)
+			draw_set_transform(at + Vector2(0, 8 * scale_), 0, Vector2.ONE / FINE)
+			draw_string(f[0], Vector2.ZERO, s, HORIZONTAL_ALIGNMENT_LEFT, -1, f[1], ink)
 	draw_set_transform(Vector2.ZERO)
 
 

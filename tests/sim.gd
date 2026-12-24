@@ -478,6 +478,20 @@ func flow() -> void:
 	await ticks(5)
 	check(main.screen is Menu and main.screen.page == "garage" and not get_tree().paused, "quit from pause returns to the garage")
 
+## Text over a chunky world: the world at half the size of the canvas, blown up in hard pixels, and a window that shows the canvas in whole pixels.
+func crisp() -> void:
+	var v := get_viewport()
+	var g := func(k: String) -> Variant: return ProjectSettings.get_setting(k)
+	var canvas := Vector2(g.call("display/window/size/viewport_width"), g.call("display/window/size/viewport_height"))
+	var shown := Vector2(g.call("display/window/size/window_width_override"), g.call("display/window/size/window_height_override")) / canvas
+	check(shown == shown.round() and shown.x == shown.y, "the window shows every pixel at %s" % shown)
+	check(canvas * v.scaling_3d_scale == Vector2(480, 270), "the world is %s" % (canvas * v.scaling_3d_scale))
+	check(v.scaling_3d_mode == Viewport.SCALING_3D_MODE_NEAREST, "and its pixels are hard (mode %d)" % v.scaling_3d_mode)      # the Mac has its own setting for this
+	PixelUI.width("A")
+	var same := true
+	for c in range(32, 96): same = same and PixelUI.font_fine.get_string_size(char(c), 0, -1, 16) == PixelUI.font.get_string_size(char(c), 0, -1, 8) * 2.0
+	check(same, "the fine letters take the same room as the old ones")
+
 ## Every look has its fonts, no text comes out wider than the room our own letters take, and Tab flips through them without skipping the film.
 func fonts() -> void:
 	for i in PixelUI.LOOKS.size():

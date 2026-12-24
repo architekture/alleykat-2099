@@ -45,7 +45,7 @@ var looking := ""           # gear the rider is checking out, and for how much l
 var look_t := 0.0
 var fuss := {}              # how far into each inspection pose the rider is, 0..1
 var ui: Panel_
-var laptop := Laptop_.new()
+var laptop := Laptop_.new(1)
 var kat: MeshInstance3D
 var _glass := SubViewport.new()
 var _voice := AudioStreamPlayer.new()      # lets you hear the volume you just set
