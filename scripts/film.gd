@@ -71,7 +71,7 @@ class Overlay extends PixelUI:
 			draw_colored_polygon(PackedVector2Array([Vector2(0, 100), Vector2(W, 84), Vector2(W, 170), Vector2(0, 186)]), ink)
 			var big := mini(7, int((W - 24) / (film.card.length() * 6)))
 			draw_set_transform(Vector2(0, 0))
-			for k in [[3, Color(0.05, 0.02, 0.09)], [0, PixelUI.INK]]: txt(film.card, W / 2 + k[0], 135 - big * 3.5 + k[0], k[1], big, 1)
+			for k in [[3, Color(0.05, 0.02, 0.09)], [0, PixelUI.INK]]: txt(film.card, W / 2 + k[0], 135 - big * 3.5 + k[0], k[1], big, 1, "card")
 			return
 		if t >= Film.LOGO:
 			draw_rect(Rect2(0, 0, W, H), Color(0.05, 0.02, 0.09, 0.78))
@@ -90,8 +90,8 @@ class Overlay extends PixelUI:
 		if up >= 0.0 and up < 2.2 and film.race:
 			var x := 16.0 - 260.0 * pow(maxf(0.0, 1.0 - up * 6.0), 2.0) - 300.0 * pow(maxf(0.0, up - 1.95) * 4.0, 2.0)
 			var name_ := film.race.player.racer
-			draw_rect(Rect2(x - 6, H - 66, PixelUI.width(name_, 3) + 12, 27), PixelUI.HOT)
-			txt(name_, x, H - 63, PixelUI.INK, 3)
+			draw_rect(Rect2(x - 6, H - 66, PixelUI.width(name_, 3, "name") + 12, 27), PixelUI.HOT)
+			txt(name_, x, H - 63, PixelUI.INK, 3, 0, "name")
 			txt(CityMap.level.PLACE, x, H - 35, PixelUI.YEL)
 		if fmod(t, 1.0) < 0.6: txt("PRESS ANY BUTTON", W / 2, H - 14, PixelUI.DIM, 1, 1)
 

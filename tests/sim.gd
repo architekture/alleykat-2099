@@ -483,15 +483,16 @@ func fonts() -> void:
 	for i in PixelUI.LOOKS.size():
 		PixelUI.wear(i)
 		var wide := []
-		for role in ["small", "number", "loud", "logo"]:
+		for role in ["small", "number", "loud", "card", "name", "logo"]:
 			var file: String = PixelUI.LOOKS[i][1][role][0]
 			if file != "" and not ResourceLoader.exists("res://assets/fonts/%s.ttf" % file): wide.append("no " + file)
 		var words: Array = Rival.ROSTER.map(func(o: Array) -> String: return o[0]) + Film.CARDS.map(func(o: Array) -> String: return o[1]) + ["10", "88", "FINISH!", "BIKE TOTALED", "DEAD LAST", "3RD PLACE", "WRONG WAY", "SIDEWALKS ARE FOR WALKING!"]
 		for w in words:
 			for k in [3, 4, 7]:
-				if PixelUI.width(w, k) > w.length() * 6 * k: wide.append("%s at %d" % [w, k])
-				if PixelUI.width(w, k) < w.length() * 1.5 * k: wide.append("%s at %d is tiny" % [w, k])
-		for k in [7, 9]: if PixelUI.width("ALLEYKAT", k, "logo") > 48 * k: wide.append("logo at %d" % k)
+				for role in ["", "card", "name"]:
+					if PixelUI.width(w, k, role) > w.length() * 6 * k: wide.append("%s at %d %s" % [w, k, role])
+					if PixelUI.width(w, k, role) < w.length() * 1.5 * k: wide.append("%s at %d %s is tiny" % [w, k, role])
+		for k in [7, 9]: if PixelUI.width("ALLEYKAT", k, "logo") > 456: wide.append("logo at %d" % k)
 		check(wide.is_empty(), "%s fits everywhere %s" % [PixelUI.LOOKS[i][0], wide])
 	PixelUI.wear(0)
 	var main: Node = load("res://scenes/main.tscn").instantiate()

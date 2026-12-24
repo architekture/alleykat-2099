@@ -74,7 +74,7 @@ class Panel_ extends PixelUI:
 		var pad := Game.has_pad()
 		if menu.page == "title":
 			txt("ALLEYKAT", W / 2, 8, PixelUI.HOT, 7, 1, "logo")
-			txt("2099", W / 2 + 166, 62, PixelUI.CYAN, 3, 2, "logo")
+			txt("2099", W / 2 + 204, 68, PixelUI.CYAN, 3, 2, "logo")
 			txt("NO BRAKES. NO MASTERS. ONE U-LOCK.", W / 2, H - 58, PixelUI.INK, 1, 1)
 			if fmod(menu.t, 1.0) < 0.65: txt("PRESS ANY BUTTON", W / 2, H - 42, PixelUI.YEL, 2, 1)
 			txt("SIXTEEN CITIES  *  ONE GEAR", W / 2, H - 18, PixelUI.DIM, 1, 1)

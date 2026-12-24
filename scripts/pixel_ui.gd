@@ -8,13 +8,14 @@ const CYAN := Color("38e8ff")
 const YEL := Color("ffe83a")
 
 ## Every font in the game, as a few looks to choose from: [file in assets/fonts, size compared with the space the text has]. "" is our own 5x7 one,
-## the only one that reads at the smallest sizes. Text of scale 1 and 2 is "small", 3 and up is "loud" (numbers alone are "number"); the logo asks for "logo".
+## the only one that reads at the smallest sizes. Text of scale 1 and 2 is "small", 3 and up is "loud" (numbers alone are "number"); the logo asks for "logo", and the film for "card" and "name".
 const LOOKS := [
-	["PAINT MARKER", {"small": ["", 1.0], "number": ["PermanentMarker", 1.1], "loud": ["PermanentMarker", 1.1], "logo": ["PermanentMarker", 1.1]}],
-	["GRAFFITI", {"small": ["", 1.0], "number": ["Bangers", 1.15], "loud": ["Bangers", 1.15], "logo": ["SedgwickAveDisplay", 1.1]}],
-	["WET PAINT", {"small": ["", 1.0], "number": ["BowlbyOne", 1.0], "loud": ["BowlbyOne", 1.0], "logo": ["RubikWetPaint", 1.1]}],
-	["ARCADE RACER", {"small": ["", 1.0], "number": ["RacingSansOne", 1.1], "loud": ["RacingSansOne", 1.1], "logo": ["RacingSansOne", 1.15]}],
-	["ORIGINAL", {"small": ["", 1.0], "number": ["", 1.0], "loud": ["", 1.0], "logo": ["", 1.0]}]]
+	["HOUSE MIX", {"small": ["", 1.0], "number": ["Bangers", 1.15], "loud": ["Bangers", 1.15], "card": ["RubikGlitch", 1.0], "name": ["PermanentMarker", 1.1], "logo": ["FasterOne", 1.1]}],
+	["PAINT MARKER", {"small": ["", 1.0], "number": ["PermanentMarker", 1.1], "loud": ["PermanentMarker", 1.1], "card": ["PermanentMarker", 1.1], "name": ["PermanentMarker", 1.1], "logo": ["PermanentMarker", 1.1]}],
+	["GRAFFITI", {"small": ["", 1.0], "number": ["Bangers", 1.15], "loud": ["Bangers", 1.15], "card": ["Bangers", 1.15], "name": ["Bangers", 1.15], "logo": ["SedgwickAveDisplay", 1.1]}],
+	["WET PAINT", {"small": ["", 1.0], "number": ["BowlbyOne", 1.0], "loud": ["BowlbyOne", 1.0], "card": ["BowlbyOne", 1.0], "name": ["BowlbyOne", 1.0], "logo": ["RubikWetPaint", 1.1]}],
+	["ARCADE RACER", {"small": ["", 1.0], "number": ["RacingSansOne", 1.1], "loud": ["RacingSansOne", 1.1], "card": ["RacingSansOne", 1.1], "name": ["RacingSansOne", 1.1], "logo": ["RacingSansOne", 1.15]}],
+	["ORIGINAL", {"small": ["", 1.0], "number": ["", 1.0], "loud": ["", 1.0], "card": ["", 1.0], "name": ["", 1.0], "logo": ["", 1.0]}]]
 static var look := 0
 static var font: Font
 static var _files := {}              # path -> [font, height of a capital per point]
@@ -49,6 +50,7 @@ static func _fit(s: String, scale_: int, role: String) -> Array:
 	if _fits.size() > 300: _fits.clear()
 	var k: Array = _files[f[0]]
 	var room := s.length() * 6.0 * scale_                         # never wider than our own letters would be
+	if role == "logo": room = minf(room * 1.25, 452.0)             # nothing beside it to bump into but the edge of the screen
 	var size_ := maxi(6, roundi(7.0 * scale_ * f[1] / k[1]))
 	while size_ > 6 and k[0].get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size_).x > room: size_ -= 1
 	_fits[key] = [k[0], size_, k[0].get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size_).x]
