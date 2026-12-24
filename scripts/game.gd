@@ -8,11 +8,14 @@ const ACTIONS := {
 	"left": ["STEER LEFT", ["k:%d" % KEY_A, "k:%d" % KEY_LEFT], ["a:%d:-1" % JOY_AXIS_LEFT_X, "b:%d" % JOY_BUTTON_DPAD_LEFT]],
 	"right": ["STEER RIGHT", ["k:%d" % KEY_D, "k:%d" % KEY_RIGHT], ["a:%d:1" % JOY_AXIS_LEFT_X, "b:%d" % JOY_BUTTON_DPAD_RIGHT]],
 	"attack": ["SWING U-LOCK", ["k:%d" % KEY_E], ["b:%d" % JOY_BUTTON_X, "b:%d" % JOY_BUTTON_RIGHT_SHOULDER]],
-	"eat": ["EAT NUTRITION BAR", ["k:%d" % KEY_F], ["b:%d" % JOY_BUTTON_A]],
-	"aero": ["AERO TUCK (HOLD)", ["k:%d" % KEY_SHIFT], ["b:%d" % JOY_BUTTON_B]],
-	"look_back": ["LOOK BACK", ["k:%d" % KEY_Q], ["b:%d" % JOY_BUTTON_Y, "b:%d" % JOY_BUTTON_LEFT_SHOULDER]],
+	"eat": ["EAT NUTRITION BAR", ["k:%d" % KEY_F], ["b:%d" % JOY_BUTTON_DPAD_UP]],
+	"aero": ["AERO TUCK (HOLD)", ["k:%d" % KEY_SHIFT], ["b:%d" % JOY_BUTTON_A]],
+	"look_back": ["LOOK BACK", ["k:%d" % KEY_Q], ["b:%d" % JOY_BUTTON_DPAD_DOWN]],
 	"reset_bike": ["RESET BIKE", ["k:%d" % KEY_R], ["b:%d" % JOY_BUTTON_BACK]],
 	"pause": ["PAUSE", ["k:%d" % KEY_ESCAPE], ["b:%d" % JOY_BUTTON_START]]}
+# Controller defaults that have moved since BINDS 1. A save still holding one gets the new default; anything you chose yourself stays.
+const BINDS := 2
+const MOVED := {"eat": ["b:%d" % JOY_BUTTON_A], "aero": ["b:%d" % JOY_BUTTON_B], "look_back": ["b:%d" % JOY_BUTTON_Y, "b:%d" % JOY_BUTTON_LEFT_SHOULDER]}
 # menu navigation is not remappable, so no set of bindings can lock you out
 const FIXED := {
 	"menu_up": ["k:%d" % KEY_W, "k:%d" % KEY_UP, "b:%d" % JOY_BUTTON_DPAD_UP, "a:%d:-1" % JOY_AXIS_LEFT_Y],
@@ -24,11 +27,11 @@ const FIXED := {
 	"opt_prev": ["k:%d" % KEY_A, "k:%d" % KEY_LEFT, "b:%d" % JOY_BUTTON_DPAD_LEFT, "a:%d:-1" % JOY_AXIS_LEFT_X],      # change what is on it
 	"opt_next": ["k:%d" % KEY_D, "k:%d" % KEY_RIGHT, "b:%d" % JOY_BUTTON_DPAD_RIGHT, "a:%d:1" % JOY_AXIS_LEFT_X],
 	"go": ["k:%d" % KEY_R, "b:%d" % JOY_BUTTON_START],
-	"quit_race": ["k:%d" % KEY_BACKSPACE, "b:%d" % JOY_BUTTON_B]}
+	"quit_race": ["k:%d" % KEY_BACKSPACE]}
 const PAD_NAMES := {JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY_BUTTON_Y: "Y", JOY_BUTTON_BACK: "BACK", JOY_BUTTON_START: "START",
 	JOY_BUTTON_GUIDE: "GUIDE", JOY_BUTTON_LEFT_STICK: "L3", JOY_BUTTON_RIGHT_STICK: "R3", JOY_BUTTON_LEFT_SHOULDER: "LB", JOY_BUTTON_RIGHT_SHOULDER: "RB",
 	JOY_BUTTON_DPAD_UP: "D-PAD UP", JOY_BUTTON_DPAD_DOWN: "D-PAD DOWN", JOY_BUTTON_DPAD_LEFT: "D-PAD LEFT", JOY_BUTTON_DPAD_RIGHT: "D-PAD RIGHT"}
-const SPARES := {"key": [KEY_F, KEY_G, KEY_C, KEY_V, KEY_X], "pad": [JOY_BUTTON_A, JOY_BUTTON_RIGHT_STICK, JOY_BUTTON_LEFT_STICK, JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN]}
+const SPARES := {"key": [KEY_F, KEY_G, KEY_C, KEY_V, KEY_X], "pad": [JOY_BUTTON_Y, JOY_BUTTON_B, JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_STICK, JOY_BUTTON_LEFT_STICK]}
 const STATS := ["SPEED", "ACCEL", "HANDLING", "TOUGHNESS"]
 const BASE := [3, 3, 3, 3]
 const MUSIC_DB := -13.0
@@ -153,15 +156,18 @@ func load_settings() -> void:
 	subtitles = bool(cfg.get_value("sound", "SUBTITLES", true))
 	fullscreen = clampi(int(cfg.get_value("display", "FULLSCREEN", -1)), -1, 1)
 	apply_volumes()
+	var old := int(cfg.get_value("controls", "BINDS", 1)) < BINDS
+	var moved := func(a: String, dev: String) -> bool: return old and dev == "pad" and a in MOVED and cfg.get_value("controls", a + "_pad", []) == MOVED[a]
 	for a in ACTIONS:
 		for dev in ["key", "pad"]:
+			if moved.call(a, dev): continue
 			var ids: Variant = cfg.get_value("controls", a + "_" + dev, [])
 			if ids is Array:
 				var ok: Array = ids.filter(func(id: Variant) -> bool: return id is String and is_pad(id) == (dev == "pad") and to_event(id) != null)
 				if not ok.is_empty(): binds[a][dev] = ok
-	for a in ACTIONS:                                       # an action added since this file was saved must not steal a key you already use
+	for a in ACTIONS:                                       # an action added or moved since this file was saved must not steal a key you already use
 		for dev in ["key", "pad"]:
-			if cfg.has_section_key("controls", a + "_" + dev): continue
+			if cfg.has_section_key("controls", a + "_" + dev) and not moved.call(a, dev): continue
 			var taken := []
 			for o in ACTIONS:
 				if o != a: taken += binds[o][dev]
@@ -183,6 +189,7 @@ func save_settings() -> void:
 	for b in BUSES: cfg.set_value("sound", b, volumes[b])
 	cfg.set_value("sound", "SUBTITLES", subtitles)
 	cfg.set_value("display", "FULLSCREEN", fullscreen)
+	cfg.set_value("controls", "BINDS", BINDS)
 	for a in ACTIONS:
 		for dev in ["key", "pad"]: cfg.set_value("controls", a + "_" + dev, binds[a][dev])
 	cfg.save(save_path)
@@ -270,7 +277,7 @@ func apply_binds() -> void:
 ## Make `id` the main binding of `action`. Another action holding it falls back to its spare,
 ## or takes our old one if it has none, so nothing is ever left unbound.
 func rebind(action: String, id: String) -> String:
-	if action == "pause" and id in ["k:%d" % KEY_BACKSPACE, "b:%d" % JOY_BUTTON_B]:
+	if action == "pause" and id == "k:%d" % KEY_BACKSPACE:
 		return "%s QUITS TO THE GARAGE WHILE PAUSED" % name_of(id)
 	var dev := "pad" if is_pad(id) else "key"
 	var old: String = binds[action][dev][0]

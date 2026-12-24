@@ -130,14 +130,14 @@ func meter(r: Rect2, v: float, col: Color, cells := 0) -> void:
 
 
 ## A question over everything else: a title and a short list, up and down to pick.
-func ask(title: String, items: Array, row: int) -> void:
+func ask(title: String, items: Array, row: int, back := "") -> void:
 	var mid := size.x / 2
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.03, 0.01, 0.06, 0.7))
 	txt(title, mid, 70, YEL, 4, 1)
 	for i in items.size():
 		if i == row: draw_rect(Rect2(mid - 88, 122 + i * 24, 176, 22), HOT)
 		txt(items[i], mid, 125 + i * 24, YEL if i == row else INK, 2, 1)
-	txt("UP/DOWN PICK    A CHOOSE" if Game.has_pad() else "W/S PICK    ENTER CHOOSE", mid, 208, CYAN, 1, 1)
+	txt(("UP/DOWN PICK    A CHOOSE" if Game.has_pad() else "W/S PICK    ENTER CHOOSE") + ("    " + back if back != "" else ""), mid, 136 + items.size() * 24, CYAN, 1, 1)
 
 
 static func clock(t: float) -> String:

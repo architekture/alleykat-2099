@@ -176,8 +176,7 @@ func _process(dt: float) -> void:
 	elif on.call("accept"):
 		Game.sfx("select", -6.0)
 		match Hud.PAUSE[screen.hud.row]:
-			"RESUME": _pause(false)
 			"RESTART": race()
 			"GARAGE": menu("garage")
 	elif on.call("quit_race"): menu("garage")
-	elif on.call("pause"): _pause(false)
+	elif on.call("pause") or on.call("back"): _pause(false)

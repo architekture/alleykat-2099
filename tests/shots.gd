@@ -1201,6 +1201,5 @@ func asks() -> void:
 	add_child(r)
 	await frames(120)
 	r.hud.paused = true
-	r.hud.row = 1
 	await frames(3)
 	await snap("asks_pause")

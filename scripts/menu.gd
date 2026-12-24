@@ -95,7 +95,8 @@ class Panel_ extends PixelUI:
 		else: _parts(W)
 		panel(Rect2(0, H - 38, W, 38), Color(0.05, 0.02, 0.10, 0.85), PixelUI.DIM)
 		txt(("LB/RB SECTION    D-PAD PICK    A RACE    B EXIT" if pad else "Q/E SECTION    W/A/S/D PICK    ENTER RACE    ESC EXIT") if menu.section == Menu.RACES else ("LB/RB SECTION   UP/DOWN PICK   LEFT/RIGHT CHANGE   START RACE   B EXIT" if pad else "Q/E SECTION    W/S PICK    A/D CHANGE    R RACE    ESC EXIT"), W / 2, H - 32, PixelUI.INK, 1, 1)
-		txt("%s PEDAL  %s SKID  %s STEER  %s SWING LOCK  %s EAT  %s AERO  %s LOOK BACK" % [Game.label("throttle"), Game.label("skid"), Game.steer_label(), Game.label("attack"), Game.label("eat"), Game.label("aero"), Game.label("look_back")], W / 2, H - 18, PixelUI.DIM, 1, 1)
+		var use := "%s PEDAL  %s SKID  %s STEER  %s LOCK  %s EAT  %s AERO  %s LOOK" if pad else "%s PEDAL  %s SKID  %s STEER  %s SWING LOCK  %s EAT  %s AERO  %s LOOK BACK"      # buttons have longer names than keys
+		txt(use % [Game.label("throttle"), Game.label("skid"), Game.steer_label().replace("L-STICK", "STICK"), Game.label("attack"), Game.label("eat"), Game.label("aero"), Game.label("look_back")], W / 2, H - 18, PixelUI.DIM, 1, 1)
 
 	func _tabs(W: float, pad: bool) -> void:
 		draw_rect(Rect2(0, 0, W, 24), Color(0.05, 0.02, 0.10, 0.85))

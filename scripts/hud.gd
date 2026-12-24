@@ -1,7 +1,7 @@
 class_name Hud extends CanvasLayer
 
 var race: Race
-const PAUSE := ["RESUME", "RESTART", "GARAGE"]
+const PAUSE := ["RESTART", "GARAGE"]      # restarting is one press away: pause, choose
 var paused := false
 var row := 0                    # the one picked while paused
 var now_playing := ""
@@ -117,7 +117,7 @@ class Panel_ extends PixelUI:
 				"DRAFT A RIDER FOR FREE SPEED", "%s: AERO TUCK. FAST, CAN'T TURN" % Game.label("aero"), "%s: LOOK BACK. CARS ARE FASTER" % Game.label("look_back")]
 			txt(tips[int(r.age / 5.0) % tips.size()], 278, H - 14, PixelUI.CYAN, 1, 1)
 		if hud.paused:
-			ask("PAUSED", Hud.PAUSE, hud.row)
+			ask("PAUSED", Hud.PAUSE, hud.row, "B RESUME" if Game.has_pad() else "ESC RESUME")
 
 	## Streaks flying out from the vanishing point, leaving the middle of the screen clear.
 	func _speed_lines(k: float, col: Color, W: float, H: float) -> void:

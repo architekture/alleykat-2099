@@ -29,15 +29,15 @@ A PS1-style messenger race through condensed, near-future cities. Godot 4.8 + Bl
 | Skid stop, powerslide | LT (analog) | S / Down / Space |
 | Steer | Left stick | A D / arrows |
 | Swing U-lock | X or RB | E |
-| Eat nutrition bar | A | F |
-| Aero tuck (hold) | B | Shift |
+| Eat nutrition bar | D-pad up | F |
+| Aero tuck (hold) | A | Shift |
 | Get up faster | mash A or X | mash E / Enter |
-| Look back / reset / pause | Y / Back / Start | Q / R / Esc |
+| Look back / reset / pause | D-pad down / Back / Start | Q / R / Esc |
 | Fullscreen | | F11 |
 
 **Menu:** any button gets you off the title screen. Q / E (LB / RB) pans between Races, Bike, Fits and Options, and goes round at the ends. Up / down (W / S) picks a row. Left / right (A / D, D-pad) or Enter (A) changes it; on Races, left / right crosses to the other column. Enter on a city, or R (Start) anywhere, starts the race. Esc (B) asks whether to go back to the title screen or exit the game.
 
-**Paused:** resume, restart the race, or go to the garage. Backspace (B) is a shortcut to the garage.
+**Paused:** restart the race or go to the garage. Restart is already picked, so Start then A (Esc then Enter) starts over. Esc (B or Start) resumes. Backspace is a shortcut to the garage.
 
 **Left alone** it runs like an arcade cabinet: film, title, demo race, title, demo race, title, film. Any button skips the film or a demo. The title waits 30 seconds, or 15 once the loop is running (top of `scripts/main.gd`).
 
