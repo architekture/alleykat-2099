@@ -40,6 +40,7 @@ func _swap(n: Node) -> void:
 	if screen:
 		screen.process_mode = Node.PROCESS_MODE_DISABLED      # not one more step: the map under it is about to change
 		screen.queue_free()
+	get_tree().physics_interpolation = false                   # the film may still have it on, and what is built under it can freeze half moved
 	screen = n
 	screen.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(n)

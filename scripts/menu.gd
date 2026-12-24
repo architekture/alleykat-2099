@@ -315,8 +315,7 @@ func _build_room() -> void:
 	_hang("poster_a", BED + Vector3(-0.62, 1.85, -1.09), Vector2(0.60, 0.90), 0.05)
 	_hang("poster_b", BED + Vector3(0.12, 1.98, -1.09), Vector2(0.60, 0.90), -0.03)
 	_hang("shirt_c", BED + Vector3(0.95, 1.80, -1.09), Vector2(0.62, 0.46), 0.08)
-	var rug := _hang("rug", RIDER + Vector3(0, 0.02, 0.1), Vector2(2.2, 2.2))
-	rug.rotation = Vector3(-PI / 2, 0, 0.1)
+	_hang("rug", RIDER + Vector3(0, 0.02, 0.1), Vector2(2.2, 2.2), 0.1, true)
 	for k in [["Desk", DESK, 0.0], ["DeskClutter", DESK + Vector3(0, 0.782, 0), 0.0], ["DeskLamp", DESK + Vector3(0.72, 0.78, -0.25), PI], ["BikeStand", STAND, -PI / 2], ["Bench", Vector3(0.2, 0, -2.85), 0.0], ["Rail", RIDER + Vector3(1.0, 0, -1.2), -0.12],
 			["Bed", BED, 0.0], ["Duvet", BED, 0.0], ["Pillows", BED, 0.0], ["BedMess", BED, 0.0], ["Laptop", LAPTOP, 0.0], ["Nightstand", BED + Vector3(1.22, 0, -0.80), -0.1], ["Lights", BED + Vector3(0, 2.62, -1.08), 0.0]]:
 		var p := Psx.part("garage", k[0])
@@ -362,14 +361,14 @@ func screen() -> Transform3D:
 	return Transform3D(b, LAPTOP + Vector3(0, 0.022, -0.145) + b * Vector3(0, 0.137, 0.003))
 
 
-func _hang(tex: String, at: Vector3, size: Vector2, roll := 0.0) -> MeshInstance3D:
+func _hang(tex: String, at: Vector3, size: Vector2, roll := 0.0, flat := false) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	var q := QuadMesh.new()
 	q.size = size
 	mi.mesh = q
 	mi.material_override = Psx.mat(tex)
 	mi.position = at
-	mi.rotation.z = roll
+	mi.rotation = Vector3(-PI / 2 if flat else 0.0, 0, roll)
 	add_child(mi)
 	return mi
 

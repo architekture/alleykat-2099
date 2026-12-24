@@ -651,6 +651,9 @@ func attract() -> void:
 	var main: Node = load("res://scenes/main.tscn").instantiate()
 	add_child(main)
 	main.screen.sync = false                                  # faster than the music
+	var rooms := []
+	var built := func(n: Node) -> void: if n is Menu: rooms.append(get_tree().physics_interpolation)
+	get_tree().node_added.connect(built)
 	await until(func() -> bool: return not main.screen is Film, 4000)
 	check(main.screen is Menu and main.screen.page == "title" and main.patience == 30.0, "the film ends on the title screen")
 	check(main.screen._shout.playing and main.screen._shout.stream.resource_path.contains("ann_title") and main.screen._shout.bus == "ANNOUNCER", "ALLEYKAT! TWENTY! NINETY-NINE! as it comes up, nothing pressed")
@@ -696,6 +699,8 @@ func attract() -> void:
 	await ticks(60 * 35)
 	check(main.screen is Menu and main.screen.page == "garage", "no demo starts while you are in the garage")
 	check(str([Game.level, Game.difficulty, Game.loadout, Game.binds, Game.volumes]) == mine, "your city, difficulty, bike and settings are as you left them")
+	get_tree().node_added.disconnect(built)
+	check(rooms.size() > 3 and not true in rooms, "no room was built with the film's smoothing on (%d built): the rug would stand up" % rooms.size())
 	check(not FileAccess.file_exists(Game.save_path), "nothing was saved")
 	await key("back")
 	await key("menu_down")
