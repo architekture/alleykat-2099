@@ -13,6 +13,8 @@ var idle := 0.0                            # seconds on the title with nothing p
 var patience := PATIENCE
 var _deck := []                            # cities left to demo before any comes up twice
 var _calm := 0.0                           # a stick pushed over counts once, not all the way there and back
+var _tag: PixelUI                          # which look is on
+var _tag_t := 0.0
 var _busy := false                         # loading
 
 
@@ -102,7 +104,28 @@ func _attracting() -> bool:
 	return screen is Film or screen is Race and screen.mode == Race.DEMO
 
 
+## Tab: try the next look on (while we are choosing).
+func _looks() -> void:
+	PixelUI.wear(PixelUI.look + 1)
+	if _tag == null:
+		var l := CanvasLayer.new()
+		l.layer = 20
+		_tag = PixelUI.new()
+		_tag.draw.connect(func() -> void:
+			_tag.draw_rect(Rect2(0, 0, _tag.size.x, 13), Color.BLACK)
+			_tag.txt("TAB  FONTS %d/%d: %s" % [PixelUI.look + 1, PixelUI.LOOKS.size(), PixelUI.LOOKS[PixelUI.look][0]], _tag.size.x / 2, 2, PixelUI.YEL, 1, 1))
+		l.add_child(_tag)
+		add_child(l)
+	_tag.visible = true
+	_tag.queue_redraw()
+	_tag_t = 2.5
+
+
 func _input(e: InputEvent) -> void:
+	if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_TAB:
+		_looks()
+		get_viewport().set_input_as_handled()
+		return
 	if e is InputEventJoypadMotion and _calm > 0.0 or not Game.any_press(e): return
 	var title: bool = screen is Menu and screen.page == "title"
 	if _busy or not (title or _attracting()): return
@@ -125,6 +148,8 @@ func _pause(on: bool) -> void:
 
 func _process(dt: float) -> void:
 	_calm = maxf(0.0, _calm - dt)
+	_tag_t -= dt
+	if _tag and _tag_t <= 0.0: _tag.visible = false
 	if _busy: return
 	if screen is Menu and screen.page == "title":
 		idle += dt

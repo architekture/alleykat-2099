@@ -76,9 +76,9 @@ class Overlay extends PixelUI:
 		if t >= Film.LOGO:
 			draw_rect(Rect2(0, 0, W, H), Color(0.05, 0.02, 0.09, 0.78))
 			var slam := maxf(0.0, 1.0 - (t - Film.LOGO) * 9.0)
-			txt("ALLEYKAT", W / 2, 84 - slam * 40, PixelUI.HOT, 9, 1)
-			txt("2099", W / 2 + 212, 156 + slam * 60, PixelUI.CYAN, 5, 2)
-			txt("NO BRAKES. NO MASTERS. ONE U-LOCK.", W / 2 - 212, 164, PixelUI.INK)
+			txt("ALLEYKAT", W / 2, 84 - slam * 40, PixelUI.HOT, 9, 1, "logo")
+			txt("2099", W / 2 + 212, 156 + slam * 60, PixelUI.CYAN, 5, 2, "logo")
+			txt("NO BRAKES. NO MASTERS. ONE U-LOCK.", W / 2, 222, PixelUI.INK, 1, 1)
 			if slam > 0.0: draw_rect(Rect2(0, 0, W, H), Color(1, 1, 1, slam * 0.8))
 			return
 		for y in [0.0, H - 22]: draw_rect(Rect2(0, y, W, 22), Color.BLACK)
@@ -90,7 +90,7 @@ class Overlay extends PixelUI:
 		if up >= 0.0 and up < 2.2 and film.race:
 			var x := 16.0 - 260.0 * pow(maxf(0.0, 1.0 - up * 6.0), 2.0) - 300.0 * pow(maxf(0.0, up - 1.95) * 4.0, 2.0)
 			var name_ := film.race.player.racer
-			draw_rect(Rect2(x - 6, H - 66, name_.length() * 18 + 10, 27), PixelUI.HOT)
+			draw_rect(Rect2(x - 6, H - 66, PixelUI.width(name_, 3) + 12, 27), PixelUI.HOT)
 			txt(name_, x, H - 63, PixelUI.INK, 3)
 			txt(CityMap.level.PLACE, x, H - 35, PixelUI.YEL)
 		if fmod(t, 1.0) < 0.6: txt("PRESS ANY BUTTON", W / 2, H - 14, PixelUI.DIM, 1, 1)
@@ -229,7 +229,7 @@ func _cut(cut: Array) -> void:
 		var half: float = CityMap.LEG_HALF[clampi(b.gate - 1, 0, CityMap.LEG_HALF.size() - 1)]
 		_side = CityMap.side
 		_spot = _over(s + b.speed() * _long * BAR * 0.62, _side * (half - 0.4), 0.45)
-	_clear_road(45.0 if shot in ["skid", "pose0"] else 12.0, b.speed() * _long * BAR + 14.0)
+	_clear_road(45.0 if shot == "skid" or shot.begins_with("pose") else 12.0, b.speed() * _long * BAR + 14.0)
 	if shot in ["top", "lead"] and race.rules.temper > 0.0: b.attack()
 	if shot == "face": b.eat()
 	if shot.begins_with("pose") and _cast.is_empty():
@@ -256,6 +256,10 @@ func _cut(cut: Array) -> void:
 ## On a cut nobody sees them go. Oncoming traffic stays.
 func _clear_road(behind: float, ahead: float) -> void:
 	for c in race.traffic.cars.duplicate():
+		if shot.begins_with("pose") and c.pos.distance_to(who.pos) < 55.0:      # nobody drives through the last picture, from any side
+			race.traffic.cars.erase(c)
+			c.queue_free()
+			continue
 		for i in range(int((behind + ahead) / 4.0) + 1):
 			var p := _rail(maxf(_s - behind + i * 4.0, 5.0))
 			var d: Vector2 = c.pos - p[0]

@@ -780,6 +780,57 @@ func demos() -> void:
 		print("DEMO %s %s: %.0f s, place %d of %d, %d crashes, finished %d, %s" % [c, r.player.racer, r.age, r.standings().find(r.player) + 1, r.bikes.size(), r.player.crashes, r.player.place, Bike.S.keys()[r.player.state]])
 		r.free()
 
+## fonts: the big text in every look of PixelUI.LOOKS, in the places it turns up
+func fonts() -> void:
+	post()
+	get_window().size = Vector2i(480, 270)
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	var each := func(what: String) -> void:
+		for i in PixelUI.LOOKS.size():
+			PixelUI.wear(i)
+			for n in 3: await get_tree().process_frame
+			await snap("fonts_%d_%s" % [i, what])
+	var m := Menu.new()
+	m.process_mode = Node.PROCESS_MODE_PAUSABLE
+	add_child(m)
+	await frames(30)
+	m.t = 0.1
+	get_tree().paused = true
+	m.ui.process_mode = Node.PROCESS_MODE_ALWAYS
+	await each.call("1title")
+	get_tree().paused = false
+	m.free()
+	var film_ := Film.new()
+	film_.sync = false
+	film_.picks = [Film.RACES[1]]
+	film_.process_mode = Node.PROCESS_MODE_PAUSABLE
+	add_child(film_)
+	while film_.t < 3.6: await get_tree().process_frame
+	get_tree().paused = true
+	film_.ui.process_mode = Node.PROCESS_MODE_ALWAYS
+	film_._named = 2.9
+	await each.call("2name")
+	film_.card = "NO INSURANCE"
+	await each.call("3card")
+	film_.card = ""
+	film_.t = 31.6
+	await each.call("4logo")
+	get_tree().paused = false
+	film_.free()
+	var r := Film.demo("paris")
+	r.mode = Race.PLAY
+	r.process_mode = Node.PROCESS_MODE_PAUSABLE
+	add_child(r)
+	while r.age < 3.0: await get_tree().process_frame
+	r.hud.flash("DOORED!", 99.0, Color("ff4a4a"))
+	get_tree().paused = true
+	await each.call("5race")
+	r.player.place = 2
+	r.over = true
+	r.over_time = 9.0
+	await each.call("6result")
+	get_tree().paused = false
+
 ## scenic <cities>: a small picture of every leg from the saddle, to pick good stretches from (scripts/film.gd)
 func scenic() -> void:
 	post()

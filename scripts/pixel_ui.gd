@@ -6,23 +6,88 @@ const DIM := Color("8a7fa0")
 const HOT := Color("ff3a9a")
 const CYAN := Color("38e8ff")
 const YEL := Color("ffe83a")
+
+## Every font in the game, as a few looks to choose from: [file in assets/fonts, size compared with the space the text has]. "" is our own 5x7 one,
+## the only one that reads at the smallest sizes. Text of scale 1 and 2 is "small", 3 and up is "loud" (numbers alone are "number"); the logo asks for "logo".
+const LOOKS := [
+	["PAINT MARKER", {"small": ["", 1.0], "number": ["PermanentMarker", 1.1], "loud": ["PermanentMarker", 1.1], "logo": ["PermanentMarker", 1.1]}],
+	["GRAFFITI", {"small": ["", 1.0], "number": ["Bangers", 1.15], "loud": ["Bangers", 1.15], "logo": ["SedgwickAveDisplay", 1.1]}],
+	["WET PAINT", {"small": ["", 1.0], "number": ["BowlbyOne", 1.0], "loud": ["BowlbyOne", 1.0], "logo": ["RubikWetPaint", 1.1]}],
+	["ARCADE RACER", {"small": ["", 1.0], "number": ["RacingSansOne", 1.1], "loud": ["RacingSansOne", 1.1], "logo": ["RacingSansOne", 1.15]}],
+	["ORIGINAL", {"small": ["", 1.0], "number": ["", 1.0], "loud": ["", 1.0], "logo": ["", 1.0]}]]
+static var look := 0
 static var font: Font
+static var _files := {}              # path -> [font, height of a capital per point]
+static var _fits := {}               # what _fit worked out before
 
 
 func _init() -> void:
-	if font == null:
-		font = load("res://assets/fonts/alley.fnt")
 	set_anchors_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
 
 
-## align: 0 left, 1 centre, 2 right
-func txt(s: String, x: float, y: float, col := INK, scale_ := 1, align := 0) -> void:
-	var w := s.length() * 6 * scale_ - scale_
-	var ox := floorf(x - w * align * 0.5)
+static func _role(s: String, scale_: int) -> String:
+	return "small" if scale_ < 3 else ("number" if s.is_valid_int() else "loud")
+
+
+## The font for a role, how big to set it so its capitals are as tall as ours at this scale, and how wide the text comes out.
+static func _fit(s: String, scale_: int, role: String) -> Array:
+	if role == "": role = _role(s, scale_)
+	var f: Array = LOOKS[look][1][role]
+	if f[0] == "":
+		if font == null: font = load("res://assets/fonts/alley.fnt")
+		return [null, 8, s.length() * 6 * scale_ - scale_]
+	if not _files.has(f[0]):
+		var file: FontFile = load("res://assets/fonts/%s.ttf" % f[0])
+		file.antialiasing = TextServer.FONT_ANTIALIASING_NONE       # hard pixels, like everything else on this screen
+		file.hinting = TextServer.HINTING_NONE
+		file.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
+		file.generate_mipmaps = false
+		_files[f[0]] = [file, _capital(file)]
+	var key := [s, scale_, role]
+	if _fits.has(key): return _fits[key]
+	if _fits.size() > 300: _fits.clear()
+	var k: Array = _files[f[0]]
+	var room := s.length() * 6.0 * scale_                         # never wider than our own letters would be
+	var size_ := maxi(6, roundi(7.0 * scale_ * f[1] / k[1]))
+	while size_ > 6 and k[0].get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size_).x > room: size_ -= 1
+	_fits[key] = [k[0], size_, k[0].get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size_).x]
+	return _fits[key]
+
+
+## Height of a capital H as a share of the font size.
+static func _capital(file: FontFile) -> float:
+	var ts := TextServerManager.get_primary_interface()
+	var rid: RID = file.get_rids()[0]
+	var at := Vector2i(100, 0)
+	var g := ts.font_get_glyph_index(rid, 100, "H".unicode_at(0), 0)
+	ts.font_render_glyph(rid, at, g)
+	return maxf(ts.font_get_glyph_size(rid, at, g).y - 2.0, 30.0) / 100.0
+
+
+## Try another look on. Everything drawn after this uses it.
+static func wear(i: int) -> void:
+	look = posmod(i, LOOKS.size())
+	_fits.clear()
+
+
+static func width(s: String, scale_ := 1, role := "") -> float:
+	return _fit(s, scale_, role)[2]
+
+
+## align: 0 left, 1 centre, 2 right. Capitals stand 7 * scale_ tall with their feet 8 * scale_ below y, whatever the font.
+func txt(s: String, x: float, y: float, col := INK, scale_ := 1, align := 0, role := "") -> void:
+	var f := _fit(s, scale_, role)
+	var ox := floorf(x - f[2] * align * 0.5)
 	for pass_ in 2:
-		draw_set_transform(Vector2(ox, floorf(y)) + (Vector2.ONE * scale_ if pass_ == 0 else Vector2.ZERO), 0, Vector2.ONE * scale_)
-		draw_string(font, Vector2(0, 8), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(0.03, 0.01, 0.06, col.a * 0.9) if pass_ == 0 else col)
+		var ink := Color(0.03, 0.01, 0.06, col.a * 0.9) if pass_ == 0 else col
+		var at := Vector2(ox, floorf(y)) + (Vector2.ONE * scale_ if pass_ == 0 else Vector2.ZERO)
+		if f[0] == null:
+			draw_set_transform(at, 0, Vector2.ONE * scale_)
+			draw_string(font, Vector2(0, 8), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, ink)
+		else:
+			draw_set_transform(Vector2.ZERO)
+			draw_string(f[0], at + Vector2(0, 8 * scale_), s, HORIZONTAL_ALIGNMENT_LEFT, -1, f[1], ink)
 	draw_set_transform(Vector2.ZERO)
 
 
