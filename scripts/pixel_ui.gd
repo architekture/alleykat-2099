@@ -129,5 +129,16 @@ func meter(r: Rect2, v: float, col: Color, cells := 0) -> void:
 		draw_rect(Rect2(r.position, Vector2(roundf(r.size.x * clampf(v, 0, 1)), r.size.y)), col)
 
 
+## A question over everything else: a title and a short list, up and down to pick.
+func ask(title: String, items: Array, row: int) -> void:
+	var mid := size.x / 2
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.03, 0.01, 0.06, 0.7))
+	txt(title, mid, 70, YEL, 4, 1)
+	for i in items.size():
+		if i == row: draw_rect(Rect2(mid - 88, 122 + i * 24, 176, 22), HOT)
+		txt(items[i], mid, 125 + i * 24, YEL if i == row else INK, 2, 1)
+	txt("UP/DOWN PICK    A CHOOSE" if Game.has_pad() else "W/S PICK    ENTER CHOOSE", mid, 208, CYAN, 1, 1)
+
+
 static func clock(t: float) -> String:
 	return "%d:%02d.%02d" % [int(t) / 60, int(t) % 60, int(fmod(t, 1.0) * 100)]

@@ -4,10 +4,12 @@ class_name Menu extends Node3D
 ## The bike on the stand and the rider by the rail are the same BikeVisual and RiderRig you race.
 
 signal start
+signal exit
 
 enum {RACES, BIKE, FITS, OPTIONS}
 const TABS := ["RACES", "BIKE", "FITS", "OPTIONS"]
 const SETTINGS := ["DIFFICULTY", "ANNOUNCER", "OPPONENTS", "DRIVERS", "AMBIENT", "MUSIC", "SUBTITLES", "CONTROLS"]      # rows on the laptop. Volumes are named after their audio bus
+const LEAVE := ["STAY", "TITLE SCREEN", "EXIT GAME"]      # what Esc asks in the garage
 const CATS := {BIKE: ["FRAME", "BARS", "RIMS", "CRANKS", "TIRES"], FITS: ["HEADWEAR", "TOP", "BOTTOM", "SHOES", "BAG"]}
 const DESK := Vector3(-4.6, 0, -2.55)
 const GLOBE := Vector3(-4.22, 1.225, -2.50)
@@ -31,6 +33,7 @@ var section := RACES
 var row := 0
 var t := 0.0
 var crow := 0               # selected row on the controls page
+var leave := -1            # selected row of LEAVE, or -1: nobody is asking
 var waiting := 0.0         # seconds left to press a new binding
 var hold := 0.2            # ignore input briefly: after a capture, and when arriving from another screen
 var note := ""
@@ -80,15 +83,18 @@ class Panel_ extends PixelUI:
 			txt("SIXTEEN CITIES  *  ONE GEAR", W / 2, H - 18, PixelUI.DIM, 1, 1)
 			return
 		if menu.page == "controls": return                     # that is on the laptop
+		if menu.leave >= 0:
+			ask("LEAVING?", Menu.LEAVE, menu.leave)
+			return
 		_tabs(W, pad)
 		if menu.section == Menu.OPTIONS:
 			draw_rect(Rect2(0, H - 16, W, 16), Color(0.05, 0.02, 0.10, 0.85))
-			txt("LB/RB SECTION    UP/DOWN PICK    LEFT/RIGHT CHANGE    START RACE" if pad else "Q/E SECTION    W/S PICK    A/D CHANGE    R RACE", W / 2, H - 11, PixelUI.INK, 1, 1)
+			txt("LB/RB SECTION   UP/DOWN PICK   LEFT/RIGHT CHANGE   START RACE   B EXIT" if pad else "Q/E SECTION    W/S PICK    A/D CHANGE    R RACE    ESC EXIT", W / 2, H - 11, PixelUI.INK, 1, 1)
 			return
 		if menu.section == Menu.RACES: _races(pad)
 		else: _parts(W)
 		panel(Rect2(0, H - 38, W, 38), Color(0.05, 0.02, 0.10, 0.85), PixelUI.DIM)
-		txt(("LB/RB SECTION    D-PAD PICK    A RACE" if pad else "Q/E SECTION    W/A/S/D PICK    ENTER RACE") if menu.section == Menu.RACES else ("LB/RB SECTION    UP/DOWN PICK    LEFT/RIGHT CHANGE    START RACE" if pad else "Q/E SECTION    W/S PICK    A/D CHANGE    R RACE"), W / 2, H - 32, PixelUI.INK, 1, 1)
+		txt(("LB/RB SECTION    D-PAD PICK    A RACE    B EXIT" if pad else "Q/E SECTION    W/A/S/D PICK    ENTER RACE    ESC EXIT") if menu.section == Menu.RACES else ("LB/RB SECTION   UP/DOWN PICK   LEFT/RIGHT CHANGE   START RACE   B EXIT" if pad else "Q/E SECTION    W/S PICK    A/D CHANGE    R RACE    ESC EXIT"), W / 2, H - 32, PixelUI.INK, 1, 1)
 		txt("%s PEDAL  %s SKID  %s STEER  %s SWING LOCK  %s EAT  %s AERO  %s LOOK BACK" % [Game.label("throttle"), Game.label("skid"), Game.steer_label(), Game.label("attack"), Game.label("eat"), Game.label("aero"), Game.label("look_back")], W / 2, H - 18, PixelUI.DIM, 1, 1)
 
 	func _tabs(W: float, pad: bool) -> void:
@@ -517,6 +523,22 @@ func _navigate() -> void:
 	var on := func(a: String) -> bool: return Input.is_action_just_pressed(a)
 	if page == "title" or Engine.get_process_frames() <= _entered:      # the press that got us in does nothing else
 		return
+	if leave >= 0:
+		if on.call("menu_up") or on.call("menu_down"):
+			leave = posmod(leave + (-1 if on.call("menu_up") else 1), LEAVE.size())
+			Game.sfx("blip", -8.0)
+		elif on.call("back"):
+			leave = -1
+			Game.sfx("blip", -8.0)
+		elif on.call("accept"):
+			Game.sfx("select", -6.0)
+			var what: String = LEAVE[leave]
+			leave = -1
+			if what == "TITLE SCREEN":
+				page = "title"
+				_welcome()
+			elif what == "EXIT GAME": exit.emit()
+		return
 	if page == "controls":
 		var n := Game.ACTIONS.size()
 		if on.call("menu_up") or on.call("menu_down"):
@@ -556,8 +578,11 @@ func _navigate() -> void:
 		else: _swap(1)
 	elif on.call("back"):
 		Game.save_settings()
-		page = "title"
-		_welcome()
+		leave = 0
+		_voice.stop()
+		_heard_t = 0.0
+		_sample = 0.0
+		Game.sfx("blip", -8.0)
 
 
 func _race() -> void:

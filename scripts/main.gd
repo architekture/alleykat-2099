@@ -49,6 +49,7 @@ func menu(page: String) -> void:
 	var m := Menu.new()
 	m.page = page
 	m.start.connect(race)
+	m.exit.connect(get_tree().quit)
 	idle = 0.0
 	_swap(m)
 	Game.music("menu")
@@ -144,6 +145,7 @@ func _on_race(action: String) -> void:
 func _pause(on: bool) -> void:
 	get_tree().paused = on
 	screen.hud.paused = on
+	screen.hud.row = 0
 
 
 func _process(dt: float) -> void:
@@ -159,5 +161,17 @@ func _process(dt: float) -> void:
 		if screen.age > DEMO or screen.over_time > 8.0: _curtain(LOOPING)
 		return
 	if screen.over: return
-	if Input.is_action_just_pressed("pause"): _pause(not get_tree().paused)
-	elif get_tree().paused and Input.is_action_just_pressed("quit_race"): menu("garage")
+	var on := func(a: String) -> bool: return Input.is_action_just_pressed(a)
+	if not get_tree().paused:
+		if on.call("pause"): _pause(true)
+	elif on.call("menu_up") or on.call("menu_down"):
+		screen.hud.row = posmod(screen.hud.row + (-1 if on.call("menu_up") else 1), Hud.PAUSE.size())
+		Game.sfx("blip", -8.0)
+	elif on.call("accept"):
+		Game.sfx("select", -6.0)
+		match Hud.PAUSE[screen.hud.row]:
+			"RESUME": _pause(false)
+			"RESTART": race()
+			"GARAGE": menu("garage")
+	elif on.call("quit_race"): menu("garage")
+	elif on.call("pause"): _pause(false)

@@ -473,10 +473,60 @@ func flow() -> void:
 	await key("accept")
 	await ticks(20)
 	check(main.screen is Race and main.screen != r, "race again reloads a fresh race")
+	await until(func() -> bool: return main.screen.countdown == 0.0)
+	await ticks(60)
+	r = main.screen
+	var there := [Game.level, Game.difficulty]
+	await key("pause")
+	await key("menu_down")
+	await key("pause")
+	check(not get_tree().paused and main.screen == r, "pause again resumes, whatever is picked")
+	await key("pause")
+	check(r.hud.row == 0, "and the list starts from the top")
+	await key("menu_up")
+	check(Hud.PAUSE[r.hud.row] == "GARAGE", "and goes round")
+	await key("menu_down")
+	await key("accept")
+	check(not get_tree().paused and main.screen == r, "RESUME resumes")
+	await key("pause")
+	await key("menu_down")
+	check(Hud.PAUSE[r.hud.row] == "RESTART" and get_tree().paused, "down picks RESTART")
+	await key("accept")
+	await ticks(20)
+	check(main.screen is Race and main.screen != r and main.screen.time == 0.0 and main.screen.countdown > 0.0 and not get_tree().paused, "which puts you back on the grid")
+	check([Game.level, Game.difficulty] == there and main.screen.rules == Game.DIFFICULTY[there[1]][1], "  in the same city at the same difficulty")
+	await key("pause")
+	await key("menu_up")
+	await key("accept")
+	await ticks(5)
+	check(main.screen is Menu and main.screen.page == "garage" and not get_tree().paused, "GARAGE goes to the garage")
+	await key("go")
+	await ticks(20)
 	await key("pause")
 	await key("quit_race")
 	await ticks(5)
-	check(main.screen is Menu and main.screen.page == "garage" and not get_tree().paused, "quit from pause returns to the garage")
+	check(main.screen is Menu and main.screen.page == "garage" and not get_tree().paused, "and so does the quit key")
+	var m: Menu = main.screen
+	var gone := [0]
+	check(m.exit.is_connected(get_tree().quit), "EXIT GAME quits")
+	m.exit.disconnect(get_tree().quit)                         # but not today
+	m.exit.connect(func() -> void: gone[0] += 1)
+	await ticks(20)
+	for section in 4:
+		await key("back")
+		check(m.leave == 0 and m.page == "garage", "Esc in %s asks first" % Menu.TABS[m.section])
+		var was := [m.section, m.row]
+		await key("menu_down")
+		await key("back")
+		check(m.leave == -1 and m.page == "garage" and [m.section, m.row] == was, "  Esc again: never mind")
+		await key("menu_right")
+	await key("back")
+	await key("accept")
+	check(m.leave == -1 and m.page == "garage" and main.screen == m and gone[0] == 0, "STAY stays")
+	await key("back")
+	await key("menu_up")
+	await key("accept")
+	check(gone[0] == 1, "EXIT GAME is one up, and asks once")
 
 ## Text over a chunky world: the world at a quarter of the size of the canvas, blown up in hard pixels, and a window that shows the canvas in whole pixels.
 func crisp() -> void:
@@ -648,6 +698,8 @@ func attract() -> void:
 	check(str([Game.level, Game.difficulty, Game.loadout, Game.binds, Game.volumes]) == mine, "your city, difficulty, bike and settings are as you left them")
 	check(not FileAccess.file_exists(Game.save_path), "nothing was saved")
 	await key("back")
+	await key("menu_down")
+	await key("accept")
 	check(main.screen.page == "title" and main.screen._shout.playing, "back out to the title and the announcer calls it again")
 
 ## Looks through the film's camera once everything has moved: how suddenly does it change speed?

@@ -1184,3 +1184,23 @@ func ride(level: int) -> void:
 		await snap("ride_%s_%d" % [CityMap.LEVELS[level], g])
 		r.queue_free()
 		await _wait(2)
+
+## asks: the two lists that come up over everything, in a race and in the garage.
+func asks() -> void:
+	post()
+	get_window().size = Vector2i(1920, 1080)
+	var m := _menu(0)
+	await frames(90)
+	await snap("asks_garage")
+	m.leave = 2
+	await frames(3)
+	await snap("asks_leave")
+	m.free()
+	var r := Film.demo("paris")
+	r.mode = Race.PLAY
+	add_child(r)
+	await frames(120)
+	r.hud.paused = true
+	r.hud.row = 1
+	await frames(3)
+	await snap("asks_pause")

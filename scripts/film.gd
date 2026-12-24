@@ -255,7 +255,7 @@ func _cut(cut: Array) -> void:
 ## On a cut nobody sees them go. Oncoming traffic stays.
 func _clear_road(behind: float, ahead: float) -> void:
 	for c in race.traffic.cars.duplicate():
-		if shot.begins_with("pose") and c.pos.distance_to(who.pos) < 55.0:      # nobody drives through the last picture, from any side
+		if shot.begins_with("pose") and c.pos.distance_to(who.pos) < 130.0:      # nobody drives through the last picture, from any side: it stays up for 5 seconds, behind the logo
 			race.traffic.cars.erase(c)
 			c.queue_free()
 			continue

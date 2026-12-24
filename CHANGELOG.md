@@ -4,6 +4,8 @@
 The number also lives in `project.godot` (`config/version`), and each version from 0.2.9 on has a git tag. Earlier ones were counted afterwards from the request history and have no save point.
 
 ## 2026-12-24
+- **0.2.11** Pause menu with restart. Exit from the garage. No car drives through the last shot of the intro
+- **0.2.10** Fonts. Text sharper than the world behind it, lighter shadows on big text. The announcer calls the title as it comes up
 - **0.2.9** Intro film: smooth camera, no repeated passes, no cars in shot
 - **0.2.8** Attract mode: intro film, demo race for every city, announcer on the title screen. Menu: Q/E changes page, A/D changes options
 - **0.2.7** Jakarta runs faster. Front wheels turn on damaged bikes
