@@ -54,7 +54,8 @@ const PARTS := {
 	"TIRES": [["BALD SLICKS", "202022", [0, 0, -1, 0], "LONG, GREASY SKIDS."],
 		["GUMWALLS", "a87840", [0, 0, 1, 0], "GRIPPY. MATCHES NOTHING."],
 		["HOT PINKS", "e83aa8", [0, 0, 2, -1], "SOFT COMPOUND. STICKS TO EVERYTHING."]],
-	# clothes. Key = models named <Part>_<key> in rider.blend; "model/texture" where one model wears several textures
+	# clothes. Key = models named <Part>_<key> in rider.blend; "model/texture" where one model wears several textures.
+	# Pieces whose key starts the same (up to the first _ or /) are variants of one type, see `kind`. Saves store the place in the list: add new ones at the end.
 	"TOP": [["DEAD SPOKES TEE", "tee/shirt", [0, 0, 0, 0], "TOUR 2099. YOU WERE THERE."],
 		["CHAIN WITCH TEE", "tee/shirt_b", [0, 0, 0, 0], "DOOM FROM MARFA."],
 		["SKID PATCH TEE", "tee/shirt_c", [0, 0, 0, 0], "TWO CHORDS, NO BRAKES."],
@@ -70,7 +71,16 @@ const PARTS := {
 	"BAG": [["RUSH 99", "messenger/bag", [0, 0, 0, 0], "SMELLS LIKE BLUEPRINTS AND COFFEE."],
 		["DAILY GRIND", "messenger/bag_b", [0, 0, 0, 0], "CARRIED THE NEWS, BACK WHEN THERE WAS ANY."],
 		["CAMO SLING", "sling/bag_c", [0, 0, 0, 0], "CAPACITY: ONE BURRITO."],
-		["ROLLTOP PACK", "rolltop/bag_roll", [0, 0, 0, 0], "WATERPROOF. THE REST OF YOU ISN'T."]],
+		["ROLLTOP PACK", "rolltop/bag_roll", [0, 0, 0, 0], "WATERPROOF. THE REST OF YOU ISN'T."],
+		["GRAPE ESCAPE", "messenger/bag_grape", [0, 0, 0, 0], "FIVE PINS. ONE OF THEM IS HOLDING IT TOGETHER."],
+		["COO YOU", "messenger_flap/bag_pigeon", [0, 0, 0, 0], "SEWN ON BY HAND. MEANT FROM THE HEART."],
+		["HOUSE COLORS", "messenger_flap/bag_house", [0, 0, 0, 0], "OFFICIAL MERCHANDISE. NOBODY GOT PAID."],
+		["SHOW AND TELL", "sling/bag_abc", [0, 0, 0, 0], "RED, YELLOW, BLUE. NO NAPS."],
+		["NO FENDERS", "sling/bag_mud", [0, 0, 0, 0], "IT WAS YELLOW ON MONDAY."],
+		["OFFICE GREY", "sling/bag_grey", [0, 0, 0, 0], "CLEAN. ORGANIZED. SUSPICIOUS."],
+		["ROYAL FLUSH", "rolltop_neat/bag_royal", [0, 0, 0, 0], "ALL IN. MOSTLY LATE."],
+		["HARD TO FIND", "rolltop_neat/bag_pixel", [0, 0, 0, 0], "PUT IT DOWN ONCE. NEVER SAW IT AGAIN."],
+		["THANK YOU", "rolltop_neat/bag_thanks", [0, 0, 0, 0], "TEN CENTS AT THE REGISTER. HAVE A NICE DAY."]],
 	"HEADWEAR": [["ATX99 RACING CAP", "cap", [0, 0, 0, 0], "BRIM UP. ALWAYS."],
 		["CLIMBER'S DOTS", "cap_dots", [0, 0, 0, 0], "YOU LIVE IN A FLAT TOWN."],
 		["WATCH CAP", "beanie", [0, 0, 0, 0], "98 DEGREES. STILL WEARING IT."],
@@ -334,6 +344,22 @@ func steer_label() -> String:
 
 func option(cat: String, build: Dictionary) -> Array:
 	return PARTS[cat][build.get(cat, 0)]
+
+
+## What type of thing it is: every "messenger..." bag is one type, each of them a variant.
+static func kind(cat: String, i: int) -> String:
+	return PARTS[cat][i][1].get_slice("/", 0).get_slice("_", 0)
+
+
+static func kinds(cat: String) -> Array:
+	var all := []
+	for i in PARTS[cat].size(): if not kind(cat, i) in all: all.append(kind(cat, i))
+	return all
+
+
+## Everything of one type, as places in PARTS[cat].
+static func variants(cat: String, what: String) -> Array:
+	return range(PARTS[cat].size()).filter(func(i: int) -> bool: return kind(cat, i) == what)
 
 
 func stats(build: Dictionary) -> Array:

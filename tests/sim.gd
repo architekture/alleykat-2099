@@ -315,6 +315,13 @@ func jam() -> void:
 		await get_tree().physics_frame
 	check(worst < 60.0, "no permanent gridlock: longest standstill %d s" % worst)
 
+func _look(m: Menu) -> String:                              # which meshes and materials ended up on screen
+	var look := ""
+	for c in (m.bike if m.section == Menu.BIKE else m.rig).find_children("*", "MeshInstance3D", true, false):
+		look += str(c.mesh.get_rid().get_id())
+		for k in c.mesh.get_surface_count(): look += "/%d" % c.get_surface_override_material(k).get_instance_id()
+	return look
+
 func garage() -> void:
 	var m := Menu.new()
 	add_child(m)
@@ -329,15 +336,20 @@ func garage() -> void:
 			var n: int = Game.PARTS[cat].size()
 			var stats := {}
 			var looks := {}
-			for i in n:
+			var types := Game.kinds(cat)
+			var seen := {}
+			for i in types.size():                               # every type, and every variant of it
 				m._swap(1)
-				await get_tree().process_frame
-				stats[str(Game.stats(Game.loadout))] = true
-				var look := ""                                  # which meshes and materials ended up on screen
-				for c in (m.bike if section == Menu.BIKE else m.rig).find_children("*", "MeshInstance3D", true, false):
-					look += str(c.mesh.get_rid().get_id())
-					for k in c.mesh.get_surface_count(): look += "/%d" % c.get_surface_override_material(k).get_instance_id()
-				looks[look] = true
+				var first: int = Game.loadout[cat]
+				var many := Game.variants(cat, Game.kind(cat, first)).size()
+				for k in many:
+					seen[Game.loadout[cat]] = true
+					await get_tree().process_frame
+					stats[str(Game.stats(Game.loadout))] = true
+					looks[_look(m)] = true
+					m._variant()
+				if Game.loadout[cat] != first: check(false, "%s: variants of %s do not come round" % [cat, types[i]])
+			check(seen.size() == n, "%s: %d types, all %d pieces can be reached" % [cat, types.size(), n])
 			check(looks.size() == n, "%s: all %d options look different" % [cat, n])
 			check(stats.size() == (n if section == Menu.BIKE else 1), "%s options %s the stats" % [cat, "change" if section == Menu.BIKE else "leave alone"])
 			if section == Menu.FITS:
@@ -1538,7 +1550,7 @@ func clip() -> void:
 	var combos := []                                           # clothes that touch: every top with every bag, every top with every bottom
 	for top in Game.PARTS.TOP.size():
 		if top in [1, 2]: continue                             # same tee, other print
-		for bag in [0, 2, 3]: combos.append({"TOP": top, "BAG": bag, "BOTTOM": (top + bag) % 4})
+		for bag in [0, 2, 3, 5]: combos.append({"TOP": top, "BAG": bag, "BOTTOM": (top + bag) % 4})
 		for b in Game.PARTS.BOTTOM.size(): combos.append({"TOP": top, "BAG": 0, "BOTTOM": b})
 	for build in combos:
 		rig.setup(build)

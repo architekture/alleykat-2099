@@ -60,6 +60,7 @@ var _heard_t := 0.0
 var _repeat := 0.0          # seconds until a held key moves the volume again
 var _arrive := 0.0          # seconds left of looking at the whole bed before zooming in
 var _rows := [0, 0, 0, 0]
+var _worn := {}             # the variant you last had on of each type, to come back to
 var _eye := Vector3.ZERO
 var _look := Vector3.ZERO
 var _placed := false
@@ -67,6 +68,7 @@ var _placed := false
 
 class Panel_ extends PixelUI:
 	var menu: Menu
+	var _scraps := {}                                      # texture name -> texture, for the variants
 
 	func _process(_dt: float) -> void:
 		queue_redraw()
@@ -149,9 +151,24 @@ class Panel_ extends PixelUI:
 		panel(Rect2(8, 30, 176, cats.size() * 14 + 18))
 		for i in cats.size(): _row(37 + i * 14, cats[i], Game.option(cats[i], Game.loadout)[0], i == menu.row)
 		var cat: String = cats[menu.row]
-		var n: int = Game.PARTS[cat].size()
-		for i in n: draw_rect(Rect2(14 + i * 12, 111, 9, 4), PixelUI.YEL if i == Game.loadout[cat] else Color(0.35, 0.28, 0.45))
-		txt("%d/%d" % [Game.loadout[cat] + 1, n], 178, 109, PixelUI.DIM, 1, 2)
+		var kinds := Game.kinds(cat)
+		var at := kinds.find(Game.kind(cat, Game.loadout[cat]))
+		for i in kinds.size(): draw_rect(Rect2(14 + i * 12, 111, 9, 4), PixelUI.YEL if i == at else Color(0.35, 0.28, 0.45))
+		txt("%d/%d" % [at + 1, kinds.size()], 178, 109, PixelUI.DIM, 1, 2)
+		var same := Game.variants(cat, kinds[at])
+		if same.size() > 1:                                    # a scrap of each, the one you have on framed
+			panel(Rect2(8, 124, 176, 44), Color(0.05, 0.02, 0.10, 0.78), PixelUI.CYAN)
+			txt("%s  NEXT VARIANT" % ("A" if Game.has_pad() else "ENTER"), 14, 129, PixelUI.INK)
+			txt("%d/%d" % [same.find(Game.loadout[cat]) + 1, same.size()], 178, 129, PixelUI.DIM, 1, 2)
+			for i in same.size():
+				var r := Rect2(15 + i * 33, 144, 28, 17)
+				var id: String = Game.PARTS[cat][same[i]][1].get_slice("/", 1)
+				if not _scraps.has(id): _scraps[id] = load("res://assets/textures/%s.png" % id)      # keep them, or they are gone again before the frame is drawn
+				var tex: Texture2D = _scraps[id]
+				if same[i] == Game.loadout[cat]: draw_rect(r.grow(2), PixelUI.YEL)
+				draw_rect(r, Color(0.05, 0.02, 0.10))
+				var show := Vector2(tex.get_size()) * (Vector2(0.72, 0.72) if cat == "BAG" else Vector2(0.45, 0.9))      # the middle: not the lid and hem of a bag, nor the back of a shirt
+				draw_texture_rect_region(tex, r, Rect2((Vector2(tex.get_size()) - show) / 2, show))
 		if menu.section == Menu.BIKE:
 			var s: Array = Game.stats(Game.loadout)
 			panel(Rect2(8, 124, 176, 58), Color(0.05, 0.02, 0.10, 0.78), PixelUI.CYAN)
@@ -575,7 +592,7 @@ func _navigate() -> void:
 			crow = 0
 			note = ""
 			Game.sfx("select", -6.0)
-		else: _swap(1)
+		else: _variant()
 	elif on.call("back"):
 		Game.save_settings()
 		leave = 0
@@ -654,7 +671,22 @@ func _swap(d: int, again := 0.35) -> void:
 		_set_option(SETTINGS[row], d)
 		return
 	var cat: String = CATS[section][row]
-	Game.loadout[cat] = posmod(Game.loadout[cat] + d, Game.PARTS[cat].size())
+	var kinds := Game.kinds(cat)
+	var now := Game.kind(cat, Game.loadout[cat])
+	_worn[now] = Game.loadout[cat]
+	now = kinds[posmod(kinds.find(now) + d, kinds.size())]
+	_wear(cat, _worn.get(now, Game.variants(cat, now)[0]))
+
+
+## The same thing in the next pattern.
+func _variant() -> void:
+	var cat: String = CATS[section][row]
+	var same := Game.variants(cat, Game.kind(cat, Game.loadout[cat]))
+	if same.size() > 1: _wear(cat, same[(same.find(Game.loadout[cat]) + 1) % same.size()])
+
+
+func _wear(cat: String, i: int) -> void:
+	Game.loadout[cat] = i
 	if section == BIKE:
 		Game.sfx("clang", -16.0, 1.4)
 		bike.setup(Game.loadout)

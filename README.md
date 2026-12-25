@@ -35,7 +35,7 @@ A PS1-style messenger race through condensed, near-future cities. Godot 4.8 + Bl
 | Look back / reset / pause | D-pad down / Back / Start | Q / R / Esc |
 | Fullscreen | | F11 |
 
-**Menu:** any button gets you off the title screen. Q / E (LB / RB) pans between Races, Bike, Fits and Options, and goes round at the ends. Up / down (W / S) picks a row. Left / right (A / D, D-pad) or Enter (A) changes it; on Races, left / right crosses to the other column. Enter on a city, or R (Start) anywhere, starts the race. Esc (B) asks whether to go back to the title screen or exit the game.
+**Menu:** any button gets you off the title screen. Q / E (LB / RB) pans between Races, Bike, Fits and Options, and goes round at the ends. Up / down (W / S) picks a row. Left / right (A / D, D-pad) changes it, and Enter (A) goes through the variants of what you have on; on Races, left / right crosses to the other column. Enter on a city, or R (Start) anywhere, starts the race. Esc (B) asks whether to go back to the title screen or exit the game.
 
 **Paused:** restart the race or go to the garage. Restart is already picked, so Start then A (Esc then Enter) starts over. Esc (B or Start) resumes. Backspace is a shortcut to the garage.
 
@@ -66,7 +66,7 @@ These are the defaults. Remap them in the game under **Options > Controls** in t
 
 **Record a video:** `tools/record.sh film`, `tools/record.sh demo tokyo` (any city) or `tools/record.sh attract` (two intros, two demos, the titles between) puts a 1080p60 MP4 with sound in `build/videos/`. Add `small` for half the file size. A game window opens while it records and closes by itself. You can cover or minimise it, just do not close it. Needs Blender, which does the MP4. `attract` uses about 5 GB of disk while it works.
 
-**Test:** `tests/run.sh` (a couple of minutes, headless). Flicker checks: `tests/flicker.py`. Screenshots: `tests/shots.tscn` with `tour_tokyo`, `ride_tokyo`, `zoo_tokyo` (any city), or `look_tokyo x,z,x,z` to stand somewhere and look somewhere else. Frame times: `legs tokyo` (every street), `drive tokyo` (55 s of a race), and `census` to count what a city makes the renderer draw.
+**Test:** `tests/run.sh` (a couple of minutes, headless). Clothes, front and back, one sheet each: `wardrobe` or `wardrobe bag` in `tests/shots.tscn`. Flicker checks: `tests/flicker.py`. Screenshots: `tests/shots.tscn` with `tour_tokyo`, `ride_tokyo`, `zoo_tokyo` (any city), or `look_tokyo x,z,x,z` to stand somewhere and look somewhere else. Frame times: `legs tokyo` (every street), `drive tokyo` (55 s of a race), and `census` to count what a city makes the renderer draw.
 
 **Add a city:** copy the nearest `scripts/level_*.gd`, add its name to `LEVELS` in `scripts/city_map.gd`, add a rival to `ROSTER` in `scripts/rival.gd` and a stretch of road to `DEMOS` in `scripts/film.gd`, write its models as a function in `tools/cities2_models.py` (add it to `CITIES`) and its facades, shops and signs in `tools/cities2_tex.py` (earlier cities are in `cities_models.py` and `cities_tex.py`). Set `LEFT` for left-hand traffic, `CARS` for local vehicles, `MOOD` for sky and weather (`MOODS` in `scripts/psx.gd`). The menu and globe pick it up. To rebuild one model set: `blender -b -P tools/build_models.py -- tokyo`. Check it with `levels 1 <city>` and `crowd 1 <city>` as in `tests/run.sh`.
 
@@ -80,7 +80,7 @@ These are the defaults. Remap them in the game under **Options > Controls** in t
 | Voice lines, voices | `assets/voice/lines.json`, `VOICES` in `tools/make_voices.py` |
 | When people speak | `scripts/voices.gd` |
 | Default controls | `ACTIONS` in `scripts/game.gd` |
-| Parts and their stats, clothes, shoes, bags | `PARTS` in `scripts/game.gd` (models: `rider()` in `tools/build_models.py`) |
+| Parts and their stats, clothes, shoes, bags | `PARTS` in `scripts/game.gd` (models: `rider()` in `tools/build_models.py`, bag designs: `tools/bags_tex.py`) |
 | Menu stations, camera angles, globe | `scripts/menu.gd` (models: `garage()` and `bedroom()` in `tools/build_models.py`) |
 | Options on the laptop | `SETTINGS` and `Laptop_` in `scripts/menu.gd`; volumes are `BUSES` in `scripts/game.gd` |
 | Finish line skid: where they stop, closing poses, camera | `_plan_stop()` in `scripts/bike.gd`, `skid_stop()` in `scripts/rider_rig.gd`, `PHOTO` in `scripts/race.gd` |

@@ -39,21 +39,22 @@ def rider():
         mid = belt(m, [(.13, -.10, .42), (.150, -.02, .487), (.125, .080, .458), (.06, .140, .36), (-.02, .152, .27), (-.10, .142, .185), (-.170, .072, .115), (-.186, -.04, .085), (-.15, -.11, .08)], .024)
         k = 13; c, nrm = mid[k]; t = (mid[k + 1][0] - mid[k - 1][0]).normalized(); t = (t - nrm * t.dot(nrm)).normalized(); m.box(c + nrm * .004, (.070, .016, .054), buckle, rot=Matrix((t, nrm, t.cross(nrm))).transposed())
 
-    m = Mesh(); sling(m)                                                           # messenger bag, slung diagonally on the back
+    # messenger bag, slung diagonally on the back: with two straps down the front, or a plain flap with room for a picture
     rot = Matrix.Rotation(radians(-16), 3, "Y"); c = Vector((.0, -.215, .27))
     def P(x, y, z): return c + rot @ Vector((x, y, z))
     prof = [(-.17, -.055, .235), (-.12, -.105, .262), (.06, -.115, .275), (.155, -.07, .262)]   # z, bulge y, half width
-    for i in range(3):
-        z0, y0, w0 = prof[i]; z1, y1, w1 = prof[i + 1]
-        m.quad(P(-w0, y0, z0), P(w0, y0, z0), P(w1, y1, z1), P(-w1, y1, z1), "bag", (0, i / 3, 1, (i + 1) / 3))
-        for s in (1, -1):
-            q = [P(s * w0, y0, z0), P(s * (w0 - .02), .095, z0), P(s * (w1 - .02), .095, z1), P(s * w1, y1, z1)]
-            m.quad(*(q if s > 0 else q[::-1]), "bag", (.02, .1, .2, .3))
-    m.quad(P(-.262, -.07, .155), P(.262, -.07, .155), P(.24, .095, .17), P(-.24, .095, .17), "bag", (0, .75, 1, .95))
-    m.quad(P(-.215, .095, -.17), P(.215, .095, -.17), P(.235, -.055, -.17), P(-.235, -.055, -.17), "bag", (.3, .05, .6, .15))
-    m.box(P(-.13, -.13, .02), (.05, .02, .2), "strap", rot=rot); m.box(P(.13, -.13, .02), (.05, .02, .2), "strap", rot=rot)
-    m.path([P(.12, -.10, .17), P(.12, -.10, .235), P(.20, -.10, .235), P(.20, -.10, .17)], .02, "noise#d8c8a0", 6)  # rolled manifest/map tube
-    m.build("Bag_messenger")
+    for look in ("", "_flap"):
+        m = Mesh(); sling(m)
+        for i in range(3):
+            z0, y0, w0 = prof[i]; z1, y1, w1 = prof[i + 1]
+            m.quad(P(-w0, y0, z0), P(w0, y0, z0), P(w1, y1, z1), P(-w1, y1, z1), "bag", (0, i / 3, 1, (i + 1) / 3))
+            for s in (1, -1):
+                q = [P(s * w0, y0, z0), P(s * (w0 - .02), .095, z0), P(s * (w1 - .02), .095, z1), P(s * w1, y1, z1)]
+                m.quad(*(q if s > 0 else q[::-1]), "bag", (.02, .1, .2, .3))
+        m.quad(P(-.262, -.07, .155), P(.262, -.07, .155), P(.24, .095, .17), P(-.24, .095, .17), "bag", (0, .75, 1, .95))
+        m.quad(P(-.215, .095, -.17), P(.215, .095, -.17), P(.235, -.055, -.17), P(-.235, -.055, -.17), "bag", (.3, .05, .6, .15))
+        if look == "": m.box(P(-.13, -.13, .02), (.05, .02, .2), "strap", rot=rot); m.box(P(.13, -.13, .02), (.05, .02, .2), "strap", rot=rot)
+        m.build("Bag_messenger" + look)
     rot = Matrix.Rotation(radians(-30), 3, "Y"); c = Vector((.015, -.185, .25))                          # small sling pack, worn tight and steep
     m = Mesh(); sling(m, "buckle#8090a0")
     def Q(x, y, z): return c + rot @ Vector((x, y, z))
@@ -62,15 +63,16 @@ def rider():
         z0, y0, w0 = prof2[i]; z1, y1, w1 = prof2[i + 1]; m.quad(Q(-w0, y0, z0), Q(w0, y0, z0), Q(w1, y1, z1), Q(-w1, y1, z1), "bag_c", (0, i / 3, 1, (i + 1) / 3))
         for s in (1, -1): q = [Q(s * w0, y0, z0), Q(s * (w0 - .015), .07, z0), Q(s * (w1 - .015), .07, z1), Q(s * w1, y1, z1)]; m.quad(*(q if s > 0 else q[::-1]), "bag_c", (.02, .1, .2, .3))
     m.quad(Q(-.165, -.05, .11), Q(.165, -.05, .11), Q(.15, .07, .115), Q(-.15, .07, .115), "bag_c", (0, .75, 1, .95)); m.quad(Q(-.135, .07, -.115), Q(.135, .07, -.115), Q(.15, -.035, -.115), Q(-.15, -.035, -.115), "bag_c", (.3, .05, .6, .15)); m.build("Bag_sling")
-    m = Mesh()                                                                  # roll-top backpack: two straps, collar rolled over and buckled down
-    for i, (z0, y0, w0, z1, y1, w1) in enumerate(((.02, -.24, .135, .08, -.285, .150), (.08, -.285, .150, .36, -.29, .158), (.36, -.29, .158, .47, -.255, .165))):
-        v = ((0, .1), (.1, .72), (.72, 1))[i]; m.quad((-w0, y0, z0), (w0, y0, z0), (w1, y1, z1), (-w1, y1, z1), "bag_roll", (0, v[0], 1, v[1]))
-        for s in (1, -1): q = [(s * w0, y0, z0), (s * (w0 - .015), -.10, z0), (s * (w1 - .015), -.10, z1), (s * w1, y1, z1)]; m.quad(*(q if s > 0 else q[::-1]), "bag_roll", (.02, v[0], .2, v[1]))
-    m.quad((-.12, -.10, .02), (.12, -.10, .02), (.135, -.24, .02), (-.135, -.24, .02), "noise#17171c"); m.tube((-.172, -.19, .485), (.172, -.19, .485), .046, "bag_roll", n=8, uv=(0, .8, 1, 1), caps=True); m.tube((-.176, -.19, .485), (-.170, -.19, .485), .020, "noise#17171c", n=6, caps=True)
-    m.box((0, -.262, .40), (.030, .066, .19), "strap"); m.box((0, -.298, .36), (.046, .012, .040), "buckle#8090a0")
-    for s in (-1, 1):
-        belt(m, [(s * .11, -.10, .44), (s * .115, -.03, .478), (s * .118, .045, .452), (s * .122, .118, .385), (s * .128, .126, .28), (s * .150, .098, .16), (s * .176, .0, .09), (s * .15, -.10, .07)], .022)
-    belt(m, [(-.118, .139, .335), (0, .15, .335), (.118, .139, .335)], .009, .016); m.build("Bag_rolltop")
+    for look in ("", "_neat"):                                                   # roll-top backpack: two straps, collar rolled over and buckled down. "neat": the roll shows only the top of the texture
+        m = Mesh()
+        for i, (z0, y0, w0, z1, y1, w1) in enumerate(((.02, -.24, .135, .08, -.285, .150), (.08, -.285, .150, .36, -.29, .158), (.36, -.29, .158, .47, -.255, .165))):
+            v = ((0, .1), (.1, .72), (.72, 1))[i]; m.quad((-w0, y0, z0), (w0, y0, z0), (w1, y1, z1), (-w1, y1, z1), "bag_roll", (0, v[0], 1, v[1]))
+            for s in (1, -1): q = [(s * w0, y0, z0), (s * (w0 - .015), -.10, z0), (s * (w1 - .015), -.10, z1), (s * w1, y1, z1)]; m.quad(*(q if s > 0 else q[::-1]), "bag_roll", (.02, v[0], .2, v[1]))
+        m.quad((-.12, -.10, .02), (.12, -.10, .02), (.135, -.24, .02), (-.135, -.24, .02), "noise#17171c"); m.tube((-.172, -.19, .485), (.172, -.19, .485), .046, "bag_roll", n=8, uv=(0, .8, 1, 1) if look == "" else (.87, 0, 1, 1), caps=True); m.tube((-.176, -.19, .485), (-.170, -.19, .485), .020, "noise#17171c", n=6, caps=True)
+        m.box((0, -.262, .40), (.030, .066, .19), "strap"); m.box((0, -.298, .36), (.046, .012, .040), "buckle#8090a0")
+        for s in (-1, 1):
+            belt(m, [(s * .11, -.10, .44), (s * .115, -.03, .478), (s * .118, .045, .452), (s * .122, .118, .385), (s * .128, .126, .28), (s * .150, .098, .16), (s * .176, .0, .09), (s * .15, -.10, .07)], .022)
+        belt(m, [(-.118, .139, .335), (0, .15, .335), (.118, .139, .335)], .009, .016); m.build("Bag_rolltop" + look)
 
     m = Mesh()                                                                  # head + cap with brim flipped up
     H = [(-.01, .040, .045, 0, .02), (.03, .062, .078, 0, .022), (.075, .074, .092, 0, .014), (.13, .083, .102, 0, .006), (.19, .084, .106), (.24, .070, .088), (.265, .035, .045)]

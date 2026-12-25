@@ -1206,7 +1206,8 @@ func asks() -> void:
 
 
 ## Everything there is to wear, one picture a slot: each piece from the front and the back, sharper than the game shows it, with its name and where it comes from in Game.PARTS.
-func wardrobe() -> void:
+func wardrobe() -> void:                                    # or `wardrobe bag` for one slot
+	var wanted: String = "" if Game.args.size() < 3 or Game.args[2].begins_with("--") else Game.args[2]
 	const CELL := Vector2i(480, 560)
 	const VIEWS := {"HEADWEAR": [1.73, 0.92, 0.5], "TOP": [1.20, 1.15, 0.0], "BOTTOM": [0.62, 1.45, 0.4], "SHOES": [0.10, 0.62, 0.9], "BAG": [1.22, 1.15, 0.0]}      # height, how much fits in, turn
 	get_viewport().scaling_3d_scale = 1.0
@@ -1217,11 +1218,14 @@ func wardrobe() -> void:
 	env.environment.background_mode = Environment.BG_COLOR
 	env.environment.background_color = Color("6c6480")
 	env.environment.fog_enabled = false
+	env.environment.ambient_light_color = Color(0.6, 0.6, 0.6)       # plain daylight: the colours as painted
 	root.add_child(env)
 	var cam := Camera3D.new()
 	cam.fov = 20
 	root.add_child(cam)
 	var sun := Psx.sun()
+	sun.light_color = Color.WHITE
+	sun.light_energy = 0.66
 	root.add_child(sun)
 	var l := CanvasLayer.new()
 	var tag := PixelUI.new()
@@ -1232,10 +1236,16 @@ func wardrobe() -> void:
 		tag.draw_rect(Rect2(0, tag.size.y - 34, tag.size.x, 34), Color(0.05, 0.02, 0.09))
 		tag.txt(words[0], tag.size.x / 2, tag.size.y - 29, PixelUI.YEL, 1, 1)
 		tag.txt(words[1], tag.size.x / 2, tag.size.y - 14, PixelUI.CYAN, 1, 1))
+	var sheets := []                                      # [name, slot, which pieces]
 	for cat in VIEWS:
-		var n: int = Game.PARTS[cat].size()
-		var sheet := Image.create(CELL.x * n, CELL.y * 2, false, Image.FORMAT_RGB8)
-		for i in n:
+		if not wanted in ["", cat.to_lower()]: continue
+		if Game.PARTS[cat].size() < 7: sheets.append([cat.to_lower(), cat, range(Game.PARTS[cat].size())])
+		else: for k in Game.kinds(cat): sheets.append(["%s-%s" % [cat.to_lower(), k], cat, Game.variants(cat, k)])
+	for s in sheets:
+		var cat: String = s[1]
+		var sheet := Image.create(CELL.x * s[2].size(), CELL.y * 2, false, Image.FORMAT_RGB8)
+		for col in s[2].size():
+			var i: int = s[2][col]
 			var r := RiderRig.new()
 			root.add_child(r)
 			r.setup({"TOP": 0, cat: i})
@@ -1259,6 +1269,27 @@ func wardrobe() -> void:
 				pic = pic.get_region(Rect2i((pic.get_width() - wide) / 2, 0, wide, pic.get_height()))
 				pic.convert(Image.FORMAT_RGB8)
 				pic.resize(CELL.x, CELL.y, Image.INTERPOLATE_LANCZOS)
-				sheet.blit_rect(pic, Rect2i(Vector2i.ZERO, CELL), Vector2i(CELL.x * i, CELL.y * back))
+				sheet.blit_rect(pic, Rect2i(Vector2i.ZERO, CELL), Vector2i(CELL.x * col, CELL.y * back))
 			r.free()
-		sheet.save_png("%s/%s.png" % [out, cat.to_lower()])
+		sheet.save_png("%s/%s.png" % [out, s[0]])
+
+
+## The variant picker, and bags out in a race.
+func variants() -> void:
+	var m := _menu(2)
+	for k in [["BAG", 5], ["BAG", 7], ["BAG", 12], ["TOP", 1], ["HEADWEAR", 1], ["SHOES", 1]]:
+		m.row = Menu.CATS[Menu.FITS].find(k[0])
+		m._wear(k[0], k[1])
+		await frames(110)
+		await snap("menu-%s-%d" % [k[0].to_lower(), k[1]])
+
+func bagrace(k: int) -> void:                                # bagrace_<city>: three bags at racing distance
+	Game.level = maxi(k, 0)
+	CityMap.load_level(Game.level)
+	for bag in [5, 6, 11]:
+		Game.loadout.BAG = bag
+		var r: Race = await _stage(3, Vector2(-130, -1000))
+		await _wait(60)
+		await snap("race-%d" % bag)
+		r.queue_free()
+		await frames(3)

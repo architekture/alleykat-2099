@@ -4,7 +4,7 @@ import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 from texlib import Tex, text_mask, glyph
-import cities_tex, cities2_tex
+import bags_tex, cities_tex, cities2_tex
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets")
 GLOW = 40
@@ -127,7 +127,7 @@ def rider():
             w = int((11 - s) * .42); t.rect(16 + np.cos(th) * s - w / 2, 16 + np.sin(th) * s - w / 2, w + 1, w + 1, "#22408c", 255)
     out(t, "patch")
     t = Tex(128, 64, "#1f2126", seed=6).noise(8).noise(5, 2)                      # messenger bag: flap face
-    t.rect(0, 0, 128, 3, "#e8641c"); t.rect(4, 50, 120, 3, "#e8641c"); t.rect(4, 3, 2, 48, "#e8641c"); t.rect(122, 3, 2, 48, "#e8641c")
+    [t.rect(*r, "#ffd21e") for r in ((0, 0, 128, 3), (4, 50, 120, 3), (4, 3, 2, 48), (122, 3, 2, 48))]      # yellow piping
     for x in (28, 92): t.rect(x, 0, 9, 64, "#34373f"); t.rect(x + 1, 44, 7, 5, "#c6ccd4")
     t.rect(44, 38, 41, 6, "#cfd6de"); t.rect(44, 40, 41, 1, "#9aa4b0")            # reflective strip
     t.rect(47, 12, 35, 18, "#101114"); t.text("RUSH", 65, 15, "#e8641c", center=True); t.text("99", 65, 23, "#cfd6de", center=True)
@@ -541,7 +541,6 @@ def fits():
     t = Tex(128, 64, "#b8301f", seed=149).noise(8).noise(5, 2); t.rect(0, 0, 128, 21, "#efe4c8"); t.rect(0, 21, 128, 3, "#17171c")    # colour-blocked paper-route bag
     t.rect(4, 58, 120, 2, "#efe4c8"); t.text("DAILY GRIND", 64, 7, "#17171c", 1, center=True)
     for x in (28, 92): t.rect(x, 0, 9, 64, "#17171c"); t.rect(x + 1, 46, 7, 5, "#c6ccd4")
-    t.circle(64, 41, 13, "#efe4c8"); t.circle(64, 41, 10, "#17171c"); [t.line(64, 41, 64 + np.cos(a) * 9, 41 + np.sin(a) * 9, "#efe4c8") for a in np.arange(0, 6.2, np.pi / 4)]; t.circle(64, 41, 3, "#ffd21e")
     t.scratches(10, ["#7a1c10", "#d8644c"]); out(t, "bag_b")
     t = Tex(128, 64, "#2c3a30", seed=150).noise(6)                                                                                     # camo sling
     for k in range(60): t.circle(t.r.integers(0, 128), t.r.integers(0, 64), t.r.integers(3, 8), ("#4c5c3a", "#1a2420", "#77734a", "#2c3a30")[k % 4])
@@ -665,5 +664,5 @@ def peds():
     t = Tex(32, 32, "#d8d8d8", seed=202).noise(10); t.rect(0, 0, 32, 10, "#ececec"); t.rect(0, 10, 32, 1, "#7a7a7a"); t.rect(13, 8, 6, 5, "#c8b46a"); cell(30, t)
     cell(31, Tex(32, 32, "#bfeaff", 0, seed=203).noise(6)); out(T, "peds")
 
-for fn in (fonts, rider, bike, ground, facades, signs, props, tucson, sanfran, fits, garage, peds, cities_tex.build, cities2_tex.build): fn()
+for fn in (fonts, rider, bike, ground, facades, signs, props, tucson, sanfran, fits, garage, peds, bags_tex.build, cities_tex.build, cities2_tex.build): fn()
 print("textures:", len(os.listdir(os.path.join(ROOT, "textures"))))

@@ -31,7 +31,7 @@ func setup(build := {}, skin := Color.WHITE, cap := Color.WHITE) -> void:
 	girth = GIRTH[pants]
 	var shoes: String = Game.option("SHOES", build)[1]
 	var hat: String = Game.option("HEADWEAR", build)[1]
-	var swap := {"shirt": top[1], "bag": bag[1]}
+	var swap := {"shirt": top[1], "bag": bag[1], "bag_c": bag[1], "bag_roll": bag[1]}      # each bag model is wrapped in the first bag of its type
 	var style := {"Pelvis": pants, "Thigh": pants, "Torso": top[0], "UpperArm": top[0], "Foot": shoes, "Bag": bag[0], "Shin": "work" if pants == "work" else ""}
 	for n in ["Pelvis", "Torso", "Bag", "Head", "UpperArmL", "UpperArmR", "ForearmL", "ForearmR", "ThighL", "ThighR", "ShinL", "ShinR", "FootL", "FootR"]:
 		var kind: String = style.get(n.trim_suffix("L").trim_suffix("R"), "")
@@ -48,7 +48,7 @@ func setup(build := {}, skin := Color.WHITE, cap := Color.WHITE) -> void:
 	lock_hand = Psx.part("rider", "ULock")
 	add_child(lock_hand)
 	lock_bag = Psx.part("rider", "ULock")
-	lock_bag.transform = LOCK[bag[0]]
+	lock_bag.transform = LOCK[bag[0].get_slice("_", 0)]
 	parts.Torso.add_child(lock_bag)
 
 
