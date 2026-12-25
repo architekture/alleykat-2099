@@ -1203,3 +1203,62 @@ func asks() -> void:
 	r.hud.paused = true
 	await frames(3)
 	await snap("asks_pause")
+
+
+## Everything there is to wear, one picture a slot: each piece from the front and the back, sharper than the game shows it, with its name and where it comes from in Game.PARTS.
+func wardrobe() -> void:
+	const CELL := Vector2i(480, 560)
+	const VIEWS := {"HEADWEAR": [1.73, 0.92, 0.5], "TOP": [1.20, 1.15, 0.0], "BOTTOM": [0.62, 1.45, 0.4], "SHOES": [0.10, 0.62, 0.9], "BAG": [1.22, 1.15, 0.0]}      # height, how much fits in, turn
+	get_viewport().scaling_3d_scale = 1.0
+	var root := Node3D.new()
+	add_child(root)
+	var env := Psx.environment()
+	env.environment = env.environment.duplicate()
+	env.environment.background_mode = Environment.BG_COLOR
+	env.environment.background_color = Color("6c6480")
+	env.environment.fog_enabled = false
+	root.add_child(env)
+	var cam := Camera3D.new()
+	cam.fov = 20
+	root.add_child(cam)
+	var sun := Psx.sun()
+	root.add_child(sun)
+	var l := CanvasLayer.new()
+	var tag := PixelUI.new()
+	add_child(l)
+	l.add_child(tag)
+	var words := ["", ""]
+	tag.draw.connect(func() -> void:
+		tag.draw_rect(Rect2(0, tag.size.y - 34, tag.size.x, 34), Color(0.05, 0.02, 0.09))
+		tag.txt(words[0], tag.size.x / 2, tag.size.y - 29, PixelUI.YEL, 1, 1)
+		tag.txt(words[1], tag.size.x / 2, tag.size.y - 14, PixelUI.CYAN, 1, 1))
+	for cat in VIEWS:
+		var n: int = Game.PARTS[cat].size()
+		var sheet := Image.create(CELL.x * n, CELL.y * 2, false, Image.FORMAT_RGB8)
+		for i in n:
+			var r := RiderRig.new()
+			root.add_child(r)
+			r.setup({"TOP": 0, cat: i})
+			r.stand(0.0, 0.0, 0.0)
+			if cat != "BAG":
+				r.parts.Bag.visible = false
+				r.lock_bag.visible = false
+			for back in 2:
+				var a: float = VIEWS[cat][2] + PI * back
+				var at := Vector3(0, VIEWS[cat][0], 0)
+				cam.position = at + Vector3(sin(a), 0.12, -cos(a)) * VIEWS[cat][1] / 2.0 / tan(deg_to_rad(10.0))
+				cam.look_at(at)
+				sun.rotation = cam.rotation + Vector3(-0.5, 0.5, 0)
+				words[0] = Game.PARTS[cat][i][0]
+				words[1] = Game.PARTS[cat][i][1].to_upper()
+				tag.queue_redraw()
+				await frames(3)
+				await RenderingServer.frame_post_draw
+				var pic := get_viewport().get_texture().get_image()
+				var wide := pic.get_height() * CELL.x / CELL.y
+				pic = pic.get_region(Rect2i((pic.get_width() - wide) / 2, 0, wide, pic.get_height()))
+				pic.convert(Image.FORMAT_RGB8)
+				pic.resize(CELL.x, CELL.y, Image.INTERPOLATE_LANCZOS)
+				sheet.blit_rect(pic, Rect2i(Vector2i.ZERO, CELL), Vector2i(CELL.x * i, CELL.y * back))
+			r.free()
+		sheet.save_png("%s/%s.png" % [out, cat.to_lower()])
