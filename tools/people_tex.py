@@ -105,4 +105,44 @@ def mina():
     out(t, "buzz_mina")
 
 
-def build(): vik(); sol(); mina()
+# ------------------------------------------------------------ Odarka
+def odarka():
+    S, H = "#efc6a4", "#cda55c"
+    def scalp(t): t.rect(0, 0, 128, 33, dark(H, .97)); [t.rect(x, 24, 1, 8 + x * 5 % 4, dark(H, .84 + .05 * (x * 3 % 5)), mix=.7) for x in range(30, 98)]; t.rect(0, 33, 27, 31, dark(H, .80)); t.rect(101, 33, 27, 31, dark(H, .80)); t.rect(0, 64, 14, 22, dark(H, .66)); t.rect(114, 64, 14, 22, dark(H, .66))
+    def sun(t): [t.rect(x, 71 + (x * 7 % 4), 1, 1, dark(S, .80)) for x in (47, 50, 53, 56, 72, 75, 79, 82)]; [soft(t, 64 + s * 17, 75, 9, 6, "#e0705c", .22) for s in (-1, 1)]      # freckles, and pink from the wind
+    face("odarka", S, 830, scalp, "#94703c", "#4686c4", ("#b25a58", "#d07c74"), lid="#5a3c2c", lash=1, brow_w=2, arch=1.4, extra=sun, mouth=97, bones=True)
+    def ink(t):
+        I, R = "#2a2c38", "#b82c34"
+        for x in range(0, 64, 8):                                                 # a cross-stitched band
+            for k in range(4): t.rect(x + 3 - k, 40 + k, 1, 1, R); t.rect(x + 4 + k, 40 + k, 1, 1, R); t.rect(x + 3 - k, 47 - k, 1, 1, R); t.rect(x + 4 + k, 47 - k, 1, 1, R)
+            t.rect(x + 3, 43, 2, 2, I); t.rect(x, 43, 1, 2, I); t.rect(x + 7, 43, 1, 2, I)
+        t.rect(0, 37, 64, 1, I); t.rect(0, 50, 64, 1, I); say(t, "0DAY", 32, 26, I, 1, 1)
+        for k in range(12): a = k * np.pi / 6; blob(t, 32 + 7.5 * np.cos(a), 12 + 7.5 * np.sin(a), 3.6, 1.7, "#e2a81c", a)      # a sunflower
+        t.circle(32, 12, 4.6, "#4a2c1a"); t.circle(32, 12, 2, "#6a4426")
+    arm("odarka", S, 831, ink); hair("hair_odarka", "#c89f56", "#f4dc9a", 832)
+
+# ------------------------------------------------------------ Walker
+def walker():
+    S, H = "#dcab8a", "#86663f"
+    def scalp(t):
+        r = t.r; edge = lambda x: 21 + 12 * max(0, np.cos(x / 128 * 2 * np.pi))      # bare above this: lowest at the back
+        for x in range(128): t.rect(x, edge(x), 1, 34 - edge(x), dark(H, .92))
+        t.rect(0, 34, 26, 44, dark(H, .8)); t.rect(102, 34, 26, 44, dark(H, .8)); soft(t, 64, 6, 60, 9, "#f6d2b8", .45)      # it shines
+        for _ in range(300): x = r.integers(0, 128); t.rect(x, edge(x) - abs(r.normal(0, 3.5)), 1, 2, dark(H, .9), mix=.55)
+    def years(t):
+        r = t.r; D, G = dark(S, .72), "#6a5a4c"
+        soft(t, 64, 105, 32, 20, G, .42)
+        for _ in range(620): x, y = 64 + r.normal(0, 17), r.uniform(85, 122); (abs(x - 64) > 10 or not 93 < y < 103) and t.rect(x, y, 1, 1, "#4a3c30" if r.random() < .72 else "#c4bcb0", mix=.42)      # three days of stubble, some of it grey
+        for y, w in ((39, 15), (43, 18)): [t.rect(64 + k, y + round(1.2 * (k / w) ** 2), 1, 1, D, mix=.5) for k in range(-w, w + 1)]                      # forehead
+        t.rect(62, 46, 1, 5, D, mix=.5); t.rect(66, 46, 1, 5, D, mix=.5)
+        for s in (-1, 1):
+            cx = 64 + s * 11; [t.rect(cx + k, 66 + round(1.6 * (1 - (k / 6) ** 2)), 1, 1, D, mix=.75) for k in range(-6, 7)]; soft(t, cx, 65, 7, 3, "#a06a70", .35)      # has not slept
+            [t.line(cx + s * 9, 60 + k * 2, cx + s * 13, 59 + k * 4, dark(S, .80)) for k in (-1, 0, 1)]; t.line(64 + s * 8, 84, 64 + s * 13, 95, D)      # crow's feet, and the lines beside the mouth
+            t.rect(cx - 6, 56, 13, 2, dark(S, .78))                                # heavy lids
+    face("walker", S, 840, scalp, "#74583a", "#6f8a86", ("#94574c", "#b07466"), lid="#4a3226", brow_w=3, arch=.4, extra=years, mouth=97, bones=True)
+    def ink(t):
+        I = "#3a4a58"; say(t, "LAST CALL", 32, 8, I, 1, 2); t.rect(28, 28, 8, 14, I); t.rect(30, 22, 4, 7, I); t.rect(30, 31, 4, 6, S); t.rect(14, 41, 36, 1, I); say(t, "MEH", 32, 48, I)      # a bottle, and what he thinks of it
+    arm("walker", S, 841, ink); hair("hair_walker", "#86643e", "#ba9566", 842); hair("hair_walker2", "#a07c50", "#c8a878", 843)
+
+
+def build(): vik(); sol(); mina(); odarka(); walker()

@@ -104,6 +104,8 @@ clip gus
 clip vik
 clip sol
 clip mina
+clip odarka
+clip walker
 aero
 unboost
 impacts

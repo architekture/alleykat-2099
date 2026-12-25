@@ -1532,6 +1532,26 @@ func pedal() -> void:
 		await _tap("back")
 		await frames(20)
 
+## The two views that show a face: the pop-up from the front, and the camera on HEADWEAR.
+func closest() -> void:
+	var m := _menu(Menu.WHO)
+	await frames(30)
+	var some := Riders.ids().filter(func(id: String) -> bool: return id in Game.args)
+	for id in some if some else Riders.ids():
+		Game.rider = id
+		m._dress()
+		await _tap("spin")
+		m.turntable.turn = 0.0
+		await frames(40)
+		await snap("closest-%s-0" % id)
+		await _tap("back")
+		m._pan(1)
+		m.row = 0
+		await frames(150)
+		await snap("closest-%s-1" % id)
+		m._pan(-1)
+		await frames(20)
+
 func _tap(action: String) -> void:
 	for down in [true, false]:
 		var e := InputEventAction.new()

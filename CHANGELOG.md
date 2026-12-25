@@ -4,6 +4,7 @@
 The number also lives in `project.godot` (`config/version`), and each version from 0.2.9 on has a git tag. Earlier ones were counted afterwards from the request history and have no save point.
 
 ## 2026-12-24
+- **0.3.13** Two more people to ride as: Odarka, who used to race track, and Walker, who used to have hair. Six in all, and everything on the rack fits them. Sol and Mina have a little more bust again
 - **0.3.12** Sol and Mina have a slightly fuller bust, with every top cut to it. The rolltops' chest strap sits higher on Vik, Sol and Mina
 - **0.3.11** The rider in the RIDER pop-up pedals. Riders no longer twitch on the bars, there or in a race, nor jerk when a lock swing starts: they lean in just as far as it takes to reach, instead of in steps
 - **0.3.10** V (Y on a controller) on BIKE, RIDER and FITS opens it all in the middle of the screen, turning as slowly as the clothes on the rack: the bare bike, the rider on it, or the rider standing around in the outfit. Sol and Mina have a chin, a jawline and a better nose. The announcer yells RIDER DOWN

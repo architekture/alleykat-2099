@@ -53,7 +53,7 @@ WEAR = ("Pelvis", "Torso", "Bag", "UpperArm", "Forearm", "Thigh", "Shin", "Foot"
 
 # ------------------------------------------------------------ heads. From the hat line (z = .165) up they are all the same size, so every hat fits
 SKULL = [(-.01, .040, .045, 0, .02), (.03, .062, .078, 0, .022), (.075, .074, .092, 0, .014), (.13, .083, .102, 0, .006), (.19, .084, .106), (.24, .070, .088), (.265, .035, .045)]
-def head(jaw=SKULL[:4], nose=(.026, .036, .045), at=.118, tip=(.6, .45), ear=1.0, chin=None, stud=False):
+def head(jaw=SKULL[:4], nose=(.026, .036, .045), at=.118, tip=(.6, .45), ear=1.0, chin=None, stud=False, ring=False):
     """chin: a jaw with bones in it instead of a round one. How far forward the chin is, how wide, how far out the corners are, how steep the jawline runs up to them."""
     m = Mesh(); m.loft(list(jaw) + SKULL[4:], "face", 18 if chin else 12, power=.9)
     if chin:
@@ -71,6 +71,7 @@ def head(jaw=SKULL[:4], nose=(.026, .036, .045), at=.118, tip=(.6, .45), ear=1.0
             for q, u in (((B, T, t, b), .80), ((b, t, g, c), .30), ((t, T, U, g), .03)): m.face(q if s < 0 else q[::-1], [(.4, u), (.6, u), (.6, u + .05), (.4, u + .05)], "skin")
         m.loft([(.005, .033, .038, 0, -.004), (.055, .033, .038, 0, -.004)], "skin", 12)      # the jaw no longer covers the top of the neck
         if stud: m.box((w * .50, f(z0) + .003, z1 + .002), (.005, .005, .005), "noise#f4f8ff")
+        if ring: c = Vector((0, U[1] + .001, z0 - .001)); m.path([c + Vector((cos(a) * .0095, .002, sin(a) * .0095)) for a in (radians(k) for k in range(170, 371, 25))], .0026, "noise#6a7484", n=4)      # through the septum. Bigger and darker than life, or it is gone at this resolution
     else: m.box((0, at, .10), nose, "skin", taper=tip)
     for s in (-1, 1): m.box((s * .087, -.004, .105), (.016, .034 * ear, .05 * ear), "skin")
     m.build("Head")
@@ -139,11 +140,49 @@ def mina(h):
         for da, z, w in ((29, .030, .019), (17, .046, .019), (6, .100, .016)): a = 180 - da if s else da; h.lock(H, [(a, .186, .003), (a, .150, .010), (a, .5 * z + .07, .013), (a + (4 if s else -4), z, .008)], (.012, w, w, .003), .005)
     for k, a in enumerate(range(224, 322, 8)): e = abs(a - 270) / 46; h.lock(H, [(a, .140 - .030 * e - .014 * (k % 3), .001), (a, .092 - .02 * e, .010), (a * .8 + 54, .026, .018), (a * .62 + 102.6, -.052 + .030 * e - .012 * (k % 3), .034)], (.003, .020, .022, .003), .006)
 
+def odarka(h):
+    """Wheat, combed back in a hurry into a ponytail down to the shoulders. Some of it got away at the front."""
+    H = "hair_odarka"; tie = .122 if h.hat else .188
+    h.cap(H, lambda a: .200 if 48 < a < 132 else (.140 if a < 200 or a > 340 else .072), lambda a, z: .013 + .005 * max(0, sin(radians(a + 180))), ragged=.005)
+    for a0 in range(44, 138, 13): s = -88 if a0 < 90 else 268; h.lock(H, [(a0, .206, .005), (a0 * .7 + s * .3, .246, .017), (a0 * .25 + s * .75, .236, .021), (s, .190, .020)], (.014, .024, .022, .010), .006)      # swept back over the top
+    for s in (0, 1):
+        for a0, z in ((30, .186), (14, .160), (-6, .128), (-30, .098)): p = [(a0, z, .005), (a0 * .5 - 42, z * .5 + .092, .017), (-86, .186, .018)]; h.lock(H, [(180 - a, *q) for a, *q in p] if s else p, (.016, .026, .012), .006)      # and past the ears
+    c = on(270, tie, .024); h.m.box(c, (.030, .024, .032), "noise#33344a")
+    tail = [(tie, .030), (tie + .004, .062), (tie - .055, .078), (tie - .125, .066), (-.035, .050)] if not h.hat else [(tie, .022), (.100, .044), (.050, .058), (.0, .054), (-.035, .048)]
+    pts = [on(270, z, o) for z, o in tail]
+    rings = [[p + Vector((cos(tau * i / 8) * r, sin(tau * i / 8) * r * .8, 0)) for i in range(8)] for p, r in zip(pts, (.012, .023, .025, .018, .003))]
+    for k, (a, b) in enumerate(zip(rings, rings[1:])):                            # the thick of it
+        for i in range(8): j = (i + 1) % 8; h.m.face([b[i], b[j], a[j], a[i]], [(i / 8, .8 - k / 5), (i / 8 + .125, .8 - k / 5), (i / 8 + .125, 1 - k / 5), (i / 8, 1 - k / 5)], H, True)
+    for k, d in enumerate((-15, 13, -9, 17, -4, 8, -19, 3)):                       # messy: no two hairs agree
+        z1 = -.052 + .017 * (k % 4); o = .012 * (k % 3 - 1); h.lock(H, [(270 + d * .25, tail[0][0], tail[0][1] + .004), (270 + d * .7, tail[1][0], tail[1][1] + .012 + o), (270 + d, tail[2][0], tail[2][1] + .016 + o), (270 + d * 1.1, tail[3][0], tail[3][1] + .016), (270 + d * 1.5, z1, tail[4][1] + .010 - o)], (.010, .024, .026, .022, .003), .008)
+    for a, d, z, w in ((84, 7, .150, .013), (97, -9, .158, .014), (108, 12, .150, .010), (66, -16, .116, .016), (116, 15, .108, .017), (60, -26, .074, .013), (124, 30, .060, .015)): h.lock(H, [(a, .222, .006), (a + d * .3, .200, .020), (a + d * .8, .5 * z + .092, .019), (a + d * 1.15, z, .013)], (.008, w, w * .9, .002), .004)      # bangs, what there is of them
+    for s in (0, 1): a = 172 if s else 8; h.lock(H, [(a, .165, .012), (a, .110, .022), (a + (5 if s else -5), .034, .016)], (.008, .011, .002), .004)
+
+def walker(h):
+    """Long, straight, thin, and none at all on top. What is left hangs from the rim of the bald spot like wet string."""
+    H = "hair_walker"; dip = lambda a: max(0, -sin(radians(a)))                       # 1 at the back
+    rim = lambda a: .206 + .006 * max(0, sin(radians(a))) - .024 * dip(a)              # how high it still grows
+    low = lambda a: float(np.interp(abs((a % 360) - 90) if a % 360 < 270 else 450 - a % 360, [32, 58, 90, 180], [.194, .128, .112, .085]))
+    if h.hat: h.cap(H, low, lambda a, z: .007, ragged=.004)
+    else:
+        n = 26; jag = h.r.uniform(-.006, .006, n)
+        def at(i, k): a = 360 * i / n; t = k / 4; return on(a, low(a) + (rim(a) + jag[i % n] - low(a)) * t, .011 - .004 * (k == 4))
+        for i in range(n):                                                        # what covers the skin between the strands
+            for k in range(4): h.m.face([at(i, k), at(i + 1, k), at(i + 1, k + 1), at(i, k + 1)], [(3 * u / n, v / 4) for u, v in ((i, k), (i + 1, k), (i + 1, k + 1), (i, k + 1))], H, True)
+    for k, a in enumerate(range(142, 402, 11)):                                   # the curtain, with gaps in it
+        z = (-.080, -.030, -.066, -.046, -.092)[k % 5] + .030 * dip(a); o = .011 + .009 * max(0, 1 - min(abs(a - 180), abs(a - 360)) / 25)      # round the ears
+        h.lock(H, [(a, rim(a) + .004, .009), (a, .165, .012), (a, .095, o + .002), (a + (2 if k % 2 else -2), .015, .014 + .006 * (k % 2)), (a + (3 if k % 3 else -4), z, .022)], (.012, .021, .018, .012, .002), .004, steps=2)
+    for a, d, z, w in ((47, -6, .092, .013), (57, 5, .134, .009), (67, -4, .152, .011), (79, 4, .143, .008), (91, -5, .157, .010), (104, 3, .147, .008), (115, 6, .154, .011), (126, -3, .130, .009), (135, 8, .086, .013)): h.lock(H, [(a, .214, .011), (a, .198, .015), (a + d * .6, z * .5 + .092, .012), (a + d, z, .008)], (.008, w, w * .8, .002), .004)      # bangs
+    if not h.hat:
+        for a, b in ((158, 40), (196, 350)): h.lock("hair_walker2", [(a, .206, .012), (a * .75 + b * .25, .240, .013), (a * .3 + b * .7, .240, .013), (b, .206, .010)], (.004, .008, .008, .003), .002)      # two brave ones go across
+
 J = SKULL
 PEOPLE = {      # head shape, haircut, seed
     "vik": (dict(jaw=[(-.012, .042, .044, 0, .024), (.03, .063, .078, 0, .023), (.075, .073, .092, 0, .014), J[3]], nose=(.027, .040, .050), tip=(.55, .40)), vik, 11),
     "sol": (dict(jaw=[(-.006, .036, .046, 0, .028), (.012, .051, .061, 0, .025), (.032, .063, .074, 0, .020), (.055, .071, .084, 0, .016), (.075, .074, .092, 0, .013), J[3]], nose=(.026, .019, .046), ear=.9, chin=(.013, .026, .005, .46), stud=True), sol, 12),
     "mina": (dict(jaw=[(-.008, .031, .043, 0, .028), (.012, .047, .059, 0, .025), (.032, .060, .073, 0, .020), (.055, .067, .083, 0, .016), (.075, .072, .091, 0, .013), J[3]], nose=(.024, .016, .042), ear=.88, chin=(.013, .024, .005, .50)), mina, 13),
+    "odarka": (dict(jaw=[(-.007, .033, .044, 0, .028), (.012, .048, .060, 0, .025), (.032, .061, .073, 0, .020), (.055, .069, .084, 0, .016), (.075, .0745, .092, 0, .013), J[3]], nose=(.024, .018, .046), ear=.88, chin=(.013, .024, .005, .50), ring=True), odarka, 14),
+    "walker": (dict(jaw=[(-.016, .040, .046, 0, .026), (.008, .054, .062, 0, .024), (.032, .065, .076, 0, .020), (.055, .071, .086, 0, .016), (.075, .074, .092, 0, .013), J[3]], nose=(.031, .026, .052), ear=1.1, chin=(.010, .034, .004, .40)), walker, 15),
 }
 
 
