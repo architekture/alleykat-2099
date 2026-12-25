@@ -141,12 +141,17 @@ def office():
 
 # ------------------------------------------------------------ rolltops
 def royal():
-    """Electric royal blue and a red that leans pink. Split corner to corner, daisy chain up one side."""
-    B, R = "#2038e0", "#d83450"; t = cloth(128, 196, B, 420, 5); poly(t, [(0, 196), (0, 150), (128, 72), (128, 196)], R); t.noise(4); t.line(0, 148, 128, 70, "#f4f0ff", 3)
-    t.rect(0, 0, 128, 44, R); [t.rect(0, y, 128, 1, "#8a1c34") for y in (10, 21, 32)]; t.rect(0, 44, 128, 3, "#101c78")
-    t.rect(14, 56, 12, 118, INK); [t.rect(13, y, 14, 3, "#8a90a0") for y in range(62, 172, 14)]                                                                  # daisy chain
-    t.circle(82, 104, 24, "#f4f0ff"); t.circle(82, 104, 20, B); poly(t, [(82, 87), (87, 99), (99, 99), (89, 107), (93, 119), (82, 111), (71, 119), (75, 107), (65, 99), (77, 99)], "#f4f0ff")
-    t.rect(48, 150, 66, 4, INK); [t.rect(x, 151, 1, 2, "#c6ccd4") for x in range(49, 113, 2)]; t.rect(106, 150, 4, 12, "#ffd21e"); t.scratches(8, ["#5a70ff", "#101c78"]); rolltop(t, "bag_royal")
+    """Electric royal blue all over. The red, which leans pink, is only trim: a band under the roll, one round the bottom, and the hearts."""
+    B, D, R, W = "#2038e0", "#1526a0", "#d83450", "#f4f0ff"; t = cloth(128, 196, B, 420, 5)
+    [t.rect(0, y, 128, 1, D) for y in (11, 22, 33)]; t.rect(0, 39, 128, 7, R); t.rect(0, 47, 128, 1, W)
+    t.rect(0, 174, 128, 7, R); t.rect(0, 172, 128, 1, W); stitch(t, [(8, 54), (8, 164), (119, 164), (119, 54)], "#7a90ff", 4, 3)
+    for k, who in enumerate(("10", "J", "Q", "K", "A")):                            # the hand, fanned out
+        a = np.radians((k - 2) * 19); c, n = np.cos(a), np.sin(a); at = lambda x, y: (64 + x * c - y * n, 158 + x * n + y * c)
+        card = lambda g: [at(x, y) for x, y in ((-12 - g, -66 - g), (12 + g, -66 - g), (12 + g, -30 + g), (-12 - g, -30 + g))]
+        poly(t, card(1.5), INK); poly(t, card(0), W); x, y = at(-6 if k < 4 else 0, -59); t.text(who, x + 1, y - 3, INK, center=True)
+        poly(t, [at((-6 if k < 4 else 0) + p * (1 if k < 4 else 1.7), -45 + q * (1 if k < 4 else 1.7)) for p, q in ((0, 6), (-5, 0), (-4, -4), (-1.5, -4), (0, -2), (1.5, -4), (4, -4), (5, 0))], R)
+    t.text("ALWAYS FOLDS", 64, 147, W, center=True); t.scratches(8, ["#5a70ff", D])
+    flat = t.a[..., :3]; red = (flat[..., 0] > 150) & (flat[..., 1] < 100) & (flat[..., 2] < 130); print("bag_royal: %.0f%% red" % (red.mean() * 100)); rolltop(t, "bag_royal")
 
 def pixels():
     """Pixel camouflage with blaze orange pulls: hidden, but not from the person who owns it."""
