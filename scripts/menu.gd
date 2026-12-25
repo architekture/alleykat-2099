@@ -1,13 +1,13 @@
 class_name Menu extends Node3D
-## One long room with four stations: the globe (races), the repair stand (bike), the clothes rail (fits) and the laptop on the bed (options).
+## One long room with five stations: the globe (races), the repair stand (bike), the height chart (rider), the clothes rail (fits) and the laptop on the bed (options).
 ## menu_left/right (Q/E) pans the camera between them, up/down picks a row, opt_prev/opt_next (A/D) changes it.
 ## The bike on the stand and the rider by the rail are the same BikeVisual and RiderRig you race.
 
 signal start
 signal exit
 
-enum {RACES, BIKE, FITS, OPTIONS}
-const TABS := ["RACES", "BIKE", "FITS", "OPTIONS"]
+enum {RACES, BIKE, WHO, FITS, OPTIONS}
+const TABS := ["RACES", "BIKE", "RIDER", "FITS", "OPTIONS"]
 const SETTINGS := ["DIFFICULTY", "ANNOUNCER", "OPPONENTS", "DRIVERS", "AMBIENT", "MUSIC", "SUBTITLES", "CONTROLS"]      # rows on the laptop. Volumes are named after their audio bus
 const LEAVE := ["STAY", "TITLE SCREEN", "EXIT GAME"]      # what Esc asks in the garage
 const CATS := {BIKE: ["FRAME", "BARS", "RIMS", "CRANKS", "TIRES"], FITS: ["HEADWEAR", "TOP", "BOTTOM", "SHOES", "BAG"]}
@@ -15,6 +15,8 @@ const DESK := Vector3(-4.6, 0, -2.55)
 const GLOBE := Vector3(-4.22, 1.225, -2.50)
 const STAND := Vector3(0, 0, -1.3)
 const RIDER := Vector3(4.6, 0, -1.3)
+const CHART := Vector3(3.08, 0, -2.35)       # where they stand to be picked
+const ROSTER := 6                            # names that fit in the list, the rest scroll
 const BED := Vector3(9.7, 0, -2.08)
 const LAPTOP := BED + Vector3(0, 0.497, -0.10)
 const LID := 0.349              # how far past upright it leans, 20 degrees. Same as in tools/build_models.py
@@ -24,11 +26,11 @@ const CLOSE_UP := Vector2i(416, 234)
 const GLOBE_R := 0.28
 # camera per row: look-at point relative to the station, yaw around it, height above it, distance
 const SIDE_ON := [Vector3(0.0, 0.92, 0), 0.0, 0.0, 2.2]       # the bike gets one fixed camera, square to the frame
-const SHOTS := {"HEADWEAR": [Vector3(0, 1.62, 0), 0.15, 0.0, 1.25], "TOP": [Vector3(0, 1.24, 0), -0.1, 0.10, 1.75], "BOTTOM": [Vector3(0, 0.88, 0), 0.1, 0.20, 2.1],
+const SHOTS := {"WHO": [Vector3(0, 0.90, 0), 0.0, 0.12, 2.35], "HEADWEAR": [Vector3(0, 1.62, 0), 0.15, 0.0, 1.25], "TOP": [Vector3(0, 1.24, 0), -0.1, 0.10, 1.75], "BOTTOM": [Vector3(0, 0.88, 0), 0.1, 0.20, 2.1],
 	"SHOES": [Vector3(0, 0.80, 0), -0.15, 0.35, 2.25], "BAG": [Vector3(0, 1.22, 0), 0.1, 0.15, 1.95]}
 const INSPECT := 2.8        # seconds the rider spends checking out a piece of gear
 
-var page := "title"         # title, garage (the four stations) or controls (on the laptop)
+var page := "title"         # title, garage (the five stations) or controls (on the laptop)
 var section := RACES
 var row := 0
 var t := 0.0
@@ -59,7 +61,12 @@ var _heard := ""            # what it said, as a subtitle
 var _heard_t := 0.0
 var _repeat := 0.0          # seconds until a held key moves the volume again
 var _arrive := 0.0          # seconds left of looking at the whole bed before zooming in
-var _rows := [0, 0, 0, 0]
+var _rows := [0, 0, 0, 0, 0]
+var _walk := 0.0            # how much the rider is walking, 0..1, and how far through a step
+var _step := 0.0
+var _heading := PI
+var shade: Node3D
+var _spin := 0.0            # whoever was just picked turns to face you
 var rack := []              # what is on the rack: places in Game.PARTS, all of one type
 var pick := -1             # which of them you are looking at, or -1: the rack is closed
 var open_t := 0.0          # how far open it is
@@ -98,6 +105,7 @@ class Panel_ extends PixelUI:
 			txt("LB/RB SECTION   UP/DOWN PICK   LEFT/RIGHT CHANGE   START RACE   B EXIT" if pad else "Q/E SECTION    W/S PICK    A/D CHANGE    R RACE    ESC EXIT", W / 2, H - 11, PixelUI.INK, 1, 1)
 			return
 		if menu.section == Menu.RACES: _races(pad)
+		elif menu.section == Menu.WHO: _riders()
 		else: _parts(W)
 		if menu.open_t > 0.0: _rack(W, H)
 		panel(Rect2(0, H - 38, W, 38), Color(0.05, 0.02, 0.10, 0.85), PixelUI.DIM)
@@ -107,6 +115,7 @@ class Panel_ extends PixelUI:
 
 	func _hint(pad: bool) -> String:
 		if menu.pick >= 0: return "D-PAD BROWSE      A WEAR IT      B BACK" if pad else "W/A/S/D BROWSE      ENTER WEAR IT      ESC BACK"
+		if menu.section == Menu.WHO: return "LB/RB SECTION   UP/DOWN PICK   A GET DRESSED   START RACE   B EXIT" if pad else "Q/E SECTION    W/S PICK    ENTER GET DRESSED    R RACE    ESC EXIT"
 		if menu.section == Menu.FITS and Game.on_row(Menu.CATS[Menu.FITS][menu.row]) != "NONE": return "LB/RB SECTION  UP/DOWN PICK  LEFT/RIGHT TYPE  A VARIANTS  START RACE  B EXIT" if pad else "Q/E SECTION   W/S PICK   A/D TYPE   ENTER VARIANTS   R RACE   ESC EXIT"
 		return "LB/RB SECTION   UP/DOWN PICK   LEFT/RIGHT CHANGE   START RACE   B EXIT" if pad else "Q/E SECTION    W/S PICK    A/D CHANGE    R RACE    ESC EXIT"
 
@@ -148,14 +157,8 @@ class Panel_ extends PixelUI:
 		if slide < 1.0: return
 		txt(item[0], 332, 40, PixelUI.YEL)
 		draw_rect(Rect2(332, 53, 130, 1), PixelUI.DIM)
-		var line := ""
-		var y := 61.0
-		for word in (item[3] + " \n").split(" "):                       # as many words as fit, then the next line
-			if word == "\n" or line.length() + word.length() > 21:
-				txt(line, 332, y)
-				y += 12
-				line = ""
-			line += word + " "
+		var lines: Array = fold(item[3], 21)
+		for k in lines.size(): txt(lines[k], 332, 61 + k * 12)
 		txt("WEARING IT" if i == Game.loadout[cat] else "%s  WEAR IT" % ("A" if Game.has_pad() else "ENTER"), 332, 208, PixelUI.CYAN if i == Game.loadout[cat] else PixelUI.INK)
 
 	## A piece of the cloth it is made of.
@@ -172,11 +175,13 @@ class Panel_ extends PixelUI:
 
 	func _tabs(W: float, pad: bool) -> void:
 		draw_rect(Rect2(0, 0, W, 24), Color(0.05, 0.02, 0.10, 0.85))
+		var x := (W - 12.0 * "".join(Menu.TABS).length() - 24.0 * (Menu.TABS.size() - 1)) / 2      # words of any length, the same gap between them
 		for i in Menu.TABS.size():
 			var on: bool = i == menu.section
-			var x := W / 2 + (i - (Menu.TABS.size() - 1) / 2.0) * 100
-			txt(Menu.TABS[i], x, 5, PixelUI.YEL if on else PixelUI.DIM, 2, 1)
-			if on: draw_rect(Rect2(x - 43, 21, 86, 3), PixelUI.HOT)
+			var wide: float = 12.0 * Menu.TABS[i].length()
+			txt(Menu.TABS[i], x + wide / 2, 5, PixelUI.YEL if on else PixelUI.DIM, 2, 1)
+			if on: draw_rect(Rect2(x - 5, 21, wide + 10, 3), PixelUI.HOT)
+			x += wide + 24
 		var nudge := 1.0 if fmod(menu.t, 0.8) < 0.4 else 0.0
 		txt("LB" if pad else "Q", 20 - nudge, 5, PixelUI.CYAN, 2, 1)
 		txt("RB" if pad else "E", W - 20 + nudge, 5, PixelUI.CYAN, 2, 1)
@@ -215,6 +220,37 @@ class Panel_ extends PixelUI:
 		txt("DIFFICULTY", 14, 204, PixelUI.DIM)
 		txt(Game.DIFFICULTY[Game.difficulty][0], 178, 204, PixelUI.YEL, 1, 2)
 		txt("CHANGE IT IN OPTIONS", 14, 217, PixelUI.DIM)
+
+	## Everybody there is, and who the one in front of the chart is. Grows with assets/characters.json by itself.
+	func _riders() -> void:
+		var n := Riders.all.size()
+		var show := mini(n, Menu.ROSTER)
+		var top := clampi(menu.row - 3, 0, n - show)
+		panel(Rect2(8, 30, 176, show * 14 + 6))
+		for k in range(top, top + show):
+			var y := 37 + (k - top) * 14
+			var on: bool = k == menu.row
+			if on: draw_rect(Rect2(8, y - 4, 176, 14), Color(1.0, 0.23, 0.6, 0.40))
+			txt(Riders.all[k].name, 14, y, PixelUI.YEL if on else PixelUI.INK)
+		if n > show:
+			draw_rect(Rect2(180, 33, 2, show * 14), Color(0.35, 0.28, 0.45, 0.5))
+			draw_rect(Rect2(180, 33 + show * 14.0 * top / n, 2, show * 14.0 * show / n), PixelUI.HOT)
+		var it: Dictionary = Riders.all[menu.row]
+		var y := 30 + show * 14 + 10
+		var lines: Array = fold(it.words, 27)
+		panel(Rect2(8, y, 176, 42 + lines.size() * 9), Color(0.05, 0.02, 0.10, 0.78), PixelUI.CYAN)
+		txt("%s, %d" % [it.from, it.age], 14, y + 6, PixelUI.CYAN)
+		txt(it.job, 14, y + 18, PixelUI.YEL)
+		draw_rect(Rect2(14, y + 29, 164, 1), PixelUI.DIM)
+		for i in lines.size(): txt(lines[i], 14, y + 35 + i * 9)
+
+	## As many words as fit, then the next line.
+	static func fold(words: String, room: int) -> Array:
+		var lines := [""]
+		for word in words.split(" "):
+			if lines[-1].length() + word.length() + 1 > room and lines[-1] != "": lines.append("")
+			lines[-1] += word if lines[-1] == "" else " " + word
+		return lines
 
 	func _parts(W: float) -> void:
 		var cats: Array = Menu.CATS[menu.section]
@@ -347,12 +383,13 @@ func _ready() -> void:
 	bike.rotation.y = -PI / 2                               # drivetrain side to the camera
 	add_child(bike)
 	bike.setup(Game.loadout)
-	rig.position = RIDER
+	rig.position = CHART
 	rig.rotation.y = PI
 	add_child(rig)
-	rig.setup(Game.loadout)
+	_dress()
 	row = Game.level
 	_rows[RACES] = row
+	_rows[WHO] = maxi(Riders.ids().find(Game.rider), 0)
 	_build_laptop()
 	add_child(window)
 	_voice.finished.connect(func() -> void: _heard_t = minf(_heard_t, 0.6))
@@ -380,13 +417,14 @@ func _build_room() -> void:
 	room._wall(Vector3(12, 0, -3.2), Vector3(12, 0, 5), 4.2, "mural_1", Vector2(8.2, 4.2), 1.0)
 	room._wall(Vector3(12, 0, 5), Vector3(-8, 0, 5), 4.2, "workshop", Vector2(4.2, 4.2), 1.0)
 	room.prop("Dumpster", Vector3(-7.0, 0, -2.2))
-	room.prop("Trash", Vector3(2.4, 0, -2.7))
+	room.prop("Trash", Vector3(6.3, 0, -2.75))
 	room.prop("Barrier", Vector3(7.35, 0, -2.75), 0.12)
 	room._flush()
 	_hang("pegboard", Vector3(0.2, 2.0, -3.17), Vector2(3.0, 1.5))
 	_hang("routemap", Vector3(-5.35, 1.95, -3.17), Vector2(0.95, 0.95), 0.06)
 	_hang("routemap", Vector3(-3.35, 1.75, -3.17), Vector2(0.6, 0.6), -0.1)
-	_hang("shirt_polo", Vector3(3.45, 2.2, -3.17), Vector2(1.3, 0.8), 0.04)
+	_hang("shirt_polo", Vector3(4.40, 2.2, -3.17), Vector2(1.3, 0.8), 0.04)
+	_hang("heights", Vector3(CHART.x, 1.275, -3.165), Vector2(1.15, 2.55))
 	_hang("poster_a", BED + Vector3(-0.62, 1.85, -1.09), Vector2(0.60, 0.90), 0.05)
 	_hang("poster_b", BED + Vector3(0.12, 1.98, -1.09), Vector2(0.60, 0.90), -0.03)
 	_hang("shirt_c", BED + Vector3(0.95, 1.80, -1.09), Vector2(0.62, 0.46), 0.08)
@@ -397,10 +435,12 @@ func _build_room() -> void:
 		p.position = k[1]
 		p.rotation.y = k[2]
 		add_child(p)
-	for k in [[STAND, Vector2(2.2, 1.0)], [RIDER, Vector2(0.9, 0.8)], [DESK, Vector2(2.2, 1.3)], [BED, Vector2(2.5, 2.7)]]:
+	for k in [[STAND, Vector2(2.2, 1.0)], [DESK, Vector2(2.2, 1.3)], [BED, Vector2(2.5, 2.7)]]:
 		var b := Psx.blob(k[1])
 		b.position += k[0]
 		add_child(b)
+	shade = Psx.blob(Vector2(0.9, 0.8))                     # goes wherever the rider does
+	add_child(shade)
 
 
 ## The laptop shows a real little screen: a viewport drawn at DESKTOP size, on a quad in the lid.
@@ -509,8 +549,27 @@ func _process(dt: float) -> void:
 		fuss[cat] = move_toward(fuss.get(cat, 0.0), 1.0 if cat == looking and look_t > 0.0 else 0.0, dt * 2.4)
 	var w := {}
 	for cat in fuss: w[cat] = smoothstep(0.0, 1.0, fuss[cat])
-	rig.rotation.y = PI + 2.3 * w.BAG
+	_stroll(dt, w)
+	for cat in fuss: w[cat] *= 1.0 - _walk                  # get there first, then see to the hat
+	rig.rotation.y += 2.3 * w.BAG - 2.4 * _spin * _spin
 	rig.idle(t, w)
+
+
+## Between the chart and the rail they walk, so there is only ever one of them in the room.
+func _stroll(dt: float, w: Dictionary) -> void:
+	var way := (RIDER if section in [FITS, OPTIONS] else CHART) - rig.position
+	var far := way.length()
+	_walk = move_toward(_walk, 1.0 if far > 0.25 else 0.0, dt * 5.0)
+	var go := minf(minf(3.4, 0.5 + far * 6.0) * dt, far)
+	if far > 0.0: rig.position += way / far * go
+	_step += go * 4.2
+	_spin = move_toward(_spin, 0.0, dt * 1.8)
+	if far > 0.25: _heading = lerp_angle(_heading, atan2(-way.x, -way.z), 1.0 - exp(-14.0 * dt))
+	else: _heading = lerp_angle(_heading, PI, 1.0 - exp(-8.0 * dt))
+	rig.rotation.y = _heading
+	w.WALK = _walk
+	w.STEP = _step
+	shade.position = rig.position + Vector3(0, shade.position.y, 0)
 
 
 ## Glide the camera to whatever is selected. Position and target ease together, which reads as a pan along the room.
@@ -533,8 +592,8 @@ func _aim(dt: float) -> void:
 		var shot: Array = [Vector3.ZERO, 0.12, 0.22, 1.25]
 		var base := GLOBE
 		if section != RACES:
-			shot = SIDE_ON if section == BIKE else SHOTS[CATS[section][row]]
-			base = STAND if section == BIKE else RIDER
+			shot = SIDE_ON if section == BIKE else SHOTS["WHO" if section == WHO else CATS[section][row]]
+			base = {BIKE: STAND, WHO: CHART, FITS: RIDER}[section]
 		var a: float = shot[1] + (0.0 if section == BIKE else sin(t * 0.5) * 0.07)
 		look = base + shot[0]
 		eye = look + Vector3(sin(a) * shot[3], shot[2], cos(a) * shot[3])
@@ -663,6 +722,7 @@ func _navigate() -> void:
 			note = ""
 			Game.sfx("select", -6.0)
 		elif section == FITS: _open_rack()
+		elif section == WHO: _pan(1)
 		else: _swap(1)
 	elif on.call("back"):
 		Game.save_settings()
@@ -681,8 +741,10 @@ func _race() -> void:
 
 func _pan(d: int) -> void:
 	_rows[section] = row
-	section = posmod(section + d, TABS.size())              # goes round: right from FITS is RACES
+	var was := section
+	section = posmod(section + d, TABS.size())              # goes round: right from OPTIONS is RACES
 	row = _rows[section]
+	if WHO in [was, section]: _dress()
 	_arrive = 0.75 if section == OPTIONS else 0.0
 	_voice.stop()
 	_heard_t = 0.0
@@ -692,12 +754,13 @@ func _pan(d: int) -> void:
 
 
 func _move(d: int) -> void:
-	row = posmod(row + d, {RACES: CityMap.LEVELS.size(), OPTIONS: SETTINGS.size()}.get(section, CATS.get(section, []).size()))
+	row = posmod(row + d, {RACES: CityMap.LEVELS.size(), WHO: Riders.all.size(), OPTIONS: SETTINGS.size()}.get(section, CATS.get(section, []).size()))
 	Game.sfx("blip", -8.0)
 	_sample = 0.0
 	_heard_t = 0.0
 	_voice.stop()
 	if section == RACES and row != Game.level: _travel(row)
+	if section == WHO: _be(Riders.all[row].id)
 	_inspect()
 
 
@@ -725,6 +788,21 @@ func _travel(level: int) -> void:
 	spin_goal += wrapf(_facing(level) - spin_goal, -PI, PI)
 
 
+## The outfit you picked, on whoever you picked. Hats off for the photo: you are there to see the haircut.
+func _dress() -> void:
+	var fit := Game.outfit()
+	if section == WHO: fit.HEADWEAR = Game.variants("HEADWEAR", "none")[0]
+	rig.setup(fit)
+
+
+## Somebody else, in the same clothes.
+func _be(id: String) -> void:
+	if id == Game.rider: return
+	Game.rider = id
+	_dress()
+	_spin = 1.0
+
+
 func _inspect() -> void:
 	if section != FITS:
 		return
@@ -737,6 +815,9 @@ func _swap(d: int, again := 0.35) -> void:
 	if section == RACES:                                    # over to the other column
 		var tall := ceili(CityMap.LEVELS.size() / 2.0)
 		_move(tall if row < tall else -tall)
+		return
+	if section == WHO:
+		_move(d)
 		return
 	if section == OPTIONS:
 		_set_option(SETTINGS[row], d)
@@ -773,7 +854,7 @@ func _wear(cat: String, i: int) -> void:
 		bike.setup(Game.loadout)
 	else:
 		Game.sfx("blip", -8.0)
-		rig.setup(Game.loadout)
+		_dress()
 		_inspect()
 
 

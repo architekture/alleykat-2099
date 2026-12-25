@@ -43,6 +43,11 @@ static func _load(model: String) -> void:
 	_scenes[model] = table
 
 
+static func has(model: String, object: String) -> bool:
+	if not _scenes.has(model): _load(model)
+	return _scenes[model].has(object)
+
+
 ## Fresh MeshInstance3D for one named object of a .glb. `swap` maps material name -> replacement, `tints` name -> Color.
 static func part(model: String, object: String, swap := {}, tints := {}) -> MeshInstance3D:
 	if not _scenes.has(model): _load(model)

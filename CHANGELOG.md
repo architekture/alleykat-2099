@@ -4,6 +4,7 @@
 The number also lives in `project.godot` (`config/version`), and each version from 0.2.9 on has a git tag. Earlier ones were counted afterwards from the request history and have no save point.
 
 ## 2026-12-24
+- **0.3.8** Four people to ride as: Gus, who was always there, and Vik, Sol and Mina, each with their own build, face, hair and tattoos. New section RIDER between BIKE and FITS. Everything on the rack fits everybody, and changing rider does not change your clothes. Nobody is faster than anybody else
 - **0.3.7** 29 new hats, 35 in all: a cap for each of the five team jerseys and five more, beanies (two with a pom), bucket hats, cones, helmets and a leather hairnet. NONE is headwear too: under it is a short fro, and some of it shows under every hat
 - **0.3.6** NONE is a bag: the U-lock goes in the right back pocket, which bulges round it. The FITS menu names the type of everything you wear, not just tops. Bottoms come round as cutoffs, cargo shorts, work pants, running shorts, cycling shorts
 - **0.3.5** The FITS menu names the type of top (JUST A TEE, GRAPHIC TEE, VINTAGE TEE, TANK TOP, ZIP-UP HOODIE, SURPLUS JACKET, CYCLING JERSEY, CYCLING WINDBREAKER), in that order. The rack still has every piece by its own name

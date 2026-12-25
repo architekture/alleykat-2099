@@ -68,6 +68,8 @@ These are the defaults. Remap them in the game under **Options > Controls** in t
 
 **Test:** `tests/run.sh` (a couple of minutes, headless). Clothes, front and back, one sheet each: `wardrobe` or `wardrobe bag` in `tests/shots.tscn`. Flicker checks: `tests/flicker.py`. Screenshots: `tests/shots.tscn` with `tour_tokyo`, `ride_tokyo`, `zoo_tokyo` (any city), or `look_tokyo x,z,x,z` to stand somewhere and look somewhere else. Frame times: `legs tokyo` (every street), `drive tokyo` (55 s of a race), and `census` to count what a city makes the renderer draw.
 
+**Add a character:** an entry in `assets/characters.json`, a face in `tools/people_tex.py`, a head and a haircut in `PEOPLE` in `tools/people_models.py`. Run `tools/make_textures.py`, then `blender -b -P tools/build_models.py -- riders`: that also cuts the whole wardrobe to their size. The menu picks it up. Add `clip <id>` to `tests/run.sh`: it checks clothes, hands and reach on the new body.
+
 **Add a city:** copy the nearest `scripts/level_*.gd`, add its name to `LEVELS` in `scripts/city_map.gd`, add a rival to `ROSTER` in `scripts/rival.gd` and a stretch of road to `DEMOS` in `scripts/film.gd`, write its models as a function in `tools/cities2_models.py` (add it to `CITIES`) and its facades, shops and signs in `tools/cities2_tex.py` (earlier cities are in `cities_models.py` and `cities_tex.py`). Set `LEFT` for left-hand traffic, `CARS` for local vehicles, `MOOD` for sky and weather (`MOODS` in `scripts/psx.gd`). The menu and globe pick it up. To rebuild one model set: `blender -b -P tools/build_models.py -- tokyo`. Check it with `levels 1 <city>` and `crowd 1 <city>` as in `tests/run.sh`.
 
 | Tune | Where |
@@ -80,6 +82,7 @@ These are the defaults. Remap them in the game under **Options > Controls** in t
 | Voice lines, voices | `assets/voice/lines.json`, `VOICES` in `tools/make_voices.py` |
 | When people speak | `scripts/voices.gd` |
 | Default controls | `ACTIONS` in `scripts/game.gd` |
+| Playable characters: names, ages, stories, body measurements | `assets/characters.json` (heads and hair: `tools/people_models.py`, faces and tattoos: `tools/people_tex.py`) |
 | Parts and their stats, clothes, shoes, bags | `PARTS` in `scripts/game.gd` (models: `rider()` in `tools/build_models.py`, bag designs: `tools/bags_tex.py`, tops: `tools/tops_tex.py`, bottoms: `tools/bottoms_tex.py`, hats and hair: `tools/hats_tex.py`) |
 | Clothes rack: size, speed and lighting of the turning model | `scripts/gear_view.gd` (layout: `_rack` in `scripts/menu.gd`) |
 | Menu stations, camera angles, globe | `scripts/menu.gd` (models: `garage()` and `bedroom()` in `tools/build_models.py`) |

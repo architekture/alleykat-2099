@@ -1,0 +1,126 @@
+"""Playable characters: bodies, heads and hair. Who there is, and every measurement of their bodies, is in assets/characters.json.
+
+ADD A CHARACTER: an entry in assets/characters.json; a face, skin and tattoos in tools/people_tex.py; a head and a haircut in PEOPLE below. Then run
+make_textures.py and `build_models.py -- riders`. That makes assets/models/rider_<id>.glb: the whole wardrobe of rider(), bent to fit the new body.
+
+A body is the first one (Gus) times a few numbers, measured from the joint a part hangs on, in his metres:
+  trunk  [height, width, belly, back] from the hips up. Hips, tops, bag straps and hoods all follow it, so what fits him fits everybody
+  thigh, shin, upper, fore  [height, thickness]      leg, arm, spine  lengths      hip  half the distance between the hips      head, foot  sizes
+scripts/riders.gd reads the same numbers."""
+import json, os
+from math import sin, cos, pi, tau, radians
+import numpy as np
+from mathutils import Vector
+from meshlib import Mesh, ROOT, reset, export
+
+ALL = json.load(open(os.path.join(ROOT, "characters.json")))
+BACK, CHEST_H = .12, .27                                                          # where a bag rests on Gus
+
+
+def table(rows, z):
+    """Straight lines between the rows, by height."""
+    rows = sorted(rows); return [float(np.interp(z, [r[0] for r in rows], [r[k] for r in rows])) for k in range(1, len(rows[0]))]
+
+def bend(body):
+    """A function that moves a point of one of Gus's parts to where this body wants it."""
+    def trunk(p):
+        w, f, b = table(body["trunk"], p[2]); return (p[0] * w, p[1] * (f if p[1] > 0 else b), p[2] * (body["spine"] if p[2] > 0 else 1))
+    lift = Vector((0, BACK * (1 - table(body["trunk"], CHEST_H)[2]), CHEST_H * (body["spine"] - 1)))
+    def limb(key, length): return lambda p: (p[0] * table(body[key], p[2])[0], p[1] * table(body[key], p[2])[0], p[2] * body[length])
+    parts = {"Thigh": limb("thigh", "leg"), "Shin": limb("shin", "leg"), "UpperArm": limb("upper", "arm"), "Forearm": limb("fore", "arm"), "Torso": trunk, "Pelvis": trunk, "Foot": lambda p: (p[0] * body["foot"], p[1] * body["foot"], p[2])}
+    def move(name, p, mat):
+        if name.startswith("Bag"): return trunk(p) if mat.startswith(("strap", "buckle")) and p[1] > -.14 else tuple(Vector(p) + lift)      # straps follow the body, the bag only moves up to it
+        return next(f for k, f in parts.items() if name.startswith(k))(p)
+    return move
+WEAR = ("Pelvis", "Torso", "Bag", "UpperArm", "Forearm", "Thigh", "Shin", "Foot")
+
+
+# ------------------------------------------------------------ heads. From the hat line (z = .165) up they are all the same size, so every hat fits
+SKULL = [(-.01, .040, .045, 0, .02), (.03, .062, .078, 0, .022), (.075, .074, .092, 0, .014), (.13, .083, .102, 0, .006), (.19, .084, .106), (.24, .070, .088), (.265, .035, .045)]
+def head(jaw=SKULL[:4], nose=(.026, .036, .045), at=.118, tip=(.6, .45), ear=1.0):
+    m = Mesh(); m.loft(list(jaw) + SKULL[4:], "face", 12, power=.9); m.box((0, at, .10), nose, "skin", taper=tip)
+    for s in (-1, 1): m.box((s * .087, -.004, .105), (.016, .034 * ear, .05 * ear), "skin")
+    m.build("Head")
+
+
+# ------------------------------------------------------------ hair. A place on the head: (degrees, height, off): 0 is the right ear, 90 the nose, 180 the left ear; height .165 is the hat line, .265 the crown
+def on(a, h, off=0.0):
+    a = radians(a); c, s = cos(a), sin(a)
+    if h <= .165:
+        rx, ry, oy = (float(np.interp(h, [r[0] for r in SKULL], [(list(r) + [0, 0])[k] for r in SKULL])) for k in (1, 2, 4)); return Vector((c * (rx + off), s * (ry + off) + oy, h))
+    e = min(1, (h - .165) / .1) * pi / 2; return Vector((c * (.0845 + off) * cos(e), s * (.107 + off) * cos(e), .165 + (.1 + off) * sin(e)))
+
+class Hair:
+    """Draw a haircut once: `made` leaves out what a hat covers, and presses flat what comes out from under it."""
+    def __init__(self, hat, seed): self.m, self.hat, self.r = Mesh(), hat, np.random.default_rng(seed)
+    def cap(self, mat, low, off, n=20, rows=7, ragged=.006, lump=.003, wrap=3):
+        """Hair all over. low(a): where it ends; off(a, h): how thick."""
+        top = .163 if self.hat else .265; L = self.r.uniform(-lump, lump, (n, rows + 1)); E = self.r.uniform(-ragged, ragged, n)
+        def at(i, k):
+            a = 360 * i / n; lo = low(a % 360) + E[i % n]; h = lo + (top - lo) * k / rows; o = off(a % 360, h) * min(1, .35 + 1.6 * k / rows) + (L[i % n, k] if k else 0)
+            return on(a, h, min(o, .005 + max(0, .158 - h) * .8) if self.hat else o)
+        for i in range(n):
+            if self.hat and low(360 * (i + .5) / n) > .145: continue
+            for k in range(rows): self.m.face([at(i, k), at(i + 1, k), at(i + 1, k + 1), at(i, k + 1)], [(wrap * u / n, v / rows) for u, v in ((i, k), (i + 1, k), (i + 1, k + 1), (i, k + 1))], mat, True)
+    def lock(self, mat, pts, wide, ridge=.007, u=None, steps=3):
+        """A strand through these places, coming to a point. wide: its width at each of them."""
+        q = [tuple(np.array(a) * (1 - k / steps) + np.array(b) * k / steps) + (w0 * (1 - k / steps) + w1 * k / steps,) for (a, b, w0, w1) in zip(pts, pts[1:], wide, wide[1:]) for k in range(steps)] + [(*pts[-1], wide[-1])]
+        if self.hat:
+            low = q[0][1] < .158; q = [p for p in q if p[1] < .158]
+            if len(q) < 2 or q[-1][1] > .12: return                               # too short to come out
+            q = ([] if low else [(q[0][0], .161, .002, q[0][3])]) + [(a, h, min(o, .006 + (.158 - h) * .9), w) for a, h, o, w in q]
+        c = [on(a, h, o) for a, h, o, _ in q]; u = self.r.uniform(0, 1) if u is None else u; rows = []
+        for i, (a, h, o, w) in enumerate(q):
+            out = (on(a, h, o + .01) - on(a, h, o)).normalized(); along = (c[min(i + 1, len(c) - 1)] - c[max(i - 1, 0)]).normalized(); side = along.cross(out).normalized() * w / 2
+            rows.append((c[i] - side, c[i] + out * ridge * min(1, w / .02), c[i] + side))
+        for i, (a, b) in enumerate(zip(rows, rows[1:])):
+            v0, v1 = 1 - i / (len(rows) - 1), 1 - (i + 1) / (len(rows) - 1)
+            for k in (0, 1): self.m.quad(b[k], b[k + 1], a[k + 1], a[k], mat, (u + k * .12, v1, u + k * .12 + .12, v0), double=True)
+
+def vik(h):
+    """Shaggy, all of it combed over to one side by a wind machine nobody else can see. One grey streak at the front."""
+    H = "hair_vik"; front = lambda a: 35 < a < 145
+    h.cap(H, lambda a: .185 if front(a) else (.118 if a <= 200 or a >= 340 else .058), lambda a, z: .017 + .010 * max(0, sin(radians(a))) * (z > .2), ragged=.008)
+    for a0, a1, z1, w in ((150, 92, .152, .040), (140, 72, .141, .042), (130, 50, .126, .042), (118, 30, .108, .040), (104, 14, .088, .036)):      # the swoop, from a parting over the left eye
+        h.lock(H, [(a0, .236, .016), ((a0 * .55 + a1 * .45), .206, .032), (a1 + 6, z1 + .028, .027), (a1 - 5, z1, .021)], (.030, w * 1.1, w, .004), .010)
+    h.lock("hair_vik2", [(136, .240, .024), (106, .209, .040), (74, .168, .034), (62, .142, .026)], (.012, .019, .015, .003), .006)
+    for a, z, off, w in ((168, .080, .020, .034), (183, .066, .026, .034), (198, .046, .026, .034), (12, .076, .024, .034), (-3, .062, .027, .034), (-18, .044, .026, .034)): h.lock(H, [(a + 4, .225, .014), (a, .150, .024), (a - 3, z, off)], (.030, w, .004))      # over the ears
+    for k, a in enumerate(range(212, 340, 16)): h.lock(H, [(a, .20, .018), (a + 2, .100, .022), (a + (5 if k % 2 else -5), .012 + .012 * (k % 3), .030)], (.034, .040, .004))      # over the collar
+    for a, z, d in ((70, .252, -34), (255, .245, -28), (300, .240, 26), (200, .240, 24)): h.lock(H, [(a, z, .016), (a + d, z - .022, .031), (a + 1.5 * d, z - .045, .038)], (.026, .024, .003))      # what will not lie down
+
+def sol(h):
+    """One side chopped to the jaw, the other shaved: the lines in it are painted on her face texture."""
+    H = "hair_sol"; shaved = lambda a: 122 < a < 262
+    h.cap(H, lambda a: .252 if shaved(a) else (.205 if a > 48 and a <= 122 else .075), lambda a, z: .006 if shaved(a) else .021, ragged=.004)
+    for a0, a1, z1, off, w in ((134, 84, .176, .030, .034), (128, 58, .140, .034, .040), (120, 38, .098, .032, .042), (108, 24, .050, .030, .042)):      # thrown over from the parting, clear of the eyes
+        h.lock(H, [(a0, .244, .012), (a0 * .5 + a1 * .5, .226, .040), (a1 + 5, .4 * z1 + .115, off + .004), (a1 - 4, z1, off - .006)], (.032, w * 1.15, w, .003), .012)
+    for k, a in enumerate(range(12, -98, -11)): z = (.018, .052, .004, .036, -.006)[k % 5]; h.lock(H, [(a + 6, .246, .020), (a + 2, .165, .032), (a, .085, .034), (a + (6 if k % 2 else -6), z, .024 + .014 * (k % 2))], (.028, .042, .036, .003), .010)      # hacked off at home, no two the same length
+    for a, d, z, off in ((140, -46, .222, .046), (235, 52, .222, .044), (182, -76, .234, .050), (100, -48, .216, .050)): h.lock(H if d > 0 else "hair_sol2", [(a, .246, .006), (a + d * .5, .254, .026), (a + d, z, off)], (.022, .028, .003), .009)      # and the top stands up
+
+def mina(h):
+    """Cropped on top, long only at the edges: a short fringe, strands by the ears, and a bit of tail down the neck."""
+    H = "hair_mina"
+    h.cap("buzz_mina", lambda a: .205 if 40 < a < 140 else (.112 if 190 < a < 350 else .150), lambda a, z: .004 + .010 * max(0, (z - .19) / .075), n=16, rows=5, ragged=0, lump=.001)
+    for k, a in enumerate(range(46, 142, 10)): h.lock(H, [(a * .85 + 13.5, .222, .003), (a * .95 + 4.5, .196, .012), (a + (3 if k % 2 else -3), .152 + .010 * (k % 3), .012)], (.018, .021, .003), .004)
+    for s in (0, 1):
+        for da, z, w in ((29, .030, .019), (17, .046, .019), (6, .100, .016)): a = 180 - da if s else da; h.lock(H, [(a, .186, .003), (a, .150, .010), (a, .5 * z + .07, .013), (a + (4 if s else -4), z, .008)], (.012, w, w, .003), .005)
+    for k, a in enumerate(range(224, 322, 8)): e = abs(a - 270) / 46; h.lock(H, [(a, .140 - .030 * e - .014 * (k % 3), .001), (a, .092 - .02 * e, .010), (a * .8 + 54, .026, .018), (a * .62 + 102.6, -.052 + .030 * e - .012 * (k % 3), .034)], (.003, .020, .022, .003), .006)
+
+J = SKULL
+PEOPLE = {      # head shape, haircut, seed
+    "vik": (dict(jaw=[(-.012, .042, .044, 0, .024), (.03, .063, .078, 0, .023), (.075, .073, .092, 0, .014), J[3]], nose=(.027, .040, .050), tip=(.55, .40)), vik, 11),
+    "sol": (dict(jaw=[(-.006, .032, .040, 0, .026), (.03, .057, .075, 0, .022), (.075, .074, .092, 0, .013), J[3]], nose=(.024, .030, .038), at=.115, tip=(.6, .4), ear=.9), sol, 12),
+    "mina": (dict(jaw=[(-.008, .029, .038, 0, .027), (.03, .053, .073, 0, .022), (.075, .071, .091, 0, .013), J[3]], nose=(.022, .025, .034), at=.113, tip=(.65, .35), ear=.88), mina, 13),
+}
+
+
+def build(rider):
+    """rider: builds Gus and everything there is to wear."""
+    for who in ALL:
+        if "body" not in who: continue
+        reset(); move = bend(who["body"]); Mesh.bend = move; Mesh.keep = lambda name: name.startswith(WEAR)
+        try: rider()
+        finally: Mesh.bend = Mesh.keep = None
+        shape, cut, seed = PEOPLE[who["id"]]; head(**shape)
+        for name, hat in (("Hair", False), ("Hair_hat", True)): h = Hair(hat, seed); cut(h); h.m.build(name)
+        export("rider_" + who["id"])

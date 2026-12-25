@@ -4,7 +4,7 @@ import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 from texlib import Tex, text_mask, glyph
-import bags_tex, cities_tex, cities2_tex, tops_tex, bottoms_tex, hats_tex
+import bags_tex, cities_tex, cities2_tex, tops_tex, bottoms_tex, hats_tex, people_tex
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets")
 GLOW = 40
@@ -575,6 +575,13 @@ def garage():
     t = Tex(64, 64, "#3a2230", seed=165).noise(8)                                                                                      # threadbare rug
     for k, c in enumerate(("#a8442a", "#d8a040", "#2a6a6a", "#a8442a")): t.rect(4 + k * 6, 4 + k * 6, 56 - k * 12, 56 - k * 12, c); t.rect(6 + k * 6, 6 + k * 6, 52 - k * 12, 52 - k * 12, "#3a2230")
     t.noise(14).scratches(20, ["#6a5a50"], 6); out(t, "rug")
+    t = Tex(116, 256, "#d9d2bd", seed=91)                                            # height chart. The lines are where the garage camera sees them behind somebody that tall
+    at = lambda feet: 256 * (1 - (1.02 + (feet * .3048 - 1.02) * 1.35) / 2.55)
+    for k in range(10, 28):
+        y = round(at(k / 4)); full = k % 4 == 0; half = k % 2 == 0
+        for x0 in ((0,) if full else (0, 90 if half else 100)): t.rect(x0, y, 116 if full else (26 if half else 16), 2 if full else 1, "#2a2430")
+        if full: [t.text("%d" % (k // 4), x, y - 17, "#c2271f" if k == 24 else "#2a2430", 2) for x in (6, 100)]
+    t.noise(10).scratches(14, ["#b8ae94"], 8); out(t, "heights")
     # ---- the bedroom corner
     t = Tex(64, 64, "#4a3a78", seed=300).noise(7)                                                                                      # duvet cover: little bolts, one bleach stain
     for k in range(8):
@@ -641,5 +648,5 @@ def peds():
     t = Tex(32, 32, "#d8d8d8", seed=202).noise(10); t.rect(0, 0, 32, 10, "#ececec"); t.rect(0, 10, 32, 1, "#7a7a7a"); t.rect(13, 8, 6, 5, "#c8b46a"); cell(30, t)
     cell(31, Tex(32, 32, "#bfeaff", 0, seed=203).noise(6)); out(T, "peds")
 
-for fn in (fonts, rider, bike, ground, facades, signs, props, tucson, sanfran, fits, garage, peds, bags_tex.build, tops_tex.build, bottoms_tex.build, hats_tex.build, cities_tex.build, cities2_tex.build): fn()
+for fn in (fonts, rider, bike, ground, facades, signs, props, tucson, sanfran, fits, garage, peds, bags_tex.build, tops_tex.build, bottoms_tex.build, hats_tex.build, people_tex.build, cities_tex.build, cities2_tex.build): fn()
 print("textures:", len(os.listdir(os.path.join(ROOT, "textures"))))

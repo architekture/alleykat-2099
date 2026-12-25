@@ -99,7 +99,10 @@ finish 1 cdmx
 finish 1 paris
 finish 1 nyc
 finish 1 warsaw
-clip
+clip gus
+clip vik
+clip sol
+clip mina
 aero
 unboost
 impacts

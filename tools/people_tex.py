@@ -1,0 +1,104 @@
+"""Faces, skin, tattoos and hair of the playable characters (assets/characters.json). Gus is painted in make_textures.py. Imported by make_textures.py.
+face_<id> is 128 x 128 and wraps round the head: x = 64 the nose, 32 the right ear, 96 the left ear, 0 the back. Rows: 0-35 scalp, 47 eyebrows, 60 eyes, 76 nose, 91 mouth, 120 chin.
+skin_<id> is everything bare, arm_<id> (64 x 64) the tattooed bits: right arm and left shin. hair_<id> is 64 x 64: strands hang down it, tips at the bottom."""
+import os
+import numpy as np
+from texlib import Tex, rgb
+from bags_tex import blob
+from tops_tex import say, dark
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets")
+def out(t, name): t.save(os.path.join(ROOT, "textures", name + ".png"))
+
+
+def soft(t, x, y, w, h, color, k):
+    """A blush: strongest in the middle."""
+    yy, xx = np.mgrid[0:t.h, 0:t.w]; d = np.clip(1 - ((xx + .5 - x) / w) ** 2 - ((yy + .5 - y) / h) ** 2, 0, 1)[..., None] * k; t.a[..., :3] = t.a[..., :3] * (1 - d) + rgb(color) * d
+
+def hair(name, color, light, seed, tips=None):
+    t = Tex(64, 64, color, seed=seed); r = t.r
+    for x in range(64):
+        k = r.uniform(-1, 1); t.rect(x, 0, 1, 64, light if k > 0 else dark(color, .55), mix=abs(k) * .55)
+        if r.random() < .35: y = r.integers(0, 50); t.rect(x, y, 1, r.integers(6, 22), light, mix=.5)
+    if tips: [t.rect(x, 46 + r.integers(0, 10), 1, 20, tips, mix=.8) for x in range(64)]
+    t.noise(5); out(t, name)
+
+def face(who, skin, seed, scalp, brow, eyes, lips, lid="#3a241a", lash=0, brow_w=3, arch=1, shade=.80, extra=None):
+    """scalp(t): what grows on it. lash: how much make-up."""
+    t = Tex(128, 128, skin, seed=seed); D, L = dark(skin, shade), dark(skin, 1.12); t.noise(3).noise(3, 2)
+    soft(t, 64, 34, 30, 14, L, .35); soft(t, 64, 114, 26, 12, D, .55); [soft(t, 64 + s * 24, 84, 10, 18, D, .45) for s in (-1, 1)]; [soft(t, 64 + s * 11, 57, 11, 9, D, .55) for s in (-1, 1)]; [soft(t, 64 + s * 15, 73, 9, 7, "#d0604a", .16) for s in (-1, 1)]      # brow, jaw, cheeks, sockets
+    scalp(t)
+    for s in (-1, 1):
+        cx = 64 + s * 11
+        for k in range(-7, 8):                                                    # eye: an almond, higher at the outside
+            h = 3.3 * (1 - (k / 7.6) ** 2) ** .6; y = 59.5 - (.10 + .06 * (lash > 0)) * k * s; t.rect(cx + k, round(y - h), 1, max(1, round(2 * h)), "#f0eae0"); t.rect(cx + k, round(y - h) - 1, 1, 2 if lash else 1, lid)
+        blob(t, cx, 59.5, 3.0, 3.6, eyes); blob(t, cx, 59.5, 1.5, 1.9, "#0c0808"); t.rect(cx - 2, 57, 1, 1, "#ffffff"); t.rect(cx - 6, 56, 13, 1, lid); t.rect(cx - 5, 63, 11, 1, D, mix=.7)
+        if lash: [t.rect(cx + s * (6 + k), 57 - k, 1, 2, lid) for k in range(1 + lash)]
+        for k in range(-8, 8): y = 48.5 - arch * (1 - ((k * s - 2) / 8) ** 2) * 1.6 + .10 * abs(k); t.rect(cx + k, round(y), 1, max(1, brow_w - (1 if k * s > 4 else 0)), brow)
+    t.rect(59, 62, 1, 12, D, mix=.35); t.rect(68, 62, 1, 12, D, mix=.35); t.rect(59, 78, 10, 2, D); t.rect(60, 78, 2, 2, dark(skin, .5)); t.rect(66, 78, 2, 2, dark(skin, .5))
+    w = 9; top, low = lips
+    for k in range(-w, w + 1): c = 1 - (k / (w + .6)) ** 2; dip = 1 if abs(k) < 2 else 0; t.rect(64 + k, round(91 - 2.2 * c) + dip, 1, max(1, round(2.2 * c) - dip), top); t.rect(64 + k, 92, 1, max(1, round(3.2 * c)), low)
+    t.rect(64 - w, 91, 2 * w + 1, 1, dark(top, .45)); soft(t, 64, 98, 7, 2.5, D, .6)
+    if extra: extra(t)
+    out(t, "face_" + who)
+    out(Tex(32, 32, skin, seed=seed + 1).noise(5).shade_v(1.05, .90), "skin_" + who)
+
+def arm(who, skin, seed, ink):
+    t = Tex(64, 64, skin, seed=seed).noise(5).shade_v(1.05, .90); ink(t); out(t, "arm_" + who)
+
+
+# ------------------------------------------------------------ Vik
+def vik():
+    S, H = "#a56d45", "#15100f"
+    def scalp(t):
+        t.rect(0, 0, 128, 34, H); t.rect(0, 34, 26, 44, H); t.rect(102, 34, 26, 44, H); t.rect(0, 78, 16, 12, H); t.rect(112, 78, 16, 12, H)
+        for x in (33, 88): t.rect(x, 52, 7, 26, H, mix=.9)                        # sideburns, of course
+    def stubble(t):
+        r = t.r; soft(t, 64, 100, 34, 24, "#4a3630", .55)
+        for _ in range(700): x, y = 64 + r.normal(0, 17), r.uniform(83, 122); (abs(x - 64) > 10 or not 88 < y < 98) and t.rect(x, y, 1, 1, "#33241e", mix=.34)
+    face("vik", S, 800, scalp, "#1a1210", "#4a2c18", ("#8a4c3a", "#a86450"), brow_w=4, arch=.8, extra=stubble)
+    def ink(t):
+        I = "#22282e"; say(t, "SIDE B", 32, 22, I, 1, 1); t.rect(12, 6, 40, 13, I); t.rect(14, 8, 36, 9, S); [(t.circle(x, 12, 3, I, 1.5)) for x in (23, 41)]; t.rect(27, 10, 10, 4, I)      # a cassette
+        [t.rect(0, y, 64, 1, I) for y in (36, 39, 42, 45)]; [t.circle(x, y, 1.6, I) for x, y in ((8, 40), (20, 37), (33, 43), (46, 38), (56, 41))]      # four strings and a bass line
+    arm("vik", S, 801, ink); hair("hair_vik", "#1a1413", "#4a3c38", 802); hair("hair_vik2", "#b8b4ae", "#efece6", 803)
+
+# ------------------------------------------------------------ Sol
+def sol():
+    S, H = "#bd8157", "#e8248c"
+    def scalp(t):
+        t.rect(0, 0, 128, 34, dark(H, .75)); t.rect(0, 34, 27, 44, dark(H, .6)); r = t.r
+        fuzz = [(x, y) for x in range(69, 128) for y in range(80) if y < 34 or x > 99 or (x > 90 and y < 50)]
+        for x, y in fuzz: t.a[y, x, :3] = (rgb(S) * .55 + rgb(H) * .45) * (.80 + .26 * r.random())      # clipped short, dyed as well
+        for k in range(3):                                                       # the lines: from the temple to behind the ear
+            for x in range(78, 128): y = 24 + k * 7 + (x - 78) * .20 + (3 if x > 108 else 0) * ((x - 108) / 20); t.rect(x, int(y), 1, 2, S)
+        t.rect(91, 50, 5, 14, H, mix=.35)
+    def stud(t): t.rect(56, 75, 2, 2, "#f0f4f8"); t.rect(86, 47, 1, 5, S); [t.rect(x, 70 + (x % 3), 1, 1, dark(S, .7)) for x in (48, 52, 55, 73, 76, 80)]      # nose stud, a slit in the brow, freckles
+    face("sol", S, 810, scalp, "#3a1a20", "#5a3418", ("#9a3a44", "#c05a5c"), lash=1, brow_w=3, arch=1.5, extra=stud)
+    def ink(t):
+        I, R, G = "#26303a", "#c83a48", "#3a7a58"
+        blob(t, 32, 14, 8, 8, R); [t.circle(32 + dx, 14 + dy, rr, dark(R, .6), rr - 1.2) for dx, dy, rr in ((0, 0, 7.5), (1, 0, 5), (0, 1, 2.6))]; blob(t, 21, 22, 6, 2.6, G, .5); blob(t, 43, 22, 6, 2.6, G, -.5)      # a rose
+        t.line(4, 44, 20, 38, I, 2); t.line(20, 38, 17, 46, I, 2); t.line(17, 46, 34, 39, I, 2); say(t, "TIG", 48, 38, I)                                  # lightning, and how she welds
+        t.rect(0, 52, 64, 2, I); t.rect(0, 56, 64, 1, I)
+    arm("sol", S, 811, ink); hair("hair_sol", "#e6208a", "#ff7ac4", 812); hair("hair_sol2", "#7a1850", "#c8287c", 813)
+
+# ------------------------------------------------------------ Mina
+def mina():
+    S, H = "#e0b189", "#17151c"
+    def scalp(t):
+        r = t.r
+        for y in range(0, 74):
+            for x in range(128):
+                edge = 34 if 39 < x < 89 else (52 if 28 < x < 100 else 72)
+                if y < edge: t.a[y, x, :3] = (rgb(S) * .36 + rgb("#2a2426") * .64) * (.84 + .24 * r.random())                                    # a number two, skin showing through
+    face("mina", S, 820, scalp, "#241c1e", "#2e1c14", ("#a03440", "#bc4a50"), lid="#120e12", lash=3, brow_w=2, arch=.9, extra=lambda t: t.rect(72, 86, 1, 2, "#5a3a2a"))      # eyeliner like a stage light, a mole over the lip
+    def ink(t):
+        I = "#2a2c36"; [t.rect(x * 4, y * 4 + 40, 4, 4, I) for x in range(16) for y in range(3) if (x + y) % 2]; t.rect(0, 38, 64, 1, I); t.rect(0, 53, 64, 1, I)                 # two-tone, all the way round
+        say(t, "1040", 32, 10, I, 1, 2); t.line(16, 30, 30, 26, I); t.line(48, 30, 34, 26, I); t.circle(16, 30, 1.6, I); t.circle(48, 30, 1.6, I)               # the tax form, over crossed drumsticks
+    arm("mina", S, 821, ink); hair("hair_mina", "#17151c", "#48506a", 822)
+    t = Tex(32, 32, "#6a5548", seed=823)
+    for y in range(32):
+        for x in range(32): t.a[y, x, :3] = (rgb(S) * .36 + rgb("#2a2426") * .64) * (.84 + .24 * t.r.random())      # same as on her face
+    out(t, "buzz_mina")
+
+
+def build(): vik(); sol(); mina()

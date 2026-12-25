@@ -7,12 +7,12 @@ import numpy as np
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 from meshlib import Mesh, reset, export, dome, wall, block, columns
-import cities_models, cities2_models
+import cities_models, cities2_models, people_models
 
 
 # ============================================================ RIDER
 # PS1-style rigid segments. Every limb's origin is its joint and it hangs down -Z; scripts/rider_rig.gd poses them with IK.
-def rider():
+def rider(also=True):
     reset()
     ROW = lambda r: 1 - r / 256                                                  # the sheets of tools/bottoms_tex.py: rows 0-47 the seat, from 48 the legs, right one first
     hips = [(-.11, .13, .10), (-.05, .165, .13, 0, -.01), (0, .155, .115, 0, -.006), (.05, .130, .085)]      # pelvis. The top tapers in so it stays under the shirt
@@ -121,7 +121,7 @@ def rider():
                     m.face([at(i, k, out), at(i + 1, k, out), at(i + 1, k + 1, out), at(i, k + 1, out)], [(3 * u / N, v * .22) for u, v in ((i, k), (i + 1, k), (i + 1, k + 1), (i, k + 1))], mat, True)
             if not top: m.face([at(i, R, out) for i in range(N)], [(.5 + .3 * cos(tau * i / N), .5 + .3 * sin(tau * i / N)) for i in range(N)], mat, True)
         m.build(name)
-    fro("Hair_fro", .044, fuzz=.012); fro("Hair_hat", .017, top=.176, front=False, seed=5, fuzz=.006); fro("Hair_net", .010, seed=7, fuzz=.004)
+    fro("Hair", .044, fuzz=.012); fro("Hair_hat", .017, top=.176, front=False, seed=5, fuzz=.006); fro("Hair_net", .010, seed=7, fuzz=.004)
 
     m = Mesh()                                                                  # hats share the head's origin: racing cap with the brim flipped up
     m.loft([(.165, .092, .115), (.215, .093, .115), (.262, .074, .09), (.285, .03, .036)], "cap", 12, (0, 0, 1, .98), caps=(False, True), power=.9)
@@ -223,7 +223,11 @@ def rider():
     m.tube((-.088, 0, -.20), (.088, 0, -.20), .020, "noise#e8a01c", n=8, caps=True); m.tube((-.02, 0, -.20), (.02, 0, -.20), .0215, "noise#202024", n=8)
     m.build("ULock")
     m = Mesh(); m.box((0, 0, .02), (.040, .016, .115), "wrapper"); m.build("Bar")                              # nutrition bar
-    export("rider")
+    if also: export("rider")
+
+def riders():
+    """Everybody else you can play: tools/people_models.py."""
+    people_models.build(lambda: rider(False))
 
 
 # ============================================================ BIKE (parts swap in the garage)
@@ -760,5 +764,5 @@ def pedestrians():
     export("peds")
 
 only = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []              # e.g. `-- milan tokyo` rebuilds just those
-for f in (rider, bike, vehicles, landmarks, tucson, sanfran, garage, pedestrians) + cities_models.CITIES + cities2_models.CITIES:
+for f in (rider, riders, bike, vehicles, landmarks, tucson, sanfran, garage, pedestrians) + cities_models.CITIES + cities2_models.CITIES:
     if not only or f.__name__ in only: f()

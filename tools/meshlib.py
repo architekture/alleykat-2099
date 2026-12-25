@@ -36,6 +36,8 @@ def material(name):
 
 
 class Mesh:
+    bend = keep = None                                     # see people_models.py: moves every point of a part, and says which parts to build
+
     def __init__(self):
         self.v, self.f, self.uv, self.m, self.mats, self.smooth = [], [], [], [], [], []
 
@@ -143,6 +145,9 @@ class Mesh:
         return self
 
     def build(self, name, origin=(0, 0, 0), parent=None):
+        if Mesh.keep and not Mesh.keep(name): return
+        if Mesh.bend:
+            of = {i: self.mats[k] for f, k in zip(self.f, self.m) for i in f}; self.v = [Mesh.bend(name, p, of[i]) for i, p in enumerate(self.v)]
         me = bpy.data.meshes.new(name)
         o = Vector(origin)
         me.from_pydata([tuple(Vector(p) - o) for p in self.v], [], self.f)

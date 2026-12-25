@@ -322,14 +322,55 @@ func _look(m: Menu) -> String:                              # which meshes and m
 		for k in c.mesh.get_surface_count(): look += "/%d" % c.get_surface_override_material(k).get_instance_id()
 	return look
 
+## Everybody can be picked, in the clothes you have on; and whoever it is, is who you look at in the rack, who races and who is there next time.
+func _pick_rider(m: Menu) -> void:
+	var fit := Game.loadout.duplicate()
+	var looks := {}
+	var ids := Riders.ids()
+	check(ids.size() >= 4 and Game.rider == ids[m.row], "%d riders, starting on the one you are" % ids.size())
+	var first := m.row
+	for i in ids.size():
+		m._move(1)
+		check(Game.rider == ids[m.row] and m.rig.who == Game.rider, "down picks " + Riders.all[m.row].name)
+		looks[_look(m)] = true
+		var it: Dictionary = Riders.all[m.row]
+		var lines: Array = Menu.Panel_.fold(it.words, 27)
+		check(it.name.length() <= 27 and it.job.length() <= 27 and lines.size() <= 5 and lines.all(func(s: String) -> bool: return s.length() <= 27), "  what there is to say about them fits")
+		var g := GearView.new()
+		add_child(g)
+		g.show_gear("TOP", 0)
+		await get_tree().process_frame
+		check(g._shown[2] == Game.rider, "  and is who wears it in the rack")
+		g.free()
+		Game.save_settings()
+		var was := Game.rider
+		Game.rider = ""
+		Game.load_settings()
+		check(Game.rider == was, "  and is remembered")
+	check(m.row == first and looks.size() == ids.size(), "the list goes round, and nobody looks like anybody else")
+	check(Game.loadout == fit and not m.rig.combed, "nobody changed clothes, but hats are off for the photo")
+	m.hold = 0.0
+	m._move(1)
+	for i in 120: await get_tree().process_frame
+	check(m.rig.position.distance_to(Menu.CHART) < 0.01, "they stand at the chart")
+	await press(KEY_ENTER)
+	check(m.section == Menu.FITS, "Enter goes on to the clothes")
+	for i in 120: await get_tree().process_frame
+	check(m.rig.position.distance_to(Menu.RIDER) < 0.01 and m._walk == 0.0, "and the rider walks over to the rail")
+	check(m.rig.combed == (Game.kind("HEADWEAR", Game.loadout.HEADWEAR) != "none"), "with the hat back on")
+	m._pan(-1)
+
 func garage() -> void:
 	var m := Menu.new()
 	add_child(m)
 	m.page = "garage"
 	for part in ["Pelvis", "Torso"]: check(m.rig.parts.has(part), "rider has a " + part)
-	for section in [Menu.BIKE, Menu.FITS]:
+	for section in [Menu.BIKE, Menu.WHO, Menu.FITS]:
 		m._pan(1)
 		check(m.section == section, "right pans to " + Menu.TABS[section])
+		if section == Menu.WHO:
+			await _pick_rider(m)
+			continue
 		for row in Menu.CATS[section].size():
 			var cat: String = Menu.CATS[section][row]
 			m.row = row
@@ -394,7 +435,7 @@ func garage() -> void:
 	var last: int = m.rack[4]
 	await press(KEY_ENTER)
 	check(m.pick < 0 and Game.loadout.BAG == last, "Enter puts on the one you are looking at")
-	m._pan(-1)
+	m._pan(Menu.BIKE - Menu.FITS)
 	m.row = 0
 	for i in 240: await get_tree().process_frame
 	var still := m.cam.global_transform
@@ -403,7 +444,7 @@ func garage() -> void:
 		m._move(1)
 		for k in 20: await get_tree().process_frame
 	check(m.cam.global_transform.is_equal_approx(still), "bike camera never moves")
-	m._pan(1)
+	m._pan(Menu.FITS - Menu.BIKE)
 	m.looking = ""
 	var lo := Vector3.INF
 	var hi := -Vector3.INF
@@ -563,7 +604,7 @@ func flow() -> void:
 	m.exit.disconnect(get_tree().quit)                         # but not today
 	m.exit.connect(func() -> void: gone[0] += 1)
 	await ticks(20)
-	for section in 4:
+	for section in Menu.TABS.size():
 		await key("back")
 		check(m.leave == 0 and m.page == "garage", "Esc in %s asks first" % Menu.TABS[m.section])
 		var was := [m.section, m.row]
@@ -1576,7 +1617,11 @@ func _poke(rig: RiderRig) -> float:
 			worst = maxf(worst, h)
 	return worst
 
+## Clothes, bags and hands on one body: `clip vik`. Whoever is not named is Gus.
 func clip() -> void:
+	var him := {"WHO": Game.args[1] if Game.args.size() > 1 and Game.args[1] in Riders.ids() else Riders.ids()[0]}
+	var arms := 0.0
+	var legs := 0.0
 	var rig := RiderRig.new()
 	add_child(rig)
 	var bike := BikeVisual.new()
@@ -1591,7 +1636,7 @@ func clip() -> void:
 		for b in Game.kinds("BOTTOM").map(func(k: String) -> int: return Game.variants("BOTTOM", k)[0]): combos.append({"TOP": top, "BAG": 0, "BOTTOM": b})
 		combos.append({"TOP": top, "BAG": Game.variants("BAG", "none")[0], "BOTTOM": combos.size() % 4})      # no bag: the lock is in the back pocket
 	for build in combos:
-		rig.setup(build)
+		rig.setup(build.merged(him))
 		bike.setup(build)
 		var who := "%s, %s, %s" % [Game.option("TOP", build)[0], Game.option("BOTTOM", build)[0], Game.option("BAG", build)[0]]
 		var bare: bool = not rig.parts.has("Bag")
@@ -1630,13 +1675,25 @@ func clip() -> void:
 					note.call("%s: knee %s in the chest" % [how, s], _overlap(rig.parts["Shin" + s], rig.parts.Torso), who)
 					for part in ["Torso", "ThighL", "ThighR", "Head"]: note.call("%s: arm %s in %s" % [how, s, part], _overlap(rig.parts["Forearm" + s], rig.parts[part]), who)
 	for hat in Game.PARTS.HEADWEAR.size():
-		rig.setup({"HEADWEAR": hat})
+		rig.setup({"HEADWEAR": hat}.merged(him))
 		for f in 40:
 			rig.idle(f * 0.3, {"HEADWEAR": 1.0} if f < 8 else {})
 			for s in ["L", "R"]: note.call("hand %s in the %s, %s" % [s, Game.PARTS.HEADWEAR[hat][0], "adjusting" if f < 8 else "idle"], _overlap(rig.parts["Forearm" + s], rig.hat_node)  , str(f))
 	for what in worst:
 		if worst[what][0] > 0.002: check(worst[what][0] < (0.02 if " in the NONE" in what else 0.006),       # fingers do go into hair
 			 "%s: %.1f cm (%s)" % [what, worst[what][0] * 100, worst[what][1]])
+	rig.setup(him)
+	for bars in Game.PARTS.BARS.size():                          # everybody reaches everything on every bike
+		bike.setup({"BARS": bars})
+		for f in 24:
+			for tuck in [0.0, 0.5, 1.0]:
+				bike.crank_angle = f * TAU / 24
+				rig.ride(bike, f % 2, 0.0, 0.0, 1, 0.0, 0.0, 0.0, tuck)
+				for i in 2:
+					arms = maxf(arms, rig._shoulder(i).distance_to(bike.grip(i)) / ((RiderRig.UPPER + RiderRig.FORE) * rig.body.arm))
+					var hip: Vector3 = rig.parts.Pelvis.position + Vector3((1 if i else -1) * rig.body.hip, -0.03, 0.0)
+					legs = maxf(legs, hip.distance_to(bike.pedal(i) + Vector3(0, 0.115, 0.09)) / ((RiderRig.THIGH + RiderRig.SHIN) * rig.body.leg))
+	check(arms < 1.0 and legs < 1.0, "%s reaches the bars (%.0f%% of the arm) and the pedals (%.0f%% of the leg)" % [Riders.of(him.WHO).name, arms * 100, legs * 100])
 	check(worst.size() > 40, "%d kinds of contact measured on %d outfits" % [worst.size(), combos.size()])
 
 

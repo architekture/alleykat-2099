@@ -4,6 +4,8 @@ var out := ""
 var _posted := false
 
 func _ready() -> void:
+	for id in Riders.ids():
+		if id in Game.args: Game.rider = id                       # any set, with somebody else on the bike
 	out = Game.args[0]
 	AudioServer.set_bus_mute(0, true)
 	get_window().size = Vector2i(1920, 1080)
@@ -114,7 +116,7 @@ func rooms() -> void:
 		var m := Menu.new()
 		add_child(m)
 		m.page = "garage"
-		m._pan(2)
+		m._pan(Menu.FITS)
 		await frames(90)
 		await snap("room_%d" % i)
 		m.queue_free()
@@ -151,7 +153,7 @@ func menu() -> void:
 
 ## The bed and the laptop: on the way there, each kind of row, and the key list.
 func options() -> void:
-	var m := _menu(2)
+	var m := _menu(Menu.FITS)
 	await frames(60)
 	m._pan(1)
 	for i in 5:
@@ -177,6 +179,32 @@ func options() -> void:
 		await frames(9)
 		await snap("options_out%d" % i)
 
+## Everybody in front of the height chart, in a few outfits, then the walk over to the rail and back.
+func riders() -> void:
+	var m := _menu(Menu.WHO)
+	await frames(100)
+	for i in Riders.all.size():
+		await snap("rider_%d" % i)
+		m._move(1)
+		if i == 0:
+			for k in 3:
+				await frames(6)
+				await snap("rider_turn%d" % k)
+		await frames(110)
+	for d in [1, -1]:
+		m._pan(d)
+		for k in 8:
+			await frames(7)
+			await snap("rider_walk%s%d" % ["" if d > 0 else "_back", k])
+		await frames(80)
+		await snap("rider_there" if d > 0 else "rider_back")
+	m._pan(-1)
+	await frames(100)
+	await snap("rider_bike")
+	m.page = "title"
+	await frames(120)
+	await snap("rider_title")
+
 func station() -> void:                                     # the repair stand, row by row
 	var m := _menu(1)
 	for i in 5:
@@ -186,7 +214,7 @@ func station() -> void:                                     # the repair stand, 
 		await snap("station_%d" % i)
 
 func _gear(cat: String) -> void:
-	var m := _menu(2)
+	var m := _menu(Menu.FITS)
 	m.row = Menu.CATS[Menu.FITS].find(cat)
 	for k in Game.PARTS[cat].size():
 		m._inspect()
@@ -201,9 +229,9 @@ func shoes() -> void: await _gear("SHOES")
 func bags() -> void: await _gear("BAG")
 
 func idle() -> void:                                        # nobody touching anything
-	var m := _menu(2)
+	var m := _menu(Menu.FITS)
 	Game.loadout.merge({"TOP": 4, "HEADWEAR": 5, "BOTTOM": 3, "SHOES": 1, "BAG": 3}, true)
-	m.rig.setup(Game.loadout)
+	m.rig.setup(Game.outfit())
 	m.row = 2
 	m.look_t = 0.0
 	for i in 8:
@@ -211,7 +239,7 @@ func idle() -> void:                                        # nobody touching an
 		await snap("idle_%d" % i)
 
 func fit_check() -> void:                                  # close-ups of the places where clothes and hands meet
-	var m := _menu(2)
+	var m := _menu(Menu.FITS)
 	m.set_process(false)
 	m.ui.visible = false
 	var n := 0
@@ -1306,12 +1334,59 @@ func wardrobe() -> void:                                    # or `wardrobe bag` 
 ## The FITS menu on each type of one slot: `types top`.
 func types() -> void:
 	var cat: String = Game.args[2].to_upper()
-	var m := _menu(2)
+	var m := _menu(Menu.FITS)
 	m.row = Menu.CATS[Menu.FITS].find(cat)
 	for i in Game.kinds(cat).size():
 		m._wear(cat, Game.variants(cat, Game.kinds(cat)[i])[0])
 		await frames(70)
 		await snap("%s-%d" % [Game.args[2], i])
+
+## Everybody you can play, `people [outfit]...`: from the front, side and back, on the bike, tucked, close up.
+func people() -> void:
+	var root := Node3D.new()
+	add_child(root)
+	var env := Psx.environment()
+	env.environment = env.environment.duplicate()
+	env.environment.background_mode = Environment.BG_COLOR
+	env.environment.background_color = Color("6c6480")
+	env.environment.fog_enabled = false
+	env.environment.ambient_light_color = Color(0.6, 0.6, 0.6)
+	root.add_child(env)
+	var sun := Psx.sun()
+	sun.light_color = Color.WHITE
+	sun.light_energy = 0.66
+	root.add_child(sun)
+	get_viewport().scaling_3d_scale = 1.0
+	var cam := Camera3D.new()
+	cam.fov = 24
+	root.add_child(cam)
+	var bike := BikeVisual.new()
+	root.add_child(bike)
+	var place := func(cat: String, key: String) -> int: return Game.PARTS[cat].find_custom(func(o: Array) -> bool: return o[1] == key)
+	const OUTFITS := [["none", "tee/shirt", "cutoffs/cut_blue", "none", 0], ["cap/cap_molto", "jersey/jersey_molto", "lycra/lycra_molto", "messenger/bag", 2], ["beanie_pom/knit_gran", "hoodie/hoodie_hook", "work/work_tan", "sling/bag_c", 1],
+		["none", "tank/tank_black", "runner/run_pink", "rolltop/bag_roll", 0], ["helmet/helmet_stickers", "surplus/surplus_olive", "cargo/cargo_tiger", "none", 1], ["bucket/bucket_denim", "wind/wind_chute", "lycra/lycra_black", "none", 2]]
+	var wanted := range(OUTFITS.size()).filter(func(i: int) -> bool: return str(i) in Game.args)
+	for f in wanted if wanted else range(OUTFITS.size()):
+		var k: Array = OUTFITS[f]
+		for id in Riders.ids():
+			var fit := {"WHO": id, "HEADWEAR": place.call("HEADWEAR", k[0]), "TOP": place.call("TOP", k[1]), "BOTTOM": place.call("BOTTOM", k[2]), "BAG": place.call("BAG", k[3]), "SHOES": f % 3, "BARS": k[4]}
+			var r := RiderRig.new()
+			root.add_child(r)
+			r.setup(fit)
+			bike.setup(fit)
+			bike.crank_angle = 0.0
+			bike.pose(0, 0)
+			for v in ["front", "side", "back", "ride", "tuck", "face", "nape", "left"]:
+				bike.visible = v in ["ride", "tuck"]
+				if bike.visible: r.ride(bike, 0.0, 0.0, 0.0, 1, 0.0, 0.0, 0.0, 1.0 if v == "tuck" else 0.0)
+				else: r.idle(0.3, {})
+				var near: bool = v in ["face", "nape", "left"]
+				var at := Vector3(0, (r.parts.Torso.transform * r.parts.Head.position).y + 0.13 if near else (1.0 if bike.visible else 0.93), 0)
+				var a: float = {"front": 0.35, "side": 1.45, "back": PI + 0.3, "ride": 1.25, "tuck": 0.9, "face": 0.45, "nape": PI - 0.6, "left": -0.9}[v]
+				cam.look_at_from_position(at + Vector3(sin(a), 0.12, -cos(a)) * (1.25 if near else 4.9), at)
+				await frames(2)
+				await snap("p%d-%s-%s" % [f, v, id])
+			r.free()
 
 ## Bare-headed and in a few hats, riding, from behind and from the front.
 func heads() -> void:
@@ -1377,7 +1452,7 @@ func pocket() -> void:
 
 ## The clothes rack, unfolding and open on each kind of thing.
 func variants() -> void:
-	var m := _menu(2)
+	var m := _menu(Menu.FITS)
 	await frames(60)
 	for k in [["BAG", 5], ["BAG", 8], ["BAG", 10], ["TOP", 1], ["TOP", 11], ["TOP", 19], ["TOP", 39], ["TOP", 30], ["HEADWEAR", 7], ["HEADWEAR", 34], ["BOTTOM", 1], ["BOTTOM", 28], ["BOTTOM", 18], ["BOTTOM", 24], ["SHOES", 1]]:
 		m.row = Menu.CATS[Menu.FITS].find(k[0])

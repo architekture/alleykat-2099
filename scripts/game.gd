@@ -215,6 +215,7 @@ var level := 0
 var song := -1
 var difficulty := 1
 var loadout := {"FRAME": 0, "BARS": 0, "RIMS": 0, "CRANKS": 0, "TIRES": 0, "HEADWEAR": 0, "TOP": 0, "BOTTOM": 0, "SHOES": 0, "BAG": 0}
+var rider := "gus"            # who you are: an id in assets/characters.json. The outfit is the same for everybody
 var binds := {}
 var volumes := {}             # bus -> 0..LOUDEST
 var subtitles := true
@@ -271,6 +272,7 @@ func load_settings() -> void:
 		loadout[k] = clampi(int(cfg.get_value("garage", k, cfg.get_value("garage", RENAMED.get(k, k), 0))), 0, PARTS[k].size() - 1)
 	difficulty = clampi(int(cfg.get_value("garage", "DIFFICULTY", 1)), 0, DIFFICULTY.size() - 1)
 	level = clampi(int(cfg.get_value("garage", "LEVEL", 0)), 0, CityMap.LEVELS.size() - 1)
+	rider = Riders.of(str(cfg.get_value("garage", "RIDER", ""))).id
 	for b in BUSES: volumes[b] = clampi(int(cfg.get_value("sound", b, LOUDEST)), 0, LOUDEST)
 	subtitles = bool(cfg.get_value("sound", "SUBTITLES", true))
 	fullscreen = clampi(int(cfg.get_value("display", "FULLSCREEN", -1)), -1, 1)
@@ -305,6 +307,7 @@ func save_settings() -> void:
 		cfg.set_value("garage", k, loadout[k])
 	cfg.set_value("garage", "DIFFICULTY", difficulty)
 	cfg.set_value("garage", "LEVEL", level)
+	cfg.set_value("garage", "RIDER", rider)
 	for b in BUSES: cfg.set_value("sound", b, volumes[b])
 	cfg.set_value("sound", "SUBTITLES", subtitles)
 	cfg.set_value("display", "FULLSCREEN", fullscreen)
@@ -449,6 +452,11 @@ func steer_label() -> String:
 	var l := label("left")
 	var r := label("right")
 	return "L-STICK" if l == "L-STICK LEFT" and r == "L-STICK RIGHT" else l + "/" + r
+
+
+## You: what you wear and ride, and who is in it.
+func outfit() -> Dictionary:
+	return loadout.merged({"WHO": rider})
 
 
 func option(cat: String, build: Dictionary) -> Array:

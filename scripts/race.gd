@@ -51,7 +51,7 @@ func _ready() -> void:
 	add_child(Psx.sun(CityMap.level.MOOD))
 	add_child(city)
 	city.build()
-	if mode == PLAY: player = _add_bike("YOU", Game.loadout)
+	if mode == PLAY: player = _add_bike("YOU", Game.outfit())
 	else:
 		var s: Array = Rival.ROSTER[star]
 		player = _add_bike(s[0], s[1], s[2], s[3])

@@ -35,13 +35,13 @@ func _init() -> void:
 
 ## Put this on the table. Turning carries on where it was, so you can compare two of a kind.
 func show_gear(cat: String, i: int) -> void:
-	if _shown == [cat, i]: return
+	if _shown == [cat, i, Game.rider]: return
 	if _shown.is_empty() or _shown[0] != cat: turn = FACING[cat]
-	_shown = [cat, i]
+	_shown = [cat, i, Game.rider]
 	for c in _table.get_children(): c.free()
 	var rig := RiderRig.new()
 	_table.add_child(rig)
-	rig.setup({cat: i})
+	rig.setup({cat: i, "WHO": Game.rider})
 	rig.stand(0.0, 0.0, 0.0)
 	var keep: Array = SHOW[cat].duplicate()
 	if cat == "BOTTOM" and Game.kind(cat, i) == "work": keep += ["ShinL", "ShinR"]
