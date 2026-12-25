@@ -4,6 +4,7 @@
 The number also lives in `project.godot` (`config/version`), and each version from 0.2.9 on has a git tag. Earlier ones were counted afterwards from the request history and have no save point.
 
 ## 2026-12-24
+- **0.3.2** The model on the clothes rack turns slower: once round in thirteen seconds, was nine
 - **0.3.1** The clothes rack: Enter or A on a piece of clothing opens a popup with every variant, a slowly turning model and its story. Browsing changes nothing until you put it on
 - **0.3.0** Clothes come in types and variants. Nine new bags: three messenger bags, three slings, three rolltops. Yellow piping on RUSH 99, no wheel on DAILY GRIND, no odd handle on either
 - **0.2.14** `tools/record.sh` makes videos of the intro, a demo race or the whole attract mode

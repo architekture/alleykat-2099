@@ -2,7 +2,7 @@ class_name GearView extends SubViewport
 ## A shop window: one piece of clothing turning slowly on a dummy, in a small world of its own.
 
 const PIXELS := Vector2i(352, 340)        # twice as fine as the garage, so the print on things can be read
-const TURN := 0.7                          # radians a second: once round in nine seconds
+const TURN := 0.49                         # radians a second: once round in thirteen seconds
 const DUMMY := Color("57506e")
 const SHOW := {"HEADWEAR": ["Head"], "TOP": ["Torso", "UpperArmL", "UpperArmR"], "BOTTOM": ["Pelvis", "ThighL", "ThighR"], "SHOES": ["FootL", "FootR"], "BAG": ["Bag"]}
 const FACING := {"HEADWEAR": 0.5, "TOP": 0.0, "BOTTOM": 0.4, "SHOES": 1.0, "BAG": PI - 0.3}      # what you see first
