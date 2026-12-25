@@ -2,7 +2,8 @@
 import os, sys
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from math import sin, cos, pi, tau, radians, copysign
+from math import sin, cos, pi, tau, radians, copysign, sqrt
+import numpy as np
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 from meshlib import Mesh, reset, export, dome, wall, block, columns
@@ -96,8 +97,34 @@ def rider():
     for s in (-1, 1): m.box((s * .087, -.004, .105), (.016, .034, .05), "skin")
     m.build("Head")
 
+    # a short fro nobody has combed. Follows the head from the hairline (high at the front, over the ears, low in the neck), as thick as `grow` says, and no two lumps alike
+    def fro(name, thick, top=None, front=True, seed=3, fuzz=.009):
+        r = np.random.default_rng(seed); N, R = 18, 7; C, UP = .165, .100
+        def line(a):                                                             # where it starts, seen from above: pi/2 is the forehead
+            f = sin(a); side = abs(cos(a)); return .190 if f > .62 else (.150 if f > -.12 else .064 + .03 * side)
+        lump = r.uniform(-.008, .010, (N, R + 1)) * min(1, thick / .03); edge = r.uniform(-.007, .007, N)
+        if not top: lump[r.integers(0, N, 12), r.integers(2, R + 1, 12)] += .014 * min(1, thick / .03)                                        # tufts
+        def at(i, k, out):
+            a = tau * i / N - pi / 2; lo = line(a) + edge[i % N]; hi = top or C + UP + thick; z = lo + (hi - lo) * (k / R) ** (1 if top else .85)
+            j = next(q for q in range(len(H) - 1) if z <= H[q + 1][0] or q == len(H) - 2); f = min(1, max(0, (z - H[j][0]) / (H[j + 1][0] - H[j][0])))
+            rx, ry, oy = ((H[j][q] if q < len(H[j]) else 0) * (1 - f) + (H[j + 1][q] if q < len(H[j + 1]) else 0) * f for q in (1, 2, 4))
+            g = thick * min(1, .12 + 3.2 * k / R) + (lump[i % N, k] if 0 < k else 0) + (out if k else -.004)
+            if top: g *= min(1, max(.25, (.162 - z) / .022))                        # flat where the hat grips it
+            if z > C and not top:                                                # the dome
+                s = sqrt(max(0, 1 - ((z - C) / (UP + thick + .004)) ** 2)); rx, ry, oy = .084 * s, .106 * s, 0; g *= max(.25, s); z += (lump[i % N, k] + out) * (1 - s)
+            return (cos(a) * (rx + g), sin(a) * (ry + g) + oy, z)
+        m = Mesh()
+        for mat, out in (("fro", 0), ("fro_fuzz", fuzz)):
+            for i in range(N):
+                if not front and sin(tau * (i + .5) / N - pi / 2) > .05: continue       # under a hat: only behind the ears
+                for k in range(R):
+                    m.face([at(i, k, out), at(i + 1, k, out), at(i + 1, k + 1, out), at(i, k + 1, out)], [(3 * u / N, v * .22) for u, v in ((i, k), (i + 1, k), (i + 1, k + 1), (i, k + 1))], mat, True)
+            if not top: m.face([at(i, R, out) for i in range(N)], [(.5 + .3 * cos(tau * i / N), .5 + .3 * sin(tau * i / N)) for i in range(N)], mat, True)
+        m.build(name)
+    fro("Hair_fro", .044, fuzz=.012); fro("Hair_hat", .017, top=.176, front=False, seed=5, fuzz=.006); fro("Hair_net", .010, seed=7, fuzz=.004)
+
     m = Mesh()                                                                  # hats share the head's origin: racing cap with the brim flipped up
-    m.loft([(.165, .092, .115), (.215, .093, .115), (.262, .074, .09), (.285, .03, .036)], "cap", 12, caps=(False, True), power=.9)
+    m.loft([(.165, .092, .115), (.215, .093, .115), (.262, .074, .09), (.285, .03, .036)], "cap", 12, (0, 0, 1, .98), caps=(False, True), power=.9)
     N = 6
     for i in range(N):
         a0, a1 = (radians(90 + 58 - 116 * k / N) for k in (i, i + 1))
@@ -106,18 +133,27 @@ def rider():
         m.quad(B(a1, .003, .178), B(a0, .003, .178), B(a0, .030, .178 + e0), B(a1, .030, .178 + e1), "brim", (1 - (i + 1) / N, 0, 1 - i / N, 1), double=True)
     m.build("Hat_cap")
     m = Mesh(); m.loft([(.158, .096, .119), (.205, .100, .123), (.206, .094, .116), (.258, .080, .097), (.296, .048, .058), (.310, .012, .014)], "knit", 12, caps=(False, True), power=.9); m.build("Hat_beanie")
+    m = Mesh(); m.loft([(.158, .096, .119), (.205, .100, .123), (.206, .094, .116), (.262, .080, .097), (.302, .046, .056), (.314, .010, .012)], "knit", 12, caps=(False, True), power=.9)
+    m.loft([(.306, .012, .012), (.316, .030, .030), (.336, .037, .037), (.356, .029, .029), (.366, .010, .010)], "knit", 8, (0, .93, 1, .99)); m.build("Hat_beanie_pom")
     m = Mesh(); m.loft([(.165, .095, .118), (.262, .082, .100), (.272, .070, .086)], "bucket", 12, caps=(False, True), power=.9)
     for i in range(12):                                                         # drooping brim, seen from both sides
         a0, a1 = (tau * k / 12 - pi / 2 for k in (i, i + 1)); O = lambda a: (cos(a) * .150, sin(a) * .176, .148); I = lambda a: (cos(a) * .094, sin(a) * .117, .182)
         m.quad(O(a0), O(a1), I(a1), I(a0), "bucket", (i / 12, 0, (i + 1) / 12, .4), double=True)
     m.build("Hat_bucket")
-    m = Mesh(); m.box((0, 0, .190), (.29, .31, .022), "noise#d85414"); m.loft([(.20, .108, .125), (.30, .080, .092), (.50, .022, .024)], "cone", 10, caps=(False, True)); m.build("Hat_cone")
-    m = Mesh(); m.loft([(.150, .104, .127, 0, -.010), (.178, .114, .138, 0, -.007), (.222, .118, .142, 0, -.006), (.268, .109, .132, 0, -.006), (.310, .080, .098, 0, -.008), (.332, .034, .042, 0, -.009)], "helmet", 12, power=.88)                # city helmet: round shell, short visor
+    m = Mesh(); m.box((0, 0, .190), (.29, .31, .022), "cone", (.05, .03, .95, .17)); m.loft([(.20, .108, .125), (.30, .080, .092), (.50, .022, .024)], "cone", 10, caps=(False, True)); m.build("Hat_cone")
+    m = Mesh(); m.loft([(.150, .104, .127, 0, -.010), (.178, .114, .138, 0, -.007), (.222, .118, .142, 0, -.006), (.268, .109, .132, 0, -.006), (.310, .080, .098, 0, -.008), (.332, .034, .042, 0, -.009)], "helmet", 12, (0, 0, 1, .98), power=.88)                # city helmet: round shell, short visor
     for i in range(6):
         a0, a1 = (radians(90 + 52 - 104 * k / 6) for k in (i, i + 1)); I = lambda a: (cos(a) * .112, sin(a) * .136 - .006, .192); O = lambda a, k: (cos(a) * (.112 + .026 * k), sin(a) * (.136 + .034 * k) - .006, .180)
         k0, k1 = (1 - abs(2 * k / 6 - 1) ** 3 for k in (i, i + 1)); m.quad(O(a0, k0), O(a1, k1), I(a1), I(a0), "helmet", (.4, .02, .6, .1), double=True)
     for s in (-1, 1): m.path([(s * .096, .035, .15), (s * .080, .050, .06), (s * .030, .072, -.012)], .0042, "noise#17171c", 4); m.path([(s * .096, -.05, .15), (s * .080, .045, .06)], .0042, "noise#17171c", 4)
     m.box((0, .076, -.016), (.05, .016, .014), "noise#17171c"); m.build("Hat_helmet")
+    # what they raced in before helmets: padded leather sausages. The hair goes where it likes
+    m = Mesh(); ring = [(cos(tau * i / 14) * .101, sin(tau * i / 14) * .124 - .002, .176) for i in range(15)]; [m.tube(a, b, .0125, "leather", n=6) for a, b in zip(ring, ring[1:])]
+    for x in (-.058, -.020, .020, .058):
+        k = sqrt(1 - (x / .101) ** 2); arc = [(x * (1 - .12 * sin(pi * i / 8)), cos(pi * i / 8) * .124 * k - .002, .176 + sin(pi * i / 8) * (.118 - 4 * x * x)) for i in range(9)]; [m.tube(a, b, .0125, "leather", n=6) for a, b in zip(arc, arc[1:])]
+    over = [(cos(pi * i / 8) * .104, -.004, .176 + sin(pi * i / 8) * .122) for i in range(9)]; [m.tube(a, b, .009, "leather", n=5) for a, b in zip(over, over[1:])]
+    for s in (-1, 1): m.path([(s * .102, .020, .172), (s * .088, .050, .06), (s * .030, .072, -.012)], .0045, "leather", 4)
+    m.box((0, .076, -.016), (.05, .016, .014), "leather"); m.build("Hat_helmet_hairnet")
 
     def hand(m, s):                                                              # glove, thumb, knuckles
         m.box((0, .004, -.30), (.044, .062, .075), "noise#26262a", taper=(.9, .9)); m.box((-s * .03, .028, -.285), (.022, .026, .05), "skin"); m.box((0, .040, -.315), (.042, .022, .045), "skin")

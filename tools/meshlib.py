@@ -30,7 +30,7 @@ def material(name):
         nt.links.new(out, sock[0])
         out = next(s for s in mix.outputs if s.type == "RGBA")
     nt.links.new(out, bsdf.inputs["Base Color"])
-    if tex in ("spokes", "spokes_dark", "leaves", "paloverde", "frond", "patch", "carwheel", "ring_steel", "ring_alloy", "ring_disc", "lattice", "geodesic", "bare", "fir", "fir_wet", "sakura", "cypress", "euc", "gg_rail", "gg_truss", "tank", "jersey", "jersey_arm", "stripes", "jacaranda", "maple", "papel"):
+    if tex in ("spokes", "spokes_dark", "leaves", "paloverde", "frond", "patch", "carwheel", "ring_steel", "ring_alloy", "ring_disc", "lattice", "geodesic", "bare", "fir", "fir_wet", "sakura", "cypress", "euc", "gg_rail", "gg_truss", "tank", "jersey", "jersey_arm", "stripes", "jacaranda", "maple", "papel", "fro_fuzz"):
         nt.links.new(img.outputs["Alpha"], bsdf.inputs["Alpha"])
     return m
 

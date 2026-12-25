@@ -1313,6 +1313,34 @@ func types() -> void:
 		await frames(70)
 		await snap("%s-%d" % [Game.args[2], i])
 
+## Bare-headed and in a few hats, riding, from behind and from the front.
+func heads() -> void:
+	var root := Node3D.new()
+	add_child(root)
+	root.add_child(Psx.environment())
+	root.add_child(Psx.sun())
+	var cam := Camera3D.new()
+	cam.fov = 28
+	root.add_child(cam)
+	var bike := BikeVisual.new()
+	root.add_child(bike)
+	var n := 0
+	for k in [["none", "hoodie", 0.0], ["none", "tee", 1.0], ["cap/cap_molto", "jersey/jersey_molto", 0.0], ["cap/cap_never", "jersey/jersey_never", 1.0], ["helmet_hairnet/leather", "wind", 0.0], ["beanie_pom/knit_gran", "surplus", 1.0]]:
+		var fit := {"HEADWEAR": Game.PARTS.HEADWEAR.find_custom(func(o: Array) -> bool: return o[1] == k[0]), "TOP": Game.PARTS.TOP.find_custom(func(o: Array) -> bool: return o[1].begins_with(k[1])), "BAG": n % 4}
+		var r := RiderRig.new()
+		root.add_child(r)
+		r.setup(fit)
+		bike.setup(fit)
+		bike.pose(0, 0)
+		r.ride(bike, 0.3, 0.0, 0.0, 1, 0.0, 0.0, 0.0, k[2])
+		for a in [0.3, 2.5]:
+			var at := Vector3(0, 1.35, 0.0)
+			cam.look_at_from_position(at + Vector3(sin(a), 0.2, cos(a)) * 2.4, at)
+			await frames(3)
+			await snap("heads-%d-%d" % [n, 0 if a < 1.0 else 1])
+		r.free()
+		n += 1
+
 ## No bag: the U-lock in the back pocket of every kind of pants, under every kind of top, standing and riding.
 func pocket() -> void:
 	var root := Node3D.new()
@@ -1351,7 +1379,7 @@ func pocket() -> void:
 func variants() -> void:
 	var m := _menu(2)
 	await frames(60)
-	for k in [["BAG", 5], ["BAG", 8], ["BAG", 10], ["TOP", 1], ["TOP", 11], ["TOP", 19], ["TOP", 39], ["TOP", 30], ["HEADWEAR", 1], ["BOTTOM", 1], ["BOTTOM", 28], ["BOTTOM", 18], ["BOTTOM", 24], ["SHOES", 1]]:
+	for k in [["BAG", 5], ["BAG", 8], ["BAG", 10], ["TOP", 1], ["TOP", 11], ["TOP", 19], ["TOP", 39], ["TOP", 30], ["HEADWEAR", 7], ["HEADWEAR", 34], ["BOTTOM", 1], ["BOTTOM", 28], ["BOTTOM", 18], ["BOTTOM", 24], ["SHOES", 1]]:
 		m.row = Menu.CATS[Menu.FITS].find(k[0])
 		m.look_t = 0.0
 		Game.loadout[k[0]] = k[1]

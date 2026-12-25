@@ -4,7 +4,7 @@ import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 from texlib import Tex, text_mask, glyph
-import bags_tex, cities_tex, cities2_tex, tops_tex, bottoms_tex
+import bags_tex, cities_tex, cities2_tex, tops_tex, bottoms_tex, hats_tex
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets")
 GLOW = 40
@@ -641,5 +641,5 @@ def peds():
     t = Tex(32, 32, "#d8d8d8", seed=202).noise(10); t.rect(0, 0, 32, 10, "#ececec"); t.rect(0, 10, 32, 1, "#7a7a7a"); t.rect(13, 8, 6, 5, "#c8b46a"); cell(30, t)
     cell(31, Tex(32, 32, "#bfeaff", 0, seed=203).noise(6)); out(T, "peds")
 
-for fn in (fonts, rider, bike, ground, facades, signs, props, tucson, sanfran, fits, garage, peds, bags_tex.build, tops_tex.build, bottoms_tex.build, cities_tex.build, cities2_tex.build): fn()
+for fn in (fonts, rider, bike, ground, facades, signs, props, tucson, sanfran, fits, garage, peds, bags_tex.build, tops_tex.build, bottoms_tex.build, hats_tex.build, cities_tex.build, cities2_tex.build): fn()
 print("textures:", len(os.listdir(os.path.join(ROOT, "textures"))))

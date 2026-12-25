@@ -4,6 +4,7 @@
 The number also lives in `project.godot` (`config/version`), and each version from 0.2.9 on has a git tag. Earlier ones were counted afterwards from the request history and have no save point.
 
 ## 2026-12-24
+- **0.3.7** 29 new hats, 35 in all: a cap for each of the five team jerseys and five more, beanies (two with a pom), bucket hats, cones, helmets and a leather hairnet. NONE is headwear too: under it is a short fro, and some of it shows under every hat
 - **0.3.6** NONE is a bag: the U-lock goes in the right back pocket, which bulges round it. The FITS menu names the type of everything you wear, not just tops. Bottoms come round as cutoffs, cargo shorts, work pants, running shorts, cycling shorts
 - **0.3.5** The FITS menu names the type of top (JUST A TEE, GRAPHIC TEE, VINTAGE TEE, TANK TOP, ZIP-UP HOODIE, SURPLUS JACKET, CYCLING JERSEY, CYCLING WINDBREAKER), in that order. The rack still has every piece by its own name
 - **0.3.4** 29 new bottoms, 33 in all: cutoffs, cargo shorts, bike shorts (four pairs match a jersey), work pants, and a new type, running shorts. Rips are real holes, left and right leg have their own pattern

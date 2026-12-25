@@ -1,7 +1,7 @@
 class_name Psx
 ## Turns "<texture>" / "<texture>#rrggbb" material names from Blender into PS1-shaded materials.
 
-const CUTOUT := ["spokes", "spokes_dark", "leaves", "paloverde", "frond", "patch", "carwheel", "ring_steel", "ring_alloy", "ring_disc", "bat", "cypress", "euc", "gg_rail", "gg_truss", "lattice", "geodesic", "bare", "fir", "fir_wet", "sakura", "tank", "jersey", "jersey_arm", "stripes", "jacaranda", "maple", "papel"]
+const CUTOUT := ["spokes", "spokes_dark", "leaves", "paloverde", "frond", "patch", "carwheel", "ring_steel", "ring_alloy", "ring_disc", "bat", "cypress", "euc", "gg_rail", "gg_truss", "lattice", "geodesic", "bare", "fir", "fir_wet", "sakura", "tank", "jersey", "jersey_arm", "stripes", "jacaranda", "maple", "papel", "fro_fuzz"]
 static var _mats := {}
 static var _scenes := {}
 

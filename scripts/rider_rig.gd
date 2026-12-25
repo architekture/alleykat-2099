@@ -18,7 +18,8 @@ const GIRTH := {"cutoffs": 0.094, "cargo": 0.109, "lycra": 0.090, "work": 0.094,
 var parts := {}
 var girth := 0.1
 var hold := Vector3.ZERO        # where the hand takes hold of the hat: wide brims are held by the edge
-var hat_node: MeshInstance3D
+var hat_node: MeshInstance3D     # or the hair, without one
+var combed := true               # has a hat on
 var lock_hand: MeshInstance3D
 var lock_bag: MeshInstance3D
 var bar: MeshInstance3D
@@ -35,7 +36,7 @@ func setup(build := {}, skin := Color.WHITE, cap := Color.WHITE) -> void:
 	var pants := bottom[0]
 	girth = GIRTH[pants]
 	var shoes: String = Game.option("SHOES", build)[1]
-	var hat: String = Game.option("HEADWEAR", build)[1]
+	var hat: PackedStringArray = Game.option("HEADWEAR", build)[1].split("/")
 	var cut: String = CUT.get(top[0], top[0])
 	var bare := bag[0] == "none"
 	var swap := {} if bare else {"bag": bag[1], "bag_c": bag[1], "bag_roll": bag[1]}      # each model is wrapped in the first texture of its type
@@ -49,8 +50,12 @@ func setup(build := {}, skin := Color.WHITE, cap := Color.WHITE) -> void:
 		parts[n] = p
 		(parts["Torso"] if n in ["Bag", "Head"] else self).add_child(p)
 	parts.Head.position = Vector3(0, 0.545, -0.015)
-	hold = {"bucket": Vector3(0.180, 0.135, -0.105), "cone": Vector3(0.203, 0.160, -0.09)}.get(hat, Vector3(0.135, 0.155, -0.125))
-	hat_node = Psx.part("rider", "Hat_" + hat.get_slice("_", 0), {"cap": hat, "brim": hat.replace("cap", "brim")} if hat.begins_with("cap") else {}, tints)
+	hold = {"bucket": Vector3(0.180, 0.135, -0.105), "cone": Vector3(0.203, 0.160, -0.09), "none": Vector3(0.166, 0.280, -0.085)}.get(hat[0].get_slice("_", 0), Vector3(0.135, 0.155, -0.125))
+	combed = hat[0] != "none"
+	if combed: hat_node = Psx.part("rider", "Hat_" + hat[0], {"cap": hat[1], "brim": hat[1].replace("cap", "brim"), "knit": hat[1], "bucket": hat[1], "cone": hat[1], "helmet": hat[1]}, tints)
+	var hair := Psx.part("rider", "Hair_" + ({"none": "fro", "helmet_hairnet": "net"}.get(hat[0], "hat") as String))      # what a hat leaves of it
+	if combed: parts.Head.add_child(hair)
+	else: hat_node = hair
 	parts.Head.add_child(hat_node)
 	bar = Psx.part("rider", "Bar")
 	bar.visible = false
@@ -237,7 +242,7 @@ func idle(t: float, w: Dictionary) -> void:
 	var bend := 0.03 + 0.06 * top + 0.44 * pants + 0.30 * shoes - 0.02 * breath
 	_body(hip, Basis(Vector3.UP, sway * 0.06 - 0.12 * bag) * Basis(Vector3.BACK, sway * 0.05 - 0.05 * itch + 0.05 * shoes) * Basis(Vector3.RIGHT, -bend),
 		0.02 + 0.02 * breath - 0.16 * itch - 0.42 * top - 0.18 * pants - 0.30 * shoes + 0.06 * hat, glance + 0.10 * sin(t * 2.1) * top - 0.22 * shoes + 0.95 * bag)
-	hat_node.basis = Basis(Vector3.UP, 0.10 * sin(t * 5.0) * hat) * Basis(Vector3.RIGHT, 0.05 * sin(t * 5.0 + 1.0) * hat)
+	if combed: hat_node.basis = Basis(Vector3.UP, 0.10 * sin(t * 5.0) * hat) * Basis(Vector3.RIGHT, 0.05 * sin(t * 5.0 + 1.0) * hat)
 	var torso: Transform3D = parts.Torso.transform
 	var head: Transform3D = torso * parts.Head.transform
 	for i in 2:

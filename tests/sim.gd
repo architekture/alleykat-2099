@@ -1635,7 +1635,8 @@ func clip() -> void:
 			rig.idle(f * 0.3, {"HEADWEAR": 1.0} if f < 8 else {})
 			for s in ["L", "R"]: note.call("hand %s in the %s, %s" % [s, Game.PARTS.HEADWEAR[hat][0], "adjusting" if f < 8 else "idle"], _overlap(rig.parts["Forearm" + s], rig.hat_node)  , str(f))
 	for what in worst:
-		if worst[what][0] > 0.002: check(worst[what][0] < 0.006, "%s: %.1f cm (%s)" % [what, worst[what][0] * 100, worst[what][1]])
+		if worst[what][0] > 0.002: check(worst[what][0] < (0.02 if " in the NONE" in what else 0.006),       # fingers do go into hair
+			 "%s: %.1f cm (%s)" % [what, worst[what][0] * 100, worst[what][1]])
 	check(worst.size() > 40, "%d kinds of contact measured on %d outfits" % [worst.size(), combos.size()])
 
 

@@ -53,7 +53,7 @@ func show_gear(cat: String, i: int) -> void:
 		p.reparent(_table, false)
 		p.transform = at
 		for m in p.find_children("*", "MeshInstance3D", true, false) + [p]:
-			if n == "Torso" and m != p: m.visible = false      # the head and the bag hang on it
+			if (n == "Torso" and m != p) or m.name.begins_with("Hair"): m.visible = false      # the head and the bag hang on it. The dummy is bald
 			else: _undress(m)
 		var b: AABB = at * p.get_aabb()
 		if n == "Head": b = b.merge(at * rig.hat_node.transform * rig.hat_node.get_aabb())
