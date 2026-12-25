@@ -60,6 +60,10 @@ var _heard_t := 0.0
 var _repeat := 0.0          # seconds until a held key moves the volume again
 var _arrive := 0.0          # seconds left of looking at the whole bed before zooming in
 var _rows := [0, 0, 0, 0]
+var rack := []              # what is on the rack: places in Game.PARTS, all of one type
+var pick := -1             # which of them you are looking at, or -1: the rack is closed
+var open_t := 0.0          # how far open it is
+var window := GearView.new()
 var _worn := {}             # the variant you last had on of each type, to come back to
 var _eye := Vector3.ZERO
 var _look := Vector3.ZERO
@@ -95,10 +99,69 @@ class Panel_ extends PixelUI:
 			return
 		if menu.section == Menu.RACES: _races(pad)
 		else: _parts(W)
+		if menu.open_t > 0.0: _rack(W, H)
 		panel(Rect2(0, H - 38, W, 38), Color(0.05, 0.02, 0.10, 0.85), PixelUI.DIM)
-		txt(("LB/RB SECTION    D-PAD PICK    A RACE    B EXIT" if pad else "Q/E SECTION    W/A/S/D PICK    ENTER RACE    ESC EXIT") if menu.section == Menu.RACES else ("LB/RB SECTION   UP/DOWN PICK   LEFT/RIGHT CHANGE   START RACE   B EXIT" if pad else "Q/E SECTION    W/S PICK    A/D CHANGE    R RACE    ESC EXIT"), W / 2, H - 32, PixelUI.INK, 1, 1)
+		txt(("LB/RB SECTION    D-PAD PICK    A RACE    B EXIT" if pad else "Q/E SECTION    W/A/S/D PICK    ENTER RACE    ESC EXIT") if menu.section == Menu.RACES else _hint(pad), W / 2, H - 32, PixelUI.INK, 1, 1)
 		var use := "%s PEDAL  %s SKID  %s STEER  %s LOCK  %s EAT  %s AERO  %s LOOK" if pad else "%s PEDAL  %s SKID  %s STEER  %s SWING LOCK  %s EAT  %s AERO  %s LOOK BACK"      # buttons have longer names than keys
 		txt(use % [Game.label("throttle"), Game.label("skid"), Game.steer_label().replace("L-STICK", "STICK"), Game.label("attack"), Game.label("eat"), Game.label("aero"), Game.label("look_back")], W / 2, H - 18, PixelUI.DIM, 1, 1)
+
+	func _hint(pad: bool) -> String:
+		if menu.pick >= 0: return "D-PAD BROWSE      A WEAR IT      B BACK" if pad else "W/A/S/D BROWSE      ENTER WEAR IT      ESC BACK"
+		if menu.section == Menu.FITS: return "LB/RB SECTION  UP/DOWN PICK  LEFT/RIGHT TYPE  A VARIANTS  START RACE  B EXIT" if pad else "Q/E SECTION   W/S PICK   A/D TYPE   ENTER VARIANTS   R RACE   ESC EXIT"
+		return "LB/RB SECTION   UP/DOWN PICK   LEFT/RIGHT CHANGE   START RACE   B EXIT" if pad else "Q/E SECTION    W/S PICK    A/D CHANGE    R RACE    ESC EXIT"
+
+	## The clothes rack: every variant of one type, the one you are looking at turning in the middle, what there is to say about it on the right.
+	func _rack(W: float, H: float) -> void:
+		var cat: String = Menu.CATS[Menu.FITS][menu.row]
+		var grow := smoothstep(0.0, 0.65, menu.open_t)
+		var slide := smoothstep(0.55, 1.0, menu.open_t)
+		draw_rect(Rect2(0, 24, W, H - 62), Color(0.03, 0.01, 0.06, 0.72 * grow))
+		var from := Rect2(8, 33 + menu.row * 14, 176, 14)                 # it unfolds out of the row it belongs to
+		var box := Rect2(from.position.lerp(Vector2(10, 32), grow).round(), from.size.lerp(Vector2(312, 192), grow).round())
+		panel(box, Color(0.07, 0.03, 0.14, 0.97))
+		if grow < 1.0: return
+		var same: Array = menu.rack
+		var i: int = same[maxi(menu.pick, 0)]
+		var item: Array = Game.PARTS[cat][i]
+		draw_rect(Rect2(box.position.x, 33, box.size.x, 13), Color(1.0, 0.23, 0.6, 0.35))
+		txt(Game.KINDS.get(Game.kind(cat, i), cat), 18, 35, PixelUI.INK)
+		txt("%d/%d" % [menu.pick + 1, same.size()], 314, 35, PixelUI.INK, 1, 2)
+		for k in same.size():
+			var y := 53 + k * 21
+			var on: bool = k == menu.pick
+			if on: draw_rect(Rect2(14, y - 2, 130, 20), Color(1.0, 0.23, 0.6, 0.40))
+			var r := Rect2(17, y, 24, 16)
+			draw_rect(r.grow(1), PixelUI.YEL if on else Color(0.35, 0.28, 0.45))
+			_scrap(cat, same[k], r)
+			txt(Game.PARTS[cat][same[k]][0], 46, y + 4, PixelUI.YEL if on else PixelUI.INK)
+			if same[k] == Game.loadout[cat]: draw_rect(Rect2(143, y - 2, 2, 20), PixelUI.CYAN)      # the one you have on
+		draw_rect(Rect2(147, 50, 171, 170), Color(0.13, 0.08, 0.22))
+		for k in 5: draw_rect(Rect2(147, 180 + k * 8, 171, 8), Color(1.0, 0.23, 0.6, 0.03 + k * 0.03))
+		draw_texture_rect(menu.window.get_texture(), Rect2(147 - 2.5, 50, 176, 170), false)
+		if slide <= 0.0: return
+		var w := 146.0 * slide                                         # slides out from behind the big one
+		panel(Rect2(324, 32, w, 192), Color(0.07, 0.03, 0.14, 0.97), PixelUI.CYAN)
+		if slide < 1.0: return
+		txt(item[0], 332, 40, PixelUI.YEL)
+		draw_rect(Rect2(332, 53, 130, 1), PixelUI.DIM)
+		var line := ""
+		var y := 61.0
+		for word in (item[3] + " \n").split(" "):                       # as many words as fit, then the next line
+			if word == "\n" or line.length() + word.length() > 21:
+				txt(line, 332, y)
+				y += 12
+				line = ""
+			line += word + " "
+		txt("WEARING IT" if i == Game.loadout[cat] else "%s  WEAR IT" % ("A" if Game.has_pad() else "ENTER"), 332, 208, PixelUI.CYAN if i == Game.loadout[cat] else PixelUI.INK)
+
+	## A piece of the cloth it is made of.
+	func _scrap(cat: String, i: int, r: Rect2) -> void:
+		var id: String = Game.cloth(cat, i)
+		if not _scraps.has(id): _scraps[id] = load("res://assets/textures/%s.png" % id)      # keep them, or they are gone again before the frame is drawn
+		var tex: Texture2D = _scraps[id]
+		var show := Vector2(tex.get_size()) * (Vector2(0.72, 0.72) if cat == "BAG" else Vector2(0.45, 0.9))      # the middle: not the lid and hem of a bag, nor the back of a shirt
+		draw_rect(r, Color(0.05, 0.02, 0.10))
+		draw_texture_rect_region(tex, r, Rect2((Vector2(tex.get_size()) - show) / 2, show))
 
 	func _tabs(W: float, pad: bool) -> void:
 		draw_rect(Rect2(0, 0, W, 24), Color(0.05, 0.02, 0.10, 0.85))
@@ -155,20 +218,6 @@ class Panel_ extends PixelUI:
 		var at := kinds.find(Game.kind(cat, Game.loadout[cat]))
 		for i in kinds.size(): draw_rect(Rect2(14 + i * 12, 111, 9, 4), PixelUI.YEL if i == at else Color(0.35, 0.28, 0.45))
 		txt("%d/%d" % [at + 1, kinds.size()], 178, 109, PixelUI.DIM, 1, 2)
-		var same := Game.variants(cat, kinds[at])
-		if same.size() > 1:                                    # a scrap of each, the one you have on framed
-			panel(Rect2(8, 124, 176, 44), Color(0.05, 0.02, 0.10, 0.78), PixelUI.CYAN)
-			txt("%s  NEXT VARIANT" % ("A" if Game.has_pad() else "ENTER"), 14, 129, PixelUI.INK)
-			txt("%d/%d" % [same.find(Game.loadout[cat]) + 1, same.size()], 178, 129, PixelUI.DIM, 1, 2)
-			for i in same.size():
-				var r := Rect2(15 + i * 33, 144, 28, 17)
-				var id: String = Game.PARTS[cat][same[i]][1].get_slice("/", 1)
-				if not _scraps.has(id): _scraps[id] = load("res://assets/textures/%s.png" % id)      # keep them, or they are gone again before the frame is drawn
-				var tex: Texture2D = _scraps[id]
-				if same[i] == Game.loadout[cat]: draw_rect(r.grow(2), PixelUI.YEL)
-				draw_rect(r, Color(0.05, 0.02, 0.10))
-				var show := Vector2(tex.get_size()) * (Vector2(0.72, 0.72) if cat == "BAG" else Vector2(0.45, 0.9))      # the middle: not the lid and hem of a bag, nor the back of a shirt
-				draw_texture_rect_region(tex, r, Rect2((Vector2(tex.get_size()) - show) / 2, show))
 		if menu.section == Menu.BIKE:
 			var s: Array = Game.stats(Game.loadout)
 			panel(Rect2(8, 124, 176, 58), Color(0.05, 0.02, 0.10, 0.78), PixelUI.CYAN)
@@ -298,6 +347,7 @@ func _ready() -> void:
 	row = Game.level
 	_rows[RACES] = row
 	_build_laptop()
+	add_child(window)
 	_voice.finished.connect(func() -> void: _heard_t = minf(_heard_t, 0.6))
 	add_child(_voice)
 	add_child(_shout)
@@ -426,6 +476,8 @@ func _process(dt: float) -> void:
 	hold = maxf(0.0, hold - dt)
 	if waiting > 0.0: waiting = maxf(0.0, waiting - dt)
 	elif hold <= 0.0: _navigate()
+	open_t = move_toward(open_t, 1.0 if pick >= 0 else 0.0, dt * (3.2 if pick >= 0 else 6.0))
+	window.render_target_update_mode = SubViewport.UPDATE_ALWAYS if open_t > 0.0 else SubViewport.UPDATE_DISABLED
 	_aim(dt)
 	spin = lerpf(spin, spin_goal, 1.0 - exp(-3.2 * dt))
 	globe.basis = Basis(Vector3.UP, spin + sin(t * 0.6) * 0.05) * Basis.from_scale(Vector3.ONE * GLOBE_R)
@@ -556,6 +608,17 @@ func _navigate() -> void:
 				_welcome()
 			elif what == "EXIT GAME": exit.emit()
 		return
+	if pick >= 0:
+		if on.call("menu_up") or on.call("opt_prev"): _browse(-1)
+		elif on.call("menu_down") or on.call("opt_next"): _browse(1)
+		elif on.call("back"):
+			pick = -1
+			Game.sfx("blip", -8.0)
+		elif on.call("accept"):
+			Game.sfx("select", -6.0)
+			_wear(CATS[FITS][row], rack[pick])
+			pick = -1
+		return
 	if page == "controls":
 		var n := Game.ACTIONS.size()
 		if on.call("menu_up") or on.call("menu_down"):
@@ -592,7 +655,8 @@ func _navigate() -> void:
 			crow = 0
 			note = ""
 			Game.sfx("select", -6.0)
-		else: _variant()
+		elif section == FITS: _open_rack()
+		else: _swap(1)
 	elif on.call("back"):
 		Game.save_settings()
 		leave = 0
@@ -678,11 +742,20 @@ func _swap(d: int, again := 0.35) -> void:
 	_wear(cat, _worn.get(now, Game.variants(cat, now)[0]))
 
 
-## The same thing in the next pattern.
-func _variant() -> void:
-	var cat: String = CATS[section][row]
-	var same := Game.variants(cat, Game.kind(cat, Game.loadout[cat]))
-	if same.size() > 1: _wear(cat, same[(same.find(Game.loadout[cat]) + 1) % same.size()])
+## Everything of the type you have on, to look at from all sides. Nothing changes until you say so.
+func _open_rack() -> void:
+	var cat: String = CATS[FITS][row]
+	rack = Game.variants(cat, Game.kind(cat, Game.loadout[cat]))
+	pick = rack.find(Game.loadout[cat])
+	window.show_gear(cat, rack[pick])
+	Game.sfx("select", -10.0, 1.3)
+
+
+func _browse(d: int) -> void:
+	if rack.size() < 2: return
+	pick = posmod(pick + d, rack.size())
+	window.show_gear(CATS[FITS][row], rack[pick])
+	Game.sfx("blip", -8.0)
 
 
 func _wear(cat: String, i: int) -> void:

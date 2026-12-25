@@ -87,6 +87,10 @@ const PARTS := {
 		["CREEK BUCKET", "bucket", [0, 0, 0, 0], "SMELLS LIKE BARTON SPRINGS."],
 		["TRAFFIC CONE", "cone", [0, 0, 0, 0], "TECHNICALLY HIGH VISIBILITY."],
 		["CITY HELMET", "helmet", [0, 0, 0, 0], "YOUR MOM CALLED. SHE'S PROUD."]]}
+const KINDS := {"cap": "RACING CAPS", "beanie": "BEANIES", "bucket": "BUCKET HATS", "cone": "TRAFFIC CONES", "helmet": "HELMETS", "tee": "T-SHIRTS", "tank": "TANK TOPS", "jersey": "JERSEYS",
+	"cutoffs": "CUTOFFS", "cargo": "CARGO SHORTS", "lycra": "BIKE SHORTS", "work": "WORK PANTS", "hitop": "HIGH-TOPS", "lowtop": "LOW-TOPS", "road": "ROAD SHOES",
+	"messenger": "MESSENGER BAGS", "sling": "SLINGS", "rolltop": "ROLLTOPS"}      # what each type is called on the rack
+const CLOTH := {"beanie": "knit", "cutoffs": "denim", "work": "canvaspant", "hitop": "canvas", "road": "roadshoe"}      # its texture, where that has another name
 const RENAMED := {"TOP": "TEE", "HEADWEAR": "HAT"}      # what older save files call them
 
 # damage: bike damage taken. stall: time spent off the bike. grace: seconds of protection after remounting.
@@ -349,6 +353,12 @@ func option(cat: String, build: Dictionary) -> Array:
 ## What type of thing it is: every "messenger..." bag is one type, each of them a variant.
 static func kind(cat: String, i: int) -> String:
 	return PARTS[cat][i][1].get_slice("/", 0).get_slice("_", 0)
+
+
+## Name of the texture it is made of.
+static func cloth(cat: String, i: int) -> String:
+	var key: String = PARTS[cat][i][1].get_slice("/", 1)
+	return CLOTH.get(key, key)
 
 
 static func kinds(cat: String) -> Array:

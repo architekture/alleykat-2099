@@ -347,7 +347,13 @@ func garage() -> void:
 					await get_tree().process_frame
 					stats[str(Game.stats(Game.loadout))] = true
 					looks[_look(m)] = true
-					m._variant()
+					if section == Menu.BIKE: continue
+					m._open_rack()
+					var had: int = Game.loadout[cat]
+					m._browse(1)
+					if Game.loadout[cat] != had: check(false, "%s: browsing the rack changes clothes" % cat)
+					m._wear(cat, m.rack[m.pick])
+					m.pick = -1
 				if Game.loadout[cat] != first: check(false, "%s: variants of %s do not come round" % [cat, types[i]])
 			check(seen.size() == n, "%s: %d types, all %d pieces can be reached" % [cat, types.size(), n])
 			check(looks.size() == n, "%s: all %d options look different" % [cat, n])
@@ -357,6 +363,24 @@ func garage() -> void:
 				for i in 50: await get_tree().process_frame
 				check(m.fuss[cat] > 0.0, "rider checks out the " + cat)
 				for i in m.rig.parts: check(m.rig.parts[i].transform.is_finite(), "%s pose is valid: %s" % [cat, i]) if not m.rig.parts[i].transform.is_finite() else null
+	m.row = 4
+	m._wear("BAG", 0)
+	m.hold = 0.0
+	await press(KEY_ENTER)
+	check(m.pick == 0 and m.rack.size() == 5, "Enter opens the rack on the bag you have on, five of a kind")
+	await press(KEY_S)
+	await press(KEY_D)
+	check(m.pick == 2 and Game.loadout.BAG == 0, "down and right browse, and change nothing")
+	var was: float = m.window.turn
+	for i in 60: await get_tree().process_frame
+	check(m.open_t == 1.0 and m.window.turn > was, "it is open, and the bag is turning")
+	await press(KEY_ESCAPE)
+	check(m.pick < 0 and m.leave < 0 and Game.loadout.BAG == 0, "Esc closes it, and only it, with your own bag still on")
+	await press(KEY_ENTER)
+	await press(KEY_W)
+	var last: int = m.rack[4]
+	await press(KEY_ENTER)
+	check(m.pick < 0 and Game.loadout.BAG == last, "Enter puts on the one you are looking at")
 	m._pan(-1)
 	m.row = 0
 	for i in 240: await get_tree().process_frame

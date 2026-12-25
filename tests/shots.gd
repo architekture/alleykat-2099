@@ -1274,14 +1274,24 @@ func wardrobe() -> void:                                    # or `wardrobe bag` 
 		sheet.save_png("%s/%s.png" % [out, s[0]])
 
 
-## The variant picker, and bags out in a race.
+## The clothes rack, unfolding and open on each kind of thing.
 func variants() -> void:
 	var m := _menu(2)
-	for k in [["BAG", 5], ["BAG", 7], ["BAG", 12], ["TOP", 1], ["HEADWEAR", 1], ["SHOES", 1]]:
+	await frames(60)
+	for k in [["BAG", 5], ["BAG", 8], ["BAG", 10], ["TOP", 1], ["TOP", 4], ["HEADWEAR", 1], ["BOTTOM", 1], ["SHOES", 1]]:
 		m.row = Menu.CATS[Menu.FITS].find(k[0])
-		m._wear(k[0], k[1])
-		await frames(110)
-		await snap("menu-%s-%d" % [k[0].to_lower(), k[1]])
+		m.look_t = 0.0
+		Game.loadout[k[0]] = k[1]
+		m._open_rack()
+		if k[1] == 5: m._browse(1)
+		for i in 3:
+			await frames([8, 8, 60][i])
+			if i == 2 or k[1] == 5: await snap("rack-%s-%d-%d" % [k[0].to_lower(), k[1], i])
+		if k[1] == 5:
+			await frames(150)
+			await snap("rack-bag-5-3")
+		m.pick = -1
+		await frames(20)
 
 func bagrace(k: int) -> void:                                # bagrace_<city>: three bags at racing distance
 	Game.level = maxi(k, 0)
