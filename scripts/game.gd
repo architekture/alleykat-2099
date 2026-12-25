@@ -57,10 +57,52 @@ const PARTS := {
 	# clothes. Key = models named <Part>_<key> in rider.blend; "model/texture" where one model wears several textures.
 	# Pieces whose key starts the same (up to the first _ or /) are variants of one type, see `kind`. Saves store the place in the list: add new ones at the end.
 	"TOP": [["DEAD SPOKES TEE", "tee/shirt", [0, 0, 0, 0], "TOUR 2099. YOU WERE THERE."],
-		["CHAIN WITCH TEE", "tee/shirt_b", [0, 0, 0, 0], "DOOM FROM MARFA."],
+		["TUCSON TEE", "tee/shirt_tucson", [0, 0, 0, 0], "SHE SAYS HI. BRING WATER."],
 		["SKID PATCH TEE", "tee/shirt_c", [0, 0, 0, 0], "TWO CHORDS, NO BRAKES."],
 		["NO BRAKES TANK", "tank/tank", [0, 0, 0, 0], "SUNSCREEN IS FOR THE SLOW."],
-		["'91 TEAM JERSEY", "jersey/jersey", [0, 0, 0, 0], "THREE CRASHES. ZERO WINS. ALL THE COLORS."]],
+		["'91 TEAM JERSEY", "jersey/jersey", [0, 0, 0, 0], "THREE CRASHES. ZERO WINS. ALL THE COLORS."],
+		["AUSTIN TEE", "tee/shirt_austin", [0, 0, 0, 0], "THE BAT GOT HERE FIRST."],
+		["BARCELONA TEE", "tee/shirt_barca", [0, 0, 0, 0], "CHECK YOUR POCKETS. NO, THE OTHER ONE."],
+		["TOKYO TEE", "tee/shirt_tokyo", [0, 0, 0, 0], "IT LEFT ON TIME. YOU DIDN'T."],
+		["NEW YORK TEE", "tee/shirt_nyc", [0, 0, 0, 0], "THE CAB DISAGREES."],
+		["FRISCO TEE", "tee/shirt_sf", [0, 0, 0, 0], "WEAR IT THERE. SEE WHAT THEY CALL YOU."],
+		["BIKE POLO TEE", "tee/shirt_polo", [0, 0, 0, 0], "THREE ON THREE. FOUR AFTER THE FIGHT."],
+		["NO FEET TEE", "tee/shirt_feet", [0, 0, 0, 0], "ONE TOE ON THE GROUND AND YOU ARE FURNITURE."],
+		["JUST A SHIRT", "plain/shirt_white", [0, 0, 0, 0], "WHITE. FOR NOW."],
+		["ALSO A SHIRT", "plain/shirt_black", [0, 0, 0, 0], "BLACK. HIDES THE GREASE."],
+		["STILL A SHIRT", "plain/shirt_teal", [0, 0, 0, 0], "FOUND IT AT THE LAUNDROMAT."],
+		["COUCH STRIPES", "plain/shirt_couch", [0, 0, 0, 0], "MATCHES YOUR GRANDMA'S SOFA. SMELLS LIKE IT TOO."],
+		["POPSICLE", "plain/shirt_popsicle", [0, 0, 0, 0], "FOUR FLAVORS. ALL OF THEM SUGAR."],
+		["LUGNUTS NO. 99", "league/shirt_lug", [0, 0, 0, 0], "0 AND 14. GREAT SNACKS THOUGH."],
+		["SAL'S SEPTIC", "league/shirt_sal", [0, 0, 0, 0], "PROUD SPONSOR OF LAST PLACE."],
+		["LAUNDRY DAY", "tank/tank_black", [0, 0, 0, 0], "THE LAST CLEAN THING YOU OWN."],
+		["HEAT STROKE", "tank/tank_coral", [0, 0, 0, 0], "SAME COLOR AS YOUR SHOULDERS."],
+		["SHOP RAG", "tank/tank_rag", [0, 0, 0, 0], "IT WAS A SHIRT. THEN IT WAS A RAG. WELCOME BACK."],
+		["MASH POTATOES", "tank/tank_mash", [0, 0, 0, 0], "NO GEARS. ALL GRAVY."],
+		["TAN LINES", "tank/tank_tan", [0, 0, 0, 0], "THEY STOP AT THE GLOVES."],
+		["MOLTO TARDI", "jersey/jersey_molto", [0, 0, 0, 0], "WON EVERYTHING IN '72. STILL LATE WITH YOUR PACKAGE."],
+		["PARK CHAMPION", "jersey/jersey_rainbow", [0, 0, 0, 0], "WORLD TITLE, PARKING LOT DIVISION."],
+		["RETURN TO SENDER", "jersey/jersey_post", [0, 0, 0, 0], "NEITHER RAIN NOR SNOW. MONDAYS, MAYBE."],
+		["9-TO-NEVER", "jersey/jersey_never", [0, 0, 0, 0], "OPEN LATE. CLOSED EMOTIONALLY."],
+		["NO SPONSOR", "jersey/jersey_blue", [0, 0, 0, 0], "NOBODY ASKED."],
+		["STILL NO SPONSOR", "jersey/jersey_wine", [0, 0, 0, 0], "WE CALLED AROUND."],
+		["HIGHLIGHTER", "wind/wind_hilite", [0, 0, 0, 0], "THEY STILL WON'T SEE YOU."],
+		["DRIZZLE", "wind/wind_grey", [0, 0, 0, 0], "WATER RESISTANT. SO ARE CATS."],
+		["NIGHT SHIFT", "wind/wind_night", [0, 0, 0, 0], "BLACK ON BLACK ON ASPHALT. BOLD."],
+		["PARACHUTE", "wind/wind_chute", [0, 0, 0, 0], "CATCHES WIND LIKE ONE TOO."],
+		["BUS SEAT", "wind/wind_bus", [0, 0, 0, 0], "SOMEBODY ALREADY STUCK GUM ON IT."],
+		["ZEBRA CROSSING", "wind/wind_zebra", [0, 0, 0, 0], "CARS STILL DON'T STOP FOR IT."],
+		["RIGHT HOOK", "hoodie/hoodie_hook", [0, 0, 0, 0], "HARDCORE. NO TURN SIGNAL."],
+		["DOOR ZONE", "hoodie/hoodie_door", [0, 0, 0, 0], "DOOM METAL. EVERY SONG ENDS THE SAME WAY."],
+		["HARDCOURT CLUB", "hoodie/hoodie_court", [0, 0, 0, 0], "POLO, THE KIND WITHOUT THE CHAMPAGNE."],
+		["GYM GREY", "hoodie/hoodie_grey", [0, 0, 0, 0], "NEVER BEEN TO ONE."],
+		["BRICK", "hoodie/hoodie_brick", [0, 0, 0, 0], "WARM. HEAVY. NOT FOR THROWING."],
+		["DEEP END", "hoodie/hoodie_teal", [0, 0, 0, 0], "THE STRINGS ARE UNEVEN. LEAVE IT."],
+		["MILD OLIVE", "surplus/surplus_olive", [0, 0, 0, 0], "FIVE BUCKS A POUND, BY THE BIN."],
+		["WET SAND", "surplus/surplus_sand", [0, 0, 0, 0], "THERE IS STILL SOME IN THE POCKETS."],
+		["OVERCAST", "surplus/surplus_slate", [0, 0, 0, 0], "GOES WITH EVERY SKY IN SEATTLE."],
+		["MUD SEASON", "surplus/surplus_mud", [0, 0, 0, 0], "YOU CAN'T TELL. THAT'S THE POINT."],
+		["SHRUBBERY", "surplus/surplus_shrub", [0, 0, 0, 0], "WORKS GREAT IN A HEDGE. LESS SO ON BROADWAY."]],
 	"BOTTOM": [["CUTOFFS", "cutoffs", [0, 0, 0, 0], "THESE USED TO BE JEANS."],
 		["CARGO SHORTS", "cargo", [0, 0, 0, 0], "ELEVEN POCKETS. ALL ZIP TIES."],
 		["BIKE SHORTS", "lycra", [0, 0, 0, 0], "THE PADDING IS NOT NEGOTIABLE."],
@@ -87,9 +129,9 @@ const PARTS := {
 		["CREEK BUCKET", "bucket", [0, 0, 0, 0], "SMELLS LIKE BARTON SPRINGS."],
 		["TRAFFIC CONE", "cone", [0, 0, 0, 0], "TECHNICALLY HIGH VISIBILITY."],
 		["CITY HELMET", "helmet", [0, 0, 0, 0], "YOUR MOM CALLED. SHE'S PROUD."]]}
-const KINDS := {"cap": "RACING CAPS", "beanie": "BEANIES", "bucket": "BUCKET HATS", "cone": "TRAFFIC CONES", "helmet": "HELMETS", "tee": "T-SHIRTS", "tank": "TANK TOPS", "jersey": "JERSEYS",
+const KINDS := {"cap": "RACING CAPS", "beanie": "BEANIES", "bucket": "BUCKET HATS", "cone": "TRAFFIC CONES", "helmet": "HELMETS", "tee": "T-SHIRTS", "plain": "PLAIN TEES", "league": "LITTLE LEAGUE", "tank": "TANK TOPS", "jersey": "JERSEYS", "wind": "WINDBREAKERS", "hoodie": "HOODIES", "surplus": "SURPLUS JACKETS",
 	"cutoffs": "CUTOFFS", "cargo": "CARGO SHORTS", "lycra": "BIKE SHORTS", "work": "WORK PANTS", "hitop": "HIGH-TOPS", "lowtop": "LOW-TOPS", "road": "ROAD SHOES",
-	"messenger": "MESSENGER BAGS", "sling": "SLINGS", "rolltop": "ROLLTOPS"}      # what each type is called on the rack
+	"messenger": "MESSENGER BAGS", "sling": "SLINGS", "rolltop": "ROLLTOPS"}      # what each type is called on the rack, in the order they come round
 const CLOTH := {"beanie": "knit", "cutoffs": "denim", "work": "canvaspant", "hitop": "canvas", "road": "roadshoe"}      # its texture, where that has another name
 const RENAMED := {"TOP": "TEE", "HEADWEAR": "HAT"}      # what older save files call them
 
@@ -364,7 +406,8 @@ static func cloth(cat: String, i: int) -> String:
 static func kinds(cat: String) -> Array:
 	var all := []
 	for i in PARTS[cat].size(): if not kind(cat, i) in all: all.append(kind(cat, i))
-	return all
+	var sorted := KINDS.keys().filter(func(k: String) -> bool: return k in all)
+	return sorted if sorted.size() == all.size() else all      # bike parts have no types
 
 
 ## Everything of one type, as places in PARTS[cat].

@@ -1573,7 +1573,7 @@ func clip() -> void:
 		if d > worst.get(what, [-1.0])[0]: worst[what] = [d, who]
 	var combos := []                                           # clothes that touch: every top with every bag, every top with every bottom
 	for top in Game.PARTS.TOP.size():
-		if top in [1, 2]: continue                             # same tee, other print
+		if Game.PARTS.TOP[top][1] not in ["tee/shirt", "tank/tank", "jersey/jersey", "wind/wind_grey", "hoodie/hoodie_grey", "surplus/surplus_olive"]: continue      # same cut, other print
 		for bag in [0, 2, 3, 5]: combos.append({"TOP": top, "BAG": bag, "BOTTOM": (top + bag) % 4})
 		for b in Game.PARTS.BOTTOM.size(): combos.append({"TOP": top, "BAG": 0, "BOTTOM": b})
 	for build in combos:
@@ -1584,7 +1584,8 @@ func clip() -> void:
 			if sh[0].begins_with("strap") or sh[0].begins_with("buckle"):
 				for v in sh[1]:
 					if v.z < 0.0:
-						for t in _surfaces(rig.parts.Torso.mesh): note.call("strap in the chest", _depth(v, t[2]), who)
+						for t in _surfaces(rig.parts.Torso.mesh):
+							if t[0] != "hoodie_grey_arm": note.call("strap in the chest", _depth(v, t[2]), who)      # it does run under a hood
 		var modes := {"idle": {}}
 		for a in Menu.CATS[Menu.FITS]:
 			modes[a] = {a: 1.0}

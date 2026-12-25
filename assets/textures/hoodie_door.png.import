@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://p0lvrn8ngyn7"
-path="res://.godot/imported/sleeve.png-c6575e142b0ffc69a5012f5ec49828fe.ctex"
+uid="uid://b0ksap5iutd21"
+path="res://.godot/imported/hoodie_door.png-671f36ef01a1916a0b335ddc450ba728.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/sleeve.png"
-dest_files=["res://.godot/imported/sleeve.png-c6575e142b0ffc69a5012f5ec49828fe.ctex"]
+source_file="res://assets/textures/hoodie_door.png"
+dest_files=["res://.godot/imported/hoodie_door.png-671f36ef01a1916a0b335ddc450ba728.ctex"]
 
 [params]
 

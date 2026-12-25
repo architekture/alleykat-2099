@@ -4,7 +4,7 @@ import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 from texlib import Tex, text_mask, glyph
-import bags_tex, cities_tex, cities2_tex
+import bags_tex, cities_tex, cities2_tex, tops_tex
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets")
 GLOW = 40
@@ -46,27 +46,8 @@ def fonts():
     font("alley2", 2)
 
 # ---------------------------------------------------------------- rider
-def skull_wheel(t, cx, cy, c):
-    t.circle(cx, cy, 11, c, 9)
-    for a in np.arange(0, np.pi, np.pi / 6):
-        t.line(cx - np.cos(a) * 9, cy - np.sin(a) * 9, cx + np.cos(a) * 9, cy + np.sin(a) * 9, "#777777")
-    t.circle(cx, cy - 1, 6, c); t.rect(cx - 3, cy + 4, 6, 3, c)
-    t.rect(cx - 4, cy - 2, 3, 3, "#101010"); t.rect(cx + 1, cy - 2, 3, 3, "#101010")
-    for i in (-2, 0, 2): t.rect(cx + i, cy + 5, 1, 2, "#101010")
-
 def rider():
-    for name, base, ink, title in (("shirt", "#1b1b20", "#e8e4d4", ("DEAD", "SPOKES")),
-                                   ("shirt_b", "#b9b4a5", "#a01818", ("CHAIN", "WITCH")),
-                                   ("shirt_c", "#5c1420", "#f0c040", ("SKID", "PATCH"))):
-        t = Tex(128, 64, base, seed=3).noise(7).noise(6, 4)
-        t.text(title[0], 64, 8, ink, 1, center=True)          # u=.5 is the chest
-        skull_wheel(t, 64, 28, ink)
-        t.text(title[1], 64, 42, ink, 1, center=True)
-        for i, city in enumerate(("TOUR 2099", "AUSTIN", "HOUSTON", "MARFA")):   # back print wraps the seam
-            m = text_mask(city); x0 = -(m.shape[1] // 2)
-            for j, k in zip(*np.nonzero(m)): t.a[12 + i * 9 + j, (x0 + k) % 128, :3] = Tex(1, 1, ink).a[0, 0, :3]
-        t.rect(0, 0, 128, 2, ink, mix=.35).shade_v(1.08, .8); out(t, name)
-    t = Tex(32, 32, "#1b1b20").noise(8).shade_v(1.1, .85).rect(0, 29, 32, 2, "#34343c"); out(t, "sleeve")
+    t = Tex(32, 32, "#1b1b20").noise(8).shade_v(1.1, .85).rect(0, 29, 32, 2, "#34343c"); out(t, "shirt_arm")
     t = Tex(64, 64, "#48688f", seed=5).noise(12).noise(8, 2)
     for x in (0, 32): t.rect(x, 0, 1, 64, "#2c4468"); t.rect(x + 2, 0, 1, 64, "#b08a45", mix=.5)
     t.rect(12, 18, 12, 16, "#7f9fc0", mix=.5); t.rect(40, 30, 9, 7, "#c9b79a")   # worn patch + hole
@@ -514,7 +495,7 @@ def fits():
     t = Tex(32, 32, "#ff2a8a", seed=142)
     for k in range(-1, 4): t.line(k * 12, 32, k * 12 + 16, 0, P[(k + 1) % 5], 5)
     for x in range(0, 32, 2): t.rect(x, 32 - t.r.integers(1, 10), 2, 12, "#e8e0d0", 0)
-    t.rect(10, 8, 7, 4, "#e8e0d0", 0); t.noise(5); out(t, "jersey_sleeve")
+    t.rect(10, 8, 7, 4, "#e8e0d0", 0); t.noise(5); out(t, "jersey_arm")
     # ---- bottoms
     t = Tex(64, 64, "#6e7148", seed=143).noise(9).noise(7, 3)
     for x in (0, 32): t.rect(x, 0, 1, 64, "#4a4c30"); t.rect(x + 2, 0, 1, 64, "#8c8f62", mix=.6)
@@ -664,5 +645,5 @@ def peds():
     t = Tex(32, 32, "#d8d8d8", seed=202).noise(10); t.rect(0, 0, 32, 10, "#ececec"); t.rect(0, 10, 32, 1, "#7a7a7a"); t.rect(13, 8, 6, 5, "#c8b46a"); cell(30, t)
     cell(31, Tex(32, 32, "#bfeaff", 0, seed=203).noise(6)); out(T, "peds")
 
-for fn in (fonts, rider, bike, ground, facades, signs, props, tucson, sanfran, fits, garage, peds, bags_tex.build, cities_tex.build, cities2_tex.build): fn()
+for fn in (fonts, rider, bike, ground, facades, signs, props, tucson, sanfran, fits, garage, peds, bags_tex.build, tops_tex.build, cities_tex.build, cities2_tex.build): fn()
 print("textures:", len(os.listdir(os.path.join(ROOT, "textures"))))

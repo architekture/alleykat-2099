@@ -3,19 +3,19 @@ class_name Rival extends RefCounted
 
 ## One from every city: name, bike and clothes, skin and hat tint, skill, temper, home. Number k speaks with voice "r<k>" in assets/voice/lines.json.
 const ROSTER := [
-	["RAINIER SHINE", {"FRAME": 1, "BARS": 1, "RIMS": 1, "CRANKS": 1, "TIRES": 1, "TOP": 1, "HEADWEAR": 2, "BOTTOM": 3, "SHOES": 0, "BAG": 1}, Color(1.15, 1.05, 1.0), Color(0.4, 0.9, 0.5), 0.97, 0.8, "seattle"],
+	["RAINIER SHINE", {"FRAME": 1, "BARS": 1, "RIMS": 1, "CRANKS": 1, "TIRES": 1, "TOP": 44, "HEADWEAR": 2, "BOTTOM": 3, "SHOES": 0, "BAG": 1}, Color(1.15, 1.05, 1.0), Color(0.4, 0.9, 0.5), 0.97, 0.8, "seattle"],
 	["LADY BIRD", {"FRAME": 2, "BARS": 2, "RIMS": 2, "CRANKS": 1, "TIRES": 1, "TOP": 4, "HEADWEAR": 1, "BOTTOM": 2, "SHOES": 2, "BAG": 2}, Color(0.62, 0.52, 0.48), Color(1.0, 0.8, 0.3), 1.0, 0.35, "austin"],
 	["KARL FOGG", {"FRAME": 0, "BARS": 0, "RIMS": 1, "CRANKS": 0, "TIRES": 1, "TOP": 3, "HEADWEAR": 2, "BOTTOM": 0, "SHOES": 0, "BAG": 0}, Color(0.85, 0.72, 0.6), Color(0.5, 0.5, 1.0), 0.94, 1.0, "sf"],
 	["SONORAN DOG", {"FRAME": 1, "BARS": 0, "RIMS": 0, "CRANKS": 1, "TIRES": 2, "TOP": 1, "HEADWEAR": 3, "BOTTOM": 1, "SHOES": 1, "BAG": 3}, Color(0.75, 0.6, 0.5), Color(1.0, 0.55, 0.2), 0.95, 0.5, "tucson"],
 	["MINDY GAP", {"FRAME": 2, "BARS": 1, "RIMS": 1, "CRANKS": 1, "TIRES": 2, "TOP": 2, "HEADWEAR": 5, "BOTTOM": 2, "SHOES": 2, "BAG": 3}, Color(1.1, 0.95, 0.9), Color(0.9, 0.4, 0.9), 0.98, 0.6, "london"],
 	["RASPOUTINE", {"FRAME": 1, "BARS": 1, "RIMS": 0, "CRANKS": 2, "TIRES": 0, "TOP": 0, "HEADWEAR": 2, "BOTTOM": 3, "SHOES": 0, "BAG": 0}, Color(1.12, 1.0, 0.95), Color(0.9, 0.25, 0.25), 0.96, 0.9, "montreal"],
-	["SHIBUYA LATER", {"FRAME": 1, "BARS": 2, "RIMS": 2, "CRANKS": 1, "TIRES": 2, "TOP": 1, "HEADWEAR": 5, "BOTTOM": 1, "SHOES": 1, "BAG": 1}, Color(1.05, 0.92, 0.8), Color(0.3, 0.9, 1.0), 0.99, 0.45, "tokyo"],
+	["SHIBUYA LATER", {"FRAME": 1, "BARS": 2, "RIMS": 2, "CRANKS": 1, "TIRES": 2, "TOP": 7, "HEADWEAR": 5, "BOTTOM": 1, "SHOES": 1, "BAG": 1}, Color(1.05, 0.92, 0.8), Color(0.3, 0.9, 1.0), 0.99, 0.45, "tokyo"],
 	["RAMBLA ON", {"FRAME": 0, "BARS": 1, "RIMS": 1, "CRANKS": 0, "TIRES": 1, "TOP": 3, "HEADWEAR": 0, "BOTTOM": 0, "SHOES": 0, "BAG": 2}, Color(0.95, 0.8, 0.68), Color(1.0, 0.35, 0.3), 0.95, 0.7, "barcelona"],
 	["APEROL FLYNN", {"FRAME": 2, "BARS": 2, "RIMS": 1, "CRANKS": 1, "TIRES": 1, "TOP": 4, "HEADWEAR": 1, "BOTTOM": 2, "SHOES": 2, "BAG": 0}, Color(1.05, 0.9, 0.78), Color(1.0, 0.6, 0.15), 0.99, 0.4, "milan"],
 	["AREPA KNIEVEL", {"FRAME": 1, "BARS": 0, "RIMS": 2, "CRANKS": 1, "TIRES": 0, "TOP": 2, "HEADWEAR": 4, "BOTTOM": 1, "SHOES": 1, "BAG": 3}, Color(0.82, 0.66, 0.54), Color(1.0, 0.85, 0.2), 0.96, 0.75, "bogota"],
 	["TRAM STOKER", {"FRAME": 0, "BARS": 1, "RIMS": 2, "CRANKS": 1, "TIRES": 1, "TOP": 3, "HEADWEAR": 3, "BOTTOM": 0, "SHOES": 0, "BAG": 1}, Color(1.1, 0.95, 0.86), Color(0.35, 0.85, 0.55), 0.97, 0.65, "melbourne"],
 	["JAKARTA BLANCHE", {"FRAME": 2, "BARS": 2, "RIMS": 1, "CRANKS": 1, "TIRES": 2, "TOP": 4, "HEADWEAR": 5, "BOTTOM": 2, "SHOES": 2, "BAG": 0}, Color(0.86, 0.7, 0.56), Color(0.95, 0.95, 0.95), 0.98, 0.4, "jakarta"],
-	["CHILANGO FAST", {"FRAME": 1, "BARS": 0, "RIMS": 2, "CRANKS": 2, "TIRES": 0, "TOP": 1, "HEADWEAR": 3, "BOTTOM": 1, "SHOES": 1, "BAG": 2}, Color(0.88, 0.7, 0.56), Color(1.0, 0.35, 0.65), 0.97, 0.85, "cdmx"],
+	["CHILANGO FAST", {"FRAME": 1, "BARS": 0, "RIMS": 2, "CRANKS": 2, "TIRES": 0, "TOP": 15, "HEADWEAR": 3, "BOTTOM": 1, "SHOES": 1, "BAG": 2}, Color(0.88, 0.7, 0.56), Color(1.0, 0.35, 0.65), 0.97, 0.85, "cdmx"],
 	["EIFFEL OVER", {"FRAME": 0, "BARS": 2, "RIMS": 0, "CRANKS": 0, "TIRES": 1, "TOP": 0, "HEADWEAR": 1, "BOTTOM": 3, "SHOES": 0, "BAG": 3}, Color(1.12, 1.0, 0.92), Color(0.4, 0.5, 1.0), 0.96, 0.5, "paris"],
 	["FLATBUSH GORDON", {"FRAME": 1, "BARS": 1, "RIMS": 1, "CRANKS": 2, "TIRES": 2, "TOP": 2, "HEADWEAR": 2, "BOTTOM": 1, "SHOES": 1, "BAG": 1}, Color(0.6, 0.48, 0.42), Color(1.0, 0.8, 0.1), 0.98, 0.95, "nyc"],
 	["POLE POSITION", {"FRAME": 2, "BARS": 0, "RIMS": 0, "CRANKS": 1, "TIRES": 1, "TOP": 3, "HEADWEAR": 4, "BOTTOM": 0, "SHOES": 2, "BAG": 3}, Color(1.15, 1.04, 0.98), Color(0.95, 0.25, 0.3), 0.95, 0.6, "warsaw"]]

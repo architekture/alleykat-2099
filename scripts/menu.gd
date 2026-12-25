@@ -126,15 +126,19 @@ class Panel_ extends PixelUI:
 		draw_rect(Rect2(box.position.x, 33, box.size.x, 13), Color(1.0, 0.23, 0.6, 0.35))
 		txt(Game.KINDS.get(Game.kind(cat, i), cat), 18, 35, PixelUI.INK)
 		txt("%d/%d" % [menu.pick + 1, same.size()], 314, 35, PixelUI.INK, 1, 2)
-		for k in same.size():
-			var y := 53 + k * 21
+		var top := clampi(menu.pick - 3, 0, maxi(same.size() - 8, 0))      # eight fit, the rest scroll
+		if same.size() > 8:
+			draw_rect(Rect2(144, 51, 2, 166), Color(0.35, 0.28, 0.45, 0.5))
+			draw_rect(Rect2(144, 51 + 166.0 * top / same.size(), 2, 166.0 * 8 / same.size()), PixelUI.HOT)
+		for k in range(top, mini(top + 8, same.size())):
+			var y := 53 + (k - top) * 21
 			var on: bool = k == menu.pick
-			if on: draw_rect(Rect2(14, y - 2, 130, 20), Color(1.0, 0.23, 0.6, 0.40))
+			if on: draw_rect(Rect2(14, y - 2, 128, 20), Color(1.0, 0.23, 0.6, 0.40))
 			var r := Rect2(17, y, 24, 16)
 			draw_rect(r.grow(1), PixelUI.YEL if on else Color(0.35, 0.28, 0.45))
 			_scrap(cat, same[k], r)
 			txt(Game.PARTS[cat][same[k]][0], 46, y + 4, PixelUI.YEL if on else PixelUI.INK)
-			if same[k] == Game.loadout[cat]: draw_rect(Rect2(143, y - 2, 2, 20), PixelUI.CYAN)      # the one you have on
+			if same[k] == Game.loadout[cat]: draw_rect(Rect2(142, y - 2, 2, 20), PixelUI.CYAN)      # the one you have on
 		draw_rect(Rect2(147, 50, 171, 170), Color(0.13, 0.08, 0.22))
 		for k in 5: draw_rect(Rect2(147, 180 + k * 8, 171, 8), Color(1.0, 0.23, 0.6, 0.03 + k * 0.03))
 		draw_texture_rect(menu.window.get_texture(), Rect2(147 - 2.5, 50, 176, 170), false)
@@ -379,7 +383,7 @@ func _build_room() -> void:
 	_hang("pegboard", Vector3(0.2, 2.0, -3.17), Vector2(3.0, 1.5))
 	_hang("routemap", Vector3(-5.35, 1.95, -3.17), Vector2(0.95, 0.95), 0.06)
 	_hang("routemap", Vector3(-3.35, 1.75, -3.17), Vector2(0.6, 0.6), -0.1)
-	_hang("shirt_b", Vector3(3.45, 2.2, -3.17), Vector2(1.3, 0.8), 0.04)
+	_hang("shirt_polo", Vector3(3.45, 2.2, -3.17), Vector2(1.3, 0.8), 0.04)
 	_hang("poster_a", BED + Vector3(-0.62, 1.85, -1.09), Vector2(0.60, 0.90), 0.05)
 	_hang("poster_b", BED + Vector3(0.12, 1.98, -1.09), Vector2(0.60, 0.90), -0.03)
 	_hang("shirt_c", BED + Vector3(0.95, 1.80, -1.09), Vector2(0.62, 0.46), 0.08)

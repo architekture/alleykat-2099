@@ -80,7 +80,7 @@ These are the defaults. Remap them in the game under **Options > Controls** in t
 | Voice lines, voices | `assets/voice/lines.json`, `VOICES` in `tools/make_voices.py` |
 | When people speak | `scripts/voices.gd` |
 | Default controls | `ACTIONS` in `scripts/game.gd` |
-| Parts and their stats, clothes, shoes, bags | `PARTS` in `scripts/game.gd` (models: `rider()` in `tools/build_models.py`, bag designs: `tools/bags_tex.py`) |
+| Parts and their stats, clothes, shoes, bags | `PARTS` in `scripts/game.gd` (models: `rider()` in `tools/build_models.py`, bag designs: `tools/bags_tex.py`, tops: `tools/tops_tex.py`) |
 | Clothes rack: size, speed and lighting of the turning model | `scripts/gear_view.gd` (layout: `_rack` in `scripts/menu.gd`) |
 | Menu stations, camera angles, globe | `scripts/menu.gd` (models: `garage()` and `bedroom()` in `tools/build_models.py`) |
 | Options on the laptop | `SETTINGS` and `Laptop_` in `scripts/menu.gd`; volumes are `BUSES` in `scripts/game.gd` |

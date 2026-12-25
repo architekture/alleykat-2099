@@ -4,6 +4,7 @@
 The number also lives in `project.godot` (`config/version`), and each version from 0.2.9 on has a git tag. Earlier ones were counted afterwards from the request history and have no save point.
 
 ## 2026-12-24
+- **0.3.3** 43 new tops, 47 in all, in eight types. New: windbreakers, zip hoodies, surplus jackets with rolled sleeves, plain and striped tees, Little League shirts, city and bike polo tees, more tanks and jerseys. SKID PATCH has a new print, CHAIN WITCH is gone, every top has its own sleeves. Long lists on the rack scroll. Jerseys no longer show skin at the shoulders, the sling's strap reaches the bag
 - **0.3.2** The model on the clothes rack turns slower: once round in thirteen seconds, was nine
 - **0.3.1** The clothes rack: Enter or A on a piece of clothing opens a popup with every variant, a slowly turning model and its story. Browsing changes nothing until you put it on
 - **0.3.0** Clothes come in types and variants. Nine new bags: three messenger bags, three slings, three rolltops. Yellow piping on RUSH 99, no wheel on DAILY GRIND, no odd handle on either

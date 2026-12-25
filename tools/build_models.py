@@ -26,7 +26,18 @@ def rider():
     m = Mesh(); m.loft(tee, "shirt", 12, power=.85); neck(m); m.build("Torso_tee")
     bare = [(z, x - .007, y - .007) for z, x, y in tee]
     m = Mesh(); m.loft(bare, "skin", 12, power=.85); neck(m); m.loft(tee[:-1] + [(.488, .100, .076)], "tank", 12, caps=(False, False), power=.85); m.build("Torso_tank")
-    m = Mesh(); m.loft(bare, "skin", 12, power=.85); neck(m); m.loft([(-.01, .178, .132)] + tee[1:-1] + [(.492, .070, .066), (.53, .063, .066, 0, .004)], "jersey", 12, caps=(False, False), power=.85); m.build("Torso_jersey")
+    m = Mesh(); m.loft(bare[:-2] + [(.445, .150, .080), (.475, .060, .050)], "skin", 12, power=.85); neck(m); m.loft([(-.01, .178, .132)] + tee[1:-1] + [(.492, .070, .066), (.53, .063, .066, 0, .004)], "jersey", 12, caps=(False, False), power=.85); m.build("Torso_jersey")
+    # jackets. The cloth stays under 1 cm from the T-shirt's between hem and shoulder, so the bag straps still lie on top
+    m = Mesh(); m.loft([(-.030, .188, .139), (-.012, .200, .148), (.08, .167, .121), (.20, .175, .123), (.32, .197, .132), (.41, .207, .125), (.46, .170, .100), (.495, .080, .070), (.545, .068, .070, 0, .004)], "wind_grey", 12, caps=(True, False), power=.85); neck(m); m.build("Torso_wind")
+    m = Mesh(); m.loft([(-.034, .192, .143), (-.004, .194, .145), (.006, .202, .152), (.08, .168, .122), (.20, .176, .124), (.32, .198, .133), (.41, .208, .126), (.46, .172, .102), (.500, .084, .076)], "hoodie_grey", 12, power=.85); neck(m); H = "hoodie_grey_arm"
+    ring = [((.030, .092, .468), .012), ((.066, .070, .492), .020), ((.092, .020, .507), .027), ((.090, -.040, .510), .034), ((.052, -.088, .506), .042)]; ring += [((-x, y, z), r) for (x, y, z), r in ring[::-1]]      # the hood, down: a thick roll of cloth round the neck
+    for (a, r0), (b, r1) in zip(ring, ring[1:]): m.tube(a, b, r0, H, r1, 7, (0, .62, 1, .92), True)
+    m.loft([(.375, .030, .010, 0, -.128), (.415, .074, .026, 0, -.128), (.465, .098, .044, 0, -.112), (.515, .088, .044, 0, -.090), (.530, .060, .026, 0, -.082)], H, 8, (0, .62, 1, .92), caps=(True, False)); m.loft([(.530, .060, .026, 0, -.082), (.505, .040, .012, 0, -.080)], H, 8, (0, .01, 1, .08), caps=(False, True)); m.build("Torso_hoodie")
+    m = Mesh(); m.loft([(-.036, .206, .154), (.08, .168, .121), (.20, .176, .124), (.32, .198, .133), (.41, .208, .126), (.46, .172, .102), (.497, .080, .070)], "surplus_olive", 12, power=.85); neck(m)
+    for k in range(10):                                                          # collar: stands up, folds over, open at the throat
+        a0, a1 = (radians(90 + 24 + 312 * i / 10) for i in (k, k + 1)); C = lambda a, r, z: (cos(a) * r * 1.04, sin(a) * r, z); h = lambda a: .012 * max(0, sin(a)); o0, o1 = (.112 + .022 * max(0, sin(a)) for a in (a0, a1))
+        m.quad(C(a0, .070, .528), C(a1, .070, .528), C(a1, o1, .478 - h(a1)), C(a0, o0, .478 - h(a0)), "surplus_olive_arm", (k / 10, .55, (k + 1) / 10, .72), double=True); m.quad(C(a0, .074, .492), C(a1, .074, .492), C(a1, .070, .528), C(a0, .070, .528), "surplus_olive_arm", (0, .02, 1, .10), double=True)
+    m.build("Torso_surplus")
     body = Mesh(); body.loft([(-.01, .178, .132)] + tee, "x", 12, power=.85); body = BVHTree.FromPolygons([Vector(v) for v in body.v], body.f)
     def lie(p, gap): at, n, *_ = body.find_nearest(Vector(p)); return at + n * gap, n                  # nearest point on the shirt, just off the cloth
     def belt(m, path, half, gap=.012, n=4):                                     # webbing that follows the shirt. Returns points along the middle
@@ -35,8 +46,8 @@ def rider():
             along = (mid[min(i + 1, len(mid) - 1)][0] - mid[max(i - 1, 0)][0]).normalized(); side = nrm.cross(along).normalized() * half; rows.append((lie(c - side, gap)[0], lie(c + side, gap)[0]))
         for (a, b), (d, e) in zip(rows, rows[1:]): m.quad(a, d, e, b, "strap", (0, 0, 1, 1), double=True)
         return mid
-    def sling(m, buckle="buckle"):                                              # strap across the chest, seat-belt style buckle lying flat on it
-        mid = belt(m, [(.13, -.10, .42), (.150, -.02, .487), (.125, .080, .458), (.06, .140, .36), (-.02, .152, .27), (-.10, .142, .185), (-.170, .072, .115), (-.186, -.04, .085), (-.15, -.11, .08)], .024)
+    def sling(m, buckle="buckle", end=()):                                              # strap across the chest, seat-belt style buckle lying flat on it
+        mid = belt(m, [(.13, -.10, .42), (.150, -.02, .487), (.125, .080, .458), (.06, .140, .36), (-.02, .152, .27), (-.10, .142, .185), (-.170, .072, .115), (-.186, -.04, .085), (-.15, -.11, .08), *end], .024)
         k = 13; c, nrm = mid[k]; t = (mid[k + 1][0] - mid[k - 1][0]).normalized(); t = (t - nrm * t.dot(nrm)).normalized(); m.box(c + nrm * .004, (.070, .016, .054), buckle, rot=Matrix((t, nrm, t.cross(nrm))).transposed())
 
     # messenger bag, slung diagonally on the back: with two straps down the front, or a plain flap with room for a picture
@@ -58,7 +69,7 @@ def rider():
         for (z0, _, w0), (z1, _, w1) in zip(prof, prof[1:]): m.quad(P(w0 - .02, .095, z0), P(-w0 + .02, .095, z0), P(-w1 + .02, .095, z1), P(w1 - .02, .095, z1), BACK)
         m.build("Bag_messenger" + look)
     rot = Matrix.Rotation(radians(-30), 3, "Y"); c = Vector((.015, -.185, .25))                          # small sling pack, worn tight and steep
-    m = Mesh(); sling(m, "buckle#8090a0")
+    m = Mesh(); sling(m, "buckle#8090a0", [(-.10, -.125, .13)])
     def Q(x, y, z): return c + rot @ Vector((x, y, z))
     prof2 = [(-.115, -.035, .15), (-.075, -.085, .185), (.05, -.092, .19), (.11, -.05, .165)]
     for i in range(3):
@@ -109,19 +120,25 @@ def rider():
     for s in (-1, 1): m.path([(s * .096, .035, .15), (s * .080, .050, .06), (s * .030, .072, -.012)], .0042, "noise#17171c", 4); m.path([(s * .096, -.05, .15), (s * .080, .045, .06)], .0042, "noise#17171c", 4)
     m.box((0, .076, -.016), (.05, .016, .014), "noise#17171c"); m.build("Hat_helmet")
 
+    def hand(m, s):                                                              # glove, thumb, knuckles
+        m.box((0, .004, -.30), (.044, .062, .075), "noise#26262a", taper=(.9, .9)); m.box((-s * .03, .028, -.285), (.022, .026, .05), "skin"); m.box((0, .040, -.315), (.042, .022, .045), "skin")
     for S, s in (("L", -1), ("R", 1)):
         m = Mesh()
-        m.loft([(.03, .040, .045), (0, .066, .070), (-.09, .070, .070), (-.17, .073, .072)], "sleeve", 8, (0, 1, 1, 0))
+        m.loft([(.044, .018, .022), (.032, .040, .045), (0, .066, .070), (-.09, .070, .070), (-.17, .073, .072)], "shirt_arm", 8, (0, .985, 1, .015))
         ink = "arm" if s > 0 else "skin"
         m.loft([(-.12, .046, .048), (-.22, .043, .045), (-.32, .036, .038)], ink, 8, (0, 1, 1, .3)); m.build("UpperArm" + S + "_tee")
         naked = [(.045, .028, .034), (.02, .052, .056), (-.05, .055, .058), (-.13, .048, .050), (-.22, .043, .045), (-.32, .036, .038)]
         m = Mesh(); m.loft(naked, ink, 8, (0, 1, 1, .1)); m.build("UpperArm" + S + "_tank")
-        m = Mesh(); m.loft(naked, ink, 8, (0, 1, 1, .1)); m.loft([(.04, .040, .045), (.005, .064, .068), (-.09, .064, .066), (-.19, .062, .064)], "jersey_sleeve", 8, (0, 1, 1, 0), caps=(True, False)); m.build("UpperArm" + S + "_jersey")
+        m = Mesh(); m.loft([(.022, .028, .034), (0, .052, .056)] + naked[2:], ink, 8, (0, 1, 1, .1)); m.loft([(.052, .018, .022), (.040, .040, .045), (.005, .064, .068), (-.09, .064, .066), (-.19, .062, .064)], "jersey_arm", 8, (0, .985, 1, 0), caps=(True, False)); m.build("UpperArm" + S + "_jersey")
+        for look, tex, f in (("wind", "wind_grey_arm", 0), ("hoodie", "hoodie_grey_arm", .005)):                    # long sleeves: the texture runs on from upper arm to forearm
+            m = Mesh(); m.loft([(.056, .016, .020), (.045, .036, .042), (.008, .068 + f, .072 + f), (-.09, .067 + f, .069 + f), (-.20, .059 + f, .061 + f), (-.325, .050 + f, .052 + f)], tex, 8, (0, .985, 1, .424)); m.build("UpperArm" + S + "_" + look)
+            m = Mesh(); m.loft([(.036, .036, .038), (.012, .050 + f, .052 + f), (-.07, .050 + f, .051 + f), (-.17, .043 + f, .044 + f), (-.232, .040 + f, .042 + f), (-.240, .032 + f / 2, .035 + f / 2), (-.268, .031 + f / 2, .034 + f / 2)], tex, 8, (0, .424, 1, 0)); hand(m, s); m.build("Forearm" + S + "_" + look)
+        m = Mesh(); m.loft([(.056, .016, .020), (.045, .036, .042), (.008, .070, .074), (-.09, .070, .072), (-.20, .064, .066), (-.262, .060, .062)], "surplus_olive_arm", 8, (0, .985, 1, .17), caps=(True, False)); m.loft([(-.17, .044, .046), (-.24, .042, .044), (-.32, .036, .038)], ink, 8, (0, .8, 1, .1))
+        m.loft([(-.228, .062, .064), (-.234, .072, .074), (-.300, .068, .070), (-.304, .052, .054)], "surplus_olive_arm", 8, (0, .165, 1, 0)); m.build("UpperArm" + S + "_surplus")                               # rolled to the elbow, lining out
         m = Mesh()
         m.loft([(.015, .036, .037), (-.07, .041, .043), (-.17, .033, .034), (-.265, .024, .027)], "arm", 8, (0, 1, 1, 0))
         m.loft([(-.225, .029, .032), (-.262, .029, .033)], "noise#e8641c" if s > 0 else "noise#26262a", 8, caps=(False, False))   # sweatband / glove cuff
-        m.box((0, .004, -.30), (.044, .062, .075), "noise#26262a", taper=(.9, .9)); m.box((-s * .03, .028, -.285), (.022, .026, .05), "skin")
-        m.box((0, .040, -.315), (.042, .022, .045), "skin"); m.build("Forearm" + S)
+        hand(m, s); m.build("Forearm" + S)
         m = Mesh()                                                              # thigh with frayed cutoff hem at the knee
         m.loft([(.05, .075, .085), (-.02, .096, .102), (-.16, .088, .094), (-.33, .078, .083), (-.355, .082, .087)], "denim", 8, (0, 1, 1, .02), caps=(True, False))
         m.loft([(-.28, .056, .060), (-.38, .052, .058, 0, .004), (-.435, .046, .050, 0, .004)], "skin", 8); m.build("Thigh" + S + "_cutoffs")
@@ -541,7 +558,7 @@ def garage():
     m = Mesh(); X = .75                                                         # clothes rail and shoe boxes
     for x in (-X, X): m.tube((x, 0, .02), (x, 0, 1.75), .018, "metal", n=6); m.box((x, 0, .03), (.05, .5, .05), "noise#5a5e66")
     m.tube((-X, 0, 1.75), (X, 0, 1.75), .018, "metal", n=6)
-    for i, (x, tex) in enumerate(((-.55, "shirt_b"), (-.36, "jersey"), (-.17, "shirt_c"), (.05, "canvaspant"), (.26, "shirt"), (.46, "cargo"))):
+    for i, (x, tex) in enumerate(((-.55, "shirt_tucson"), (-.36, "jersey"), (-.17, "shirt_c"), (.05, "canvaspant"), (.26, "shirt"), (.46, "cargo"))):
         m.path([(x, 0, 1.76), (x, 0, 1.69)], .005, "metal", 4); m.loft([(.95 + .03 * (i % 3), .035, .19), (1.45, .040, .20), (1.62, .030, .21), (1.68, .015, .06)], tex, 8, (.25, 0, 1.25, 1));
         n = 8 * 3 * 4 + 16; m.v[-n:] = [(p[0] + x, p[1], p[2]) for p in m.v[-n:]]
     for x, z, w, c in ((-.45, .09, .34, "c2271f"), (-.43, .23, .32, "1c5a3c"), (.0, .09, .34, "e8641c"), (.42, .09, .33, "2a4a7a"), (.40, .23, .33, "e8e4d4"), (.44, .37, .31, "17171c")): m.box((x, -.02, z), (w, .22, .13), "noise#" + c); m.box((x, -.02, z + .05), (w + .012, .232, .035), "noise#d8d2c4")
@@ -585,7 +602,7 @@ def bedroom():
     x, y = -.36, .24; z = lie(x, y); m.tube((x, y, z), (x, y, z + .105), .036, "noise#f4ecd8", .050, 10); m.tube((x, y, z + .035), (x, y, z + .070), .0425, "noise#c2271f", .0465, 10); m.tube((x, y, z + .088), (x, y, z + .089), .044, "noise#d8a040", n=10, caps=True); m.path([(x + .01, y, z + .08), (x + .07, y + .02, z + .21)], .004, "noise#d8b48a", 4)      # instant noodles
     c = Vector(at(.36, .30, .03)); m.box(c, (.09, .05, .028), "noise#8a8a94", rot=R(.5)); [m.tube(c + R(.5) @ Vector((s * .055, -.015, 0)), c + R(.5) @ Vector((s * .070, -.06, -.006)), .022, "noise#8a8a94", .015, 6, caps=True) for s in (-1, 1)]; [m.box(c + R(.5) @ Vector((x, .004, .016)), (.012, .012, .008), "noise#" + k, rot=R(.5)) for x, k in ((.040, "c2271f"), (.056, "ffd21e"), (-.050, "2a2a32"))]; m.path([c + Vector((0, .03, 0)), at(.30, .40, .02), at(.10, .46, .03), at(-.2, .44, .02)], .005, K, 4)      # gamepad
     m.path([at(-.62, .30, .02), at(-.54, .36, .025), at(-.50, .46, .02)], .034, "sock", 6); m.path([at(.74, -.16, .02), at(.66, -.24, .02), at(.68, -.36, .02)], .034, "noise#e8e4d4", 6)
-    c = Vector(at(-.62, .08, .03)); m.loft([(0, .16, .12), (.03, .15, .13, .01, .01), (.055, .09, .06, -.03, .02), (.07, .03, .03, -.05, .02)], "shirt_b", 9, (.25, 0, 1.25, 1)); n = 9 * 3 * 4 + 18; m.v[-n:] = [(p[0] + c.x, p[1] + c.y, p[2] + c.z - .015) for p in m.v[-n:]]      # yesterday's shirt
+    c = Vector(at(-.62, .08, .03)); m.loft([(0, .16, .12), (.03, .15, .13, .01, .01), (.055, .09, .06, -.03, .02), (.07, .03, .03, -.05, .02)], "shirt_lug", 9, (.25, 0, 1.25, 1)); n = 9 * 3 * 4 + 18; m.v[-n:] = [(p[0] + c.x, p[1] + c.y, p[2] + c.z - .015) for p in m.v[-n:]]      # yesterday's shirt
     m.path([(.20, lap[1] + .02, T + .05), at(.32, .02, .015), at(.50, -.06, .015), at(.66, -.02, .015), at(.80, .06, .02), (.95, .10, .30), (1.02, .20, .02)], .006, K, 4)                                   # charger
     m.build("BedMess")
     m = Mesh(); m.box((0, 0, .011), (.44, .30, .022), K, mats={"+z": None}); m.quad((-.22, -.15, .022), (.22, -.15, .022), (.22, .15, .022), (-.22, .15, .022), "laptop")

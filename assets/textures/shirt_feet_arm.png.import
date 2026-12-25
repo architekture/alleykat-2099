@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dnqllgiwpo1eg"
-path="res://.godot/imported/jersey_sleeve.png-0f48baa3194cb29f4e3ef341dd5013bc.ctex"
+uid="uid://bxqxb2yhy75se"
+path="res://.godot/imported/shirt_feet_arm.png-763bd6da0525c7c3dc3f3e45991423d7.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/jersey_sleeve.png"
-dest_files=["res://.godot/imported/jersey_sleeve.png-0f48baa3194cb29f4e3ef341dd5013bc.ctex"]
+source_file="res://assets/textures/shirt_feet_arm.png"
+dest_files=["res://.godot/imported/shirt_feet_arm.png-763bd6da0525c7c3dc3f3e45991423d7.ctex"]
 
 [params]
 

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://0h03y6k4akdo"
-path="res://.godot/imported/shirt_b.png-19f4cfa9950d44c775a079f1a2694ddc.ctex"
+uid="uid://d2qwq2xt3f8aq"
+path="res://.godot/imported/surplus_slate.png-750693101f397e3ff2f87ad8e1f9f08b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/shirt_b.png"
-dest_files=["res://.godot/imported/shirt_b.png-19f4cfa9950d44c775a079f1a2694ddc.ctex"]
+source_file="res://assets/textures/surplus_slate.png"
+dest_files=["res://.godot/imported/surplus_slate.png-750693101f397e3ff2f87ad8e1f9f08b.ctex"]
 
 [params]
 

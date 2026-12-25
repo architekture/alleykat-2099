@@ -283,6 +283,35 @@ func worn() -> void:                                        # every outfit on a 
 		await frames(2)
 		await snap("worn_" + v[0])
 
+func jackets() -> void:                                     # everything with a new cut, on the bike: riding, looking round, tucked, swinging, with every kind of bag
+	var root := Node3D.new()
+	add_child(root)
+	get_viewport().scaling_3d_scale = 1.0
+	root.add_child(Psx.environment())
+	root.add_child(Psx.sun())
+	var cam := Camera3D.new()
+	cam.fov = 30
+	root.add_child(cam)
+	var look := ["wind/wind_chute", "hoodie/hoodie_brick", "surplus/surplus_sand", "hoodie/hoodie_hook", "wind/wind_zebra", "surplus/surplus_shrub"]
+	for i in 6:
+		var b := BikeVisual.new()
+		var r := RiderRig.new()
+		root.add_child(b)
+		root.add_child(r)
+		var fit := {"BARS": i % 3, "TOP": Game.PARTS.TOP.find_custom(func(o: Array) -> bool: return o[1] == look[i]), "BOTTOM": i % 4, "SHOES": i % 3, "BAG": [0, 3, 2, 3, 5, 0][i], "HEADWEAR": [5, 2, 0, 5, 3, 1][i]}
+		b.setup(fit)
+		r.setup(fit)
+		b.crank_angle = i * 1.1
+		b.pose(0, 0)
+		b.position.x = i * 1.25
+		r.position = b.position
+		r.ride(b, 0.0, 0.0, 0.45 if i == 2 else 0.0, 1, 0.0, 0.7 if i == 1 else 0.0, 0.0, 1.0 if i in [3, 4] else 0.0)
+	for v in [["back", Vector3(3.1, 2.0, 7.0)], ["front", Vector3(3.1, 1.6, -7.2)], ["hood", Vector3(0.4, 2.2, 2.4)], ["roll", Vector3(3.6, 1.7, -2.6)]]:
+		cam.position = v[1]
+		cam.look_at({"hood": Vector3(1.25, 1.35, 0), "roll": Vector3(2.5, 1.2, 0)}.get(v[0], Vector3(3.1, 0.85, 0)))
+		await frames(2)
+		await snap("jackets_" + v[0])
+
 func rivals() -> void:                                      # all of them on their own bikes, five to a picture
 	var root := Node3D.new()
 	add_child(root)
@@ -1278,7 +1307,7 @@ func wardrobe() -> void:                                    # or `wardrobe bag` 
 func variants() -> void:
 	var m := _menu(2)
 	await frames(60)
-	for k in [["BAG", 5], ["BAG", 8], ["BAG", 10], ["TOP", 1], ["TOP", 4], ["HEADWEAR", 1], ["BOTTOM", 1], ["SHOES", 1]]:
+	for k in [["BAG", 5], ["BAG", 8], ["BAG", 10], ["TOP", 1], ["TOP", 11], ["TOP", 19], ["TOP", 39], ["TOP", 30], ["HEADWEAR", 1], ["BOTTOM", 1], ["SHOES", 1]]:
 		m.row = Menu.CATS[Menu.FITS].find(k[0])
 		m.look_t = 0.0
 		Game.loadout[k[0]] = k[1]
