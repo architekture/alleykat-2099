@@ -17,6 +17,8 @@ def rider():
     hips = [(-.11, .13, .10), (-.05, .165, .13, 0, -.01), (0, .155, .115, 0, -.006), (.05, .130, .085)]      # pelvis. The top tapers in so it stays under the shirt
     for look, tex, f in (("cutoffs", "cut_blue", 0), ("cargo", "cargo_olive", .006), ("work", "work_tan", 0), ("runner", "run_green", .003), ("lycra", "lycra_91", -.003)):
         m = Mesh(); m.loft([(z, x + f, y + f, *o) for z, x, y, *o in hips], tex, 10, (0, ROW(47), 1, ROW(.5)), power=.85); m.build("Pelvis_" + look)
+        # the right back pocket with a U-lock in it, seen from the lock: its bend is at -.05. Only there when the lock is
+        m = Mesh(); m.loft([(-.066, .034, .010), (-.052, .058, .019), (-.010, .069, .023), (.055, .071, .021)], tex, 10, (.002, ROW(47), .213, ROW(16)), power=.7, start=pi / 2); m.build("Pocket_" + look)
 
     tee = [(.03, .172, .125), (.08, .158, .112), (.20, .168, .116), (.32, .19, .125), (.41, .20, .118), (.46, .165, .095), (.495, .075, .065)]
     neck = lambda m: m.loft([(.48, .052, .055), (.57, .048, .052, 0, .012)], "skin", 8, caps=(False, False))

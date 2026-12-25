@@ -107,7 +107,7 @@ class Panel_ extends PixelUI:
 
 	func _hint(pad: bool) -> String:
 		if menu.pick >= 0: return "D-PAD BROWSE      A WEAR IT      B BACK" if pad else "W/A/S/D BROWSE      ENTER WEAR IT      ESC BACK"
-		if menu.section == Menu.FITS: return "LB/RB SECTION  UP/DOWN PICK  LEFT/RIGHT TYPE  A VARIANTS  START RACE  B EXIT" if pad else "Q/E SECTION   W/S PICK   A/D TYPE   ENTER VARIANTS   R RACE   ESC EXIT"
+		if menu.section == Menu.FITS and not (menu.row == 4 and Game.on_row("BAG") == "NONE"): return "LB/RB SECTION  UP/DOWN PICK  LEFT/RIGHT TYPE  A VARIANTS  START RACE  B EXIT" if pad else "Q/E SECTION   W/S PICK   A/D TYPE   ENTER VARIANTS   R RACE   ESC EXIT"
 		return "LB/RB SECTION   UP/DOWN PICK   LEFT/RIGHT CHANGE   START RACE   B EXIT" if pad else "Q/E SECTION    W/S PICK    A/D CHANGE    R RACE    ESC EXIT"
 
 	## The clothes rack: every variant of one type, the one you are looking at turning in the middle, what there is to say about it on the right.
@@ -752,6 +752,7 @@ func _swap(d: int, again := 0.35) -> void:
 ## Everything of the type you have on, to look at from all sides. Nothing changes until you say so.
 func _open_rack() -> void:
 	var cat: String = CATS[FITS][row]
+	if Game.kind(cat, Game.loadout[cat]) == "none": return      # nothing comes in one version
 	rack = Game.variants(cat, Game.kind(cat, Game.loadout[cat]))
 	pick = rack.find(Game.loadout[cat])
 	window.show_gear(cat, rack[pick])

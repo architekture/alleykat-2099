@@ -1303,14 +1303,49 @@ func wardrobe() -> void:                                    # or `wardrobe bag` 
 		sheet.save_png("%s/%s.png" % [out, s[0]])
 
 
-## The FITS menu on each type of top.
-func toptypes() -> void:
+## The FITS menu on each type of one slot: `types top`.
+func types() -> void:
+	var cat: String = Game.args[2].to_upper()
 	var m := _menu(2)
-	m.row = Menu.CATS[Menu.FITS].find("TOP")
-	for i in Game.kinds("TOP").size():
-		m._wear("TOP", Game.variants("TOP", Game.kinds("TOP")[i])[0])
+	m.row = Menu.CATS[Menu.FITS].find(cat)
+	for i in Game.kinds(cat).size():
+		m._wear(cat, Game.variants(cat, Game.kinds(cat)[i])[0])
 		await frames(70)
-		await snap("top-%d" % i)
+		await snap("%s-%d" % [Game.args[2], i])
+
+## No bag: the U-lock in the back pocket of every kind of pants, under every kind of top, standing and riding.
+func pocket() -> void:
+	var root := Node3D.new()
+	add_child(root)
+	root.add_child(Psx.environment())
+	root.add_child(Psx.sun())
+	var cam := Camera3D.new()
+	cam.fov = 28
+	root.add_child(cam)
+	get_viewport().scaling_3d_scale = 0.6
+	var bike := BikeVisual.new()
+	root.add_child(bike)
+	var n := 0
+	for k in [["cutoffs", "tee"], ["cargo", "tank"], ["work", "surplus"], ["runner", "hoodie"], ["lycra", "jersey"], ["work", "wind"]]:
+		var fit := {"BAG": Game.variants("BAG", "none")[0], "BOTTOM": Game.variants("BOTTOM", k[0])[0], "TOP": Game.variants("TOP", k[1])[0]}
+		var r := RiderRig.new()
+		root.add_child(r)
+		r.setup(fit)
+		bike.setup(fit)
+		for how in 4:
+			bike.visible = how > 1
+			if how < 2: r.stand(0.0, 0.0, 0.0)
+			else:
+				bike.crank_angle = n * 1.1
+				bike.pose(0, 0)
+				r.ride(bike, 0.3, 0.0, 0.0, 1, 0.0, 0.0, 0.0, how - 2.0)
+			var at := Vector3(0, 1.05, 0.1)
+			var a: float = [0.35, 1.25, 0.25, 0.9][how]
+			cam.look_at_from_position(at + Vector3(sin(a), 0.25, cos(a)) * [1.7, 1.7, 2.6, 2.6][how], at)
+			await frames(3)
+			await snap("pocket-%d-%d" % [n, how])
+		r.free()
+		n += 1
 
 ## The clothes rack, unfolding and open on each kind of thing.
 func variants() -> void:

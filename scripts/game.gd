@@ -151,7 +151,8 @@ const PARTS := {
 		["OFFICE GREY", "sling/bag_grey", [0, 0, 0, 0], "CLEAN. ORGANIZED. SUSPICIOUS."],
 		["ROYAL FLUSH", "rolltop_neat/bag_royal", [0, 0, 0, 0], "ALL IN. MOSTLY LATE."],
 		["HARD TO FIND", "rolltop_neat/bag_pixel", [0, 0, 0, 0], "PUT IT DOWN ONCE. NEVER SAW IT AGAIN."],
-		["THANK YOU", "rolltop_neat/bag_thanks", [0, 0, 0, 0], "TEN CENTS AT THE REGISTER. HAVE A NICE DAY."]],
+		["THANK YOU", "rolltop_neat/bag_thanks", [0, 0, 0, 0], "TEN CENTS AT THE REGISTER. HAVE A NICE DAY."],
+		["NONE", "none", [0, 0, 0, 0], "LOCK IN THE BACK POCKET. LIKE IT USED TO BE DONE."]],
 	"HEADWEAR": [["ATX99 RACING CAP", "cap", [0, 0, 0, 0], "BRIM UP. ALWAYS."],
 		["CLIMBER'S DOTS", "cap_dots", [0, 0, 0, 0], "YOU LIVE IN A FLAT TOWN."],
 		["WATCH CAP", "beanie", [0, 0, 0, 0], "98 DEGREES. STILL WEARING IT."],
@@ -159,9 +160,11 @@ const PARTS := {
 		["TRAFFIC CONE", "cone", [0, 0, 0, 0], "TECHNICALLY HIGH VISIBILITY."],
 		["CITY HELMET", "helmet", [0, 0, 0, 0], "YOUR MOM CALLED. SHE'S PROUD."]]}
 const KINDS := {"cap": "RACING CAPS", "beanie": "BEANIES", "bucket": "BUCKET HATS", "cone": "TRAFFIC CONES", "helmet": "HELMETS", "plain": "PLAIN TEES", "tee": "T-SHIRTS", "league": "LITTLE LEAGUE", "tank": "TANK TOPS", "hoodie": "HOODIES", "surplus": "SURPLUS JACKETS", "jersey": "JERSEYS", "wind": "WINDBREAKERS",
-	"cutoffs": "CUTOFFS", "cargo": "CARGO SHORTS", "lycra": "BIKE SHORTS", "runner": "RUNNING SHORTS", "work": "WORK PANTS", "hitop": "HIGH-TOPS", "lowtop": "LOW-TOPS", "road": "ROAD SHOES",
-	"messenger": "MESSENGER BAGS", "sling": "SLINGS", "rolltop": "ROLLTOPS"}      # what each type is called on the rack, in the order they come round
-const ON_ROW := {"plain": "JUST A TEE", "tee": "GRAPHIC TEE", "league": "VINTAGE TEE", "tank": "TANK TOP", "hoodie": "ZIP-UP HOODIE", "surplus": "SURPLUS JACKET", "jersey": "CYCLING JERSEY", "wind": "CYCLING WINDBREAKER"}      # what the main menu calls a type; the rest go by the name of the piece you have on
+	"cutoffs": "CUTOFFS", "cargo": "CARGO SHORTS", "work": "WORK PANTS", "runner": "RUNNING SHORTS", "lycra": "BIKE SHORTS", "hitop": "HIGH-TOPS", "lowtop": "LOW-TOPS", "road": "ROAD SHOES",
+	"messenger": "MESSENGER BAGS", "sling": "SLINGS", "rolltop": "ROLLTOPS", "none": "NONE"}      # what each type is called on the rack, in the order they come round
+const ON_ROW := {"plain": "JUST A TEE", "tee": "GRAPHIC TEE", "league": "VINTAGE TEE", "tank": "TANK TOP", "hoodie": "ZIP-UP HOODIE", "surplus": "SURPLUS JACKET", "jersey": "CYCLING JERSEY", "wind": "CYCLING WINDBREAKER",
+	"cap": "CYCLING CAP", "beanie": "BEANIE", "bucket": "BUCKET HAT", "cone": "TRAFFIC CONE", "helmet": "HELMET", "cutoffs": "CUTOFFS", "cargo": "CARGO SHORTS", "work": "WORK PANTS", "runner": "RUNNING SHORTS", "lycra": "CYCLING SHORTS",
+	"hitop": "HIGH-TOPS", "lowtop": "LOW-TOPS", "road": "CYCLING SHOES", "messenger": "MESSENGER BAG", "sling": "SLING BAG", "rolltop": "ROLLTOP PACK", "none": "NONE"}      # what the main menu calls a type. Bike parts go by their own names
 const CLOTH := {"beanie": "knit", "hitop": "canvas", "road": "roadshoe"}      # its texture, where that has another name
 const RENAMED := {"TOP": "TEE", "HEADWEAR": "HAT"}      # what older save files call them
 

@@ -349,6 +349,9 @@ func garage() -> void:
 					looks[_look(m)] = true
 					if section == Menu.BIKE: continue
 					m._open_rack()
+					if Game.PARTS[cat][first][1] == "none":
+						check(m.pick < 0, "NONE has no rack to open")
+						continue
 					var had: int = Game.loadout[cat]
 					m._browse(1)
 					if Game.loadout[cat] != had: check(false, "%s: browsing the rack changes clothes" % cat)
@@ -370,6 +373,8 @@ func garage() -> void:
 		m._swap(1)
 		m._wear("TOP", Game.variants("TOP", Game.kind("TOP", Game.loadout.TOP))[-1])      # any variant goes by the name of its type
 		names.append(Game.on_row("TOP"))
+	for cat in Menu.CATS[Menu.FITS]: check(Game.kinds(cat).all(func(k: String) -> bool: return Game.ON_ROW.has(k) and Game.KINDS.has(k)), cat + " goes by the name of its type")
+	check(Game.kinds("BOTTOM") == ["cutoffs", "cargo", "work", "runner", "lycra"], "bottoms come round in order")
 	check(names == ["JUST A TEE", "GRAPHIC TEE", "VINTAGE TEE", "TANK TOP", "ZIP-UP HOODIE", "SURPLUS JACKET", "CYCLING JERSEY", "CYCLING WINDBREAKER"], "tops come round by type: " + ", ".join(names))
 	m.row = 4
 	m._wear("BAG", 0)
@@ -1584,11 +1589,13 @@ func clip() -> void:
 		if Game.PARTS.TOP[top][1] not in ["tee/shirt", "tank/tank", "jersey/jersey", "wind/wind_grey", "hoodie/hoodie_grey", "surplus/surplus_olive"]: continue      # same cut, other print
 		for bag in [0, 2, 3, 5]: combos.append({"TOP": top, "BAG": bag, "BOTTOM": (top + bag) % 4})
 		for b in Game.kinds("BOTTOM").map(func(k: String) -> int: return Game.variants("BOTTOM", k)[0]): combos.append({"TOP": top, "BAG": 0, "BOTTOM": b})
+		combos.append({"TOP": top, "BAG": Game.variants("BAG", "none")[0], "BOTTOM": combos.size() % 4})      # no bag: the lock is in the back pocket
 	for build in combos:
 		rig.setup(build)
 		bike.setup(build)
 		var who := "%s, %s, %s" % [Game.option("TOP", build)[0], Game.option("BOTTOM", build)[0], Game.option("BAG", build)[0]]
-		for sh in _surfaces(rig.parts.Bag.mesh):               # strap lies on the shirt, not in it
+		var bare: bool = not rig.parts.has("Bag")
+		for sh in [] if bare else _surfaces(rig.parts.Bag.mesh):               # strap lies on the shirt, not in it
 			if sh[0].begins_with("strap") or sh[0].begins_with("buckle"):
 				for v in sh[1]:
 					if v.z < 0.0:
@@ -1604,8 +1611,10 @@ func clip() -> void:
 			for f in (30 if mode == "idle" else (6 if mode in Menu.CATS[Menu.FITS] else 2)):
 				rig.idle(f * (0.3 if mode == "idle" else 0.37), modes[mode])
 				for s in ["L", "R"]:
-					for part in ["Pelvis", "Torso", "ThighL", "ThighR", "Head", "Bag"]:
+					for part in ["Pelvis", "Torso", "ThighL", "ThighR", "Head"] + ([] if bare else ["Bag"]):
 						note.call("%s: hand %s in %s" % [mode, s, part], _overlap(rig.parts["Forearm" + s], rig.parts[part], "", "buckle" if part == "Bag" else ""), who)
+					if bare: note.call("%s: hand %s in the lock" % [mode, s], _overlap(rig.parts["Forearm" + s], rig.lock_bag), who)
+				if bare: note.call(mode + ": lock in the back", _overlap(rig.lock_bag, rig.parts.Torso), who)
 				note.call(mode + ": hips through the shirt", _poke(rig), who)
 		for f in 4:
 			bike.crank_angle = f * 1.6
@@ -1616,6 +1625,7 @@ func clip() -> void:
 				rig.ride(bike, 0.2, 0.0, 0.0, 1, 0.0, 0.0, 0.0, tuck)
 				var how := "tucked" if tuck > 0.0 else "riding"
 				note.call(how + ": hips through the shirt", _poke(rig), who)
+				if bare: note.call(how + ": lock in the back", _overlap(rig.lock_bag, rig.parts.Torso), who)
 				for s in ["L", "R"]:
 					note.call("%s: knee %s in the chest" % [how, s], _overlap(rig.parts["Shin" + s], rig.parts.Torso), who)
 					for part in ["Torso", "ThighL", "ThighR", "Head"]: note.call("%s: arm %s in %s" % [how, s, part], _overlap(rig.parts["Forearm" + s], rig.parts[part]), who)

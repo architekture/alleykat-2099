@@ -9,6 +9,8 @@ const FORE := 0.30
 # where the U-lock rides on each bag
 const LOCK := {"messenger": Transform3D(Basis(Vector3.FORWARD, 1.3), Vector3(0.08, 0.10, 0.345)), "sling": Transform3D(Basis(Vector3.FORWARD, 1.05), Vector3(0.09, 0.10, 0.285)),
 	"rolltop": Transform3D(Basis(Vector3.UP, PI / 2), Vector3(0.185, 0.34, 0.19))}
+const POCKET := Transform3D(Basis(Vector3.UP, 0.40) * Basis(Vector3.RIGHT, 0.20) * Basis(Vector3.BACK, PI), Vector3(0.088, -0.05, 0.102))      # no bag: bend down in the right back pocket. From the hips
+const POCKET_JACKET := Transform3D(Basis(Vector3.UP, 0.40) * Basis(Vector3.RIGHT, 0.30) * Basis(Vector3.BACK, PI), Vector3(0.095, -0.05, 0.121))      # with a jacket between it and your back
 const CUT := {"plain": "tee", "league": "tee"}                  # tops that are made from another one's model
 const LONG := ["wind", "hoodie"]                                # sleeves down to the wrist
 # how far the front of the thigh is from the bone in each pair of pants
@@ -35,11 +37,13 @@ func setup(build := {}, skin := Color.WHITE, cap := Color.WHITE) -> void:
 	var shoes: String = Game.option("SHOES", build)[1]
 	var hat: String = Game.option("HEADWEAR", build)[1]
 	var cut: String = CUT.get(top[0], top[0])
-	var swap := {"bag": bag[1], "bag_c": bag[1], "bag_roll": bag[1]}      # each model is wrapped in the first texture of its type
+	var bare := bag[0] == "none"
+	var swap := {} if bare else {"bag": bag[1], "bag_c": bag[1], "bag_roll": bag[1]}      # each model is wrapped in the first texture of its type
 	for m in ["shirt", "tank", "jersey", "wind_grey", "hoodie_grey", "surplus_olive"]: swap.merge({m: top[1], m + "_arm": top[1] + "_arm"})
 	for m in ["cut_blue", "cargo_olive", "lycra_91", "work_tan", "run_green"]: swap[m] = bottom[1]
 	var style := {"Pelvis": pants, "Thigh": pants, "Torso": cut, "UpperArm": cut, "Forearm": cut if cut in LONG else "", "Foot": shoes, "Bag": bag[0], "Shin": "work" if pants == "work" else ""}
 	for n in ["Pelvis", "Torso", "Bag", "Head", "UpperArmL", "UpperArmR", "ForearmL", "ForearmR", "ThighL", "ThighR", "ShinL", "ShinR", "FootL", "FootR"]:
+		if n == "Bag" and bare: continue
 		var kind: String = style.get(n.trim_suffix("L").trim_suffix("R"), "")
 		var p := Psx.part("rider", n + ("_" + kind if kind != "" else ""), swap, tints)
 		parts[n] = p
@@ -54,8 +58,12 @@ func setup(build := {}, skin := Color.WHITE, cap := Color.WHITE) -> void:
 	lock_hand = Psx.part("rider", "ULock")
 	add_child(lock_hand)
 	lock_bag = Psx.part("rider", "ULock")
-	lock_bag.transform = LOCK[bag[0].get_slice("_", 0)]
-	parts.Torso.add_child(lock_bag)
+	lock_bag.transform = (POCKET_JACKET if cut in ["wind", "hoodie", "surplus"] else POCKET) if bare else LOCK[bag[0].get_slice("_", 0)]
+	(parts.Pelvis if bare else parts.Torso).add_child(lock_bag)
+	if bare:                                                # the pocket bulges round it, and goes flat when the lock is out
+		var pocket := Psx.part("rider", "Pocket_" + pants, swap, tints)
+		pocket.rotation.z = PI
+		lock_bag.add_child(pocket)
 
 
 static func _segment(from: Vector3, to: Vector3, front: Vector3) -> Transform3D:
@@ -247,7 +255,7 @@ func idle(t: float, w: Dictionary) -> void:
 				[top, torso * (Vector3(0.03 + 0.10 * sin(t * 3.0), 0.31, -0.235) if i else Vector3(-0.13, 0.09, -0.19 - 0.03 * maxf(0.0, sin(t * 3.0)))), Vector3(s, -0.55, 0.15)],      # sweep a hand across the print, tug the hem
 				[pants, parts["ThighR" if i else "ThighL"].transform * Vector3(s * 0.02, -0.20 - 0.06 * sin(t * 4.5), -girth - 0.055), Vector3(s, 0.1, 0.5)],                                                                    # brush them down
 				[shoes, shoulder + Vector3(s * 0.34, -0.36, -0.10 + 0.03 * sin(t * 2.6)), Vector3(s * 0.4, -0.6, 1.0)],                                                             # arms out for balance
-				[bag, torso * (Vector3(0.135, 0.40 + 0.02 * sin(t * 4.0), -0.175) if i else Vector3(-0.27, 0.06, 0.05)), Vector3(s, -0.6, 0.2)]]:                                       # thumb under the strap
+				[bag if parts.has("Bag") else 0.0, torso * (Vector3(0.135, 0.40 + 0.02 * sin(t * 4.0), -0.175) if i else Vector3(-0.27, 0.06, 0.05)), Vector3(s, -0.6, 0.2)]]:                                       # thumb under the strap
 			hand = hand.lerp(k[1], k[0]) + Vector3(s * 0.20, 0.0, signf(k[1].z - shoulder.z) * 0.10) * sin(PI * k[0])      # swing out and round, not through the body
 			pole = pole.lerp(k[2], k[0])
 		_limb("UpperArmR" if i else "UpperArmL", "ForearmR" if i else "ForearmL", shoulder, hand, pole, UPPER, FORE, true)
