@@ -12,7 +12,7 @@ const LOCK := {"messenger": Transform3D(Basis(Vector3.FORWARD, 1.3), Vector3(0.0
 const CUT := {"plain": "tee", "league": "tee"}                  # tops that are made from another one's model
 const LONG := ["wind", "hoodie"]                                # sleeves down to the wrist
 # how far the front of the thigh is from the bone in each pair of pants
-const GIRTH := {"cutoffs": 0.094, "cargo": 0.109, "lycra": 0.090, "work": 0.094}
+const GIRTH := {"cutoffs": 0.094, "cargo": 0.109, "lycra": 0.090, "work": 0.094, "runner": 0.106}
 var parts := {}
 var girth := 0.1
 var hold := Vector3.ZERO        # where the hand takes hold of the hat: wide brims are held by the edge
@@ -29,13 +29,15 @@ func setup(build := {}, skin := Color.WHITE, cap := Color.WHITE) -> void:
 	var tints := {"skin": skin, "face": skin, "arm": skin, "cap": cap, "knit": cap, "bucket": cap, "helmet": cap}
 	var top: PackedStringArray = Game.option("TOP", build)[1].split("/")
 	var bag: PackedStringArray = Game.option("BAG", build)[1].split("/")
-	var pants: String = Game.option("BOTTOM", build)[1]
+	var bottom: PackedStringArray = Game.option("BOTTOM", build)[1].split("/")
+	var pants := bottom[0]
 	girth = GIRTH[pants]
 	var shoes: String = Game.option("SHOES", build)[1]
 	var hat: String = Game.option("HEADWEAR", build)[1]
 	var cut: String = CUT.get(top[0], top[0])
 	var swap := {"bag": bag[1], "bag_c": bag[1], "bag_roll": bag[1]}      # each model is wrapped in the first texture of its type
 	for m in ["shirt", "tank", "jersey", "wind_grey", "hoodie_grey", "surplus_olive"]: swap.merge({m: top[1], m + "_arm": top[1] + "_arm"})
+	for m in ["cut_blue", "cargo_olive", "lycra_91", "work_tan", "run_green"]: swap[m] = bottom[1]
 	var style := {"Pelvis": pants, "Thigh": pants, "Torso": cut, "UpperArm": cut, "Forearm": cut if cut in LONG else "", "Foot": shoes, "Bag": bag[0], "Shin": "work" if pants == "work" else ""}
 	for n in ["Pelvis", "Torso", "Bag", "Head", "UpperArmL", "UpperArmR", "ForearmL", "ForearmR", "ThighL", "ThighR", "ShinL", "ShinR", "FootL", "FootR"]:
 		var kind: String = style.get(n.trim_suffix("L").trim_suffix("R"), "")

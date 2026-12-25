@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dvp58jeepvhgh"
-path="res://.godot/imported/cargo_pocket.png-9cbd438398eef822728c5c9b25f181a8.ctex"
+uid="uid://cl8o3ludg0qnj"
+path="res://.godot/imported/cargo_grey.png-3c518c0c462b280be71332e95ff1bd46.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/cargo_pocket.png"
-dest_files=["res://.godot/imported/cargo_pocket.png-9cbd438398eef822728c5c9b25f181a8.ctex"]
+source_file="res://assets/textures/cargo_grey.png"
+dest_files=["res://.godot/imported/cargo_grey.png-3c518c0c462b280be71332e95ff1bd46.ctex"]
 
 [params]
 

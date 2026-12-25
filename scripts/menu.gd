@@ -163,6 +163,9 @@ class Panel_ extends PixelUI:
 		var id: String = Game.cloth(cat, i)
 		if not _scraps.has(id): _scraps[id] = load("res://assets/textures/%s.png" % id)      # keep them, or they are gone again before the frame is drawn
 		var tex: Texture2D = _scraps[id]
+		if cat == "BOTTOM":
+			draw_texture_rect_region(tex, r, Rect2(16, 50, 63, 42))         # the right leg, with the seam on the outside
+			return
 		var show := Vector2(tex.get_size()) * (Vector2(0.72, 0.72) if cat == "BAG" else Vector2(0.45, 0.9))      # the middle: not the lid and hem of a bag, nor the back of a shirt
 		draw_rect(r, Color(0.05, 0.02, 0.10))
 		draw_texture_rect_region(tex, r, Rect2((Vector2(tex.get_size()) - show) / 2, show))

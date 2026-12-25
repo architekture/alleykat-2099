@@ -4,7 +4,7 @@ import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 from texlib import Tex, text_mask, glyph
-import bags_tex, cities_tex, cities2_tex, tops_tex
+import bags_tex, cities_tex, cities2_tex, tops_tex, bottoms_tex
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets")
 GLOW = 40
@@ -496,14 +496,10 @@ def fits():
     for k in range(-1, 4): t.line(k * 12, 32, k * 12 + 16, 0, P[(k + 1) % 5], 5)
     for x in range(0, 32, 2): t.rect(x, 32 - t.r.integers(1, 10), 2, 12, "#e8e0d0", 0)
     t.rect(10, 8, 7, 4, "#e8e0d0", 0); t.noise(5); out(t, "jersey_arm")
-    # ---- bottoms
+    # ---- cloth of cargo shorts and work pants, for what hangs on the rail (the ones people wear: bottoms_tex.py)
     t = Tex(64, 64, "#6e7148", seed=143).noise(9).noise(7, 3)
     for x in (0, 32): t.rect(x, 0, 1, 64, "#4a4c30"); t.rect(x + 2, 0, 1, 64, "#8c8f62", mix=.6)
     t.rect(0, 58, 64, 1, "#4a4c30"); t.rect(0, 62, 64, 2, "#55583a"); out(t, "cargo")
-    t = Tex(32, 32, "#6e7148", seed=144).noise(8).rect(0, 0, 32, 32, "#4a4c30", mix=.12).rect(1, 1, 30, 9, "#7c8052").rect(1, 10, 30, 1, "#3c3e28").rect(14, 6, 4, 3, "#2c2c20").rect(15, 11, 2, 20, "#565a3a"); out(t, "cargo_pocket")
-    t = Tex(64, 64, "#17171c", seed=145).noise(4)
-    for x in (10, 42): t.rect(x, 0, 12, 64, "#ff2a8a"); t.rect(x + 3, 0, 2, 64, "#ffd21e"); t.rect(x + 8, 0, 2, 64, "#18c8c0")
-    t.rect(0, 55, 64, 9, "#26262e"); t.text("GRIP", 4, 57, "#e8e4d4"); t.text("GRIP", 36, 57, "#e8e4d4"); t.shade_v(1.15, .9); out(t, "lycra")
     t = Tex(64, 64, "#8a6f4a", seed=146).noise(8).noise(6, 3)
     for x in (0, 32): t.rect(x, 0, 1, 64, "#5c4830"); t.rect(x + 2, 0, 1, 64, "#b89a6c", mix=.6)
     t.rect(8, 30, 15, 20, "#7a613f"); t.rect(8, 30, 15, 1, "#b89a6c"); t.rect(8, 49, 15, 1, "#b89a6c"); t.scratches(9, ["#33291c", "#2a2a2a"], 6); out(t, "canvaspant")
@@ -645,5 +641,5 @@ def peds():
     t = Tex(32, 32, "#d8d8d8", seed=202).noise(10); t.rect(0, 0, 32, 10, "#ececec"); t.rect(0, 10, 32, 1, "#7a7a7a"); t.rect(13, 8, 6, 5, "#c8b46a"); cell(30, t)
     cell(31, Tex(32, 32, "#bfeaff", 0, seed=203).noise(6)); out(T, "peds")
 
-for fn in (fonts, rider, bike, ground, facades, signs, props, tucson, sanfran, fits, garage, peds, bags_tex.build, tops_tex.build, cities_tex.build, cities2_tex.build): fn()
+for fn in (fonts, rider, bike, ground, facades, signs, props, tucson, sanfran, fits, garage, peds, bags_tex.build, tops_tex.build, bottoms_tex.build, cities_tex.build, cities2_tex.build): fn()
 print("textures:", len(os.listdir(os.path.join(ROOT, "textures"))))

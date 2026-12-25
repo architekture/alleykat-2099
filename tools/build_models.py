@@ -13,13 +13,10 @@ import cities_models, cities2_models
 # PS1-style rigid segments. Every limb's origin is its joint and it hangs down -Z; scripts/rider_rig.gd poses them with IK.
 def rider():
     reset()
-    m = Mesh()                                                                  # pelvis. The top tapers in so it stays under the shirt
-    m.loft([(-.11, .13, .10), (-.05, .165, .13, 0, -.01), (0, .155, .115, 0, -.006), (.05, .130, .085)], "denim", 10, (0, .55, 1, 1), power=.85)
-    m.build("Pelvis_cutoffs")
-    hips = [(-.11, .13, .10), (-.05, .165, .13, 0, -.01), (0, .155, .115, 0, -.006), (.05, .130, .085)]
-    m = Mesh(); m.loft([(z, x + .006, y + .006, *o) for z, x, y, *o in hips], "cargo", 10, (0, .55, 1, 1), power=.85); m.build("Pelvis_cargo")
-    m = Mesh(); m.loft([(-.11, .128, .096), (-.05, .160, .126, 0, -.01), (0, .152, .112, 0, -.006), (.05, .130, .085)], "lycra", 10, (0, .4, 1, 1), power=.85); m.build("Pelvis_lycra")
-    m = Mesh(); m.loft(hips, "canvaspant", 10, (0, .55, 1, 1), power=.85); m.build("Pelvis_work")
+    ROW = lambda r: 1 - r / 256                                                  # the sheets of tools/bottoms_tex.py: rows 0-47 the seat, from 48 the legs, right one first
+    hips = [(-.11, .13, .10), (-.05, .165, .13, 0, -.01), (0, .155, .115, 0, -.006), (.05, .130, .085)]      # pelvis. The top tapers in so it stays under the shirt
+    for look, tex, f in (("cutoffs", "cut_blue", 0), ("cargo", "cargo_olive", .006), ("work", "work_tan", 0), ("runner", "run_green", .003), ("lycra", "lycra_91", -.003)):
+        m = Mesh(); m.loft([(z, x + f, y + f, *o) for z, x, y, *o in hips], tex, 10, (0, ROW(47), 1, ROW(.5)), power=.85); m.build("Pelvis_" + look)
 
     tee = [(.03, .172, .125), (.08, .158, .112), (.20, .168, .116), (.32, .19, .125), (.41, .20, .118), (.46, .165, .095), (.495, .075, .065)]
     neck = lambda m: m.loft([(.48, .052, .055), (.57, .048, .052, 0, .012)], "skin", 8, caps=(False, False))
@@ -139,21 +136,21 @@ def rider():
         m.loft([(.015, .036, .037), (-.07, .041, .043), (-.17, .033, .034), (-.265, .024, .027)], "arm", 8, (0, 1, 1, 0))
         m.loft([(-.225, .029, .032), (-.262, .029, .033)], "noise#e8641c" if s > 0 else "noise#26262a", 8, caps=(False, False))   # sweatband / glove cuff
         hand(m, s); m.build("Forearm" + S)
-        m = Mesh()                                                              # thigh with frayed cutoff hem at the knee
-        m.loft([(.05, .075, .085), (-.02, .096, .102), (-.16, .088, .094), (-.33, .078, .083), (-.355, .082, .087)], "denim", 8, (0, 1, 1, .02), caps=(True, False))
-        m.loft([(-.28, .056, .060), (-.38, .052, .058, 0, .004), (-.435, .046, .050, 0, .004)], "skin", 8); m.build("Thigh" + S + "_cutoffs")
-        knee = [(-.24, .062, .068), (-.34, .053, .060, 0, .002), (-.435, .046, .050, 0, .004)]
-        m = Mesh()                                                              # cargos: wide, long, pockets full of zip ties
-        m.loft([(.05, .078, .088), (-.02, .102, .108), (-.18, .102, .108), (-.38, .104, .110), (-.405, .106, .112)], "cargo", 8, (0, 1, 1, 0), caps=(True, False)); m.loft(knee, "skin", 8)
-        m.box((s * .112, 0, -.21), (.030, .125, .150), "cargo_pocket", mats={}); m.build("Thigh" + S + "_cargo")
-        m = Mesh(); m.loft([(.05, .073, .083), (-.02, .092, .099), (-.14, .080, .087), (-.262, .066, .073)], "lycra", 8, (0, 1, 1, 0), caps=(True, False)); m.loft(knee, "skin", 8); m.build("Thigh" + S + "_lycra")
-        m = Mesh(); m.loft([(.05, .076, .086), (-.02, .096, .103), (-.18, .086, .092), (-.36, .070, .076), (-.44, .064, .068, 0, .004)], "canvaspant", 8, (0, 1, 1, .05)); m.build("Thigh" + S + "_work")
+        side = (0, .5) if s > 0 else (.5, 1); LEG = lambda a, b: (side[0], ROW(a), side[1], ROW(b))                                      # rows of the sheet from top to bottom
+        knee = [(-.24, .062, .068), (-.34, .053, .060, 0, .002), (-.435, .046, .050, 0, .004)]; bare = [(-.02, .080, .086), (-.14, .072, .078)] + knee      # skin all the way up, where cloth has holes
+        def leg(look, rings, tex, end, skin): m = Mesh(); m.loft(rings, tex, 8, LEG(48.5, end), caps=(True, False)); m.loft(skin, "skin", 8, caps=(False, True)); return m
+        leg("cutoffs", [(.05, .075, .085), (-.02, .096, .102), (-.16, .088, .094), (-.33, .078, .083), (-.355, .082, .087)], "cut_blue", 138, bare).build("Thigh" + S + "_cutoffs")
+        m = leg("cargo", [(.05, .078, .088), (-.02, .102, .108), (-.18, .102, .108), (-.38, .104, .110), (-.405, .106, .112)], "cargo_olive", 149, bare)      # wide, long, pockets full of zip ties
+        m.box((s * .112, 0, -.21), (.030, .125, .150), "cargo_olive", (0, ROW(207.5), 47.5 / 256, ROW(160.5))); m.build("Thigh" + S + "_cargo")
+        leg("lycra", [(.05, .073, .083), (-.02, .092, .099), (-.14, .080, .087), (-.262, .066, .073)], "lycra_91", 117, knee).build("Thigh" + S + "_lycra")
+        leg("runner", [(.05, .077, .087), (-.02, .099, .106), (-.09, .102, .110), (-.150, .108, .117)], "run_green", 92, [(-.02, .088, .095)] + bare[1:]).build("Thigh" + S + "_runner")
+        m = Mesh(); m.loft([(.05, .076, .086), (-.02, .096, .103), (-.18, .086, .092), (-.36, .070, .076), (-.44, .064, .068, 0, .004)], "work_tan", 8, LEG(48.5, 157)); m.build("Thigh" + S + "_work")
         m = Mesh()
         m.loft([(.02, .048, .052, 0, .004), (-.10, .054, .062, 0, -.014), (-.20, .046, .052, 0, -.012), (-.33, .034, .038)], "arm" if s < 0 else "skin", 8, (0, 1, 1, 0))
         m.loft([(-.24, .044, .049, 0, -.006), (-.38, .038, .042)], "sock", 8, (0, 1, 1, 0), caps=(False, False)); m.build("Shin" + S)
-        if s < 0: m = Mesh(); m.loft([(.03, .062, .066, 0, .004), (-.10, .062, .070, 0, -.010), (-.25, .058, .064, 0, -.006), (-.372, .060, .068, 0, .004)], "canvaspant", 8, (0, 1, 1, 0), caps=(True, False)); m.loft([(-.30, .040, .045), (-.40, .037, .041)], "sock", 8, (0, 1, 1, 0), caps=(False, False)); m.build("Shin" + S + "_work")
+        if s < 0: m = Mesh(); m.loft([(.03, .062, .066, 0, .004), (-.10, .062, .070, 0, -.010), (-.25, .058, .064, 0, -.006), (-.372, .060, .068, 0, .004)], "work_tan", 8, LEG(157, 245.5), caps=(True, False)); m.loft([(-.30, .040, .045), (-.40, .037, .041)], "sock", 8, (0, 1, 1, 0), caps=(False, False)); m.build("Shin" + S + "_work")
         else:                                                                   # chain-side leg rolled up, as is right and proper
-            m = Mesh(); m.loft([(.03, .062, .066, 0, .004), (-.06, .063, .070, 0, -.006)], "canvaspant", 8, (0, 1, 1, .6), caps=(True, False)); m.loft([(-.045, .068, .076, 0, -.008), (-.105, .067, .075, 0, -.012)], "noise#a88c60", 8, caps=(False, False))
+            m = Mesh(); m.loft([(.03, .062, .066, 0, .004), (-.06, .063, .070, 0, -.006)], "work_tan", 8, LEG(157, 177), caps=(True, False)); m.loft([(-.045, .068, .076, 0, -.008), (-.105, .067, .075, 0, -.012)], "work_tan", 8, LEG(246.5, 255.5), caps=(False, False))
             m.loft([(-.06, .052, .060, 0, -.010), (-.20, .046, .052, 0, -.012), (-.33, .034, .038)], "skin", 8, (0, 1, 1, 0)); m.loft([(-.24, .044, .049, 0, -.006), (-.38, .038, .042)], "sock", 8, (0, 1, 1, 0), caps=(False, False)); m.build("Shin" + S + "_work")
         m = Mesh()                                                              # canvas high-tops: white sole, toe cap, star patch
         m.loft([(.075, .047, .052, 0, -.004), (.03, .044, .050, 0, -.004), (-.03, .042, .060, 0, .004)], "canvas", 8, (0, 1, 1, .4), caps=(False, False))

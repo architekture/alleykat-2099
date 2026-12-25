@@ -1575,7 +1575,7 @@ func clip() -> void:
 	for top in Game.PARTS.TOP.size():
 		if Game.PARTS.TOP[top][1] not in ["tee/shirt", "tank/tank", "jersey/jersey", "wind/wind_grey", "hoodie/hoodie_grey", "surplus/surplus_olive"]: continue      # same cut, other print
 		for bag in [0, 2, 3, 5]: combos.append({"TOP": top, "BAG": bag, "BOTTOM": (top + bag) % 4})
-		for b in Game.PARTS.BOTTOM.size(): combos.append({"TOP": top, "BAG": 0, "BOTTOM": b})
+		for b in Game.kinds("BOTTOM").map(func(k: String) -> int: return Game.variants("BOTTOM", k)[0]): combos.append({"TOP": top, "BAG": 0, "BOTTOM": b})
 	for build in combos:
 		rig.setup(build)
 		bike.setup(build)

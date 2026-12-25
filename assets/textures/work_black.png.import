@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dmedlbmlupo3x"
-path="res://.godot/imported/lycra.png-8304da0cb7ac316e962e210f40a22c04.ctex"
+uid="uid://ccccmtj4sl6j7"
+path="res://.godot/imported/work_black.png-85df7bfe3768e0afcbe4da592f6ee287.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/lycra.png"
-dest_files=["res://.godot/imported/lycra.png-8304da0cb7ac316e962e210f40a22c04.ctex"]
+source_file="res://assets/textures/work_black.png"
+dest_files=["res://.godot/imported/work_black.png-85df7bfe3768e0afcbe4da592f6ee287.ctex"]
 
 [params]
 

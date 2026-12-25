@@ -269,7 +269,7 @@ func worn() -> void:                                        # every outfit on a 
 		var r := RiderRig.new()
 		root.add_child(b)
 		root.add_child(r)
-		var fit := {"BARS": i % 3, "TOP": i % 5, "BOTTOM": i % 4, "SHOES": i % 3, "BAG": i % 4, "HEADWEAR": 5 - i}
+		var fit := {"BARS": i % 3, "TOP": i % 5, "BOTTOM": [5, 28, 9, 19, 23, 27][i], "SHOES": i % 3, "BAG": i % 4, "HEADWEAR": 5 - i}
 		b.setup(fit)
 		r.setup(fit)
 		b.crank_angle = i * 1.1
@@ -1307,7 +1307,7 @@ func wardrobe() -> void:                                    # or `wardrobe bag` 
 func variants() -> void:
 	var m := _menu(2)
 	await frames(60)
-	for k in [["BAG", 5], ["BAG", 8], ["BAG", 10], ["TOP", 1], ["TOP", 11], ["TOP", 19], ["TOP", 39], ["TOP", 30], ["HEADWEAR", 1], ["BOTTOM", 1], ["SHOES", 1]]:
+	for k in [["BAG", 5], ["BAG", 8], ["BAG", 10], ["TOP", 1], ["TOP", 11], ["TOP", 19], ["TOP", 39], ["TOP", 30], ["HEADWEAR", 1], ["BOTTOM", 1], ["BOTTOM", 28], ["BOTTOM", 18], ["BOTTOM", 24], ["SHOES", 1]]:
 		m.row = Menu.CATS[Menu.FITS].find(k[0])
 		m.look_t = 0.0
 		Game.loadout[k[0]] = k[1]

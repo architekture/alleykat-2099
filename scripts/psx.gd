@@ -18,7 +18,7 @@ static func mat(id: String, tint := Color.WHITE) -> ShaderMaterial:
 	m.set_shader_parameter("tex_far", tex)
 	if parts[0].begins_with("mural") or parts[0] == "checker": m.set_shader_parameter("pull", 0.003)      # painted on something
 	m.set_shader_parameter("tint", tint * (Color(parts[1]) if parts.size() > 1 else Color.WHITE))
-	m.set_shader_parameter("cutout", parts[0] in CUTOUT or parts[0].begins_with("tank_"))
+	m.set_shader_parameter("cutout", parts[0] in CUTOUT or parts[0].get_slice("_", 0) in ["tank", "cut", "cargo", "run"] and "_" in parts[0])
 	_mats[key] = m
 	return m
 
