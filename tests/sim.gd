@@ -420,6 +420,8 @@ func flow() -> void:
 	add_child(main)
 	await ticks(20)
 	check(main.screen is Film, "boots to the film")
+	await press(KEY_F11)
+	check(main.screen is Film and Game.fullscreen != -1, "F11 is fullscreen, and does not skip it")
 	await key("accept")
 	check(main.screen is Menu and main.screen.page == "title", "a button skips it to the title screen, and no further")
 	await ticks(20)
@@ -473,10 +475,99 @@ func flow() -> void:
 	await key("accept")
 	await ticks(20)
 	check(main.screen is Race and main.screen != r, "race again reloads a fresh race")
+	await until(func() -> bool: return main.screen.countdown == 0.0)
+	await ticks(60)
+	r = main.screen
+	var there := [Game.level, Game.difficulty]
+	await key("pause")
+	await key("menu_down")
+	check(Hud.PAUSE[r.hud.row] == "GARAGE", "down picks GARAGE")
+	await key("pause")
+	check(not get_tree().paused and main.screen == r, "pause again resumes, whatever is picked")
+	await button(JOY_BUTTON_START)
+	check(get_tree().paused, "Start pauses")
+	await button(JOY_BUTTON_B)
+	check(not get_tree().paused and main.screen == r, "B resumes")
+	await button(JOY_BUTTON_START)
+	await button(JOY_BUTTON_START)
+	check(not get_tree().paused and main.screen == r, "and so does Start")
+	await key("pause")
+	check(Hud.PAUSE[r.hud.row] == "RESTART" and get_tree().paused, "RESTART is already picked")
+	await key("accept")
+	await ticks(20)
+	check(main.screen is Race and main.screen != r and main.screen.time == 0.0 and main.screen.countdown > 0.0 and not get_tree().paused, "which puts you back on the grid")
+	check([Game.level, Game.difficulty] == there and main.screen.rules == Game.DIFFICULTY[there[1]][1], "  in the same city at the same difficulty")
+	await key("pause")
+	await key("menu_up")
+	await key("accept")
+	await ticks(5)
+	check(main.screen is Menu and main.screen.page == "garage" and not get_tree().paused, "GARAGE goes to the garage")
+	await key("go")
+	await ticks(20)
 	await key("pause")
 	await key("quit_race")
 	await ticks(5)
-	check(main.screen is Menu and main.screen.page == "garage" and not get_tree().paused, "quit from pause returns to the garage")
+	check(main.screen is Menu and main.screen.page == "garage" and not get_tree().paused, "and so does the quit key")
+	var m: Menu = main.screen
+	var gone := [0]
+	check(m.exit.is_connected(get_tree().quit), "EXIT GAME quits")
+	m.exit.disconnect(get_tree().quit)                         # but not today
+	m.exit.connect(func() -> void: gone[0] += 1)
+	await ticks(20)
+	for section in 4:
+		await key("back")
+		check(m.leave == 0 and m.page == "garage", "Esc in %s asks first" % Menu.TABS[m.section])
+		var was := [m.section, m.row]
+		await key("menu_down")
+		await key("back")
+		check(m.leave == -1 and m.page == "garage" and [m.section, m.row] == was, "  Esc again: never mind")
+		await key("menu_right")
+	await key("back")
+	await key("accept")
+	check(m.leave == -1 and m.page == "garage" and main.screen == m and gone[0] == 0, "STAY stays")
+	await key("back")
+	await key("menu_up")
+	await key("accept")
+	check(gone[0] == 1, "EXIT GAME is one up, and asks once")
+
+## Text over a chunky world: the world at a quarter of the size of the canvas, blown up in hard pixels, and a window that shows the canvas in whole pixels.
+func crisp() -> void:
+	var v := get_viewport()
+	var g := func(k: String) -> Variant: return ProjectSettings.get_setting(k)
+	var canvas := Vector2(g.call("display/window/size/viewport_width"), g.call("display/window/size/viewport_height"))
+	var shown := Vector2(g.call("display/window/size/window_width_override"), g.call("display/window/size/window_height_override")) / canvas
+	check(shown == shown.round() and shown.x == shown.y, "the window shows every pixel at %s" % shown)
+	check(canvas * v.scaling_3d_scale == Vector2(480, 270), "the world is %s" % (canvas * v.scaling_3d_scale))
+	check(v.scaling_3d_mode == Viewport.SCALING_3D_MODE_NEAREST, "and its pixels are hard (mode %d)" % v.scaling_3d_mode)      # the Mac has its own setting for this
+	for k in PixelUI.DETAIL: check(PixelUI.FINE % int(PixelUI.DETAIL[k]) == 0, "%s text: %d pixels to one of the world" % [k, PixelUI.DETAIL[k]])
+	PixelUI.width("A")
+	var same := true
+	for c in range(32, 96): same = same and PixelUI.font_fine.get_string_size(char(c), 0, -1, 16) == PixelUI.font.get_string_size(char(c), 0, -1, 8) * 2.0
+	check(same, "the fine letters take the same room as the old ones")
+
+## Every look has its fonts, no text comes out wider than the room our own letters take, and Tab flips through them without skipping the film.
+func fonts() -> void:
+	for i in PixelUI.LOOKS.size():
+		PixelUI.wear(i)
+		var wide := []
+		for role in ["small", "number", "loud", "card", "name", "logo"]:
+			var file: String = PixelUI.LOOKS[i][1][role][0]
+			if file != "" and not ResourceLoader.exists("res://assets/fonts/%s.ttf" % file): wide.append("no " + file)
+		var words: Array = Rival.ROSTER.map(func(o: Array) -> String: return o[0]) + Film.CARDS.map(func(o: Array) -> String: return o[1]) + ["10", "88", "FINISH!", "BIKE TOTALED", "DEAD LAST", "3RD PLACE", "WRONG WAY", "SIDEWALKS ARE FOR WALKING!"]
+		for w in words:
+			for k in [3, 4, 7]:
+				for role in ["", "card", "name"]:
+					if PixelUI.width(w, k, role) > w.length() * 6 * k: wide.append("%s at %d %s" % [w, k, role])
+					if PixelUI.width(w, k, role) < w.length() * 1.5 * k: wide.append("%s at %d %s is tiny" % [w, k, role])
+		for k in [7, 9]: if PixelUI.width("ALLEYKAT", k, "logo") > 456: wide.append("logo at %d" % k)
+		check(wide.is_empty(), "%s fits everywhere %s" % [PixelUI.LOOKS[i][0], wide])
+	PixelUI.wear(0)
+	var main: Node = load("res://scenes/main.tscn").instantiate()
+	add_child(main)
+	await ticks(20)
+	for i in PixelUI.LOOKS.size():
+		await press(KEY_TAB)
+		check(PixelUI.look == (i + 1) % PixelUI.LOOKS.size() and main.screen is Film, "Tab: %s, and the film plays on" % PixelUI.LOOKS[PixelUI.look][0])
 
 func press(k: Key) -> void:
 	for down in [true, false]:
@@ -549,7 +640,22 @@ func binds() -> void:
 	cfg.save(Game.save_path)
 	Game.reset_binds()
 	Game.load_settings()
-	check(Game.binds.eat.key == ["k:%d" % KEY_G] and Game.binds.attack.key == ["k:%d" % KEY_F] and Game.binds.eat.pad == ["b:%d" % JOY_BUTTON_A], "older saves: new action avoids a key you already use")
+	check(Game.binds.eat.key == ["k:%d" % KEY_G] and Game.binds.attack.key == ["k:%d" % KEY_F] and Game.binds.eat.pad == ["b:%d" % JOY_BUTTON_DPAD_UP], "older saves: new action avoids a key you already use")
+	var pad := func(a: String) -> Array: return Game.binds[a].pad.map(func(id: String) -> String: return Game.name_of(id))
+	for c_ in [["old defaults move", {}, ["D-PAD UP"], ["A"], ["D-PAD DOWN"], ["X", "RB"]], ["what you chose stays", {"eat": [JOY_BUTTON_B], "aero": [JOY_BUTTON_Y]}, ["B"], ["Y"], ["D-PAD DOWN"], ["X", "RB"]],
+			["a button you gave to something else is left alone", {"attack": [JOY_BUTTON_A]}, ["D-PAD UP"], ["Y"], ["D-PAD DOWN"], ["A"]]]:
+		cfg = ConfigFile.new()
+		for a in Game.ACTIONS: cfg.set_value("controls", a + "_pad", Game.MOVED.get(a, Game.ACTIONS[a][2]))
+		for a in c_[1]: cfg.set_value("controls", a + "_pad", c_[1][a].map(func(n: int) -> String: return "b:%d" % n))
+		cfg.save(Game.save_path)
+		Game.reset_binds()
+		Game.load_settings()
+		check([pad.call("eat"), pad.call("aero"), pad.call("look_back"), pad.call("attack")] == c_.slice(2), "older saves: %s" % c_[0])
+	Game.reset_binds()
+	Game.rebind("eat", "b:%d" % JOY_BUTTON_A)                 # an old default, but chosen today
+	Game.reset_binds()
+	Game.load_settings()
+	check(pad.call("eat") == ["A"] and pad.call("aero") == ["D-PAD UP"], "and today's choices are not mistaken for old ones")
 	Game.reset_binds()
 	check(Game.name_of(Game.binds.attack.key[0]) == "E" and Game.binds.skid.key.size() == 3, "reset restores defaults")
 
@@ -562,8 +668,12 @@ func attract() -> void:
 	var main: Node = load("res://scenes/main.tscn").instantiate()
 	add_child(main)
 	main.screen.sync = false                                  # faster than the music
+	var rooms := []
+	var built := func(n: Node) -> void: if n is Menu: rooms.append(get_tree().physics_interpolation)
+	get_tree().node_added.connect(built)
 	await until(func() -> bool: return not main.screen is Film, 4000)
 	check(main.screen is Menu and main.screen.page == "title" and main.patience == 30.0, "the film ends on the title screen")
+	check(main.screen._shout.playing and main.screen._shout.stream.resource_path.contains("ann_title") and main.screen._shout.bus == "ANNOUNCER", "ALLEYKAT! TWENTY! NINETY-NINE! as it comes up, nothing pressed")
 	await ticks(2)
 	check(not get_tree().physics_interpolation, "and leaves the races running as they always did")
 	await ticks(60 * 28)
@@ -599,14 +709,20 @@ func attract() -> void:
 	axis(JOY_AXIS_LEFT_X, 0.0)
 	await ticks(2)
 	check(main.screen is Menu and main.screen.page == "title", "a shove of the stick: title, and no further")
+	main.screen._shout.stop()
 	await press(KEY_ESCAPE)
 	check(main.screen.page == "garage", "any key: garage")
-	check(main.screen._shout.playing and main.screen._shout.stream.resource_path.contains("ann_title") and main.screen._shout.bus == "ANNOUNCER", "ALLEYKAT! TWENTY! NINETY-NINE!")
-	main.screen._shout.stop()
+	check(not main.screen._shout.playing, "no announcer on the way in")
 	await ticks(60 * 35)
 	check(main.screen is Menu and main.screen.page == "garage", "no demo starts while you are in the garage")
 	check(str([Game.level, Game.difficulty, Game.loadout, Game.binds, Game.volumes]) == mine, "your city, difficulty, bike and settings are as you left them")
+	get_tree().node_added.disconnect(built)
+	check(rooms.size() > 3 and not true in rooms, "no room was built with the film's smoothing on (%d built): the rug would stand up" % rooms.size())
 	check(not FileAccess.file_exists(Game.save_path), "nothing was saved")
+	await key("back")
+	await key("menu_down")
+	await key("accept")
+	check(main.screen.page == "title" and main.screen._shout.playing, "back out to the title and the announcer calls it again")
 
 ## Looks through the film's camera once everything has moved: how suddenly does it change speed?
 class Steady extends Node:
@@ -724,11 +840,14 @@ func options() -> void:
 	for i in 200: await get_tree().process_frame
 	var wide := m.ui.size.y / (2.0 * tan(deg_to_rad(m.cam.fov) / 2.0)) / (m.cam.global_position - at.origin).dot(at.basis.z) * Menu.SCREEN.x
 	check(absf(wide - Menu.DESKTOP.x) < 0.5 and m.cam.global_basis.z.dot(at.basis.z) > 0.99999, "the camera sits square to the laptop, pixel for pixel (%.2f of %d wide)" % [wide, Menu.DESKTOP.x])
+	Game.fullscreen = 1
 	Game.save_settings()
 	for b in Game.BUSES: Game.volumes[b] = 10
 	Game.subtitles = true
+	Game.fullscreen = -1
 	Game.load_settings()
 	check(Game.BUSES.all(func(b: String) -> bool: return Game.volumes[b] == 3) and not Game.subtitles and db.call("MUSIC") < -15.0, "volumes and subtitles survive a restart")
+	check(Game.fullscreen == 1, "so does fullscreen")
 	main.free()
 	boot()
 	check(r._loops.values().all(func(a: AudioStreamPlayer) -> bool: return a.bus == "AMBIENT") and Game._pool.all(func(a: AudioStreamPlayer) -> bool: return a.bus == "AMBIENT") and Game._music.bus == "MUSIC", "every sound in a race goes through a slider")
@@ -810,8 +929,8 @@ func bar() -> void:
 	await ticks(400)
 	check(p.speed() < plain * 1.03 and not p.rig.bar.visible, "wears off")
 	var o := dummy(p.pos + Vector2(0, 200), 0.0)
-	await button(JOY_BUTTON_A)
-	check(p.fuel_max > 8.5, "controller A works, and it lasts %.1f s from 200 m back" % p.fuel_max)
+	await button(JOY_BUTTON_DPAD_UP)
+	check(p.fuel_max > 8.5, "D-pad up works, and it lasts %.1f s from 200 m back" % p.fuel_max)
 	check(is_equal_approx(p.fuel_top, Bike.FUEL_TOP), "and hits full strength from back there")
 	o.queue_free()
 	r.bikes.erase(o)

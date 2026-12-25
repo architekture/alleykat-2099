@@ -4,10 +4,12 @@ class_name Menu extends Node3D
 ## The bike on the stand and the rider by the rail are the same BikeVisual and RiderRig you race.
 
 signal start
+signal exit
 
 enum {RACES, BIKE, FITS, OPTIONS}
 const TABS := ["RACES", "BIKE", "FITS", "OPTIONS"]
 const SETTINGS := ["DIFFICULTY", "ANNOUNCER", "OPPONENTS", "DRIVERS", "AMBIENT", "MUSIC", "SUBTITLES", "CONTROLS"]      # rows on the laptop. Volumes are named after their audio bus
+const LEAVE := ["STAY", "TITLE SCREEN", "EXIT GAME"]      # what Esc asks in the garage
 const CATS := {BIKE: ["FRAME", "BARS", "RIMS", "CRANKS", "TIRES"], FITS: ["HEADWEAR", "TOP", "BOTTOM", "SHOES", "BAG"]}
 const DESK := Vector3(-4.6, 0, -2.55)
 const GLOBE := Vector3(-4.22, 1.225, -2.50)
@@ -31,6 +33,7 @@ var section := RACES
 var row := 0
 var t := 0.0
 var crow := 0               # selected row on the controls page
+var leave := -1            # selected row of LEAVE, or -1: nobody is asking
 var waiting := 0.0         # seconds left to press a new binding
 var hold := 0.2            # ignore input briefly: after a capture, and when arriving from another screen
 var note := ""
@@ -45,11 +48,11 @@ var looking := ""           # gear the rider is checking out, and for how much l
 var look_t := 0.0
 var fuss := {}              # how far into each inspection pose the rider is, 0..1
 var ui: Panel_
-var laptop := Laptop_.new()
+var laptop := Laptop_.new(1)
 var kat: MeshInstance3D
 var _glass := SubViewport.new()
 var _voice := AudioStreamPlayer.new()      # lets you hear the volume you just set
-var _shout := AudioStreamPlayer.new()      # the announcer, on your way in
+var _shout := AudioStreamPlayer.new()      # the announcer, when the title comes up
 var _entered := -1
 var _sample := 0.0          # seconds until it plays
 var _heard := ""            # what it said, as a subtitle
@@ -73,24 +76,27 @@ class Panel_ extends PixelUI:
 		var H := size.y
 		var pad := Game.has_pad()
 		if menu.page == "title":
-			txt("ALLEYKAT", W / 2, 8, PixelUI.HOT, 7, 1)
-			txt("2099", W / 2 + 166, 62, PixelUI.CYAN, 3, 2)
+			txt("ALLEYKAT", W / 2, 8, PixelUI.HOT, 7, 1, "logo")
+			txt("2099", W / 2 + 204, 68, PixelUI.CYAN, 3, 2, "logo")
 			txt("NO BRAKES. NO MASTERS. ONE U-LOCK.", W / 2, H - 58, PixelUI.INK, 1, 1)
 			if fmod(menu.t, 1.0) < 0.65: txt("PRESS ANY BUTTON", W / 2, H - 42, PixelUI.YEL, 2, 1)
 			txt("SIXTEEN CITIES  *  ONE GEAR", W / 2, H - 18, PixelUI.DIM, 1, 1)
 			return
 		if menu.page == "controls": return                     # that is on the laptop
+		if menu.leave >= 0:
+			ask("LEAVING?", Menu.LEAVE, menu.leave)
+			return
 		_tabs(W, pad)
 		if menu.section == Menu.OPTIONS:
 			draw_rect(Rect2(0, H - 16, W, 16), Color(0.05, 0.02, 0.10, 0.85))
-			txt("LB/RB SECTION    UP/DOWN PICK    LEFT/RIGHT CHANGE    START RACE" if pad else "Q/E SECTION    W/S PICK    A/D CHANGE    R RACE", W / 2, H - 11, PixelUI.INK, 1, 1)
+			txt("LB/RB SECTION   UP/DOWN PICK   LEFT/RIGHT CHANGE   START RACE   B EXIT" if pad else "Q/E SECTION    W/S PICK    A/D CHANGE    R RACE    ESC EXIT", W / 2, H - 11, PixelUI.INK, 1, 1)
 			return
 		if menu.section == Menu.RACES: _races(pad)
 		else: _parts(W)
-		if menu._shout.playing and Game.subtitles: txt(String(Voices.lines.ann_title.lines[0]).get_slice("|", 0), W / 2 + 92, 32, PixelUI.YEL, 1, 1)
 		panel(Rect2(0, H - 38, W, 38), Color(0.05, 0.02, 0.10, 0.85), PixelUI.DIM)
-		txt(("LB/RB SECTION    D-PAD PICK    A RACE" if pad else "Q/E SECTION    W/A/S/D PICK    ENTER RACE") if menu.section == Menu.RACES else ("LB/RB SECTION    UP/DOWN PICK    LEFT/RIGHT CHANGE    START RACE" if pad else "Q/E SECTION    W/S PICK    A/D CHANGE    R RACE"), W / 2, H - 32, PixelUI.INK, 1, 1)
-		txt("%s PEDAL  %s SKID  %s STEER  %s SWING LOCK  %s EAT  %s AERO  %s LOOK BACK" % [Game.label("throttle"), Game.label("skid"), Game.steer_label(), Game.label("attack"), Game.label("eat"), Game.label("aero"), Game.label("look_back")], W / 2, H - 18, PixelUI.DIM, 1, 1)
+		txt(("LB/RB SECTION    D-PAD PICK    A RACE    B EXIT" if pad else "Q/E SECTION    W/A/S/D PICK    ENTER RACE    ESC EXIT") if menu.section == Menu.RACES else ("LB/RB SECTION   UP/DOWN PICK   LEFT/RIGHT CHANGE   START RACE   B EXIT" if pad else "Q/E SECTION    W/S PICK    A/D CHANGE    R RACE    ESC EXIT"), W / 2, H - 32, PixelUI.INK, 1, 1)
+		var use := "%s PEDAL  %s SKID  %s STEER  %s LOCK  %s EAT  %s AERO  %s LOOK" if pad else "%s PEDAL  %s SKID  %s STEER  %s SWING LOCK  %s EAT  %s AERO  %s LOOK BACK"      # buttons have longer names than keys
+		txt(use % [Game.label("throttle"), Game.label("skid"), Game.steer_label().replace("L-STICK", "STICK"), Game.label("attack"), Game.label("eat"), Game.label("aero"), Game.label("look_back")], W / 2, H - 18, PixelUI.DIM, 1, 1)
 
 	func _tabs(W: float, pad: bool) -> void:
 		draw_rect(Rect2(0, 0, W, 24), Color(0.05, 0.02, 0.10, 0.85))
@@ -287,6 +293,7 @@ func _ready() -> void:
 	var layer := CanvasLayer.new()
 	layer.add_child(ui)
 	add_child(layer)
+	if page == "title": _welcome()
 
 
 func _build_room() -> void:
@@ -309,8 +316,7 @@ func _build_room() -> void:
 	_hang("poster_a", BED + Vector3(-0.62, 1.85, -1.09), Vector2(0.60, 0.90), 0.05)
 	_hang("poster_b", BED + Vector3(0.12, 1.98, -1.09), Vector2(0.60, 0.90), -0.03)
 	_hang("shirt_c", BED + Vector3(0.95, 1.80, -1.09), Vector2(0.62, 0.46), 0.08)
-	var rug := _hang("rug", RIDER + Vector3(0, 0.02, 0.1), Vector2(2.2, 2.2))
-	rug.rotation = Vector3(-PI / 2, 0, 0.1)
+	_hang("rug", RIDER + Vector3(0, 0.02, 0.1), Vector2(2.2, 2.2), 0.1, true)
 	for k in [["Desk", DESK, 0.0], ["DeskClutter", DESK + Vector3(0, 0.782, 0), 0.0], ["DeskLamp", DESK + Vector3(0.72, 0.78, -0.25), PI], ["BikeStand", STAND, -PI / 2], ["Bench", Vector3(0.2, 0, -2.85), 0.0], ["Rail", RIDER + Vector3(1.0, 0, -1.2), -0.12],
 			["Bed", BED, 0.0], ["Duvet", BED, 0.0], ["Pillows", BED, 0.0], ["BedMess", BED, 0.0], ["Laptop", LAPTOP, 0.0], ["Nightstand", BED + Vector3(1.22, 0, -0.80), -0.1], ["Lights", BED + Vector3(0, 2.62, -1.08), 0.0]]:
 		var p := Psx.part("garage", k[0])
@@ -356,14 +362,14 @@ func screen() -> Transform3D:
 	return Transform3D(b, LAPTOP + Vector3(0, 0.022, -0.145) + b * Vector3(0, 0.137, 0.003))
 
 
-func _hang(tex: String, at: Vector3, size: Vector2, roll := 0.0) -> MeshInstance3D:
+func _hang(tex: String, at: Vector3, size: Vector2, roll := 0.0, flat := false) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	var q := QuadMesh.new()
 	q.size = size
 	mi.mesh = q
 	mi.material_override = Psx.mat(tex)
 	mi.position = at
-	mi.rotation.z = roll
+	mi.rotation = Vector3(-PI / 2 if flat else 0.0, 0, roll)
 	add_child(mi)
 	return mi
 
@@ -517,6 +523,22 @@ func _navigate() -> void:
 	var on := func(a: String) -> bool: return Input.is_action_just_pressed(a)
 	if page == "title" or Engine.get_process_frames() <= _entered:      # the press that got us in does nothing else
 		return
+	if leave >= 0:
+		if on.call("menu_up") or on.call("menu_down"):
+			leave = posmod(leave + (-1 if on.call("menu_up") else 1), LEAVE.size())
+			Game.sfx("blip", -8.0)
+		elif on.call("back"):
+			leave = -1
+			Game.sfx("blip", -8.0)
+		elif on.call("accept"):
+			Game.sfx("select", -6.0)
+			var what: String = LEAVE[leave]
+			leave = -1
+			if what == "TITLE SCREEN":
+				page = "title"
+				_welcome()
+			elif what == "EXIT GAME": exit.emit()
+		return
 	if page == "controls":
 		var n := Game.ACTIONS.size()
 		if on.call("menu_up") or on.call("menu_down"):
@@ -556,7 +578,11 @@ func _navigate() -> void:
 		else: _swap(1)
 	elif on.call("back"):
 		Game.save_settings()
-		page = "title"
+		leave = 0
+		_voice.stop()
+		_heard_t = 0.0
+		_sample = 0.0
+		Game.sfx("blip", -8.0)
 
 
 func _race() -> void:
@@ -592,7 +618,6 @@ func enter() -> void:
 	page = "garage"
 	_entered = Engine.get_process_frames() + 1
 	Game.sfx("select", -6.0)
-	_welcome()
 
 
 ## "ALLEYKAT! TWENTY! NINETY-NINE!"

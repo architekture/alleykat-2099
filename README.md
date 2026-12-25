@@ -29,12 +29,15 @@ A PS1-style messenger race through condensed, near-future cities. Godot 4.8 + Bl
 | Skid stop, powerslide | LT (analog) | S / Down / Space |
 | Steer | Left stick | A D / arrows |
 | Swing U-lock | X or RB | E |
-| Eat nutrition bar | A | F |
-| Aero tuck (hold) | B | Shift |
+| Eat nutrition bar | D-pad up | F |
+| Aero tuck (hold) | A | Shift |
 | Get up faster | mash A or X | mash E / Enter |
-| Look back / reset / pause | Y / Back / Start | Q / R / Esc |
+| Look back / reset / pause | D-pad down / Back / Start | Q / R / Esc |
+| Fullscreen | | F11 |
 
-**Menu:** any button gets you off the title screen. Q / E (LB / RB) pans between Races, Bike, Fits and Options, and goes round at the ends. Up / down (W / S) picks a row. Left / right (A / D, D-pad) or Enter (A) changes it; on Races, left / right crosses to the other column. Enter on a city, or R (Start) anywhere, starts the race.
+**Menu:** any button gets you off the title screen. Q / E (LB / RB) pans between Races, Bike, Fits and Options, and goes round at the ends. Up / down (W / S) picks a row. Left / right (A / D, D-pad) or Enter (A) changes it; on Races, left / right crosses to the other column. Enter on a city, or R (Start) anywhere, starts the race. Esc (B) asks whether to go back to the title screen or exit the game.
+
+**Paused:** restart the race or go to the garage. Restart is already picked, so Start then A (Esc then Enter) starts over. Esc (B or Start) resumes. Backspace is a shortcut to the garage.
 
 **Left alone** it runs like an arcade cabinet: film, title, demo race, title, demo race, title, film. Any button skips the film or a demo. The title waits 30 seconds, or 15 once the loop is running (top of `scripts/main.gd`).
 
@@ -58,6 +61,10 @@ These are the defaults. Remap them in the game under **Options > Controls** in t
 **Rebuild assets:** `tools/build_assets.sh` (needs Blender). Hand edits to `assets/blend/*.blend` are overwritten by this. To keep one, export it to `assets/models/*.glb` yourself and stop running the script for it. Material names (`denim`, `noise#ff0000`) map to `assets/textures/` through `scripts/psx.gd`.
 
 **Re-record voices:** `tools/setup_voices.sh` once (needs `uv`; downloads about 5 GB into `build/voices`, which you can delete any time), then edit `assets/voice/lines.json` and run `build/voices/env/bin/python tools/make_voices.py`. It only records lines that changed. Kokoro (Apache 2.0) invents each character, Chatterbox (MIT) performs the lines, Whisper (MIT) checks they are intelligible. No real person's voice is copied.
+
+**Windows build:** `tools/build_windows.sh` makes a zip with one `.exe` in `build/windows/` (64-bit Intel or AMD). Needs the export templates for your Godot version (Editor > Manage Export Templates), not Windows. Settings are in `export_presets.cfg`.
+
+**Record a video:** `tools/record.sh film`, `tools/record.sh demo tokyo` (any city) or `tools/record.sh attract` (two intros, two demos, the titles between) puts a 1080p60 MP4 with sound in `build/videos/`. Add `small` for half the file size. A game window opens while it records and closes by itself. You can cover or minimise it, just do not close it. Needs Blender, which does the MP4. `attract` uses about 5 GB of disk while it works.
 
 **Test:** `tests/run.sh` (a couple of minutes, headless). Flicker checks: `tests/flicker.py`. Screenshots: `tests/shots.tscn` with `tour_tokyo`, `ride_tokyo`, `zoo_tokyo` (any city), or `look_tokyo x,z,x,z` to stand somewhere and look somewhere else. Frame times: `legs tokyo` (every street), `drive tokyo` (55 s of a race), and `census` to count what a city makes the renderer draw.
 

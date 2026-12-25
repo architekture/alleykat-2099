@@ -57,6 +57,8 @@ flow
 binds
 options
 attract
+fonts
+crisp
 film 0
 film 1
 film 2

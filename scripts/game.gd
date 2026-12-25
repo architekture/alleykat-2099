@@ -8,11 +8,14 @@ const ACTIONS := {
 	"left": ["STEER LEFT", ["k:%d" % KEY_A, "k:%d" % KEY_LEFT], ["a:%d:-1" % JOY_AXIS_LEFT_X, "b:%d" % JOY_BUTTON_DPAD_LEFT]],
 	"right": ["STEER RIGHT", ["k:%d" % KEY_D, "k:%d" % KEY_RIGHT], ["a:%d:1" % JOY_AXIS_LEFT_X, "b:%d" % JOY_BUTTON_DPAD_RIGHT]],
 	"attack": ["SWING U-LOCK", ["k:%d" % KEY_E], ["b:%d" % JOY_BUTTON_X, "b:%d" % JOY_BUTTON_RIGHT_SHOULDER]],
-	"eat": ["EAT NUTRITION BAR", ["k:%d" % KEY_F], ["b:%d" % JOY_BUTTON_A]],
-	"aero": ["AERO TUCK (HOLD)", ["k:%d" % KEY_SHIFT], ["b:%d" % JOY_BUTTON_B]],
-	"look_back": ["LOOK BACK", ["k:%d" % KEY_Q], ["b:%d" % JOY_BUTTON_Y, "b:%d" % JOY_BUTTON_LEFT_SHOULDER]],
+	"eat": ["EAT NUTRITION BAR", ["k:%d" % KEY_F], ["b:%d" % JOY_BUTTON_DPAD_UP]],
+	"aero": ["AERO TUCK (HOLD)", ["k:%d" % KEY_SHIFT], ["b:%d" % JOY_BUTTON_A]],
+	"look_back": ["LOOK BACK", ["k:%d" % KEY_Q], ["b:%d" % JOY_BUTTON_DPAD_DOWN]],
 	"reset_bike": ["RESET BIKE", ["k:%d" % KEY_R], ["b:%d" % JOY_BUTTON_BACK]],
 	"pause": ["PAUSE", ["k:%d" % KEY_ESCAPE], ["b:%d" % JOY_BUTTON_START]]}
+# Controller defaults that have moved since BINDS 1. A save still holding one gets the new default; anything you chose yourself stays.
+const BINDS := 2
+const MOVED := {"eat": ["b:%d" % JOY_BUTTON_A], "aero": ["b:%d" % JOY_BUTTON_B], "look_back": ["b:%d" % JOY_BUTTON_Y, "b:%d" % JOY_BUTTON_LEFT_SHOULDER]}
 # menu navigation is not remappable, so no set of bindings can lock you out
 const FIXED := {
 	"menu_up": ["k:%d" % KEY_W, "k:%d" % KEY_UP, "b:%d" % JOY_BUTTON_DPAD_UP, "a:%d:-1" % JOY_AXIS_LEFT_Y],
@@ -24,11 +27,11 @@ const FIXED := {
 	"opt_prev": ["k:%d" % KEY_A, "k:%d" % KEY_LEFT, "b:%d" % JOY_BUTTON_DPAD_LEFT, "a:%d:-1" % JOY_AXIS_LEFT_X],      # change what is on it
 	"opt_next": ["k:%d" % KEY_D, "k:%d" % KEY_RIGHT, "b:%d" % JOY_BUTTON_DPAD_RIGHT, "a:%d:1" % JOY_AXIS_LEFT_X],
 	"go": ["k:%d" % KEY_R, "b:%d" % JOY_BUTTON_START],
-	"quit_race": ["k:%d" % KEY_BACKSPACE, "b:%d" % JOY_BUTTON_B]}
+	"quit_race": ["k:%d" % KEY_BACKSPACE]}
 const PAD_NAMES := {JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY_BUTTON_Y: "Y", JOY_BUTTON_BACK: "BACK", JOY_BUTTON_START: "START",
 	JOY_BUTTON_GUIDE: "GUIDE", JOY_BUTTON_LEFT_STICK: "L3", JOY_BUTTON_RIGHT_STICK: "R3", JOY_BUTTON_LEFT_SHOULDER: "LB", JOY_BUTTON_RIGHT_SHOULDER: "RB",
 	JOY_BUTTON_DPAD_UP: "D-PAD UP", JOY_BUTTON_DPAD_DOWN: "D-PAD DOWN", JOY_BUTTON_DPAD_LEFT: "D-PAD LEFT", JOY_BUTTON_DPAD_RIGHT: "D-PAD RIGHT"}
-const SPARES := {"key": [KEY_F, KEY_G, KEY_C, KEY_V, KEY_X], "pad": [JOY_BUTTON_A, JOY_BUTTON_RIGHT_STICK, JOY_BUTTON_LEFT_STICK, JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN]}
+const SPARES := {"key": [KEY_F, KEY_G, KEY_C, KEY_V, KEY_X], "pad": [JOY_BUTTON_Y, JOY_BUTTON_B, JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_STICK, JOY_BUTTON_LEFT_STICK]}
 const STATS := ["SPEED", "ACCEL", "HANDLING", "TOUGHNESS"]
 const BASE := [3, 3, 3, 3]
 const MUSIC_DB := -13.0
@@ -96,6 +99,7 @@ var loadout := {"FRAME": 0, "BARS": 0, "RIMS": 0, "CRANKS": 0, "TIRES": 0, "HEAD
 var binds := {}
 var volumes := {}             # bus -> 0..LOUDEST
 var subtitles := true
+var fullscreen := -1          # 1 yes, 0 no, -1 never asked: then only if the window is too big for the screen
 var save_path := "user://garage.cfg"
 var args := OS.get_cmdline_user_args()
 var _pool: Array[AudioStreamPlayer] = []
@@ -135,6 +139,9 @@ func _exit_tree() -> void:                                  # drop static caches
 	Psx._scenes.clear()
 	Voices.lines = {}
 	PixelUI.font = null
+	PixelUI.font_fine = null
+	PixelUI._files.clear()
+	PixelUI._fits.clear()
 
 
 func load_settings() -> void:
@@ -147,16 +154,20 @@ func load_settings() -> void:
 	level = clampi(int(cfg.get_value("garage", "LEVEL", 0)), 0, CityMap.LEVELS.size() - 1)
 	for b in BUSES: volumes[b] = clampi(int(cfg.get_value("sound", b, LOUDEST)), 0, LOUDEST)
 	subtitles = bool(cfg.get_value("sound", "SUBTITLES", true))
+	fullscreen = clampi(int(cfg.get_value("display", "FULLSCREEN", -1)), -1, 1)
 	apply_volumes()
+	var old := int(cfg.get_value("controls", "BINDS", 1)) < BINDS
+	var moved := func(a: String, dev: String) -> bool: return old and dev == "pad" and a in MOVED and cfg.get_value("controls", a + "_pad", []) == MOVED[a]
 	for a in ACTIONS:
 		for dev in ["key", "pad"]:
+			if moved.call(a, dev): continue
 			var ids: Variant = cfg.get_value("controls", a + "_" + dev, [])
 			if ids is Array:
 				var ok: Array = ids.filter(func(id: Variant) -> bool: return id is String and is_pad(id) == (dev == "pad") and to_event(id) != null)
 				if not ok.is_empty(): binds[a][dev] = ok
-	for a in ACTIONS:                                       # an action added since this file was saved must not steal a key you already use
+	for a in ACTIONS:                                       # an action added or moved since this file was saved must not steal a key you already use
 		for dev in ["key", "pad"]:
-			if cfg.has_section_key("controls", a + "_" + dev): continue
+			if cfg.has_section_key("controls", a + "_" + dev) and not moved.call(a, dev): continue
 			var taken := []
 			for o in ACTIONS:
 				if o != a: taken += binds[o][dev]
@@ -177,9 +188,32 @@ func save_settings() -> void:
 	cfg.set_value("garage", "LEVEL", level)
 	for b in BUSES: cfg.set_value("sound", b, volumes[b])
 	cfg.set_value("sound", "SUBTITLES", subtitles)
+	cfg.set_value("display", "FULLSCREEN", fullscreen)
+	cfg.set_value("controls", "BINDS", BINDS)
 	for a in ACTIONS:
 		for dev in ["key", "pad"]: cfg.set_value("controls", a + "_" + dev, binds[a][dev])
 	cfg.save(save_path)
+
+
+## When the game opens.
+func open_window() -> void:
+	if "--test" in args or DisplayServer.get_name() == "headless": return
+	var room := DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen()).size
+	var need := DisplayServer.window_get_size_with_decorations()
+	if fullscreen == 1 or fullscreen == -1 and (need.x > room.x or need.y > room.y): _fill(true)
+
+
+## F11.
+func toggle_fullscreen() -> void:
+	var on := not DisplayServer.window_get_mode() in [DisplayServer.WINDOW_MODE_FULLSCREEN, DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]
+	fullscreen = int(on)
+	_fill(on)
+	save_settings()
+
+
+func _fill(on: bool) -> void:                               # exclusive: the other kind leaves a line of pixels round the edge on Windows
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN if on else DisplayServer.WINDOW_MODE_WINDOWED)
+	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN if on else Input.MOUSE_MODE_VISIBLE
 
 
 # ---------------------------------------------------------------- controls
@@ -216,7 +250,7 @@ static func to_event(id: String) -> InputEvent:
 static func from_event(e: InputEvent) -> String:
 	if e is InputEventKey and e.pressed and not e.echo:
 		var k: int = e.physical_keycode if e.physical_keycode else e.keycode
-		return "k:%d" % k if k else ""
+		return "k:%d" % k if k and k != KEY_F11 else ""      # F11 is fullscreen, everywhere
 	if e is InputEventJoypadButton and e.pressed:
 		return "b:%d" % e.button_index
 	if e is InputEventJoypadMotion and absf(e.axis_value) > 0.6:
@@ -243,7 +277,7 @@ func apply_binds() -> void:
 ## Make `id` the main binding of `action`. Another action holding it falls back to its spare,
 ## or takes our old one if it has none, so nothing is ever left unbound.
 func rebind(action: String, id: String) -> String:
-	if action == "pause" and id in ["k:%d" % KEY_BACKSPACE, "b:%d" % JOY_BUTTON_B]:
+	if action == "pause" and id == "k:%d" % KEY_BACKSPACE:
 		return "%s QUITS TO THE GARAGE WHILE PAUSED" % name_of(id)
 	var dev := "pad" if is_pad(id) else "key"
 	var old: String = binds[action][dev][0]

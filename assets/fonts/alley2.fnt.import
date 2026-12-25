@@ -1,0 +1,17 @@
+[remap]
+
+importer="font_data_bmfont"
+type="FontFile"
+uid="uid://bc5jakwppl3nn"
+path="res://.godot/imported/alley2.fnt-be4de2420541b86638c4496b02212b5f.fontdata"
+
+[deps]
+
+source_file="res://assets/fonts/alley2.fnt"
+dest_files=["res://.godot/imported/alley2.fnt-be4de2420541b86638c4496b02212b5f.fontdata"]
+
+[params]
+
+fallbacks=[]
+compress=true
+scaling_mode=2
