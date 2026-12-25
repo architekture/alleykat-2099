@@ -364,6 +364,34 @@ func _pick_rider(m: Menu) -> void:
 	check(m.rig.combed == (Game.kind("HEADWEAR", Game.loadout.HEADWEAR) != "none"), "with the hat back on")
 	m._pan(-1)
 
+## V and Y open the whole bike, the rider on it or the outfit, turning like the clothes do. Nothing else works until it is closed, and nothing changed.
+func _spin(m: Menu) -> void:
+	var here := m.section
+	var had := [Game.loadout.duplicate(), Game.rider]
+	for section in [Menu.BIKE, Menu.WHO, Menu.FITS]:
+		m._pan(section - m.section)
+		await press(KEY_V)
+		var g := m.turntable
+		check(m.showing and [g._bike != null, g._rig != null] == {Menu.BIKE: [true, false], Menu.WHO: [true, true], Menu.FITS: [false, true]}[section], "V in %s shows %s" % [Menu.TABS[section], {Menu.BIKE: "only the bike", Menu.WHO: "the rider on the bike", Menu.FITS: "the rider on foot"}[section]])
+		var was := g.turn
+		for i in 60: await get_tree().process_frame
+		check(m.show_t == 1.0 and absf(fposmod(g.turn - was, TAU) - GearView.TURN) < 0.03, "  turning as fast as the clothes on the rack")
+		if g._rig: check(g._rig.who == Game.rider and g._rig.combed == (section == Menu.FITS and Game.kind("HEADWEAR", Game.loadout.HEADWEAR) != "none"), "  that is you, dressed as on the screen behind it")
+		var row := m.row
+		for k in [KEY_S, KEY_D, KEY_E, KEY_ENTER, KEY_R]: await press(k)
+		check(m.showing and [m.section, m.row, m.pick] == [section, row, -1], "  and the menu behind it waits")
+		await press(KEY_ESCAPE)
+		check(not m.showing and m.leave < 0, "  Esc closes it, and only it")
+		await button(JOY_BUTTON_Y)
+		check(m.showing, "  Y opens it")
+		await button(JOY_BUTTON_Y)
+		check(not m.showing, "  and closes it")
+	m._pan(Menu.RACES - m.section)
+	await press(KEY_V)
+	check(not m.showing, "V does nothing in RACES")
+	check(had == [Game.loadout, Game.rider], "and nothing you ride or wear has changed")
+	m._pan(here - m.section)
+
 func garage() -> void:
 	var m := Menu.new()
 	add_child(m)
@@ -439,6 +467,7 @@ func garage() -> void:
 	var last: int = m.rack[4]
 	await press(KEY_ENTER)
 	check(m.pick < 0 and Game.loadout.BAG == last, "Enter puts on the one you are looking at")
+	await _spin(m)
 	m._pan(Menu.BIKE - Menu.FITS)
 	m.row = 0
 	for i in 240: await get_tree().process_frame

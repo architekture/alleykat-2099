@@ -1388,6 +1388,34 @@ func people() -> void:
 				await snap("p%d-%s-%s" % [f, v, id])
 			r.free()
 
+## Portraits: from the front, half turned and from the side, bare-headed. Any rider ids: only them.
+func faces() -> void:
+	var root := Node3D.new()
+	add_child(root)
+	root.add_child(Psx.environment())
+	var sun := Psx.sun()
+	sun.light_color = Color.WHITE
+	sun.light_energy = 0.66
+	root.add_child(sun)
+	get_viewport().scaling_3d_scale = 1.0
+	var cam := Camera3D.new()
+	cam.fov = 24
+	root.add_child(cam)
+	var some := Riders.ids().filter(func(id: String) -> bool: return id in Game.args)
+	for id in some if some else Riders.ids():
+		var r := RiderRig.new()
+		root.add_child(r)
+		r.setup({"WHO": id, "HEADWEAR": Game.variants("HEADWEAR", "none")[0], "TOP": Game.variants("TOP", "tank")[0], "BAG": Game.variants("BAG", "none")[0]})
+		r.stand(0.0, 0.0, 0.0)
+		var at: Vector3 = r.parts.Torso.transform * r.parts.Head.position + Vector3(0, 0.12, -0.01)
+		var n := 0
+		for a in [0.0, 0.7, PI / 2, -0.7]:
+			cam.look_at_from_position(at + Vector3(sin(a), 0.06, -cos(a)) * 1.15, at)
+			await frames(2)
+			await snap("face-%s-%d" % [id, n])
+			n += 1
+		r.free()
+
 ## Bare-headed and in a few hats, riding, from behind and from the front.
 func heads() -> void:
 	var root := Node3D.new()
@@ -1468,6 +1496,31 @@ func variants() -> void:
 			await snap("rack-bag-5-3")
 		m.pick = -1
 		await frames(20)
+
+## The whole bike, everybody on it, and the outfit, turning in the middle of the screen.
+func spins() -> void:
+	var m := _menu(Menu.BIKE)
+	for k in [[Menu.BIKE, "gus"], [Menu.WHO, "gus"], [Menu.WHO, "vik"], [Menu.WHO, "sol"], [Menu.WHO, "mina"], [Menu.FITS, "sol"], [Menu.FITS, "vik"]]:
+		if m.section != k[0]: m._pan(k[0] - m.section)
+		Game.rider = k[1]
+		if k[0] == Menu.WHO: m.row = Riders.ids().find(k[1])
+		m._dress()
+		await frames(100)
+		if k[1] == "gus": await snap("spin-%d-%s-hint" % [k[0], k[1]])
+		await _tap("spin")
+		for i in 4:
+			await frames([8, 60, 200, 200][i])
+			await snap("spin-%d-%s-%d" % [k[0], k[1], i])
+		await _tap("back")
+		await frames(20)
+
+func _tap(action: String) -> void:
+	for down in [true, false]:
+		var e := InputEventAction.new()
+		e.action = action
+		e.pressed = down
+		Input.parse_input_event(e)
+		await frames(2)
 
 func bagrace(k: int) -> void:                                # bagrace_<city>: three bags at racing distance
 	Game.level = maxi(k, 0)

@@ -4,6 +4,7 @@
 The number also lives in `project.godot` (`config/version`), and each version from 0.2.9 on has a git tag. Earlier ones were counted afterwards from the request history and have no save point.
 
 ## 2026-12-24
+- **0.3.10** V (Y on a controller) on BIKE, RIDER and FITS opens it all in the middle of the screen, turning as slowly as the clothes on the rack: the bare bike, the rider on it, or the rider standing around in the outfit. Sol and Mina have a chin, a jawline and a better nose. The announcer yells RIDER DOWN
 - **0.3.9** Vik, Sol and Mina have bodies of their own instead of Gus's at another size: shoulders, chest, waist, hips, back, thighs and calves measured one by one, every piece of clothing cut to them, and their own way of standing. Heights from 5'5" to 5'11", on the RIDER screen. What you can hit and what can hit you is the same size for everybody
 - **0.3.8** Four people to ride as: Gus, who was always there, and Vik, Sol and Mina, each with their own build, face, hair and tattoos. New section RIDER between BIKE and FITS. Everything on the rack fits everybody, and changing rider does not change your clothes. Nobody is faster than anybody else
 - **0.3.7** 29 new hats, 35 in all: a cap for each of the five team jerseys and five more, beanies (two with a pom), bucket hats, cones, helmets and a leather hairnet. NONE is headwear too: under it is a short fro, and some of it shows under every hat

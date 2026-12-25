@@ -53,8 +53,25 @@ WEAR = ("Pelvis", "Torso", "Bag", "UpperArm", "Forearm", "Thigh", "Shin", "Foot"
 
 # ------------------------------------------------------------ heads. From the hat line (z = .165) up they are all the same size, so every hat fits
 SKULL = [(-.01, .040, .045, 0, .02), (.03, .062, .078, 0, .022), (.075, .074, .092, 0, .014), (.13, .083, .102, 0, .006), (.19, .084, .106), (.24, .070, .088), (.265, .035, .045)]
-def head(jaw=SKULL[:4], nose=(.026, .036, .045), at=.118, tip=(.6, .45), ear=1.0):
-    m = Mesh(); m.loft(list(jaw) + SKULL[4:], "face", 12, power=.9); m.box((0, at, .10), nose, "skin", taper=tip)
+def head(jaw=SKULL[:4], nose=(.026, .036, .045), at=.118, tip=(.6, .45), ear=1.0, chin=None, stud=False):
+    """chin: a jaw with bones in it instead of a round one. How far forward the chin is, how wide, how far out the corners are, how steep the jawline runs up to them."""
+    m = Mesh(); m.loft(list(jaw) + SKULL[4:], "face", 18 if chin else 12, power=.9)
+    if chin:
+        out, wide, corner, rise = chin; low = jaw[0][0]
+        def bone(p):
+            x, y, z = p; k = max(0, 1 - (z - low) / .058)
+            if y > 0: y += out * exp(-(x / wide) ** 2 - ((z - low - .006) / .021) ** 2) - .0025 * exp(-(x / .024) ** 2 - ((z - .036) / .008) ** 2) + .0035 * exp(-(x / .020) ** 2 - ((z - .058) / .012) ** 2)      # chin, the dip above it, lips
+            x += (1 if x > 0 else -1) * corner * exp(-((y - .004) / .034) ** 2 - ((z - .024) / .026) ** 2) * min(1, abs(x) / .02)
+            return (x, y, z + rise * min(max(.066 - y, 0), .070) * k)
+        m.v = [bone(p) for p in m.v]
+        w, d, h = nose; f = lambda z: float(np.interp(z, [r[0] for r in list(jaw) + SKULL[4:]], [r[2] + (list(r) + [0, 0])[4] for r in list(jaw) + SKULL[4:]]))      # the face, at this height
+        z0, z1, z2 = .080, .087, .080 + h; B, T = (0, f(z2) - .002, z2), (0, f(z1) + d, z1); U = (0, f(z0) + d * .55, z0)
+        for s in (-1, 1):                                                         # a nose: bridge, tip, wings, and the underside in shadow
+            b, t, g, c = (s * w * .30, f(z2) - .006, z2), (s * w * .20, T[1] - .002, z1), (s * w * .5, f(z0) - .004, z0 + .003), (s * w * .62, f(z0) - .010, z1 + .012)
+            for q, u in (((B, T, t, b), .80), ((b, t, g, c), .30), ((t, T, U, g), .03)): m.face(q if s < 0 else q[::-1], [(.4, u), (.6, u), (.6, u + .05), (.4, u + .05)], "skin")
+        m.loft([(.005, .033, .038, 0, -.004), (.055, .033, .038, 0, -.004)], "skin", 12)      # the jaw no longer covers the top of the neck
+        if stud: m.box((w * .50, f(z0) + .003, z1 + .002), (.005, .005, .005), "noise#f4f8ff")
+    else: m.box((0, at, .10), nose, "skin", taper=tip)
     for s in (-1, 1): m.box((s * .087, -.004, .105), (.016, .034 * ear, .05 * ear), "skin")
     m.build("Head")
 
@@ -125,8 +142,8 @@ def mina(h):
 J = SKULL
 PEOPLE = {      # head shape, haircut, seed
     "vik": (dict(jaw=[(-.012, .042, .044, 0, .024), (.03, .063, .078, 0, .023), (.075, .073, .092, 0, .014), J[3]], nose=(.027, .040, .050), tip=(.55, .40)), vik, 11),
-    "sol": (dict(jaw=[(-.006, .032, .040, 0, .026), (.03, .057, .075, 0, .022), (.075, .074, .092, 0, .013), J[3]], nose=(.024, .030, .038), at=.115, tip=(.6, .4), ear=.9), sol, 12),
-    "mina": (dict(jaw=[(-.008, .029, .038, 0, .027), (.03, .053, .073, 0, .022), (.075, .071, .091, 0, .013), J[3]], nose=(.022, .025, .034), at=.113, tip=(.65, .35), ear=.88), mina, 13),
+    "sol": (dict(jaw=[(-.006, .036, .046, 0, .028), (.012, .051, .061, 0, .025), (.032, .063, .074, 0, .020), (.055, .071, .084, 0, .016), (.075, .074, .092, 0, .013), J[3]], nose=(.026, .019, .046), ear=.9, chin=(.013, .026, .005, .46), stud=True), sol, 12),
+    "mina": (dict(jaw=[(-.008, .031, .043, 0, .028), (.012, .047, .059, 0, .025), (.032, .060, .073, 0, .020), (.055, .067, .083, 0, .016), (.075, .072, .091, 0, .013), J[3]], nose=(.024, .016, .042), ear=.88, chin=(.013, .024, .005, .50)), mina, 13),
 }
 
 

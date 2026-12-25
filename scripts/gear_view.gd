@@ -1,7 +1,9 @@
 class_name GearView extends SubViewport
-## A shop window: one piece of clothing turning slowly on a dummy, in a small world of its own.
+## A shop window: something turning slowly in a small world of its own. One piece of clothing on a dummy, or all of the bike, the rider on it, or the outfit.
 
 const PIXELS := Vector2i(352, 340)        # twice as fine as the garage, so the print on things can be read
+const WIDE := Vector2i(584, 340)          # the same, for all of it
+const FIRST := {"BIKE": 1.5 * PI, "WHO": 1.5 * PI + 0.75, "FITS": -0.35}      # what you see of it first: the chain side, that with a face, the front
 const TURN := 0.49                         # radians a second: once round in thirteen seconds
 const DUMMY := Color("57506e")
 const SHOW := {"HEADWEAR": ["Head"], "TOP": ["Torso", "UpperArmL", "UpperArmR"], "BOTTOM": ["Pelvis", "ThighL", "ThighR"], "SHOES": ["FootL", "FootR"], "BAG": ["Bag"]}
@@ -11,10 +13,13 @@ var turn := 0.0
 var _table := Node3D.new()
 var _cam := Camera3D.new()
 var _shown := []
+var _t := 0.0
+var _rig: RiderRig                      # somebody alive, to keep moving
+var _bike: BikeVisual
 
 
-func _init() -> void:
-	size = PIXELS
+func _init(pixels := PIXELS) -> void:
+	size = pixels
 	scaling_3d_scale = 1.0                 # not the quarter that the world gets
 	own_world_3d = true
 	transparent_bg = true
@@ -38,7 +43,7 @@ func show_gear(cat: String, i: int) -> void:
 	if _shown == [cat, i, Game.rider]: return
 	if _shown.is_empty() or _shown[0] != cat: turn = FACING[cat]
 	_shown = [cat, i, Game.rider]
-	for c in _table.get_children(): c.free()
+	_clear()
 	var rig := RiderRig.new()
 	_table.add_child(rig)
 	rig.setup({cat: i, "WHO": Game.rider})
@@ -66,6 +71,55 @@ func show_gear(cat: String, i: int) -> void:
 	_table.rotation.y = PI - turn
 
 
+func _clear() -> void:
+	for c in _table.get_children(): c.free()
+	_rig = null
+	_bike = null
+
+
+## The whole thing. BIKE: only the bike, to look at the details. WHO: `fit` riding it. FITS: `fit` on foot, passing the time.
+func show_all(what: String, fit: Dictionary) -> void:
+	_clear()
+	_shown = [what, -1, fit.WHO]
+	turn = FIRST[what]
+	_t = 0.0
+	if what != "FITS":
+		_bike = BikeVisual.new()
+		_table.add_child(_bike)
+		_bike.setup(fit)
+		_bike.roll(PI / 2 * BikeVisual.GEAR * 0.34, false)           # cranks level
+		_bike.pose(0.0, 0.0)
+	if what != "BIKE":
+		_rig = RiderRig.new()
+		_table.add_child(_rig)
+		_rig.setup(fit)
+	_pose(0.0)
+	_table.transform = Transform3D.IDENTITY
+	var box := AABB()
+	for m: MeshInstance3D in _table.find_children("*", "MeshInstance3D", true, false):
+		if not m.is_visible_in_tree(): continue
+		var b := m.global_transform * m.get_aabb()
+		box = b if box.size == Vector3.ZERO else box.merge(b)
+	var shade := Psx.blob(Vector2(0.9, 0.8) if what == "FITS" else Vector2(1.0, 2.2), 0.5)
+	_table.add_child(shade)
+	var mid := Vector3(0, box.get_center().y, 0.0 if what == "FITS" else box.get_center().z)      # on foot they turn on the spot
+	for c in _table.get_children(): c.position -= mid
+	var round_ := maxf(box.end.z - mid.z, mid.z - box.position.z)
+	var lens := tan(deg_to_rad(_cam.fov / 2))
+	_cam.look_at_from_position(Vector3(0, 0.12, 1).normalized() * maxf(box.size.y * 0.54 / lens + round_ * 0.5, round_ * 1.05 / (lens * size.x / size.y) + round_ * 0.4), Vector3.ZERO)
+	_table.rotation.y = PI - turn
+
+
+## On the bike: a track stand. On foot: whatever people do while they wait.
+func _pose(dt: float) -> void:
+	_t += dt
+	if _rig and _bike:
+		_bike.roll(0.10 * cos(_t * 1.3) * dt, false)
+		_bike.pose(0.16 + 0.10 * sin(_t * 1.3), 0.0)
+		_rig.ride(_bike, 0.0, 0.25 * sin(_t * 0.9), 0.0, 1, 0.0, 0.30 * sin(_t * 0.5))
+	elif _rig: _rig.idle(_t, {})
+
+
 ## Whoever wears it is a shop dummy.
 func _undress(m: MeshInstance3D) -> void:
 	for k in m.mesh.get_surface_count():
@@ -74,5 +128,6 @@ func _undress(m: MeshInstance3D) -> void:
 
 func _process(dt: float) -> void:
 	if render_target_update_mode == SubViewport.UPDATE_DISABLED: return
+	_pose(dt)
 	turn = fposmod(turn + dt * TURN, TAU)
 	_table.rotation.y = PI - turn

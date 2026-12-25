@@ -26,6 +26,7 @@ const FIXED := {
 	"back": ["k:%d" % KEY_ESCAPE, "k:%d" % KEY_BACKSPACE, "b:%d" % JOY_BUTTON_B],
 	"opt_prev": ["k:%d" % KEY_A, "k:%d" % KEY_LEFT, "b:%d" % JOY_BUTTON_DPAD_LEFT, "a:%d:-1" % JOY_AXIS_LEFT_X],      # change what is on it
 	"opt_next": ["k:%d" % KEY_D, "k:%d" % KEY_RIGHT, "b:%d" % JOY_BUTTON_DPAD_RIGHT, "a:%d:1" % JOY_AXIS_LEFT_X],
+	"spin": ["k:%d" % KEY_V, "b:%d" % JOY_BUTTON_Y],                                    # look at it from all sides
 	"go": ["k:%d" % KEY_R, "b:%d" % JOY_BUTTON_START],
 	"quit_race": ["k:%d" % KEY_BACKSPACE]}
 const PAD_NAMES := {JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY_BUTTON_Y: "Y", JOY_BUTTON_BACK: "BACK", JOY_BUTTON_START: "START",

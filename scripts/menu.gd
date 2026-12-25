@@ -71,6 +71,9 @@ var rack := []              # what is on the rack: places in Game.PARTS, all of 
 var pick := -1             # which of them you are looking at, or -1: the rack is closed
 var open_t := 0.0          # how far open it is
 var window := GearView.new()
+var showing := false            # the bike, the rider or the outfit turns in the middle of the screen
+var show_t := 0.0               # how far open that is
+var turntable := GearView.new(GearView.WIDE)
 var _worn := {}             # the variant you last had on of each type, to come back to
 var _eye := Vector3.ZERO
 var _look := Vector3.ZERO
@@ -108,16 +111,18 @@ class Panel_ extends PixelUI:
 		elif menu.section == Menu.WHO: _riders()
 		else: _parts(W)
 		if menu.open_t > 0.0: _rack(W, H)
+		if menu.show_t > 0.0: _show(W, H)
 		panel(Rect2(0, H - 38, W, 38), Color(0.05, 0.02, 0.10, 0.85), PixelUI.DIM)
 		txt(("LB/RB SECTION    D-PAD PICK    A RACE    B EXIT" if pad else "Q/E SECTION    W/A/S/D PICK    ENTER RACE    ESC EXIT") if menu.section == Menu.RACES else _hint(pad), W / 2, H - 32, PixelUI.INK, 1, 1)
 		var use := "%s PEDAL  %s SKID  %s STEER  %s LOCK  %s EAT  %s AERO  %s LOOK" if pad else "%s PEDAL  %s SKID  %s STEER  %s SWING LOCK  %s EAT  %s AERO  %s LOOK BACK"      # buttons have longer names than keys
 		txt(use % [Game.label("throttle"), Game.label("skid"), Game.steer_label().replace("L-STICK", "STICK"), Game.label("attack"), Game.label("eat"), Game.label("aero"), Game.label("look_back")], W / 2, H - 18, PixelUI.DIM, 1, 1)
 
 	func _hint(pad: bool) -> String:
+		if menu.showing: return "Y OR B CLOSE" if pad else "V OR ESC CLOSE"
 		if menu.pick >= 0: return "D-PAD BROWSE      A WEAR IT      B BACK" if pad else "W/A/S/D BROWSE      ENTER WEAR IT      ESC BACK"
-		if menu.section == Menu.WHO: return "LB/RB SECTION   UP/DOWN PICK   A GET DRESSED   START RACE   B EXIT" if pad else "Q/E SECTION    W/S PICK    ENTER GET DRESSED    R RACE    ESC EXIT"
-		if menu.section == Menu.FITS and Game.on_row(Menu.CATS[Menu.FITS][menu.row]) != "NONE": return "LB/RB SECTION  UP/DOWN PICK  LEFT/RIGHT TYPE  A VARIANTS  START RACE  B EXIT" if pad else "Q/E SECTION   W/S PICK   A/D TYPE   ENTER VARIANTS   R RACE   ESC EXIT"
-		return "LB/RB SECTION   UP/DOWN PICK   LEFT/RIGHT CHANGE   START RACE   B EXIT" if pad else "Q/E SECTION    W/S PICK    A/D CHANGE    R RACE    ESC EXIT"
+		if menu.section == Menu.WHO: return "LB/RB SECTION  UP/DOWN PICK  A GET DRESSED  Y SPIN  START RACE  B EXIT" if pad else "Q/E SECTION   W/S PICK   ENTER GET DRESSED   V SPIN   R RACE   ESC EXIT"
+		if menu.section == Menu.FITS and Game.on_row(Menu.CATS[Menu.FITS][menu.row]) != "NONE": return "LB/RB SECTION  D-PAD PICK  A VARIANTS  Y SPIN  START RACE  B EXIT" if pad else "Q/E SECTION  W/S PICK  A/D TYPE  ENTER VARIANTS  V SPIN  R RACE  ESC EXIT"
+		return "LB/RB SECTION  UP/DOWN PICK  LEFT/RIGHT CHANGE  Y SPIN  START RACE  B EXIT" if pad else "Q/E SECTION   W/S PICK   A/D CHANGE   V SPIN   R RACE   ESC EXIT"
 
 	## The clothes rack: every variant of one type, the one you are looking at turning in the middle, what there is to say about it on the right.
 	func _rack(W: float, H: float) -> void:
@@ -160,6 +165,21 @@ class Panel_ extends PixelUI:
 		var lines: Array = fold(item[3], 21)
 		for k in lines.size(): txt(lines[k], 332, 61 + k * 12)
 		txt("WEARING IT" if i == Game.loadout[cat] else "%s  WEAR IT" % ("A" if Game.has_pad() else "ENTER"), 332, 208, PixelUI.CYAN if i == Game.loadout[cat] else PixelUI.INK)
+
+	## All of it, turning in the middle of the screen.
+	func _show(W: float, H: float) -> void:
+		var grow := smoothstep(0.0, 1.0, menu.show_t)
+		draw_rect(Rect2(0, 24, W, H - 62), Color(0.03, 0.01, 0.06, 0.72 * grow))
+		var half := (Vector2(150, 95) * grow).round()
+		var box := Rect2(Vector2(W, H) / 2 - half, half * 2)
+		panel(box, Color(0.07, 0.03, 0.14, 0.97))
+		if grow < 1.0: return
+		draw_rect(Rect2(box.position + Vector2(0, 1), Vector2(box.size.x, 13)), Color(1.0, 0.23, 0.6, 0.35))
+		txt({Menu.BIKE: "THE BIKE", Menu.WHO: Riders.of(Game.rider).name, Menu.FITS: "THE FIT"}[menu.section], W / 2, box.position.y + 4, PixelUI.INK, 1, 1)
+		var glass := Rect2(box.position + Vector2(4, 16), Vector2(GearView.WIDE) / 2)
+		draw_rect(glass, Color(0.13, 0.08, 0.22))
+		for k in 5: draw_rect(Rect2(glass.position.x, glass.end.y - 40 + k * 8, glass.size.x, 8), Color(1.0, 0.23, 0.6, 0.03 + k * 0.03))
+		draw_texture_rect(menu.turntable.get_texture(), glass, false)
 
 	## A piece of the cloth it is made of.
 	func _scrap(cat: String, i: int, r: Rect2) -> void:
@@ -393,6 +413,7 @@ func _ready() -> void:
 	_rows[WHO] = maxi(Riders.ids().find(Game.rider), 0)
 	_build_laptop()
 	add_child(window)
+	add_child(turntable)
 	_voice.finished.connect(func() -> void: _heard_t = minf(_heard_t, 0.6))
 	add_child(_voice)
 	add_child(_shout)
@@ -526,6 +547,8 @@ func _process(dt: float) -> void:
 	elif hold <= 0.0: _navigate()
 	open_t = move_toward(open_t, 1.0 if pick >= 0 else 0.0, dt * (3.2 if pick >= 0 else 6.0))
 	window.render_target_update_mode = SubViewport.UPDATE_ALWAYS if open_t > 0.0 else SubViewport.UPDATE_DISABLED
+	show_t = move_toward(show_t, 1.0 if showing else 0.0, dt * (4.0 if showing else 7.0))
+	turntable.render_target_update_mode = SubViewport.UPDATE_ALWAYS if show_t > 0.0 else SubViewport.UPDATE_DISABLED
 	_aim(dt)
 	spin = lerpf(spin, spin_goal, 1.0 - exp(-3.2 * dt))
 	globe.basis = Basis(Vector3.UP, spin + sin(t * 0.6) * 0.05) * Basis.from_scale(Vector3.ONE * GLOBE_R)
@@ -686,6 +709,11 @@ func _navigate() -> void:
 			_wear(CATS[FITS][row], rack[pick])
 			pick = -1
 		return
+	if showing:
+		if on.call("spin") or on.call("back"):
+			showing = false
+			Game.sfx("blip", -8.0)
+		return
 	if page == "controls":
 		var n := Game.ACTIONS.size()
 		if on.call("menu_up") or on.call("menu_down"):
@@ -714,6 +742,10 @@ func _navigate() -> void:
 	elif section == OPTIONS and SETTINGS[row] in Game.BUSES and (Input.is_action_pressed("opt_prev") or Input.is_action_pressed("opt_next")):
 		_repeat -= get_process_delta_time()                  # held down: keep going, but stop at the ends
 		if _repeat <= 0.0: _swap(-1 if Input.is_action_pressed("opt_prev") else 1, 0.08)
+	elif on.call("spin") and section in [BIKE, WHO, FITS]:
+		showing = true
+		turntable.show_all({BIKE: "BIKE", WHO: "WHO", FITS: "FITS"}[section], _outfit())
+		Game.sfx("select", -10.0, 1.3)
 	elif on.call("go"): _race()
 	elif on.call("accept"):
 		if section == RACES: _race()
@@ -791,9 +823,13 @@ func _travel(level: int) -> void:
 
 ## The outfit you picked, on whoever you picked. Hats off for the photo: you are there to see the haircut.
 func _dress() -> void:
+	rig.setup(_outfit())
+
+
+func _outfit() -> Dictionary:
 	var fit := Game.outfit()
 	if section == WHO: fit.HEADWEAR = Game.variants("HEADWEAR", "none")[0]
-	rig.setup(fit)
+	return fit
 
 
 ## Somebody else, in the same clothes.
