@@ -363,6 +363,14 @@ func garage() -> void:
 				for i in 50: await get_tree().process_frame
 				check(m.fuss[cat] > 0.0, "rider checks out the " + cat)
 				for i in m.rig.parts: check(m.rig.parts[i].transform.is_finite(), "%s pose is valid: %s" % [cat, i]) if not m.rig.parts[i].transform.is_finite() else null
+	m.row = Menu.CATS[Menu.FITS].find("TOP")
+	m._wear("TOP", Game.variants("TOP", "wind")[2])
+	var names := []
+	for i in 8:
+		m._swap(1)
+		m._wear("TOP", Game.variants("TOP", Game.kind("TOP", Game.loadout.TOP))[-1])      # any variant goes by the name of its type
+		names.append(Game.on_row("TOP"))
+	check(names == ["JUST A TEE", "GRAPHIC TEE", "VINTAGE TEE", "TANK TOP", "ZIP-UP HOODIE", "SURPLUS JACKET", "CYCLING JERSEY", "CYCLING WINDBREAKER"], "tops come round by type: " + ", ".join(names))
 	m.row = 4
 	m._wear("BAG", 0)
 	m.hold = 0.0

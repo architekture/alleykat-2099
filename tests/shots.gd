@@ -1303,6 +1303,15 @@ func wardrobe() -> void:                                    # or `wardrobe bag` 
 		sheet.save_png("%s/%s.png" % [out, s[0]])
 
 
+## The FITS menu on each type of top.
+func toptypes() -> void:
+	var m := _menu(2)
+	m.row = Menu.CATS[Menu.FITS].find("TOP")
+	for i in Game.kinds("TOP").size():
+		m._wear("TOP", Game.variants("TOP", Game.kinds("TOP")[i])[0])
+		await frames(70)
+		await snap("top-%d" % i)
+
 ## The clothes rack, unfolding and open on each kind of thing.
 func variants() -> void:
 	var m := _menu(2)

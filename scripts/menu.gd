@@ -219,7 +219,7 @@ class Panel_ extends PixelUI:
 	func _parts(W: float) -> void:
 		var cats: Array = Menu.CATS[menu.section]
 		panel(Rect2(8, 30, 176, cats.size() * 14 + 18))
-		for i in cats.size(): _row(37 + i * 14, cats[i], Game.option(cats[i], Game.loadout)[0], i == menu.row)
+		for i in cats.size(): _row(37 + i * 14, cats[i], Game.on_row(cats[i]), i == menu.row)
 		var cat: String = cats[menu.row]
 		var kinds := Game.kinds(cat)
 		var at := kinds.find(Game.kind(cat, Game.loadout[cat]))
