@@ -141,7 +141,7 @@ func _exit_tree() -> void:
 
 func _process(dt: float) -> void:
 	t += dt / BAR
-	var at := Game.music_at() if sync else -1.0
+	var at := Game.music_at() if sync and not OS.has_feature("movie") else -1.0      # a recording runs slower than the clock on the wall, but picture and sound go frame by frame
 	if at >= 0.0:                                           # keep up with the music: jump behind a card, but only ever ease on screen
 		var late := at / BAR - t
 		_late = lerpf(_late, late, 1.0 - exp(-2.0 * dt))    # the reading is jumpy, so go by the average, or fast shots shiver

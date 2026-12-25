@@ -4,6 +4,7 @@
 The number also lives in `project.godot` (`config/version`), and each version from 0.2.9 on has a git tag. Earlier ones were counted afterwards from the request history and have no save point.
 
 ## 2026-12-24
+- **0.2.14** `tools/record.sh` makes videos of the intro, a demo race or the whole attract mode
 - **0.2.13** Controller: eat on D-pad up, look back on D-pad down, aero tuck on A. Paused: B resumes, restart is the first choice
 - **0.2.12** Fullscreen with F11. Windows build
 - **0.2.11** Pause menu with restart. Exit from the garage. No car drives through the last shot of the intro. The rug in the garage lies flat after the intro
