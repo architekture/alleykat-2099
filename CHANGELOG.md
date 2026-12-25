@@ -3,6 +3,9 @@
 [Semantic versioning](https://semver.org), before 1.0: the middle number is for milestones that change what the game is (0.2.0 was pedestrians). Everything else, features, cities and fixes alike, bumps the last.
 The number also lives in `project.godot` (`config/version`), and each version from 0.2.9 on has a git tag. Earlier ones were counted afterwards from the request history and have no save point.
 
+## 2026-12-25
+- **0.3.14** Walker's hair: parted a little to one side and out of his eyes, longer, falling outward, dark auburn brown. He is only bald at the crown now
+
 ## 2026-12-24
 - **0.3.13** Two more people to ride as: Odarka, who used to race track, and Walker, who used to have hair. Six in all, and everything on the rack fits them. Sol and Mina have a little more bust again
 - **0.3.12** Sol and Mina have a slightly fuller bust, with every top cut to it. The rolltops' chest strap sits higher on Vik, Sol and Mina

@@ -1388,7 +1388,7 @@ func people() -> void:
 				await snap("p%d-%s-%s" % [f, v, id])
 			r.free()
 
-## Portraits: from the front, half turned and from the side, bare-headed. Any rider ids: only them.
+## Portraits: from the front, half turned, from the side, from behind and from above, bare-headed. Any rider ids: only them.
 func faces() -> void:
 	var root := Node3D.new()
 	add_child(root)
@@ -1409,8 +1409,8 @@ func faces() -> void:
 		r.stand(0.0, 0.0, 0.0)
 		var at: Vector3 = r.parts.Torso.transform * r.parts.Head.position + Vector3(0, 0.12, -0.01)
 		var n := 0
-		for a in [0.0, 0.7, PI / 2, -0.7]:
-			cam.look_at_from_position(at + Vector3(sin(a), 0.06, -cos(a)) * 1.15, at)
+		for v in [Vector2(0.0, 0.06), Vector2(0.7, 0.06), Vector2(PI / 2, 0.06), Vector2(-0.7, 0.06), Vector2(PI - 0.3, 0.3), Vector2(PI, 1.6)]:
+			cam.look_at_from_position(at + Vector3(sin(v.x), v.y, -cos(v.x)).normalized() * 1.15, at)
 			await frames(2)
 			await snap("face-%s-%d" % [id, n])
 			n += 1

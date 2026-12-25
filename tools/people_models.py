@@ -159,22 +159,30 @@ def odarka(h):
     for s in (0, 1): a = 172 if s else 8; h.lock(H, [(a, .165, .012), (a, .110, .022), (a + (5 if s else -5), .034, .016)], (.008, .011, .002), .004)
 
 def walker(h):
-    """Long, straight, thin, and none at all on top. What is left hangs from the rim of the bald spot like wet string."""
-    H = "hair_walker"; dip = lambda a: max(0, -sin(radians(a)))                       # 1 at the back
-    rim = lambda a: .206 + .006 * max(0, sin(radians(a))) - .024 * dip(a)              # how high it still grows
-    low = lambda a: float(np.interp(abs((a % 360) - 90) if a % 360 < 270 else 450 - a % 360, [32, 58, 90, 180], [.194, .128, .112, .085]))
+    """Long, straight and thin, parted a little to one side, with a bald spot at the crown that he has not been told about."""
+    H = "hair_walker"; PART = 109
+    def rim(a):
+        """Where the bald spot starts, going up from here: an oval on the back half of the top."""
+        c, s = cos(radians(a)), sin(radians(a)); X, Y, y0 = .040, .043, -.038
+        A, B, C = (c / X) ** 2 + (s / Y) ** 2, -2 * s * y0 / Y ** 2, (y0 / Y) ** 2 - 1; r = (-B + (B * B - 4 * A * C) ** .5) / (2 * A)
+        return .165 + .1 * float(np.arccos(min(1, r / hypot(c * .0965, s * .119)))) / (pi / 2)
+    low = lambda a: float(np.interp(abs((a % 360) - 90) if a % 360 < 270 else 450 - a % 360, [12, 34, 52, 90, 180], [.204, .212, .140, .108, .070]))
+    def fall(a, z, flare=1.0):
+        """Straight down from the hat line to z and a little away from the neck. The skull gets narrower down there, the hair does not."""
+        side = lambda q: float(np.interp(q, [-.14, -.08, -.02, .05, .10, .165], [.0965 + .052 * flare, .0965 + .034 * flare, .0965 + .019 * flare, .106, .102, .0965])) - float(np.interp(q, [r[0] for r in SKULL], [r[1] for r in SKULL]))
+        return [(a, q, side(q)) for q in (.165, .10, .05, .05 + (z - .05) * .5, z)]
     if h.hat: h.cap(H, low, lambda a, z: .007, ragged=.004)
     else:
-        n = 26; jag = h.r.uniform(-.006, .006, n)
-        def at(i, k): a = 360 * i / n; t = k / 4; return on(a, low(a) + (rim(a) + jag[i % n] - low(a)) * t, .011 - .004 * (k == 4))
+        n = 30; jag = h.r.uniform(-.004, .004, n)
+        def at(i, k): a = 360 * i / n; t = k / 6; return on(a, low(a) + (rim(a) + jag[i % n] - low(a)) * t, .012 - .002 * (k == 6))
         for i in range(n):                                                        # what covers the skin between the strands
-            for k in range(4): h.m.face([at(i, k), at(i + 1, k), at(i + 1, k + 1), at(i, k + 1)], [(3 * u / n, v / 4) for u, v in ((i, k), (i + 1, k), (i + 1, k + 1), (i, k + 1))], H, True)
-    for k, a in enumerate(range(142, 402, 11)):                                   # the curtain, with gaps in it
-        z = (-.080, -.030, -.066, -.046, -.092)[k % 5] + .030 * dip(a); o = .011 + .009 * max(0, 1 - min(abs(a - 180), abs(a - 360)) / 25)      # round the ears
-        h.lock(H, [(a, rim(a) + .004, .009), (a, .165, .012), (a, .095, o + .002), (a + (2 if k % 2 else -2), .015, .014 + .006 * (k % 2)), (a + (3 if k % 3 else -4), z, .022)], (.012, .021, .018, .012, .002), .004, steps=2)
-    for a, d, z, w in ((47, -6, .092, .013), (57, 5, .134, .009), (67, -4, .152, .011), (79, 4, .143, .008), (91, -5, .157, .010), (104, 3, .147, .008), (115, 6, .154, .011), (126, -3, .130, .009), (135, 8, .086, .013)): h.lock(H, [(a, .214, .011), (a, .198, .015), (a + d * .6, z * .5 + .092, .012), (a + d, z, .008)], (.008, w, w * .8, .002), .004)      # bangs
-    if not h.hat:
-        for a, b in ((158, 40), (196, 350)): h.lock("hair_walker2", [(a, .206, .012), (a * .75 + b * .25, .240, .013), (a * .3 + b * .7, .240, .013), (b, .206, .010)], (.004, .008, .008, .003), .002)      # two brave ones go across
+            for k in range(6): h.m.face([at(i, k), at(i + 1, k), at(i + 1, k + 1), at(i, k + 1)], [(3 * u / n, v / 6) for u, v in ((i, k), (i + 1, k), (i + 1, k + 1), (i, k + 1))], H, True)
+    for k, a in enumerate(range(150, 392, 10)):                                   # the curtain, with gaps in it
+        back = max(0, -sin(radians(a))); z = (-.128, -.084, -.116, -.098, -.138)[k % 5] + .030 * back
+        h.lock(H, [(a, rim(a) - .002, .013), (a, .5 * rim(a) + .085, .015), *fall(a + (2 if k % 2 else -2), z, (1.0, .7, 1.25)[k % 3])], (.014, .020, .023, .021, .018, .014, .002), .004, steps=2)
+    for a1, top, z in ((40, .206, -.112), (34, .218, -.134), (27, .230, -.096), (20, .243, -.120), (138, .206, -.120), (144, .218, -.090), (151, .230, -.130), (158, .243, -.104)):      # the front, off the parting and down past the cheeks
+        h.lock(H, [(PART, top, .009), (PART * .65 + a1 * .35, top - .001, .017), (PART * .2 + a1 * .8, .55 * top + .083, .019), *fall(a1, z, .8)], (.022, .032, .028, .022, .019, .016, .012, .002), .004, steps=2)
+    for a0, a1, z, w in ((100, 56, .118, .010), (103, 48, .074, .012), (114, 132, .098, .011)): h.lock(H, [(a0, .216, .013), (a0 * .5 + a1 * .5, .200, .020), (a1, z * .5 + .09, .017), (a1 - (4 if a1 < 90 else -4), z, .013)], (.010, w, w * .9, .002), .004)      # strings that did not stay there
 
 J = SKULL
 PEOPLE = {      # head shape, haircut, seed

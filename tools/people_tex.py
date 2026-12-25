@@ -123,12 +123,12 @@ def odarka():
 
 # ------------------------------------------------------------ Walker
 def walker():
-    S, H = "#dcab8a", "#86663f"
+    S, H = "#dcab8a", "#5c3d28"
     def scalp(t):
-        r = t.r; edge = lambda x: 21 + 12 * max(0, np.cos(x / 128 * 2 * np.pi))      # bare above this: lowest at the back
-        for x in range(128): t.rect(x, edge(x), 1, 34 - edge(x), dark(H, .92))
+        r = t.r; edge = lambda x: 5 + 7 * max(0, np.cos(x / 128 * 2 * np.pi))      # bare above this: lowest at the back
+        for x in range(128): low = 24 - 5 * np.exp(-((abs(x - 64) - 24) / 9) ** 2) + r.uniform(-1.5, 1.5); t.rect(x, edge(x), 1, low - edge(x) if 26 <= x < 102 else 34 - edge(x), dark(H, .92 + r.uniform(-.12, .2)))
         t.rect(0, 34, 26, 44, dark(H, .8)); t.rect(102, 34, 26, 44, dark(H, .8)); soft(t, 64, 6, 60, 9, "#f6d2b8", .45)      # it shines
-        for _ in range(300): x = r.integers(0, 128); t.rect(x, edge(x) - abs(r.normal(0, 3.5)), 1, 2, dark(H, .9), mix=.55)
+        for _ in range(300): x = r.integers(0, 128); t.rect(x, max(3, edge(x) - abs(r.normal(0, 3))), 1, 2, dark(H, .9), mix=.55)
     def years(t):
         r = t.r; D, G = dark(S, .72), "#6a5a4c"
         soft(t, 64, 105, 32, 20, G, .42)
@@ -139,10 +139,10 @@ def walker():
             cx = 64 + s * 11; [t.rect(cx + k, 66 + round(1.6 * (1 - (k / 6) ** 2)), 1, 1, D, mix=.75) for k in range(-6, 7)]; soft(t, cx, 65, 7, 3, "#a06a70", .35)      # has not slept
             [t.line(cx + s * 9, 60 + k * 2, cx + s * 13, 59 + k * 4, dark(S, .80)) for k in (-1, 0, 1)]; t.line(64 + s * 8, 84, 64 + s * 13, 95, D)      # crow's feet, and the lines beside the mouth
             t.rect(cx - 6, 56, 13, 2, dark(S, .78))                                # heavy lids
-    face("walker", S, 840, scalp, "#74583a", "#6f8a86", ("#94574c", "#b07466"), lid="#4a3226", brow_w=3, arch=.4, extra=years, mouth=97, bones=True)
+    face("walker", S, 840, scalp, "#4f3524", "#6f8a86", ("#94574c", "#b07466"), lid="#4a3226", brow_w=3, arch=.4, extra=years, mouth=97, bones=True)
     def ink(t):
         I = "#3a4a58"; say(t, "LAST CALL", 32, 8, I, 1, 2); t.rect(28, 28, 8, 14, I); t.rect(30, 22, 4, 7, I); t.rect(30, 31, 4, 6, S); t.rect(14, 41, 36, 1, I); say(t, "MEH", 32, 48, I)      # a bottle, and what he thinks of it
-    arm("walker", S, 841, ink); hair("hair_walker", "#86643e", "#ba9566", 842); hair("hair_walker2", "#a07c50", "#c8a878", 843)
+    arm("walker", S, 841, ink); hair("hair_walker", "#663f29", "#9c6642", 842)
 
 
 def build(): vik(); sol(); mina(); odarka(); walker()
