@@ -62,6 +62,11 @@ class Mesh:
 
     def loft(self, rings, mat, n=8, uv=(0, 0, 1, 1), caps=(True, True), power=1.0, smooth=True, axis="z", start=-pi / 2):
         """rings: (pos, half_x, half_y[, off_x, off_y]) along axis. u starts at the back (-Y) so u=.5 is the front."""
+        extra = [.001] * len(rings)
+        if Mesh.bend:                                       # somebody else's body: more corners and rings, so its curves show
+            n = {8: 12, 10: 14, 12: 18}.get(n, n); full = [list(r) + [0] * (5 - len(r)) for r in rings]; rings, extra = [full[0]], [0]
+            for a, b in zip(full, full[1:]):
+                k = max(1, round(abs(b[0] - a[0]) / .025)); rings += [[p + (q - p) * i / k for p, q in zip(a, b)] for i in range(1, k + 1)]; extra += [.001 / k] * k
         pts = []
         for r in rings:
             pos, rx, ry = r[:3]; ox, oy = (list(r[3:]) + [0, 0])[:2]
@@ -76,7 +81,7 @@ class Mesh:
         if rings[-1][0] < rings[0][0]: flip = not flip
         u0, v0, u1, v1 = uv
         tot = [0]
-        for k in range(1, len(rings)): tot.append(tot[-1] + abs(rings[k][0] - rings[k - 1][0]) + .001)
+        for k in range(1, len(rings)): tot.append(tot[-1] + abs(rings[k][0] - rings[k - 1][0]) + extra[k])
         for k in range(len(rings) - 1):
             va, vb = (v0 + (v1 - v0) * tot[j] / tot[-1] for j in (k, k + 1))
             for i in range(n):

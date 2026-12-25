@@ -239,7 +239,8 @@ class Panel_ extends PixelUI:
 		var y := 30 + show * 14 + 10
 		var lines: Array = fold(it.words, 27)
 		panel(Rect2(8, y, 176, 42 + lines.size() * 9), Color(0.05, 0.02, 0.10, 0.78), PixelUI.CYAN)
-		txt("%s, %d" % [it.from, it.age], 14, y + 6, PixelUI.CYAN)
+		txt(it.from, 14, y + 6, PixelUI.CYAN)
+		txt("%d  %s" % [it.age, Riders.feet(it.body)], 178, y + 6, PixelUI.CYAN, 1, 2)
 		txt(it.job, 14, y + 18, PixelUI.YEL)
 		draw_rect(Rect2(14, y + 29, 164, 1), PixelUI.DIM)
 		for i in lines.size(): txt(lines[i], 14, y + 35 + i * 9)

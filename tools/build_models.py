@@ -41,6 +41,7 @@ def rider(also=True):
     body = Mesh(); body.loft([(-.01, .178, .132)] + tee, "x", 12, power=.85); body = BVHTree.FromPolygons([Vector(v) for v in body.v], body.f)
     def lie(p, gap): at, n, *_ = body.find_nearest(Vector(p)); return at + n * gap, n                  # nearest point on the shirt, just off the cloth
     def belt(m, path, half, gap=.012, n=4):                                     # webbing that follows the shirt. Returns points along the middle
+        if Mesh.bend: n *= 2; gap += .003                                                     # over somebody with more of a shape
         q = [Vector(a).lerp(Vector(b), k / n) for a, b in zip(path, path[1:]) for k in range(n)] + [Vector(path[-1])]; mid = [lie(p, gap) for p in q]; rows = []
         for i, (c, nrm) in enumerate(mid):
             along = (mid[min(i + 1, len(mid) - 1)][0] - mid[max(i - 1, 0)][0]).normalized(); side = nrm.cross(along).normalized() * half; rows.append((lie(c - side, gap)[0], lie(c + side, gap)[0]))
@@ -48,7 +49,7 @@ def rider(also=True):
         return mid
     def sling(m, buckle="buckle", end=()):                                              # strap across the chest, seat-belt style buckle lying flat on it
         mid = belt(m, [(.13, -.10, .42), (.150, -.02, .487), (.125, .080, .458), (.06, .140, .36), (-.02, .152, .27), (-.10, .142, .185), (-.170, .072, .115), (-.186, -.04, .085), (-.15, -.11, .08), *end], .024)
-        k = 13; c, nrm = mid[k]; t = (mid[k + 1][0] - mid[k - 1][0]).normalized(); t = (t - nrm * t.dot(nrm)).normalized(); m.box(c + nrm * .004, (.070, .016, .054), buckle, rot=Matrix((t, nrm, t.cross(nrm))).transposed())
+        d = 2 if Mesh.bend else 1; k = 13 * d; c, nrm = mid[k]; t = (mid[k + d][0] - mid[k - d][0]).normalized(); t = (t - nrm * t.dot(nrm)).normalized(); m.box(c + nrm * .004, (.070, .016, .054), buckle, rot=Matrix((t, nrm, t.cross(nrm))).transposed())
 
     # messenger bag, slung diagonally on the back: with two straps down the front, or a plain flap with room for a picture
     rot = Matrix.Rotation(radians(-16), 3, "Y"); c = Vector((.0, -.215, .27))
@@ -88,7 +89,7 @@ def rider(also=True):
         m.box((0, -.262, .40), (.030, .066, .19), "strap"); m.box((0, -.298, .36), (.046, .012, .040), "buckle#8090a0")
         for s in (-1, 1):
             belt(m, [(s * .11, -.10, .44), (s * .115, -.03, .478), (s * .118, .045, .452), (s * .122, .118, .385), (s * .128, .126, .28), (s * .150, .098, .16), (s * .176, .0, .09), (s * .15, -.10, .07)], .022)
-        belt(m, [(-.118, .139, .335), (0, .15, .335), (.118, .139, .335)], .009, .016); m.build("Bag_rolltop" + look)
+        belt(m, [(-.118, .139, .335), (0, .15, .335), (.118, .139, .335)], .009, .009 if Mesh.bend else .016); m.build("Bag_rolltop" + look)
 
     m = Mesh()                                                                  # head + cap with brim flipped up
     H = [(-.01, .040, .045, 0, .02), (.03, .062, .078, 0, .022), (.075, .074, .092, 0, .014), (.13, .083, .102, 0, .006), (.19, .084, .106), (.24, .070, .088), (.265, .035, .045)]

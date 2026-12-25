@@ -1,8 +1,7 @@
 class_name Riders
 ## Who you can play. Everything about them is in assets/characters.json, in the order they come round; tools/people_models.py says how to add one.
-## A body is the first rider's (Gus), whose measurements the rig was written in, times a few numbers. Nobody rides better than anybody else.
+## Bodies are in metres; the rig was written on the first rider (Gus) and asks here where things are on the others. Nobody rides better than anybody else.
 
-const PLAIN := {"leg": 1.0, "arm": 1.0, "spine": 1.0, "head": 1.0, "hip": 0.088, "foot": 1.0, "trunk": [[0.0, 1.0, 1.0, 1.0]], "thigh": [[0.0, 1.0]]}
 static var all: Array = (load("res://assets/characters.json") as JSON).data
 
 
@@ -16,7 +15,7 @@ static func of(id: String) -> Dictionary:
 
 
 static func body(id: String) -> Dictionary:
-	return of(id).get("body", PLAIN)
+	return of(id).body
 
 
 ## Straight lines between the rows, by height. Rows go down or up.
@@ -34,10 +33,31 @@ static func table(rows: Array, y: float) -> Array:
 
 ## Where a place on Gus's torso is on this one. Same sum as `trunk` in tools/people_models.py, but -Z is the front.
 static func trunk(b: Dictionary, v: Vector3) -> Vector3:
+	var g := table(all[0].body.trunk, v.y)
 	var w := table(b.trunk, v.y)
-	return Vector3(v.x * w[0], v.y * (b.spine if v.y > 0.0 else 1.0), v.z * (w[1] if v.z < 0.0 else w[2]))
+	var x: float = v.x * w[0] / g[0]
+	var y: float = -v.z * (w[1] / g[1] if v.z < 0.0 else w[2] / g[2])
+	for o in b.bulges:
+		if y * o[4] > 0.0: y += o[4] * exp(-pow((absf(x) - o[0]) / o[2], 2) - pow((v.y - o[1]) / o[3], 2)) * minf(1.0, absf(y) / 0.05)
+	return Vector3(x, v.y * (b.spine if v.y > 0.0 else 1.0), -y - w[3])
+
+
+## How much further out the skin is than on Gus, at a height on a thigh, shin or arm. side: 0 = to the side, 1 = in front, 2 = behind.
+static func extra(b: Dictionary, limb: String, y: float, side: int) -> float:
+	return table(b[limb], y)[side] - table(all[0].body[limb], y)[side]
 
 
 ## How far a bag moves to rest against this back.
 static func lift(b: Dictionary) -> Vector3:
-	return Vector3(0, 0.27 * (b.spine - 1.0), 0.12 * (table(b.trunk, 0.27)[2] - 1.0))
+	var w := table(b.trunk, 0.27)
+	return Vector3(0, 0.27 * (b.spine - 1.0), 0.12 * (w[2] / table(all[0].body.trunk, 0.27)[2] - 1.0) - w[3])
+
+
+## From the sole to the top of the skull, in metres.
+static func height(b: Dictionary) -> float:
+	return 0.10 + 0.848 * b.leg + 0.545 * b.spine + 0.265 * b.head
+
+
+static func feet(b: Dictionary) -> String:
+	var inches := roundi(height(b) / 0.0254)
+	return "%d'%d\"" % [inches / 12, inches % 12]

@@ -54,6 +54,8 @@ func _ready() -> void:
 		if Game.DIFFICULTY[i][0].to_lower() in Game.args: Game.difficulty = i
 	for i in CityMap.LEVELS.size():
 		if CityMap.LEVELS[i] in Game.args: Game.level = i
+	for id in Riders.ids():
+		if id in Game.args: Game.rider = id
 	seed(int(Game.args[1]) if Game.args.size() > 2 else 1)
 	AudioServer.set_bus_mute(0, true)
 	await call(Game.args[0])
@@ -347,6 +349,8 @@ func _pick_rider(m: Menu) -> void:
 		Game.rider = ""
 		Game.load_settings()
 		check(Game.rider == was, "  and is remembered")
+	var tall := Riders.all.map(func(o: Dictionary) -> float: return Riders.height(o.body))
+	check(tall.min() > 1.60 and tall.max() < 1.88 and tall.max() - tall.min() > 0.08, "nobody is the same height, nobody too tall for the bike (%.2f to %.2f m)" % [tall.min(), tall.max()])
 	check(m.row == first and looks.size() == ids.size(), "the list goes round, and nobody looks like anybody else")
 	check(Game.loadout == fit and not m.rig.combed, "nobody changed clothes, but hats are off for the photo")
 	m.hold = 0.0
@@ -1553,6 +1557,7 @@ func pack() -> void:
 var _solids := {}
 
 ## [name, points (corners and edge middles), triangle corners] for each surface of a mesh, in its own space.
+const SLAB := 0.02
 func _surfaces(mesh: Mesh) -> Array:
 	if not _solids.has(mesh):
 		var list := []
@@ -1566,12 +1571,18 @@ func _surfaces(mesh: Mesh) -> Array:
 				for j in 3:
 					pts[tris[k + j].snappedf(0.0005)] = true
 					pts[((tris[k + j] + tris[k + (j + 1) % 3]) / 2).snappedf(0.0005)] = true
-			list.append([mesh.surface_get_material(i).resource_name, PackedVector3Array(pts.keys()), tris])
+			var slabs := {}                                    # the same triangles by height, two centimetres each: every ray here is level
+			for k in range(0, tris.size(), 3):
+				for h in range(floori(minf(tris[k].y, minf(tris[k + 1].y, tris[k + 2].y)) / SLAB), floori(maxf(tris[k].y, maxf(tris[k + 1].y, tris[k + 2].y)) / SLAB) + 1):
+					if not slabs.has(h): slabs[h] = []
+					slabs[h].append_array([tris[k], tris[k + 1], tris[k + 2]])
+			list.append([mesh.surface_get_material(i).resource_name, PackedVector3Array(pts.keys()), tris, slabs])
 		_solids[mesh] = list
 	return _solids[mesh]
 
 ## How deep p is inside a closed shell (0 = outside). Rays go sideways, because sleeves and trouser legs are open at the ends.
-func _depth(p: Vector3, tris: PackedVector3Array) -> float:
+func _depth(p: Vector3, shell: Array) -> float:
+	var tris: Array = shell[3].get(floori(p.y / SLAB), [])
 	var nearest := INF
 	for d in [Vector3.RIGHT, Vector3.FORWARD, Vector3.LEFT, Vector3.BACK, Vector3(1, 0, 1).normalized(), Vector3(-1, 0, 1).normalized()]:
 		var hits := 0
@@ -1595,7 +1606,7 @@ func _overlap(a: MeshInstance3D, b: MeshInstance3D, only_a := "", only_b := "") 
 			if not sa[0].begins_with(only_a): continue
 			for v in sa[1]:
 				var p: Vector3 = to * v
-				if box.has_point(p): worst = maxf(worst, _depth(p, sb[2]))
+				if box.has_point(p): worst = maxf(worst, _depth(p, sb))
 	return worst
 
 ## How far hips, belt and buckle stick out through a shirt, above its hem.
@@ -1608,11 +1619,12 @@ func _poke(rig: RiderRig) -> float:
 	for s in _surfaces(rig.parts.Pelvis.mesh):
 		for v in s[1]:
 			var p: Vector3 = to * v
-			if p.y < hem + 0.004 or _depth(p, shirt[2]) > 0.0: continue
+			if p.y < hem + 0.004 or _depth(p, shirt) > 0.0: continue
 			var out := Vector3(p.x, 0, p.z)
 			var h := 0.0
-			for k in range(0, shirt[2].size(), 3):            # cloth between this point and the spine: it is outside by that much
-				var x: Variant = Geometry3D.ray_intersects_triangle(p, -out.normalized(), shirt[2][k], shirt[2][k + 1], shirt[2][k + 2])
+			var near: Array = shirt[3].get(floori(p.y / SLAB), [])
+			for k in range(0, near.size(), 3):                # cloth between this point and the spine: it is outside by that much
+				var x: Variant = Geometry3D.ray_intersects_triangle(p, -out.normalized(), near[k], near[k + 1], near[k + 2])
 				if x != null and p.distance_to(x) < out.length(): h = maxf(h, 0.0001) if h == 0.0 else h; h = p.distance_to(x) if h <= 0.0001 else minf(h, p.distance_to(x))
 			worst = maxf(worst, h)
 	return worst
@@ -1645,7 +1657,7 @@ func clip() -> void:
 				for v in sh[1]:
 					if v.z < 0.0:
 						for t in _surfaces(rig.parts.Torso.mesh):
-							if t[0] != "hoodie_grey_arm": note.call("strap in the chest", _depth(v, t[2]), who)      # it does run under a hood
+							if t[0] != "hoodie_grey_arm": note.call("strap in the chest", _depth(v, t), who)      # it does run under a hood
 		var modes := {"idle": {}}
 		for a in Menu.CATS[Menu.FITS]:
 			modes[a] = {a: 1.0}

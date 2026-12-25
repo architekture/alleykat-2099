@@ -3,12 +3,15 @@
 ADD A CHARACTER: an entry in assets/characters.json; a face, skin and tattoos in tools/people_tex.py; a head and a haircut in PEOPLE below. Then run
 make_textures.py and `build_models.py -- riders`. That makes assets/models/rider_<id>.glb: the whole wardrobe of rider(), bent to fit the new body.
 
-A body is the first one (Gus) times a few numbers, measured from the joint a part hangs on, in his metres:
-  trunk  [height, width, belly, back] from the hips up. Hips, tops, bag straps and hoods all follow it, so what fits him fits everybody
-  thigh, shin, upper, fore  [height, thickness]      leg, arm, spine  lengths      hip  half the distance between the hips      head, foot  sizes
+Every body is measured in metres on its own. Gus, the first, is the one the clothes were drawn on: whatever was on his skin goes on theirs, and what
+hung loose hangs as loose. Heights are Gus's (z = 0 is the joint the part hangs on), so the same row is the same place on everybody:
+  trunk  [height, half the width, front, back, how far the middle is forward], hips up. Hips, tops, bag straps and hoods all follow it
+  thigh, shin, upper, fore  [height, side, front, back]: how far the skin is from the bone
+  bulges  [x, height, how wide, how tall, how far out (minus: at the back)], left and right: chest, seat
+  leg, arm, spine, head, foot, hand  sizes, next to his      hip  half the distance between the hips      stance  how they stand (RiderRig.idle)
 scripts/riders.gd reads the same numbers."""
 import json, os
-from math import sin, cos, pi, tau, radians
+from math import sin, cos, exp, hypot, pi, tau, radians
 import numpy as np
 from mathutils import Vector
 from meshlib import Mesh, ROOT, reset, export
@@ -22,12 +25,25 @@ def table(rows, z):
     rows = sorted(rows); return [float(np.interp(z, [r[0] for r in rows], [r[k] for r in rows])) for k in range(1, len(rows[0]))]
 
 def bend(body):
-    """A function that moves a point of one of Gus's parts to where this body wants it."""
+    """A function that moves a point of one of Gus's parts to where this body wants it. Same sums in scripts/riders.gd."""
+    G = ALL[0]["body"]
     def trunk(p):
-        w, f, b = table(body["trunk"], p[2]); return (p[0] * w, p[1] * (f if p[1] > 0 else b), p[2] * (body["spine"] if p[2] > 0 else 1))
-    lift = Vector((0, BACK * (1 - table(body["trunk"], CHEST_H)[2]), CHEST_H * (body["spine"] - 1)))
-    def limb(key, length): return lambda p: (p[0] * table(body[key], p[2])[0], p[1] * table(body[key], p[2])[0], p[2] * body[length])
-    parts = {"Thigh": limb("thigh", "leg"), "Shin": limb("shin", "leg"), "UpperArm": limb("upper", "arm"), "Forearm": limb("fore", "arm"), "Torso": trunk, "Pelvis": trunk, "Foot": lambda p: (p[0] * body["foot"], p[1] * body["foot"], p[2])}
+        x, y, z = p; w, f, b, _ = table(G["trunk"], z); W, F, B, mid = table(body["trunk"], z); x *= W / w; y *= F / f if y > 0 else B / b
+        for bx, bz, wide, tall, out in body["bulges"]:
+            if y * out > 0: y += out * exp(-((abs(x) - bx) / wide) ** 2 - ((z - bz) / tall) ** 2) * min(1, abs(y) / .05)
+        return (x, y + mid, z * (body["spine"] if z > 0 else 1))
+    def back(q): r = table(q["trunk"], CHEST_H); return r[2] / table(G["trunk"], CHEST_H)[2] * BACK - r[3]
+    lift = Vector((0, BACK - back(body), CHEST_H * (body["spine"] - 1)))
+    def limb(key, length, tip=-9):
+        def skin(q, z, c, s): r = table(q[key], z); return hypot(c * r[0], s * r[1 if s > 0 else 2])
+        def move(p):
+            x, y, z = p; r = hypot(x, y)
+            if key == "upper" and z > 0: z0, z = z, z * .5; k = (skin(body, z0, 1, 0) + (r - skin(G, z0, 1, 0))) / max(r, 1e-6); return (x * k, y * k, z)       # shoulders slope: no sleeve stands up above them
+            if z < tip: return (x * body["hand"], y * body["hand"], z * body[length])
+            if r < 1e-6: return (x, y, z * body[length])
+            k = (skin(body, z, x / r, y / r) + (r - skin(G, z, x / r, y / r))) / r; return (x * k, y * k, z * body[length])
+        return move
+    parts = {"Thigh": limb("thigh", "leg"), "Shin": limb("shin", "leg"), "UpperArm": limb("upper", "arm"), "Forearm": limb("fore", "arm", -.27), "Torso": trunk, "Pelvis": trunk, "Foot": lambda p: (p[0] * body["foot"], p[1] * body["foot"], p[2])}
     def move(name, p, mat):
         if name.startswith("Bag"): return trunk(p) if mat.startswith(("strap", "buckle")) and p[1] > -.14 else tuple(Vector(p) + lift)      # straps follow the body, the bag only moves up to it
         return next(f for k, f in parts.items() if name.startswith(k))(p)
@@ -117,7 +133,7 @@ PEOPLE = {      # head shape, haircut, seed
 def build(rider):
     """rider: builds Gus and everything there is to wear."""
     for who in ALL:
-        if "body" not in who: continue
+        if who is ALL[0]: continue
         reset(); move = bend(who["body"]); Mesh.bend = move; Mesh.keep = lambda name: name.startswith(WEAR)
         try: rider()
         finally: Mesh.bend = Mesh.keep = None

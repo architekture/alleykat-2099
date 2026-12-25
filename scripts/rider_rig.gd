@@ -17,7 +17,7 @@ const LONG := ["wind", "hoodie"]                                # sleeves down t
 const GIRTH := {"cutoffs": 0.094, "cargo": 0.109, "lycra": 0.090, "work": 0.094, "runner": 0.106}
 var parts := {}
 var who := ""                   # id in assets/characters.json
-var body := Riders.PLAIN        # and their measurements
+var body: Dictionary = Riders.all[0].body        # and their measurements
 var girth := 0.1
 var hold := Vector3.ZERO        # where the hand takes hold of the hat: wide brims are held by the edge
 var hat_node: MeshInstance3D     # or the hair, without one
@@ -38,7 +38,7 @@ func setup(build := {}, skin := Color.WHITE, cap := Color.WHITE) -> void:
 	var bag: PackedStringArray = Game.option("BAG", build)[1].split("/")
 	var bottom: PackedStringArray = Game.option("BOTTOM", build)[1].split("/")
 	var pants := bottom[0]
-	girth = GIRTH[pants] * Riders.table(body.thigh, -0.2)[0]
+	girth = GIRTH[pants] + Riders.extra(body, "thigh", -0.2, 1)
 	var shoes: String = Game.option("SHOES", build)[1]
 	var hat: PackedStringArray = Game.option("HEADWEAR", build)[1].split("/")
 	var cut: String = CUT.get(top[0], top[0])
@@ -85,9 +85,18 @@ func _make(object: String, swap := {}, tints := {}) -> MeshInstance3D:
 	return Psx.part(own if who != Riders.all[0].id and Psx.has(own, object) else "rider", object, swap, tints)
 
 
-## A place on the first rider's torso, on this one's.
+## A place on or near the first rider's torso, on this one's. What was a thumb's width off the skin stays a thumb's width off.
 func _on(v: Vector3) -> Vector3:
-	return Riders.trunk(body, v)
+	var g := Riders.table(Riders.all[0].body.trunk, v.y)
+	var deep: float = g[1] if v.z < 0.0 else g[2]
+	var skin := Vector3(clampf(v.x, -g[0], g[0]), v.y, clampf(v.z, -deep, deep))
+	var off := v - skin
+	return Riders.trunk(body, skin) + off
+
+
+## The shoulder joint, seen from the hips. A little further in than on Gus: their sleeves are cut to it.
+func _joint(i: int) -> Vector3:
+	return Riders.trunk(body, (Vector3(0.205, 0.435, 0.0) if who == Riders.all[0].id else Vector3(0.194, 0.426, 0.0)) * Vector3(1 if i else -1, 1, 1))
 
 
 ## Hip height when standing on the ground, from the first rider's.
@@ -125,7 +134,7 @@ func _body(hip: Vector3, spine: Basis, head_pitch: float, head_yaw := 0.0) -> vo
 
 
 func _shoulder(i: int) -> Vector3:
-	return parts.Torso.transform * _on(Vector3(0.205 * (1 if i else -1), 0.435, 0.0))
+	return parts.Torso.transform * _joint(i)
 
 
 func _show_lock(in_hand: bool) -> void:
@@ -266,17 +275,17 @@ func idle(t: float, w: Dictionary) -> void:
 	var turn := fmod(t, 9.0)                                                 # every so often: scratch the neck, then tap a foot
 	var itch := smoothstep(3.0, 3.6, turn) * (1.0 - smoothstep(5.0, 5.6, turn)) * (1.0 - busy) * (1.0 - walk)
 	var tap := smoothstep(6.3, 6.5, turn) * (1.0 - smoothstep(8.3, 8.5, turn)) * (1.0 - busy) * (1.0 - walk) * maxf(0.0, sin(t * 11.0))
-	var hip := Vector3(sway * 0.040 - 0.055 * shoes, _tall(0.948) - 0.02 * walk + breath * 0.004 - 0.05 * pants - 0.03 * shoes, 0.07 * pants + 0.05 * shoes)
-	var bend := 0.03 + 0.06 * top + 0.44 * pants + 0.30 * shoes - 0.02 * breath
-	_body(hip, Basis(Vector3.UP, sway * 0.06 - 0.12 * bag) * Basis(Vector3.BACK, sway * 0.05 - 0.05 * itch + 0.05 * shoes) * Basis(Vector3.RIGHT, -bend),
+	var hip := Vector3(sway * 0.040 + body.stance.side - 0.055 * shoes, _tall(0.948) - 0.02 * walk + breath * 0.004 - 0.05 * pants - 0.03 * shoes, 0.07 * pants + 0.05 * shoes)
+	var bend: float = 0.03 + body.stance.lean * (1.0 - busy) + 0.06 * top + 0.44 * pants + 0.30 * shoes - 0.02 * breath
+	_body(hip, Basis(Vector3.UP, sway * 0.06 - 0.12 * bag) * Basis(Vector3.BACK, sway * 0.05 + body.stance.side * 1.6 - 0.05 * itch + 0.05 * shoes) * Basis(Vector3.RIGHT, -bend),
 		0.02 + 0.02 * breath - 0.16 * itch - 0.42 * top - 0.18 * pants - 0.30 * shoes + 0.06 * hat, glance + 0.10 * sin(t * 2.1) * top - 0.22 * shoes + 0.95 * bag)
 	if combed: hat_node.basis = Basis(Vector3.UP, 0.10 * sin(t * 5.0) * hat) * Basis(Vector3.RIGHT, 0.05 * sin(t * 5.0 + 1.0) * hat)
-	var clear := 0.25 * maxf(0.0, Riders.table(body.trunk, 0.0)[0] - 1.0)       # wide hips push the arms out
+	var clear: float = body.stance.arms + maxf(0.0, (Riders.table(body.trunk, 0.0)[0] + 0.06) - _joint(1).x - 0.02)       # wide hips push the arms out
 	var torso: Transform3D = parts.Torso.transform
 	var head: Transform3D = torso * parts.Head.transform
 	for i in 2:
 		var s := 1.0 if i else -1.0
-		var ankle := Vector3(s * 0.115, 0.10, s * 0.03)
+		var ankle := Vector3(s * body.stance.feet, 0.10, s * 0.03)
 		var ph: float = w.get("STEP", 0.0) + (0.0 if i else PI)
 		ankle = ankle.lerp(Vector3(s * 0.09, 0.10 + maxf(0.0, cos(ph)) * 0.16, -sin(ph) * 0.30), walk)
 		var up := shoes if i else 0.0                                     # hold one foot up and turn it about
