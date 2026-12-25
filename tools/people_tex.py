@@ -125,7 +125,7 @@ def odarka():
 def walker():
     S, H = "#dcab8a", "#5c3d28"
     def scalp(t):
-        r = t.r; edge = lambda x: 5 + 7 * max(0, np.cos(x / 128 * 2 * np.pi))      # bare above this: lowest at the back
+        r = t.r; edge = lambda x: 5 + 17 * max(0, np.cos(x / 128 * 2 * np.pi)) ** 1.5      # bare above this: lowest at the back
         for x in range(128): low = 24 - 5 * np.exp(-((abs(x - 64) - 24) / 9) ** 2) + r.uniform(-1.5, 1.5); t.rect(x, edge(x), 1, low - edge(x) if 26 <= x < 102 else 34 - edge(x), dark(H, .92 + r.uniform(-.12, .2)))
         t.rect(0, 34, 26, 44, dark(H, .8)); t.rect(102, 34, 26, 44, dark(H, .8)); soft(t, 64, 6, 60, 9, "#f6d2b8", .45)      # it shines
         for _ in range(300): x = r.integers(0, 128); t.rect(x, max(3, edge(x) - abs(r.normal(0, 3))), 1, 2, dark(H, .9), mix=.55)

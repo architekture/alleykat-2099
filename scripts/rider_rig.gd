@@ -56,7 +56,7 @@ func setup(build := {}, skin := Color.WHITE, cap := Color.WHITE) -> void:
 		(parts["Torso"] if n in ["Bag", "Head"] else self).add_child(p)
 	parts.Head.position = Riders.trunk(body, Vector3(0, 0.545, 0)) + Vector3(0, 0, -0.015)
 	parts.Head.scale = Vector3.ONE * body.head
-	hold = {"bucket": Vector3(0.180, 0.135, -0.105), "cone": Vector3(0.203, 0.160, -0.09), "none": Vector3(0.166, 0.280, -0.085)}.get(hat[0].get_slice("_", 0), Vector3(0.135, 0.155, -0.125))
+	hold = {"bucket": Vector3(0.180, 0.135, -0.105), "cone": Vector3(0.203, 0.160, -0.09), "none": Vector3(0.166, 0.280, -0.085) if who == Riders.all[0].id else Vector3(0.126, 0.243, -0.084)}.get(hat[0].get_slice("_", 0), Vector3(0.135, 0.155, -0.125))
 	combed = hat[0] != "none"
 	if combed: hat_node = _make( "Hat_" + hat[0], {"cap": hat[1], "brim": hat[1].replace("cap", "brim"), "knit": hat[1], "bucket": hat[1], "cone": hat[1], "helmet": hat[1]}, tints)
 	var hair := _make( "Hair" + ({"none": "", "helmet_hairnet": "_net" if who == Riders.all[0].id else "_hat"}.get(hat[0], "_hat") as String))      # what a hat leaves of it
@@ -292,12 +292,13 @@ func idle(t: float, w: Dictionary) -> void:
 	var look := sin(t * 0.63)
 	var glance := signf(look) * smoothstep(0.35, 0.75, absf(look)) * 0.55 * (1.0 - busy) * (1.0 - walk)
 	var turn := fmod(t, 9.0)                                                 # every so often: scratch the neck, then tap a foot
-	var itch := smoothstep(3.0, 3.6, turn) * (1.0 - smoothstep(5.0, 5.6, turn)) * (1.0 - busy) * (1.0 - walk)
-	var tap := smoothstep(6.3, 6.5, turn) * (1.0 - smoothstep(8.3, 8.5, turn)) * (1.0 - busy) * (1.0 - walk) * maxf(0.0, sin(t * 11.0))
+	var itch := smoothstep(2.6, 3.6, turn) * (1.0 - smoothstep(5.5, 6.4, turn)) * (1.0 - busy) * (1.0 - walk)
+	var claw := smoothstep(0.9, 1.0, itch) * absf(sin((turn - 3.6) * PI / 0.95))      # two goes at it, with a rest between
+	var tap := smoothstep(6.8, 7.0, turn) * (1.0 - smoothstep(8.5, 8.7, turn)) * (1.0 - busy) * (1.0 - walk) * maxf(0.0, sin(t * 11.0))
 	var hip := Vector3(sway * 0.040 + body.stance.side - 0.055 * shoes, _tall(0.948) - 0.02 * walk + breath * 0.004 - 0.05 * pants - 0.03 * shoes, 0.07 * pants + 0.05 * shoes)
 	var bend: float = 0.03 + body.stance.lean * (1.0 - busy) + 0.06 * top + 0.44 * pants + 0.30 * shoes - 0.02 * breath
 	_body(hip, Basis(Vector3.UP, sway * 0.06 - 0.12 * bag) * Basis(Vector3.BACK, sway * 0.05 + body.stance.side * 1.6 - 0.05 * itch + 0.05 * shoes) * Basis(Vector3.RIGHT, -bend),
-		0.02 + 0.02 * breath - 0.16 * itch - 0.42 * top - 0.18 * pants - 0.30 * shoes + 0.06 * hat, glance + 0.10 * sin(t * 2.1) * top - 0.22 * shoes + 0.95 * bag)
+		0.02 + 0.02 * breath - 0.30 * itch - 0.42 * top - 0.18 * pants - 0.30 * shoes + 0.06 * hat, glance + 0.10 * sin(t * 2.1) * top - 0.22 * shoes + 0.95 * bag)
 	if combed: hat_node.basis = Basis(Vector3.UP, 0.10 * sin(t * 5.0) * hat) * Basis(Vector3.RIGHT, 0.05 * sin(t * 5.0 + 1.0) * hat)
 	var clear: float = body.stance.arms + maxf(0.0, (Riders.table(body.trunk, 0.0)[0] + 0.06) - _joint(1).x - 0.02)       # wide hips push the arms out
 	var torso: Transform3D = parts.Torso.transform
@@ -314,14 +315,21 @@ func idle(t: float, w: Dictionary) -> void:
 		var shoulder := _shoulder(i)
 		var hand := shoulder + Vector3(s * (0.11 + 0.01 * breath + clear), -0.545 * body.arm, -0.05 + 0.02 * sway * s + 0.22 * sin(ph) * walk)
 		var pole := Vector3(s * 0.5, -0.1, 1.0)
-		for k in [[itch if i else 0.0, head * Vector3(0.095 + 0.012 * sin(t * 14.0), 0.075 + 0.02 * sin(t * 14.0), 0.13), Vector3(1.0, 0.7, 0.1)],
-				[hat if i else 0.0, head * (hold + Vector3.ONE * 0.010 * sin(t * 5.0) * Vector3(1, 1, 0)), Vector3(1.0, -0.55, -0.1)],                                                                  # tug the brim straight
+		if i and itch > 0.0:                                              # up in front of the chest with the elbow down, and only then over the shoulder with the elbow up
+			var nape := head * Vector3(0.090, 0.050 + 0.010 * sin(t * 24.0) * claw + 0.012 * sin(t * 2.3), 0.125)
+			hand = hand.bezier_interpolate(shoulder + torso.basis * Vector3(0.16, -0.12, -0.42), head * Vector3(0.26, 0.08, -0.24), nape, itch)
+			pole = pole.bezier_interpolate(Vector3(0.6, -1.0, 0.6), Vector3(0.9, -1.0, -0.4), Vector3(1.0, 0.25, -0.45), itch)
+		for k in [[hat if i else 0.0, head * (hold + Vector3.ONE * 0.010 * sin(t * 5.0) * Vector3(1, 1, 0)), Vector3(1.0, -0.55, -0.1)],                                                                  # tug the brim straight
 				[top, torso * _on(Vector3(0.03 + 0.10 * sin(t * 3.0), 0.31, -0.235) if i else Vector3(-0.13, 0.09, -0.19 - 0.03 * maxf(0.0, sin(t * 3.0)))), Vector3(s, -0.55, 0.15)],      # sweep a hand across the print, tug the hem
 				[pants, parts["ThighR" if i else "ThighL"].transform * Vector3(s * 0.02, -0.20 - 0.06 * sin(t * 4.5), -girth - 0.055), Vector3(s, 0.1, 0.5)],                                                                    # brush them down
 				[shoes, shoulder + Vector3(s * 0.34, -0.36 * body.arm, -0.10 + 0.03 * sin(t * 2.6)), Vector3(s * 0.4, -0.6, 1.0)],                                                             # arms out for balance
 				[bag if parts.has("Bag") else 0.0, torso * _on(Vector3(0.135, 0.40 + 0.02 * sin(t * 4.0), -0.175) if i else Vector3(-0.27, 0.06, 0.05)), Vector3(s, -0.6, 0.2)]]:                                       # thumb under the strap
-			hand = hand.lerp(k[1], k[0]) + Vector3(s * 0.20, 0.0, signf(k[1].z - shoulder.z) * 0.10) * sin(PI * k[0])      # swing out and round, not through the body
+			hand = hand.lerp(k[1], k[0]) + Vector3(s * 0.20, 0.0, clampf((k[1].z - shoulder.z) / 0.08, -1.0, 1.0) * 0.10) * sin(PI * k[0])      # swing out and round, not through the body
 			pole = pole.lerp(k[2], k[0])
+		var far := shoulder.distance_to(hand)
+		var easy: float = (UPPER + FORE) * body.arm * 0.88
+		var spare := easy * 0.12                                    # an arm never quite straightens, or the elbow snaps in and out
+		if far > easy: hand = shoulder + (hand - shoulder) * (easy + spare * (1.0 - exp((easy - far) / spare))) / far
 		_limb("UpperArmR" if i else "UpperArmL", "ForearmR" if i else "ForearmL", shoulder, hand, pole, UPPER * body.arm, FORE * body.arm, true)
 	_show_lock(false)
 

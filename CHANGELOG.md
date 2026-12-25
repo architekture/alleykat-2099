@@ -4,6 +4,7 @@
 The number also lives in `project.godot` (`config/version`), and each version from 0.2.9 on has a git tag. Earlier ones were counted afterwards from the request history and have no save point.
 
 ## 2026-12-25
+- **0.3.15** Riders scratch their neck like people: hand up in front, then over the shoulder, instead of elbow first with the forearm dangling. No more snapping elbows when they see to their clothes, and without a hat they touch their hair, not the air beside it. Walker's bald spot is wider and runs further down the back. In the opening film, nobody rides into an oncoming bus and bounces off it
 - **0.3.14** Walker's hair: parted a little to one side and out of his eyes, longer, falling outward, dark auburn brown. He is only bald at the crown now
 
 ## 2026-12-24

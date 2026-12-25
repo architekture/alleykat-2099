@@ -162,8 +162,8 @@ def walker(h):
     """Long, straight and thin, parted a little to one side, with a bald spot at the crown that he has not been told about."""
     H = "hair_walker"; PART = 109
     def rim(a):
-        """Where the bald spot starts, going up from here: an oval on the back half of the top."""
-        c, s = cos(radians(a)), sin(radians(a)); X, Y, y0 = .040, .043, -.038
+        """Where the bald spot starts, going up from here: an oval on the back half of the top, dipping down behind."""
+        c, s = cos(radians(a)), sin(radians(a)); X, Y, y0 = .055, .054, -.049
         A, B, C = (c / X) ** 2 + (s / Y) ** 2, -2 * s * y0 / Y ** 2, (y0 / Y) ** 2 - 1; r = (-B + (B * B - 4 * A * C) ** .5) / (2 * A)
         return .165 + .1 * float(np.arccos(min(1, r / hypot(c * .0965, s * .119)))) / (pi / 2)
     low = lambda a: float(np.interp(abs((a % 360) - 90) if a % 360 < 270 else 450 - a % 360, [12, 34, 52, 90, 180], [.204, .212, .140, .108, .070]))

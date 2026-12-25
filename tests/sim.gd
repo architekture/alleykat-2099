@@ -1682,6 +1682,23 @@ func smooth() -> void:
 			check(swing_[0] < 0.030, "  and swings a lock without a jolt (%.1f mm, %s)" % [swing_[0] * 1000, swing_[1]])
 			check(garage_[0] < 0.004 and race_[0] < 0.006, "%s on %s: %.1f mm at worst in the garage (%s), %.1f mm in a race (%s)" % [id, Game.PARTS.BARS[bars][0], garage_[0] * 1000, garage_[1], race_[0] * 1000, race_[1]])
 			g.free()
+		_fidgets(id)
+
+## Standing around, and seeing to each piece of gear and back as fast as in the menu. No arm goes up elbow first with the forearm dangling from it.
+func _fidgets(id: String) -> void:
+	var rig := RiderRig.new()
+	add_child(rig)
+	rig.setup(Game.outfit().merged({"WHO": id}, true))
+	for what in ["idle"] + Menu.CATS[Menu.FITS]:
+		var limp := [0.0]
+		var jerk := _twitch(rig, 1080 if what == "idle" else 180, func(i: int) -> void:
+			rig.idle(i / 60.0, {} if what == "idle" else {what: smoothstep(0.0, 1.0, clampf(minf(i, 150 - i) / 60.0 * 2.4, 0.0, 1.0))})
+			for s in ["L", "R"]:
+				var elbow: Transform3D = rig.parts["Forearm" + s].transform
+				var top: float = rig._shoulder(1 if s == "R" else 0).y
+				if (elbow * Vector3(0, -0.3, 0)).y < top: limp[0] = maxf(limp[0], elbow.origin.y - top), ["UpperArmL", "UpperArmR", "ForearmL", "ForearmR", "Head", "Torso"])
+		check(limp[0] < 0.03 and jerk[0] < (0.006 if what == "idle" else 0.015), "%s, %s: elbow at most %.1f cm above the shoulder with the hand hanging, no jerk (%.1f mm, %s)" % [id, what, limp[0] * 100, jerk[0] * 1000, jerk[1]])
+	rig.free()
 
 ## How far any part strays from where it was heading, between two frames: [metres, which].
 func _twitch(rig: RiderRig, n: int, step: Callable, only := []) -> Array:

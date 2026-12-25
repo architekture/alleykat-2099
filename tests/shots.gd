@@ -1416,6 +1416,35 @@ func faces() -> void:
 			n += 1
 		r.free()
 
+## A strip of frames of somebody standing around, from two sides: fidget <id> <from second> <to second> <frames a second> <bag> [what they are seeing to, from the start until half a second before the end]
+func fidget() -> void:
+	var root := Node3D.new()
+	add_child(root)
+	root.add_child(Psx.environment())
+	var sun := Psx.sun()
+	sun.light_color = Color.WHITE
+	sun.light_energy = 0.66
+	root.add_child(sun)
+	get_viewport().scaling_3d_scale = 1.0
+	var cam := Camera3D.new()
+	cam.fov = 24
+	root.add_child(cam)
+	var r := RiderRig.new()
+	root.add_child(r)
+	var a := Game.args.slice(Game.args.find("fidget") + 1)
+	r.setup({"WHO": a[0], "HEADWEAR": Game.variants("HEADWEAR", "none")[0], "TOP": 0, "BAG": Game.variants("BAG", a[4])[0]})
+	for v in [["front", -0.5], ["back", PI - 0.9]]:
+		var t := float(a[1])
+		var n := 0
+		while t < float(a[2]):
+			var k := smoothstep(0.0, 1.0, minf(1.0, minf(t - float(a[1]), float(a[2]) - 0.1 - t) * 2.4))      # as fast as in the menu
+			r.idle(t, {} if a[5] == "idle" else {a[5]: maxf(k, 0.0)})
+			cam.look_at_from_position(Vector3(sin(v[1]), 0.1, -cos(v[1])) * (3.0 if a[5] in ["idle", "HEADWEAR"] else 4.6) + Vector3(0, 1.45 if a[5] in ["idle", "HEADWEAR"] else 1.05, 0), Vector3(0, 1.42 if a[5] in ["idle", "HEADWEAR"] else 1.02, 0))
+			await frames(2)
+			await snap("%s-%s-%02d" % [a[0], v[0], n])
+			t += 1.0 / float(a[3])
+			n += 1
+
 ## Bare-headed and in a few hats, riding, from behind and from the front.
 func heads() -> void:
 	var root := Node3D.new()
