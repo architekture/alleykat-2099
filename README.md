@@ -64,6 +64,8 @@ These are the defaults. Remap them in the game under **Options > Controls** in t
 
 **Windows build:** `tools/build_windows.sh` makes a zip with one `.exe` in `build/windows/` (64-bit Intel or AMD). Needs the export templates for your Godot version (Editor > Manage Export Templates), not Windows. Settings are in `export_presets.cfg`.
 
+**Mac build:** `tools/build_mac.sh` makes a zipped app in `build/mac/` (Apple Silicon, macOS 13 or later). Needs a Mac and the same export templates. It is signed but not notarized: a Mac that downloaded it refuses the first time, until you allow it under System Settings > Privacy & Security > Open Anyway.
+
 **Record a video:** `tools/record.sh film`, `tools/record.sh demo tokyo` (any city) or `tools/record.sh attract` (two intros, two demos, the titles between) puts a 1080p60 MP4 with sound in `build/videos/`. Add `small` for half the file size. A game window opens while it records and closes by itself. You can cover or minimise it, just do not close it. Needs Blender, which does the MP4. `attract` uses about 5 GB of disk while it works.
 
 **Test:** `tests/run.sh` (a couple of minutes, headless). Clothes, front and back, one sheet each: `wardrobe` or `wardrobe bag` in `tests/shots.tscn`. Flicker checks: `tests/flicker.py`. Screenshots: `tests/shots.tscn` with `tour_tokyo`, `ride_tokyo`, `zoo_tokyo` (any city), or `look_tokyo x,z,x,z` to stand somewhere and look somewhere else. Frame times: `legs tokyo` (every street), `drive tokyo` (55 s of a race), and `census` to count what a city makes the renderer draw.
