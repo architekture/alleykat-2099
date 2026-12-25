@@ -1514,6 +1514,24 @@ func spins() -> void:
 		await _tap("back")
 		await frames(20)
 
+## Everybody pedaling on the track drops, the longest reach: a few moments of one turn of the cranks.
+func pedal() -> void:
+	Game.loadout.BARS = 2
+	var m := _menu(Menu.WHO)
+	await frames(30)
+	for id in Riders.ids():
+		Game.rider = id
+		m.row = Riders.ids().find(id)
+		m._dress()
+		await _tap("spin")
+		await frames(30)
+		m.turntable.turn = 1.5 * PI + 0.2
+		for i in 4:
+			await frames(13)
+			await snap("pedal-%s-%d" % [id, i])
+		await _tap("back")
+		await frames(20)
+
 func _tap(action: String) -> void:
 	for down in [true, false]:
 		var e := InputEventAction.new()

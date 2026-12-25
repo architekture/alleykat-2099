@@ -1658,6 +1658,47 @@ func _poke(rig: RiderRig) -> float:
 			worst = maxf(worst, h)
 	return worst
 
+## Nobody twitches on the bike: every joint glides from one frame to the next, for every body on every pair of bars, in the garage and while steering and tucking in a race.
+func smooth() -> void:
+	for id in Riders.ids():
+		for bars in Game.PARTS.BARS.size():
+			var fit := Game.outfit().merged({"WHO": id, "BARS": bars}, true)
+			var g := GearView.new()
+			add_child(g)
+			g.show_all("WHO", fit)
+			var garage_ := _twitch(g._rig, 600, func(_i: int) -> void: g._pose(1.0 / 60.0))
+			var rig := g._rig
+			var bike := g._bike
+			var race_ := _twitch(rig, 900, func(i: int) -> void:
+				var a := i / 60.0
+				bike.roll(9.0 / 60.0, false)
+				bike.pose(0.30 * sin(a * 1.7), 0.0)
+				rig.ride(bike, 0.5 + 0.5 * sin(a * 0.9), 0.4 * sin(bike.crank_angle), 0.0, 1, 0.0, 0.3 * sin(a), 0.0, smoothstep(0.0, 1.0, 0.5 + 0.7 * sin(a * 1.1))))
+			var swing_ := _twitch(rig, 120, func(i: int) -> void:
+				bike.roll(9.0 / 60.0, false)
+				bike.pose(0.0, 0.0)
+				var k := clampf((i - 30) / 60.0 / Bike.SWING_TIME, 0.0, 1.0)
+				rig.ride(bike, 0.3, 0.0, k if k < 1.0 else 0.0, 1), ["Torso", "Head", "Pelvis"])
+			check(swing_[0] < 0.030, "  and swings a lock without a jolt (%.1f mm, %s)" % [swing_[0] * 1000, swing_[1]])
+			check(garage_[0] < 0.004 and race_[0] < 0.006, "%s on %s: %.1f mm at worst in the garage (%s), %.1f mm in a race (%s)" % [id, Game.PARTS.BARS[bars][0], garage_[0] * 1000, garage_[1], race_[0] * 1000, race_[1]])
+			g.free()
+
+## How far any part strays from where it was heading, between two frames: [metres, which].
+func _twitch(rig: RiderRig, n: int, step: Callable, only := []) -> Array:
+	var worst := [0.0, ""]
+	var was := {}
+	for i in n:
+		step.call(i)
+		for part in only if only else rig.parts.keys():
+			var at: Transform3D = rig.parts[part].transform if rig.parts[part].get_parent() == rig else rig.parts.Torso.transform * rig.parts[part].transform
+			var p := at * Vector3(0, -0.2, 0)                      # turning counts too
+			var old: Array = was.get(part, [])
+			if old.size() == 2 and i > 2:
+				var off: float = (p - old[1] - (old[1] - old[0])).length()
+				if off > worst[0]: worst = [off, part]
+			was[part] = [old[-1] if old else p, p]
+	return worst
+
 ## Clothes, bags and hands on one body: `clip vik`. Whoever is not named is Gus.
 func clip() -> void:
 	var him := {"WHO": Game.args[1] if Game.args.size() > 1 and Game.args[1] in Riders.ids() else Riders.ids()[0]}

@@ -147,6 +147,25 @@ func _foot(i: int, ankle: Vector3, pitch: float, yaw := 0.0) -> void:
 	parts["FootR" if i else "FootL"].transform = Transform3D(Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch), ankle)
 
 
+## How much further to lean until both hands reach the bars. Worked out exactly: in steps, the rider would twitch every time the bars turn.
+func _lean_in(bike: BikeVisual, hip: Vector3, side_on: Basis, lean: float, off: Vector2) -> float:
+	var joints := [_joint(0), _joint(1)]
+	var grips := [bike.grip(0), bike.grip(1)]
+	var arm: float = (UPPER + FORE) * body.arm * 0.985            # never quite straight, or the elbows snap
+	var short := func(more: float) -> bool:
+		var spine := side_on * Basis(Vector3.RIGHT, -lean - more)
+		var l: float = (hip + spine * joints[0]).distance_to(grips[0]) - off.x * 0.3
+		var r: float = (hip + spine * joints[1]).distance_to(grips[1]) - off.y * 0.3
+		return (l + r) / 2.0 + sqrt((l - r) * (l - r) / 4.0 + 0.0001) > arm      # the longer of the two, without a jolt when they trade places
+	var lo := -0.35                                          # less than nothing: they could sit up and still reach
+	var hi := 0.35
+	for k in 12:
+		var mid := (lo + hi) / 2.0
+		if short.call(mid): lo = mid
+		else: hi = mid
+	return 0.03 * log(1.0 + exp(hi / 0.03))                  # eases in
+
+
 ## swing: 0 = both hands on the bars, 0..1 = progress of an attack to `side` (-1 left, 1 right). eat: 0..1 = left hand to the mouth and back. tuck: 0..1 = down into the aero position.
 func ride(bike: BikeVisual, effort: float, sway: float, swing := 0.0, side := 1, flinch := 0.0, look := 0.0, eat := 0.0, tuck := 0.0) -> void:
 	var standing := effort * 0.10 * (1.0 - tuck)
@@ -158,11 +177,11 @@ func ride(bike: BikeVisual, effort: float, sway: float, swing := 0.0, side := 1,
 	var bite := smoothstep(0.0, 0.22, eat) * (1.0 - smoothstep(0.80, 1.0, eat)) if swing <= 0.0 else 0.0
 	if swing > 0.0:
 		twist = side * lerpf(-0.45, 0.35, smoothstep(0.25, 0.6, swing)) * sin(PI * minf(swing * 1.4, 1.0))
-		lean -= 0.12
-	for k in 8:                                                # short arms: lean in until they reach
-		_body(hip, Basis(Vector3.UP, twist) * Basis(Vector3.BACK, -sway * 0.12 + flinch * 0.3) * Basis(Vector3.RIGHT, -lean), lean * 0.72, look)
-		if swing > 0.0 or who == Riders.all[0].id or maxf(_shoulder(0).distance_to(bike.grip(0)), _shoulder(1).distance_to(bike.grip(1))) < (UPPER + FORE) * body.arm - 0.004: break
-		lean += 0.03
+	var off := smoothstep(0.0, 0.3, swing) * (1.0 - smoothstep(0.7, 1.0, swing))      # how much of the swinging hand is off the bars
+	lean -= 0.12 * off
+	var side_on := Basis(Vector3.UP, twist) * Basis(Vector3.BACK, -sway * 0.12 + flinch * 0.3)
+	lean += _lean_in(bike, hip, side_on, lean, Vector2(off if side < 0 else 0.0, off if side > 0 else 0.0))
+	_body(hip, side_on * Basis(Vector3.RIGHT, -lean), lean * 0.72, look)
 	for i in 2:
 		var s := 1 if i else -1
 		var p := bike.pedal(i)

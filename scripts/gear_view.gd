@@ -4,6 +4,7 @@ class_name GearView extends SubViewport
 const PIXELS := Vector2i(352, 340)        # twice as fine as the garage, so the print on things can be read
 const WIDE := Vector2i(584, 340)          # the same, for all of it
 const FIRST := {"BIKE": 1.5 * PI, "WHO": 1.5 * PI + 0.75, "FITS": -0.35}      # what you see of it first: the chain side, that with a face, the front
+const PACE := 7.0                          # metres a second on the bike: 70 turns of the pedals a minute
 const TURN := 0.49                         # radians a second: once round in thirteen seconds
 const DUMMY := Color("57506e")
 const SHOW := {"HEADWEAR": ["Head"], "TOP": ["Torso", "UpperArmL", "UpperArmR"], "BOTTOM": ["Pelvis", "ThighL", "ThighR"], "SHOES": ["FootL", "FootR"], "BAG": ["Bag"]}
@@ -110,13 +111,16 @@ func show_all(what: String, fit: Dictionary) -> void:
 	_table.rotation.y = PI - turn
 
 
-## On the bike: a track stand. On foot: whatever people do while they wait.
+## On the bike: riding along, as in a race. On foot: whatever people do while they wait.
 func _pose(dt: float) -> void:
 	_t += dt
 	if _rig and _bike:
-		_bike.roll(0.10 * cos(_t * 1.3) * dt, false)
-		_bike.pose(0.16 + 0.10 * sin(_t * 1.3), 0.0)
-		_rig.ride(_bike, 0.0, 0.25 * sin(_t * 0.9), 0.0, 1, 0.0, 0.30 * sin(_t * 0.5))
+		_bike.roll(PACE * dt, false)
+		var sway := 0.20 * sin(_bike.crank_angle)
+		_bike.pose(0.05 * sin(_t * 0.8), 0.0)
+		_bike.basis = Basis(Vector3.BACK, -sway * 0.09)
+		_rig.basis = _bike.basis
+		_rig.ride(_bike, 0.35, sway, 0.0, 1, 0.0, 0.30 * sin(_t * 0.5))
 	elif _rig: _rig.idle(_t, {})
 
 

@@ -53,6 +53,7 @@ stall
 wreck hard
 ulock hard
 garage
+smooth
 flow
 binds
 options
