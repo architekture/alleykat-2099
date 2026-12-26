@@ -41,7 +41,7 @@ A PS1-style messenger race through condensed, near-future cities. Godot 4.8 + Bl
 
 **RESET**, under the parts on BIKE and FITS, goes back to what the game gave you. It asks once. BIKE leaves your clothes alone, and FITS leaves your bike and rider alone.
 
-**Paused:** restart the race or go to the garage. Restart is already picked, so Start then A (Esc then Enter) starts over. Esc (B or Start) resumes. Backspace is a shortcut to the garage.
+**Paused:** restart the race, skip the song or go to the garage. Skipping plays the next song right away and stays paused, so you can skip again. Restart is already picked, so Start then A (Esc then Enter) starts over. Esc (B or Start) resumes. Backspace is a shortcut to the garage.
 
 **Left alone** it runs like an arcade cabinet: film, title, demo race, title, demo race, title, film. Any button skips the film or a demo. The title waits 30 seconds, or 15 once the loop is running (top of `scripts/main.gd`).
 

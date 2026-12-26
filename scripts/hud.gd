@@ -3,7 +3,7 @@ class_name Hud extends CanvasLayer
 signal picked(i: int)           # a click on the pause menu, -1 to go on
 
 var race: Race
-const PAUSE := ["RESTART", "GARAGE"]      # restarting is one press away: pause, choose
+const PAUSE := ["RESTART", "SKIP SONG", "GARAGE"]      # restarting is one press away: pause, choose
 var paused := false
 var row := 0                    # the one picked while paused
 var now_playing := ""
@@ -111,7 +111,7 @@ class Panel_ extends PixelUI:
 		for who in (r.voices.captions if Game.subtitles else {}):      # crushed speech needs them
 			var c: Array = r.voices.captions[who]
 			txt(c[0], W / 2, H - (68 if who == "ann" else 57), c[1], 1, 1)
-		if r.age > 0.5 and r.age < 6.5 and r.countdown <= 0.0:
+		if r.age > 0.5 and r.age < 6.5 and r.countdown <= 0.0 and not hud.paused:
 			var w := hud.now_playing.length() * 6 + 14
 			var x := W / 2 - w / 2
 			panel(Rect2(x, H - 44, w, 24), Color(0.05, 0.02, 0.10, 0.8), PixelUI.CYAN)
@@ -125,6 +125,7 @@ class Panel_ extends PixelUI:
 			txt(tips[int(r.age / 5.0) % tips.size()], 278, H - 14, PixelUI.CYAN, 1, 1)
 		if hud.paused:
 			ask("PAUSED", Hud.PAUSE, hud.row, hud.picked.emit, "{B} RESUME" if Game.has_pad() else "ESC RESUME")
+			txt(hud.now_playing, W / 2, 108, PixelUI.CYAN, 1, 1)
 
 	## Streaks flying out from the vanishing point, leaving the middle of the screen clear.
 	func _speed_lines(k: float, col: Color, W: float, H: float) -> void:

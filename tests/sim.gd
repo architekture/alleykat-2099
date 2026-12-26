@@ -643,7 +643,16 @@ func flow() -> void:
 	var there := [Game.level, Game.difficulty]
 	await key("pause")
 	await key("menu_down")
-	check(Hud.PAUSE[r.hud.row] == "GARAGE", "down picks GARAGE")
+	check(Hud.PAUSE[r.hud.row] == "SKIP SONG", "down picks SKIP SONG")
+	var on := {Game.tune: true}
+	var where := r.time
+	for i in 3:
+		await key("accept")
+		on[Game.tune] = true
+		check(r.hud.now_playing == "%s - %s" % [Game.SONGS[Game.song][2], Game.SONGS[Game.song][1]] and Game.SONGS[Game.song][0] == Game.tune and Game._music.playing, "  on comes %s" % r.hud.now_playing)
+	check(on.size() == 4 and get_tree().paused and r.time == where and Hud.PAUSE[r.hud.row] == "SKIP SONG", "  a new one each time, and still paused")
+	await key("menu_down")
+	check(Hud.PAUSE[r.hud.row] == "GARAGE", "down again picks GARAGE")
 	await key("pause")
 	check(not get_tree().paused and main.screen == r, "pause again resumes, whatever is picked")
 	await button(JOY_BUTTON_START)
@@ -841,10 +850,13 @@ func mouse() -> void:
 	await ticks(30)
 	await press(KEY_ESCAPE)
 	check(get_tree().paused and main.screen.hud.paused, "paused")
-	await click(Vector2(240, 204))
-	check(not get_tree().paused, "  a click goes on")
-	await press(KEY_ESCAPE)
+	var was := Game.tune
 	await click(Vector2(240, 133 + 24))
+	check(Game.tune != was and get_tree().paused, "  a click skips the song")
+	await click(Vector2(240, 228))
+	check(not get_tree().paused, "  another goes on")
+	await press(KEY_ESCAPE)
+	await click(Vector2(240, 133 + 48))
 	check(main.screen is Menu and not get_tree().paused, "  another to the garage")
 	for ends: Array in [[-50, "RACE AGAIN"], [55, "GARAGE"]]:
 		main.race()

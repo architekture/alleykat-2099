@@ -160,6 +160,9 @@ func _on_pause_menu(i: int) -> void:
 	Game.sfx("select", -6.0)
 	match Hud.PAUSE[i]:
 		"RESTART": race()
+		"SKIP SONG":                                          # and stay: the next one may be no better
+			screen.next_song()
+			screen.hud.row = i
 		"GARAGE": menu("garage")
 
 

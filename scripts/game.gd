@@ -305,6 +305,7 @@ func _exit_tree() -> void:                                  # drop static caches
 	PixelUI.font = null
 	PixelUI.font_fine = null
 	PixelUI._files.clear()
+	PixelUI._sheets.clear()
 	PixelUI._fits.clear()
 
 

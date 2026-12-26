@@ -113,9 +113,13 @@ func _ready() -> void:
 		hud.visible = false
 		voices.hush = true
 	else:
-		var s := Game.race_music()
-		hud.now_playing = "%s - %s" % [s[2], s[1]]
+		next_song()
 	_camera(1.0, true)
+
+
+func next_song() -> void:
+	var s := Game.race_music()
+	hud.now_playing = "%s - %s" % [s[2], s[1]]
 
 
 ## Everybody already rolling, somewhere along the route.
