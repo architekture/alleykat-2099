@@ -7,7 +7,7 @@ static var _scenes := {}
 
 
 static func mat(id: String, tint := Color.WHITE) -> ShaderMaterial:
-	var key := id + tint.to_html()
+	var key := "%s %s" % [id, tint]            # not to_html: it cuts off above 1, and tints go higher
 	if _mats.has(key):
 		return _mats[key]
 	var parts := id.split("#")
@@ -25,7 +25,7 @@ static func mat(id: String, tint := Color.WHITE) -> ShaderMaterial:
 
 ## A rider's face with skin tinted and hair dyed. mask: what is what on it.
 static func face(id: String, mask: String, tint: Color, dye: Color) -> ShaderMaterial:
-	var key := id + tint.to_html() + dye.to_html()
+	var key := "%s %s %s" % [id, tint, dye]
 	if not _mats.has(key):
 		var m := ShaderMaterial.new()
 		m.shader = load("res://shaders/face.gdshader")
@@ -38,7 +38,7 @@ static func face(id: String, mask: String, tint: Color, dye: Color) -> ShaderMat
 
 
 static func soft(shader: String, tint: Color) -> ShaderMaterial:
-	var key := shader + tint.to_html()
+	var key := "%s %s" % [shader, tint]
 	if not _mats.has(key):
 		var m := ShaderMaterial.new()
 		m.shader = load("res://shaders/%s.gdshader" % shader)

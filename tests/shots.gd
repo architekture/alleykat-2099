@@ -1824,3 +1824,43 @@ func mall(level: int) -> void:
 			await snap("mall_%s_%d_%d" % [CityMap.LEVELS[level], g, k])
 		r.queue_free()
 		await _wait(2)
+
+
+## Heads and shoulders in daylight: the six you can pick, each with the opponents who share that body behind them. Add dyed for hair in other colors.
+func lookalikes() -> void:
+	get_window().size = Vector2i(1920, 1080)
+	var root := Node3D.new()
+	add_child(root)
+	var env := Psx.environment(2)
+	root.add_child(env)
+	var sun := DirectionalLight3D.new()
+	sun.rotation = Vector3(-0.5, PI - 0.5, 0)
+	sun.light_energy = 0.9
+	root.add_child(sun)
+	var cam := Camera3D.new()
+	cam.fov = 26
+	root.add_child(cam)
+	for k in Rival.ROSTER.size():                                  # opponents first: whoever comes second must still look right
+		var o := Rival.outfit(k, Rival.DYES[k % Rival.DYES.size()] if "dyed" in Game.args else "")
+		_bust(root, o, Riders.ids().find(o.WHO), 1 + range(k).filter(func(j: int) -> bool: return Rival.ROSTER[j][1].WHO == o.WHO).size(), Rival.ROSTER[k][0])
+	for id in Riders.ids(): _bust(root, {"WHO": id, "HEADWEAR": Game.variants("HEADWEAR", "none")[0]}, Riders.ids().find(id), 0, "YOU: " + id.to_upper())
+	for row in Riders.ids().size():
+		cam.position = Vector3(2.0, 1.45 - row * 10.0, -6.2)
+		cam.look_at(cam.position + Vector3(0, 0, 6))
+		await frames(3)
+		await snap("lookalikes_%d_%s" % [row, Riders.ids()[row]])
+
+
+func _bust(root: Node3D, fit: Dictionary, row: int, col: int, called: String) -> void:
+	var r := RiderRig.new()
+	root.add_child(r)
+	r.setup(fit)
+	r.idle(0.0, {})
+	r.position = Vector3(3.9 - col * 0.95, -row * 10.0, 0)
+	var l := Label3D.new()
+	l.text = called
+	l.pixel_size = 0.0029
+	l.position = r.position + Vector3(0, 2.15, 0)
+	l.rotation.y = PI
+	l.no_depth_test = true
+	root.add_child(l)

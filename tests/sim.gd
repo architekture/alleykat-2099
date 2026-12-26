@@ -2512,3 +2512,78 @@ func rivals() -> void:
 	check(not r.player.build.has("SKIN") and not r.player.build.has("HAIR"), "you stay as you are")
 	var them := r.bikes.filter(func(b: Bike) -> bool: return b != p)
 	check(them.all(func(b: Bike) -> bool: return b.build.has("SKIN") and b.rig.who == b.build.WHO), "they all ride in bodies of their own")
+
+
+## Lightness of a skin tone, 0..100, and the four bands the field has to cover.
+func light(hex: String) -> float:
+	var c := Color(hex).srgb_to_linear()
+	return 116.0 * pow(0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b, 1.0 / 3.0) - 16.0
+
+
+func band(hex: String) -> String:
+	var l := light(hex)
+	return "deep" if l < 45.0 else ("brown" if l < 58.0 else ("medium" if l < 74.0 else "light"))
+
+
+func _skin_of(rig: RiderRig) -> Array:
+	var out := []
+	for m: MeshInstance3D in rig.find_children("*", "MeshInstance3D", true, false):
+		for s in m.mesh.get_surface_count():
+			if m.mesh.surface_get_material(s).resource_name in ["skin", "face", "arm"]: out.append(m.get_surface_override_material(s).get_shader_parameter("tint"))
+	return out
+
+
+## Nobody's skin rubs off on anybody else, nobody's face is painted lighter than the person it belongs to, and every field is a mixed one.
+func looks() -> void:
+	var men := []
+	var bands := {}
+	for go in 2:                                                  # the rivals dress first, then you do
+		Psx._mats.clear()
+		var wrong := []
+		for turn in ([0, 1] if go == 0 else [1, 0]):
+			for k in Rival.ROSTER.size():
+				if turn: continue
+				var o := Rival.outfit(k, Rival.DYES[k % Rival.DYES.size()])
+				var rig := RiderRig.new()
+				add_child(rig)
+				rig.setup(o)
+				var to := Riders.tint(o.WHO, o.SKIN)
+				if _skin_of(rig).any(func(c: Color) -> bool: return not c.is_equal_approx(to)): wrong.append(Rival.ROSTER[k][0])
+				rig.free()
+			for id in Riders.ids():
+				if not turn: continue
+				var rig := RiderRig.new()
+				add_child(rig)
+				rig.setup({"WHO": id})
+				if _skin_of(rig).any(func(c: Color) -> bool: return c != Color.WHITE): wrong.append("YOUR " + id.to_upper())
+				rig.free()
+		check(wrong.is_empty(), "everybody keeps their own skin, whoever gets dressed first %s" % [wrong])
+	var paled := []
+	var twins := []
+	for k in Rival.ROSTER.size():
+		var o: Dictionary = Rival.ROSTER[k][1]
+		var t := Riders.tint(o.WHO, o.SKIN)
+		if maxf(t.r, maxf(t.g, t.b)) > 1.12: paled.append("%s on %s" % [Rival.ROSTER[k][0], o.WHO])
+		if not bands.has(band(o.SKIN)): bands[band(o.SKIN)] = []
+		bands[band(o.SKIN)].append(Rival.ROSTER[k][0])
+		if not o.WHO in ["sol", "mina", "odarka"]: men.append(k)
+		for j in k:
+			var u: Dictionary = Rival.ROSTER[j][1]
+			if u.TOP == o.TOP or (u.WHO == o.WHO and absf(light(u.SKIN) - light(o.SKIN)) < 2.5): twins.append([Rival.ROSTER[j][0], Rival.ROSTER[k][0]])
+	check(paled.is_empty(), "no face is painted lighter than its owner %s" % [paled])
+	check(twins.is_empty(), "no two in the same top, or with the same body and the same skin %s" % [twins])
+	check(bands.size() == 4 and bands.values().all(func(a: Array) -> bool: return a.size() >= 3 and a.size() <= 6), "skin tones from deep to light, none of them rare: %s" % [bands])
+	var least := {"tones": 9, "bodies": 9, "women": 9, "darker half": 9}
+	for city in CityMap.LEVELS:
+		for go in 200:
+			var field := Rival.lineup(city, go % 17 - 1)          # -1 leaves nobody out
+			var t := {}
+			var b := {}
+			var dark := 0
+			for k in field:
+				t[band(Rival.ROSTER[k][1].SKIN)] = true
+				b[Rival.ROSTER[k][1].WHO] = true
+				dark += int(band(Rival.ROSTER[k][1].SKIN) in ["deep", "brown"])
+			var women := field.filter(func(k: int) -> bool: return not k in men).size()
+			for o in [["tones", t.size()], ["bodies", b.size()], ["women", women], ["darker half", dark]]: least[o[0]] = mini(least[o[0]], o[1])
+	check(least.tones >= 3 and least.bodies >= 5 and least.women >= 2 and least["darker half"] >= 3, "in 3200 fields, the least mixed one: %s" % [least])

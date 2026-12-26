@@ -179,6 +179,7 @@ crowd 1 nyc
 crowd 1 warsaw
 blend
 rivals
+looks
 mall 1 normal austin
 mall 1 normal tucson
 mall 1 normal barcelona

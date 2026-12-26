@@ -3,24 +3,25 @@ class_name Rival extends RefCounted
 
 const NO_HAT := 35
 ## One from every city: name, whose body they have (assets/characters.json) in what colors with which bike and clothes, hat tint, skill, temper, home.
+## A rival shares a face with somebody you can pick, so never lighten it: skin is that person's own shade or darker, give or take a little.
 ## Number k speaks with voice "r<k>" in assets/voice/lines.json.
 const ROSTER := [
-	["RAINIER SHINE", {"WHO": "walker", "SKIN": "eec7ab", "HAIR": "b8562a", "FRAME": 1, "BARS": 1, "RIMS": 1, "CRANKS": 1, "TIRES": 1, "TOP": 44, "HEADWEAR": 2, "BOTTOM": 3, "SHOES": 0, "BAG": 1}, Color(0.4, 0.9, 0.5), 0.97, 0.8, "seattle"],
-	["LADY BIRD", {"WHO": "sol", "SKIN": "7a4a33", "HAIR": "1c1412", "FRAME": 2, "BARS": 2, "RIMS": 2, "CRANKS": 1, "TIRES": 1, "TOP": 4, "HEADWEAR": NO_HAT, "BOTTOM": 2, "SHOES": 2, "BAG": 2}, Color(1.0, 0.8, 0.3), 1.0, 0.35, "austin"],
-	["KARL FOGG", {"WHO": "gus", "SKIN": "b07c5c", "HAIR": "4a2c1c", "FRAME": 0, "BARS": 0, "RIMS": 1, "CRANKS": 0, "TIRES": 1, "TOP": 3, "HEADWEAR": 2, "BOTTOM": 0, "SHOES": 0, "BAG": 0}, Color(0.5, 0.5, 1.0), 0.94, 1.0, "sf"],
-	["SONORAN DOG", {"WHO": "vik", "SKIN": "94623f", "HAIR": "1c1412", "FRAME": 1, "BARS": 0, "RIMS": 0, "CRANKS": 1, "TIRES": 2, "TOP": 1, "HEADWEAR": 3, "BOTTOM": 1, "SHOES": 1, "BAG": 3}, Color(1.0, 0.55, 0.2), 0.95, 0.5, "tucson"],
-	["MINDY GAP", {"WHO": "odarka", "SKIN": "ecbf9e", "HAIR": "7a3420", "FRAME": 2, "BARS": 1, "RIMS": 1, "CRANKS": 1, "TIRES": 2, "TOP": 2, "HEADWEAR": 5, "BOTTOM": 2, "SHOES": 2, "BAG": 3}, Color(0.9, 0.4, 0.9), 0.98, 0.6, "london"],
-	["RASPOUTINE", {"WHO": "mina", "SKIN": "f2d2bc", "HAIR": "3a241a", "FRAME": 1, "BARS": 1, "RIMS": 0, "CRANKS": 2, "TIRES": 0, "TOP": 0, "HEADWEAR": NO_HAT, "BOTTOM": 3, "SHOES": 0, "BAG": 0}, Color(0.9, 0.25, 0.25), 0.96, 0.9, "montreal"],
-	["SHIBUYA LATER", {"WHO": "vik", "SKIN": "dcab82", "HAIR": "1c1614", "FRAME": 1, "BARS": 2, "RIMS": 2, "CRANKS": 1, "TIRES": 2, "TOP": 7, "HEADWEAR": NO_HAT, "BOTTOM": 1, "SHOES": 1, "BAG": 1}, Color(0.3, 0.9, 1.0), 0.99, 0.45, "tokyo"],
-	["RAMBLA ON", {"WHO": "sol", "SKIN": "cb9168", "HAIR": "3a241a", "FRAME": 0, "BARS": 1, "RIMS": 1, "CRANKS": 0, "TIRES": 1, "TOP": 3, "HEADWEAR": 0, "BOTTOM": 0, "SHOES": 0, "BAG": 2}, Color(1.0, 0.35, 0.3), 0.95, 0.7, "barcelona"],
-	["APEROL FLYNN", {"WHO": "walker", "SKIN": "deb08c", "HAIR": "3a241a", "FRAME": 2, "BARS": 2, "RIMS": 1, "CRANKS": 1, "TIRES": 1, "TOP": 4, "HEADWEAR": NO_HAT, "BOTTOM": 2, "SHOES": 2, "BAG": 0}, Color(1.0, 0.6, 0.15), 0.99, 0.4, "milan"],
-	["AREPA KNIEVEL", {"WHO": "gus", "SKIN": "9c6846", "HAIR": "1c1412", "FRAME": 1, "BARS": 0, "RIMS": 2, "CRANKS": 1, "TIRES": 0, "TOP": 2, "HEADWEAR": 4, "BOTTOM": 1, "SHOES": 1, "BAG": 3}, Color(1.0, 0.85, 0.2), 0.96, 0.75, "bogota"],
-	["TRAM STOKER", {"WHO": "walker", "SKIN": "e8a98a", "HAIR": "c89f56", "FRAME": 0, "BARS": 1, "RIMS": 2, "CRANKS": 1, "TIRES": 1, "TOP": 3, "HEADWEAR": 3, "BOTTOM": 0, "SHOES": 0, "BAG": 1}, Color(0.35, 0.85, 0.55), 0.97, 0.65, "melbourne"],
-	["JAKARTA BLANCHE", {"WHO": "vik", "SKIN": "b27c52", "HAIR": "1c1412", "FRAME": 2, "BARS": 2, "RIMS": 1, "CRANKS": 1, "TIRES": 2, "TOP": 4, "HEADWEAR": 5, "BOTTOM": 2, "SHOES": 2, "BAG": 0}, Color(0.95, 0.95, 0.95), 0.98, 0.4, "jakarta"],
+	["RAINIER SHINE", {"WHO": "walker", "SKIN": "f0bc98", "HAIR": "b8562a", "FRAME": 1, "BARS": 1, "RIMS": 1, "CRANKS": 1, "TIRES": 1, "TOP": 44, "HEADWEAR": 2, "BOTTOM": 3, "SHOES": 0, "BAG": 1}, Color(0.4, 0.9, 0.5), 0.97, 0.8, "seattle"],
+	["LADY BIRD", {"WHO": "sol", "SKIN": "6b4029", "HAIR": "1c1412", "FRAME": 2, "BARS": 2, "RIMS": 2, "CRANKS": 1, "TIRES": 1, "TOP": 5, "HEADWEAR": NO_HAT, "BOTTOM": 2, "SHOES": 2, "BAG": 2}, Color(1.0, 0.8, 0.3), 1.0, 0.35, "austin"],
+	["KARL FOGG", {"WHO": "gus", "SKIN": "74482f", "HAIR": "1c1412", "FRAME": 0, "BARS": 0, "RIMS": 1, "CRANKS": 0, "TIRES": 1, "TOP": 3, "HEADWEAR": 2, "BOTTOM": 0, "SHOES": 0, "BAG": 0}, Color(0.5, 0.5, 1.0), 0.94, 1.0, "sf"],
+	["SONORAN DOG", {"WHO": "vik", "SKIN": "94603a", "HAIR": "1c1412", "FRAME": 1, "BARS": 0, "RIMS": 0, "CRANKS": 1, "TIRES": 2, "TOP": 1, "HEADWEAR": NO_HAT, "BOTTOM": 1, "SHOES": 1, "BAG": 3}, Color(1.0, 0.55, 0.2), 0.95, 0.5, "tucson"],
+	["MINDY GAP", {"WHO": "mina", "SKIN": "b5825c", "HAIR": "2a1a14", "FRAME": 2, "BARS": 1, "RIMS": 1, "CRANKS": 1, "TIRES": 2, "TOP": 2, "HEADWEAR": 5, "BOTTOM": 2, "SHOES": 2, "BAG": 3}, Color(0.9, 0.4, 0.9), 0.98, 0.6, "london"],
+	["RASPOUTINE", {"WHO": "odarka", "SKIN": "f2caa8", "HAIR": "3a241a", "FRAME": 1, "BARS": 1, "RIMS": 0, "CRANKS": 2, "TIRES": 0, "TOP": 40, "HEADWEAR": NO_HAT, "BOTTOM": 3, "SHOES": 0, "BAG": 0}, Color(0.9, 0.25, 0.25), 0.96, 0.9, "montreal"],
+	["SHIBUYA LATER", {"WHO": "walker", "SKIN": "c58f62", "HAIR": "1c1614", "FRAME": 1, "BARS": 2, "RIMS": 2, "CRANKS": 1, "TIRES": 2, "TOP": 7, "HEADWEAR": 5, "BOTTOM": 1, "SHOES": 1, "BAG": 1}, Color(0.3, 0.9, 1.0), 0.99, 0.45, "tokyo"],
+	["RAMBLA ON", {"WHO": "sol", "SKIN": "c98a5e", "HAIR": "3a241a", "FRAME": 0, "BARS": 1, "RIMS": 1, "CRANKS": 0, "TIRES": 1, "TOP": 6, "HEADWEAR": 0, "BOTTOM": 0, "SHOES": 0, "BAG": 2}, Color(1.0, 0.35, 0.3), 0.95, 0.7, "barcelona"],
+	["APEROL FLYNN", {"WHO": "gus", "SKIN": "d69b75", "HAIR": "3a241a", "FRAME": 2, "BARS": 2, "RIMS": 1, "CRANKS": 1, "TIRES": 1, "TOP": 24, "HEADWEAR": 1, "BOTTOM": 2, "SHOES": 2, "BAG": 0}, Color(1.0, 0.6, 0.15), 0.99, 0.4, "milan"],
+	["AREPA KNIEVEL", {"WHO": "vik", "SKIN": "7e5234", "HAIR": "1c1412", "FRAME": 1, "BARS": 0, "RIMS": 2, "CRANKS": 1, "TIRES": 0, "TOP": 16, "HEADWEAR": 4, "BOTTOM": 1, "SHOES": 1, "BAG": 3}, Color(1.0, 0.85, 0.2), 0.96, 0.75, "bogota"],
+	["TRAM STOKER", {"WHO": "walker", "SKIN": "d49b7e", "HAIR": "c89f56", "FRAME": 0, "BARS": 1, "RIMS": 2, "CRANKS": 1, "TIRES": 1, "TOP": 14, "HEADWEAR": 3, "BOTTOM": 0, "SHOES": 0, "BAG": 1}, Color(0.35, 0.85, 0.55), 0.97, 0.65, "melbourne"],
+	["JAKARTA BLANCHE", {"WHO": "vik", "SKIN": "ae7449", "HAIR": "1c1412", "FRAME": 2, "BARS": 2, "RIMS": 1, "CRANKS": 1, "TIRES": 2, "TOP": 20, "HEADWEAR": 5, "BOTTOM": 2, "SHOES": 2, "BAG": 0}, Color(0.95, 0.95, 0.95), 0.98, 0.4, "jakarta"],
 	["CHILANGO FAST", {"WHO": "gus", "SKIN": "a87048", "HAIR": "1c1412", "FRAME": 1, "BARS": 0, "RIMS": 2, "CRANKS": 2, "TIRES": 0, "TOP": 15, "HEADWEAR": NO_HAT, "BOTTOM": 1, "SHOES": 1, "BAG": 2}, Color(1.0, 0.35, 0.65), 0.97, 0.85, "cdmx"],
-	["EIFFEL OVER", {"WHO": "odarka", "SKIN": "e6bb9c", "HAIR": "1c1614", "FRAME": 0, "BARS": 2, "RIMS": 0, "CRANKS": 0, "TIRES": 1, "TOP": 0, "HEADWEAR": NO_HAT, "BOTTOM": 3, "SHOES": 0, "BAG": 3}, Color(0.4, 0.5, 1.0), 0.96, 0.5, "paris"],
-	["FLATBUSH GORDON", {"WHO": "gus", "SKIN": "5e3a28", "HAIR": "15100e", "FRAME": 1, "BARS": 1, "RIMS": 1, "CRANKS": 2, "TIRES": 2, "TOP": 2, "HEADWEAR": NO_HAT, "BOTTOM": 1, "SHOES": 1, "BAG": 1}, Color(1.0, 0.8, 0.1), 0.98, 0.95, "nyc"],
-	["POLE POSITION", {"WHO": "vik", "SKIN": "f0ccb4", "HAIR": "c89f56", "FRAME": 2, "BARS": 0, "RIMS": 0, "CRANKS": 1, "TIRES": 1, "TOP": 3, "HEADWEAR": 4, "BOTTOM": 0, "SHOES": 2, "BAG": 3}, Color(0.95, 0.25, 0.3), 0.95, 0.6, "warsaw"]]
+	["EIFFEL OVER", {"WHO": "mina", "SKIN": "d6a57c", "HAIR": "1c1614", "FRAME": 0, "BARS": 2, "RIMS": 0, "CRANKS": 0, "TIRES": 1, "TOP": 0, "HEADWEAR": NO_HAT, "BOTTOM": 3, "SHOES": 0, "BAG": 3}, Color(0.4, 0.5, 1.0), 0.96, 0.5, "paris"],
+	["FLATBUSH GORDON", {"WHO": "gus", "SKIN": "4f3022", "HAIR": "15100e", "FRAME": 1, "BARS": 1, "RIMS": 1, "CRANKS": 2, "TIRES": 2, "TOP": 8, "HEADWEAR": NO_HAT, "BOTTOM": 1, "SHOES": 1, "BAG": 1}, Color(1.0, 0.8, 0.1), 0.98, 0.95, "nyc"],
+	["POLE POSITION", {"WHO": "walker", "SKIN": "e2af8d", "HAIR": "4a2c1c", "FRAME": 2, "BARS": 0, "RIMS": 0, "CRANKS": 1, "TIRES": 1, "TOP": 36, "HEADWEAR": 4, "BOTTOM": 0, "SHOES": 2, "BAG": 3}, Color(0.95, 0.25, 0.3), 0.95, 0.6, "warsaw"]]
 const FIELD := 10              # riders in a race, you included
 
 
@@ -40,14 +41,31 @@ static func outfit(k: int, dye := "") -> Dictionary:
 	return ROSTER[k][1] if dye == "" else ROSTER[k][1].merged({"HAIR": dye}, true)
 
 
+const TONES := [0.145, 0.26, 0.467]            # where deep skin ends, then brown, then medium, by luminance
+
 ## Who turns up: whoever lives here, and as many of the others as fit, leaving out `but`. Returns numbers in ROSTER, in no particular order.
 static func lineup(city: String, but := -1) -> Array:
-	var home := range(ROSTER.size()).filter(func(k: int) -> bool: return ROSTER[k][5] == city)
-	var away := range(ROSTER.size()).filter(func(k: int) -> bool: return ROSTER[k][5] != city)
-	away.shuffle()
-	var all := (home + away).filter(func(k: int) -> bool: return k != but).slice(0, FIELD - 1)
+	var home := range(ROSTER.size()).filter(func(k: int) -> bool: return ROSTER[k][5] == city and k != but)
+	var away := range(ROSTER.size()).filter(func(k: int) -> bool: return ROSTER[k][5] != city and k != but)
+	var all := []
+	while not mixed(all):
+		away.shuffle()
+		all = (home + away).slice(0, FIELD - 1)
 	all.shuffle()
 	return all
+
+
+## At least five of the six bodies, three of the four skin tone bands, and between three and six riders with brown skin or darker.
+static func mixed(field: Array) -> bool:
+	var bodies := {}
+	var tones := {}
+	var dark := 0
+	for k in field:
+		var tone := TONES.bsearch(Color(ROSTER[k][1].SKIN).srgb_to_linear().get_luminance())
+		bodies[ROSTER[k][1].WHO] = true
+		tones[tone] = true
+		dark += int(tone < 2)
+	return bodies.size() >= 5 and tones.size() >= 3 and dark >= 3 and dark <= 6
 
 
 const CHASE_FROM := 6.0        # metres behind you where a rival starts to find extra speed, and where it tops out
