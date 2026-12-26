@@ -101,6 +101,7 @@ static func grid(ns: Array, ew: Array, zones: Dictionary, ring := {}, rail_x := 
 
 
 static func load_level(i: int) -> void:
+	hilly = not info(i).HILLS.is_empty()          # every time: the menu levels the ground under its workshop
 	if level == info(i):
 		return
 	level = info(i)
@@ -118,7 +119,6 @@ static func load_level(i: int) -> void:
 	_rail_hash.clear()
 	rail_i = -1
 	bridge_s = INF
-	hilly = not level.HILLS.is_empty()
 	side = -1.0 if opt("LEFT", false) else 1.0
 	gate_s.append(0.0)
 	for k in range(1, ROUTE.size()):

@@ -181,6 +181,7 @@ blend
 rivals
 looks
 grounded
+seam
 edges austin barcelona london milan
 edges sf bogota montreal seattle
 edges melbourne jakarta paris tokyo

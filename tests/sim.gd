@@ -2647,6 +2647,28 @@ func grounded() -> void:
 		check(off < 0.3, "%s: never more than %.2f m off the ground, resets and all" % [city, off])
 
 
+## The workshop floor is level. The race that starts from it has its hills all the same, in the city the menu opened on too, and the mountain road starts where the town ends.
+func seam() -> void:
+	for i in CityMap.LEVELS.size():
+		if CityMap.info(i).HILLS.is_empty(): continue
+		Game.level = i
+		var m := Menu.new()
+		m.page = "garage"
+		add_child(m)
+		await get_tree().process_frame
+		m.free()
+		r = Race.new()
+		add_child(r)
+		var top: float = CityMap.ROUTE.map(func(q: Vector2) -> float: return CityMap._ground(q)).max()
+		var step := 0.0
+		for k in range(1, CityMap.line.size()):
+			step = maxf(step, absf(CityMap.height(CityMap.line[k]) - CityMap.height(CityMap.line[k - 1])))
+		check(CityMap.hilly and top > 5.0, "%s: straight from the garage, the town still has its hills (%d m)" % [CityMap.city, top])
+		check(step < 1.6, "%s: no step in the road from the start to the finish (%.2f m in 4 m at most)" % [CityMap.city, step])
+		r.free()
+		r = null
+
+
 ## The slipstream reaches further, and pulls harder, the easier it is. For you: the others get what everybody gets on HARD.
 func slipstream() -> void:
 	var got := []
