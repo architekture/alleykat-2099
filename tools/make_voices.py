@@ -3,6 +3,7 @@
 Kokoro makes a short sample of an invented person, Chatterbox performs the lines in that voice, Whisper checks that each take can
 still be understood after crushing, and the liveliest clear take wins. No real person's voice is used.
 Takes are cached in build/voices/takes, so editing one line only re-records that line. Set up once with tools/setup_voices.sh.
+A group marked "keep" in lines.json was chosen by ear: it is left alone as long as its recordings exist. Name the group to record it anyway.
 usage: build/voices/env/bin/python tools/make_voices.py [group ...]"""
 import hashlib, json, os, re, sys, wave, warnings
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")); OUT = os.path.join(ROOT, "assets", "voice"); WORK = os.path.join(ROOT, "build", "voices")
@@ -13,7 +14,8 @@ SR = 24000; TAKES = 3; WORKERS = ("mps", "cpu", "cpu")
 # sample: Kokoro voices blended, speed, pitch | performance: exaggeration, cfg weight, temperature | finish: pitch, output rate, bits, drive, echo
 VOICES = {
     "ann": ("am_fenrir,am_puck", 1.15, 1.02, 1.15, .35, .8, .93, 16000, 8, 3.0, .30),
-    "logo": ("am_fenrir,am_onyx", 1.0, .92, 1.3, .35, .85, .86, 16000, 8, 3.4, .45),                       # the announcer's big brother, for the company name
+    "city": ("", 1, 1, .8, .4, .8, .93, 16000, 8, 3.0, .30),                                               # the announcer naming a city, evenly keen: follows tools/voice_city.wav
+    "logo": ("am_fenrir,am_onyx", 1.12, 1.02, 1.5, .35, .85, .88, 16000, 8, 4.5, .45),                    # the announcer's big brother, for the company name
     "driver_a": ("am_onyx,am_santa", 1.05, 1.00, 1.3, .35, .85, .98, 11025, 7, 3.6, 0), "driver_b": ("af_bella,af_kore", 1.1, 1.04, 1.3, .35, .85, 1.02, 11025, 7, 3.4, 0), "driver_c": ("am_adam,am_eric", 1.1, 1.06, 1.3, .35, .85, 1.02, 11025, 7, 3.6, 0),
     "r0": ("am_michael", 1.05, .98, .95, .4, .8, 1.0, 11025, 8, 3.0, 0), "r1": ("af_heart,af_nova", 1.1, 1.0, .95, .4, .8, 1.0, 11025, 8, 3.0, 0), "r2": ("bm_george,am_onyx", 1.0, .90, 1.05, .35, .85, .95, 11025, 8, 3.4, 0),
     "r3": ("am_liam,am_puck", 1.15, 1.12, 1.05, .4, .85, 1.06, 11025, 8, 3.0, 0), "r4": ("bf_emma", 1.05, .98, .9, .4, .8, 1.0, 11025, 8, 3.0, 0),
@@ -24,6 +26,10 @@ VOICES = {
     "r13": ("ff_siwis,bm_fable", 1.05, .88, 1.0, .4, .8, .98, 11025, 8, 3.0, 0), "r14": ("am_eric,am_fenrir", 1.18, 1.0, 1.2, .35, .85, 1.0, 11025, 8, 3.4, 0), "r15": ("bm_lewis,am_onyx", 1.0, .92, .9, .4, .8, .94, 11025, 8, 3.2, 0),
     "ped_a": ("bf_isabella,af_sarah", .98, .92, 1.2, .35, .85, .95, 11025, 7, 3.4, 0), "ped_b": ("bm_lewis,am_echo", 1.08, .96, 1.3, .35, .85, .98, 11025, 7, 3.6, 0),
     "ped_c": ("af_sky,af_jessica", 1.12, 1.05, 1.2, .35, .85, 1.03, 11025, 7, 3.4, 0), "ped_d": ("bm_fable,am_santa", .98, .94, 1.25, .35, .85, .95, 11025, 7, 3.6, 0)}
+GIVEN = {"city": os.path.join(ROOT, "tools", "voice_city.wav")}      # takes of the announcer that came out just right, one after the other
+LEAD = {"city": "Ladies and gentlemen! ", "logo": "Let's go! "}                             # said first and cut off again: a name on its own comes out clipped
+PITCH = {"city": 290}                                                 # Hz to stay close to, for a voice that must not get carried away
+ROOMY = ("city", "logo")                                              # keep the quiet end of the last sound
 SAMPLE = "Hey! Look out! Are you serious right now? Come on, come on, move it! That was unbelievable! I have never seen anything like it in my entire life! Go, go, go! Oh, you have got to be kidding me!"
 
 
@@ -40,13 +46,21 @@ def band(x, sr, lo, hi):
     f = np.fft.rfft(x); q = np.fft.rfftfreq(len(x), 1 / sr); return np.fft.irfft(f * (q > lo) / (1 + (q / hi) ** 8) ** .5, len(x))
 
 
-def trim(x, sr):
-    e = np.sqrt(np.convolve(x ** 2, np.ones(480) / 480, "same")); on = np.nonzero(e > e.max() * .04)[0]; return x[max(0, on[0] - int(.02 * sr)):on[-1] + int(.07 * sr)]
+def trim(x, sr, roomy=False):
+    e = np.sqrt(np.convolve(x ** 2, np.ones(480) / 480, "same")); on = np.nonzero(e > e.max() * (.012 if roomy else .04))[0]; return x[max(0, on[0] - int(.02 * sr)):on[-1] + int((.12 if roomy else .07) * sr)]
+
+
+def after_lead(x):
+    """What comes after the first pause that leaves a name's worth of speech."""
+    e = np.sqrt(np.convolve(x ** 2, np.ones(480) / 480, "same")); on = np.nonzero(e > e.max() * .03)[0]
+    for a, b in zip(on, on[1:]):
+        if b - a > .09 * SR and a > .7 * SR and .35 * SR < on[-1] - b < 2.4 * SR: return x[(a + b) // 2:]
+    return x
 
 
 def crush(x, v):
     _, _, _, _, _, _, pitch, rate, bits, drive, echo = VOICES[v]
-    x = trim(np.asarray(x, float), SR); x = shift(x, pitch); x = band(x, SR, 130, rate * .47)
+    x = trim(np.asarray(x, float), SR, v in ROOMY); x = shift(x, pitch); x = band(x, SR, 130, rate * .47)
     e = np.sqrt(np.convolve(x ** 2, np.ones(1200) / 1200, "same")); x = x / (e + e.max() * .18)                      # level it, so no word gets lost in traffic
     x = np.tanh(x / np.abs(x).max() * drive)
     if echo:
@@ -77,7 +91,7 @@ def samples():
 
 
 def key(*a): return hashlib.sha1(json.dumps(a).encode()).hexdigest()[:14]
-def ref(v): return os.path.join(WORK, "samples", "%s_%s.wav" % (v, key(SAMPLE, *VOICES[v][:3])))
+def ref(v): return GIVEN[v] if v in GIVEN else os.path.join(WORK, "samples", "%s_%s.wav" % (v, key(SAMPLE, *VOICES[v][:3])))
 def take(v, text, k): return os.path.join(WORK, "takes", "%s_%s.npy" % (v, key(text, k, *VOICES[v][:6])))
 
 
@@ -90,7 +104,7 @@ def perform(device, queue):
         except q.Empty: return
         if v not in who: m.prepare_conditionals(ref(v), exaggeration=VOICES[v][3]); who[v] = m.conds
         m.conds = who[v]; torch.manual_seed(int(key(text, k), 16) % 2 ** 31)
-        with contextlib.redirect_stderr(io.StringIO()): x = m.generate(text, exaggeration=VOICES[v][3], cfg_weight=VOICES[v][4], temperature=VOICES[v][5])
+        with contextlib.redirect_stderr(io.StringIO()): x = m.generate(LEAD.get(v, "") + text, exaggeration=VOICES[v][3], cfg_weight=VOICES[v][4], temperature=VOICES[v][5])
         np.save(take(v, text, k), x.squeeze().cpu().numpy())
         print(".", end="", flush=True)
 
@@ -117,10 +131,11 @@ def judge(v, t):
     import mlx_whisper; best = None
     for k in range(TAKES + 5):
         if not os.path.exists(take(v, t, k)): continue
-        raw = np.load(take(v, t, k)); x, rate = crush(raw, v); up = np.interp(np.arange(0, len(x) - 1, rate / 16000), np.arange(len(x)), x).astype("f4")
+        raw = np.load(take(v, t, k)); raw = after_lead(raw) if v in LEAD else raw; x, rate = crush(raw, v); up = np.interp(np.arange(0, len(x) - 1, rate / 16000), np.arange(len(x)), x).astype("f4")
         got = mlx_whisper.transcribe(up, path_or_hf_repo="mlx-community/whisper-small.en-mlx", language="en", temperature=0., condition_on_previous_text=False)["text"].strip()
         bad = heard_wrong(t, got); live, f0 = liveliness(raw); slow = max(0., len(x) / rate - .9 - .095 * len(t)); loud = 12 * np.log2(max(f0, 60) / 150)
-        score = -3 * max(0., bad - .08) + .10 * min(live, 6) + .03 * min(max(loud, 0), 14) - .5 * slow
+        lively = -.1 * abs(12 * np.log2(max(f0, 60) / PITCH[v])) if v in PITCH else .10 * min(live, 6) + .03 * min(max(loud, 0), 14)
+        score = -3 * max(0., bad - .08) + lively - .5 * slow
         if best is None or score > best[0]: best = (score, x, rate, bad, live, f0, got, k)
     return best
 
@@ -128,7 +143,8 @@ def judge(v, t):
 def main():
     lines = json.load(open(os.path.join(OUT, "lines.json"))); only = sys.argv[1:]
     jobs = {"%s_%d" % (g, i): (d["voice"], spoken(t)) for g, d in lines.items() if g[0] != "_" for i, t in enumerate(d["lines"])}
-    mine = {n: j for n, j in jobs.items() if not only or n.rsplit("_", 1)[0] in only}
+    kept = lambda n: lines[n.rsplit("_", 1)[0]].get("keep") and os.path.exists(os.path.join(OUT, n + ".wav"))
+    mine = {n: j for n, j in jobs.items() if (n.rsplit("_", 1)[0] in only if only else not kept(n))}
     os.makedirs(os.path.join(WORK, "takes"), exist_ok=True); samples()
     record([(v, t, k) for v, t in mine.values() for k in range(TAKES)]); weak = {j for j in mine.values() if judge(*j)[3] > .12}
     record([(v, t, k) for v, t in weak for k in range(TAKES, TAKES + 5)]); report = []                                   # mumbled every time: try again

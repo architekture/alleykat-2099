@@ -3,6 +3,9 @@
 [Semantic versioning](https://semver.org), before 1.0: the middle number is for milestones that change what the game is (0.2.0 was pedestrians). Everything else, features, cities and fixes alike, bumps the last.
 The number also lives in `project.godot` (`config/version`), and each version from 0.2.9 on has a git tag. Earlier ones were counted afterwards from the request history and have no save point.
 
+## 2026-12-26
+- **0.4.2** The announcer names eleven of the cities again, as keen as each other and with room to breathe: no more shrieking in Milan, Paris, London and Warsaw. Austin and Tucson go without their states. CRITERIUM GAMES has its last S back, a higher and angrier shout, and a skid that swings the back wheel out towards you
+
 ## 2026-12-25
 - **0.4.1** Cars no longer drive through each other: they check the lane they move into, turn only where it crosses nobody, and wait for the junction and the street beyond it to clear. Jakarta: no puppet in the middle of Sudirman at Pelabuhan, and the schooners at the docks have their sails on the masts and booms and a deck that fits the hull. Mexico City: the library tower stands on pillars, jacarandas are joined to their trunks, and an invisible wall across half of Avenida Juarez is gone. New York: no hot dog carts on the Brooklyn Bridge. Subtitles never share a line, also after the finish. The flyover clears the poles on the trams of Milan, Melbourne and Warsaw
 - **0.4.0** Two cards when the game starts. CRITERIUM GAMES: one of the riders, in random clothes, skids past the name, and a new voice shouts it. Made with Claude: a team of couriers delivers the logo in pieces. A race from the garage opens with two sights of the city and a swoop down to the start, while the announcer calls the name. Any button skips a card or the flyover

@@ -11,10 +11,12 @@ const FADE := 0.35
 const TALL := 3.3                    # what the picture is high
 const GROUND := 0.62                 # and how much of that is under the tyres
 const ENTER := 0.25                  # seconds until they come in
-const LOCK := 0.36                   # seconds later the back wheel stops
+const LOCK := 0.26                   # seconds later the back wheel stops
 const FAST := 8.0                    # metres a second until then
-const SLOW := 3.0                    # and at the end of the skid
-const SKID := 1.20                   # seconds from one to the other
+const SLOW := 3.2                    # and at the end of the skid
+const SKID := 1.25                   # seconds from one to the other
+const SLIDE := 0.57                  # how far round the back end comes, at the most
+const LENS := 42.0                   # degrees: wide, so what comes at you looks it
 const NAME := "CRITERIUM"
 const FACE := "RacingSansOne"         # theirs, whatever look the game has on
 const SHOUT := 1.80                  # when the announcer has seen enough
@@ -64,6 +66,7 @@ var _gone := 0.0                     # metres ridden
 var _voice := AudioStreamPlayer.new()
 var _tyre := AudioStreamPlayer.new()
 var _done := {}                      # sounds made, and cells that have landed
+var _rubber := PackedVector2Array()  # the mark they leave
 var _puffs := []                     # smoke: [where, which way, age]
 var _cells := []                     # [column, row, when it is thrown, from where]
 
@@ -90,9 +93,9 @@ func _ready() -> void:
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color(0.72, 0.68, 0.80)
 	_cam.environment = e
-	_cam.fov = 14.0
+	_cam.fov = LENS
 	_stage.add_child(_cam)
-	_cam.look_at_from_position(Vector3(TALL / 2 / tan(deg_to_rad(7.0)), TALL / 2 - GROUND, 0), Vector3(0, TALL / 2 - GROUND, 0))
+	_cam.look_at_from_position(Vector3(_away(), TALL / 2 - GROUND, 0), Vector3(0, TALL / 2 - GROUND, 0))
 	var sun := DirectionalLight3D.new()
 	sun.light_energy = 0.7
 	sun.rotation = Vector3(-0.7, 1.1, 0)
@@ -157,20 +160,23 @@ func _once(what: Variant, at: float) -> bool:
 # ---------------------------------------------------------------- Criterium Games
 func _ride(dt: float) -> void:
 	var on := t - ENTER - LOCK                                # seconds into the skid
-	var v := lerpf(FAST, SLOW, clampf(on / SKID, 0.0, 1.0)) if on > 0.0 else FAST
+	var v := lerpf(SLOW, FAST, pow(1.0 - clampf(on / SKID, 0.0, 1.0), 2.0))
 	if t > ENTER: _gone += v * dt
 	var x := _gone - TALL * 0.5 * ui.size.x / 270.0 - 1.1
 	var loose := smoothstep(0.0, 0.2, on) * (1.0 - smoothstep(SKID, SKID + 0.3, on))
-	var slew := loose * (0.42 * sin(on * 6.5) + 0.08)         # the back end comes round, and back
+	var slew := SLIDE * smoothstep(0.0, 0.32, on) * (1.0 - smoothstep(SKID * 0.75, SKID + 0.2, on))      # the back end comes round at you, and back
 	_bike.roll(v * dt, on > 0.0)
 	_bike.pose(slew * 0.8, 0.0)
-	_bike.transform = Transform3D(Basis(Vector3.UP, slew) * Basis(Vector3.BACK, slew * 0.35), Vector3(0, 0, -x))
+	var turned := Basis(Vector3.UP, slew) * Basis(Vector3.BACK, slew * 0.22)
+	var front := Vector3(0, 0, BikeVisual.AXLE_F.z)           # the front wheel holds its line
+	_bike.transform = Transform3D(turned, Vector3(0, 0, -x) + front - Basis(Vector3.UP, slew) * front)
 	_rig.transform = _bike.transform
 	_rig.ride(_bike, 0.5 * (1.0 - loose), 0.2 * sin(_bike.crank_angle) * (1.0 - loose), 0.0, 1, loose * 0.25, -0.45 * loose)
 	var back := _spot(_bike.transform * Vector3(0, 0, BikeVisual.AXLE_R.z))
 	if _once("in", ENTER): Game.sfx("whoosh", -4.0, 0.6)
 	if _once("skid", ENTER + LOCK): _tyre.play()
 	_tyre.volume_db = linear_to_db(maxf(loose, 0.0001)) - 5.0
+	if loose > 0.0: _rubber.append(back)
 	if loose > 0.3:
 		for i in 3: _puffs.append([back + Vector2(randf_range(-8, 4), randf_range(-6, 0)), Vector2(randf_range(-20, 70), randf_range(-46, -6)), 0.0])
 	for p in _puffs:
@@ -182,9 +188,15 @@ func _ride(dt: float) -> void:
 		Game.sfx("sting", -5.0)
 
 
+## From the camera to the line they ride along.
+func _away() -> float:
+	return TALL / 2 / tan(deg_to_rad(LENS / 2))
+
+
 ## Where something on the stage is in the picture.
 func _spot(p: Vector3) -> Vector2:
-	return Vector2(ui.size.x / 2 - p.z / TALL * 270.0, 270.0 - (p.y + GROUND) / TALL * 270.0)
+	var near := 270.0 / TALL * _away() / (_away() - p.x)
+	return Vector2(ui.size.x / 2 - p.z * near, 135.0 - (p.y - TALL / 2 + GROUND) * near)
 
 
 func _company(c: PixelUI) -> void:
@@ -213,10 +225,7 @@ func _company(c: PixelUI) -> void:
 		for l in "GAMES":
 			_type(c, face, l, Vector2(x, 151 + hit * 14.0), 200, PixelUI.INK)
 			x += _span(face, l, 200) + 10.0
-	var from := _spot(Vector3(0, 0, -(FAST * LOCK - TALL * 0.5 * W / 270.0 - 1.1))).x - 40.0      # the rubber they leave
-	if t > ENTER + LOCK:
-		var to := minf(at.x - 40.0, from + _spot(Vector3(0, 0, -(FAST + SLOW) / 2.0 * SKID)).x - mid)
-		if to > from: c.draw_rect(Rect2(from, floor_, to - from, 4), Color("07040d"))
+	if _rubber.size() > 1: c.draw_polyline(_rubber, Color("07040d"), 5.0)
 	c.draw_texture_rect(_stage.get_texture(), Rect2(0, 0, W, H), false)
 	for p in _puffs:
 		var r := roundf(3.0 + p[2] * 16.0)
