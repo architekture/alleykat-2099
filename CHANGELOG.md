@@ -4,6 +4,7 @@
 The number also lives in `project.godot` (`config/version`), and each version from 0.2.9 on has a git tag. Earlier ones were counted afterwards from the request history and have no save point.
 
 ## 2026-12-25
+- **0.3.17** 37 new things to wear. RACE HELMETS are a type of their own, 14 of them with holes you can see the liner through: vented road ones in white and two colors, four in candy colors, three folded ones, two aero ones, and two time trial fishbowls with a visor down to the nose. Three high-tops (red, blue, white tiger), twelve low-tops (foam runners, indoor soccer shoes, driving shoes) and a new type, SLIP-ONS: four with a skate sole and four with a rope one. A few drops of blood when somebody goes down or takes a U-lock, which stay on the road; BLOOD in the options turns it off
 - **0.3.16** Mac build for Apple Silicon: `tools/build_mac.sh`
 - **0.3.15** Riders scratch their neck like people: hand up in front, then over the shoulder, instead of elbow first with the forearm dangling. No more snapping elbows when they see to their clothes, and without a hat they touch their hair, not the air beside it. Walker's bald spot is wider and runs further down the back. In the opening film, nobody rides into an oncoming bus and bounces off it
 - **0.3.14** Walker's hair: parted a little to one side and out of his eyes, longer, falling outward, dark auburn brown. He is only bald at the crown now

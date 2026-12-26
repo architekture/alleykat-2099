@@ -506,6 +506,7 @@ func _fly(dt: float) -> void:
 	var floor_y := CityMap.height(Vector2(_rider_pos.x, _rider_pos.z)) + 0.20
 	if _rider_pos.y < floor_y:
 		_rider_pos.y = floor_y
+		if _rider_vel.y < -2.0: event.emit("thud", {"at": _rider_pos})
 		_rider_vel.y = maxf(0.0, -_rider_vel.y * 0.25 - 0.3)
 		_rider_vel.x *= exp(-5.0 * dt)
 		_rider_vel.z *= exp(-5.0 * dt)

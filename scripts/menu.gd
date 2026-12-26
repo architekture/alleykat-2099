@@ -8,7 +8,7 @@ signal exit
 
 enum {RACES, BIKE, WHO, FITS, OPTIONS}
 const TABS := ["RACES", "BIKE", "RIDER", "FITS", "OPTIONS"]
-const SETTINGS := ["DIFFICULTY", "ANNOUNCER", "OPPONENTS", "DRIVERS", "AMBIENT", "MUSIC", "SUBTITLES", "CONTROLS"]      # rows on the laptop. Volumes are named after their audio bus
+const SETTINGS := ["DIFFICULTY", "ANNOUNCER", "OPPONENTS", "DRIVERS", "AMBIENT", "MUSIC", "SUBTITLES", "BLOOD", "CONTROLS"]      # rows on the laptop. Volumes are named after their audio bus
 const LEAVE := ["STAY", "TITLE SCREEN", "EXIT GAME"]      # what Esc asks in the garage
 const CATS := {BIKE: ["FRAME", "BARS", "RIMS", "CRANKS", "TIRES"], FITS: ["HEADWEAR", "TOP", "BOTTOM", "SHOES", "BAG"]}
 const DESK := Vector3(-4.6, 0, -2.55)
@@ -189,6 +189,9 @@ class Panel_ extends PixelUI:
 		if cat == "BOTTOM":
 			draw_texture_rect_region(tex, r, Rect2(16, 50, 63, 42))         # the right leg, with the seam on the outside
 			return
+		if tex.get_size() == Vector2(64, 128):                               # a low shoe: its side, toe up
+			draw_texture_rect_region(tex, r, Rect2(9, 8, 40, 54))
+			return
 		var show := Vector2(tex.get_size()) * (Vector2(0.72, 0.72) if cat == "BAG" else Vector2(0.45, 0.9))      # the middle: not the lid and hem of a bag, nor the back of a shirt
 		draw_rect(r, Color(0.05, 0.02, 0.10))
 		draw_texture_rect_region(tex, r, Rect2((Vector2(tex.get_size()) - show) / 2, show))
@@ -294,9 +297,9 @@ class Panel_ extends PixelUI:
 
 ## What is on the laptop: the settings, or the key list. Drawn at its own resolution and shown on the lid.
 class Laptop_ extends PixelUI:
-	const LABELS := {"ANNOUNCER": "ANNOUNCER VOICE", "OPPONENTS": "OPPONENT VOICES", "DRIVERS": "DRIVER VOICES", "AMBIENT": "AMBIENT SOUNDS", "SUBTITLES": "SUBTITLES", "CONTROLS": "CONTROLS", "MUSIC": "MUSIC", "DIFFICULTY": "DIFFICULTY"}
+	const LABELS := {"ANNOUNCER": "ANNOUNCER VOICE", "OPPONENTS": "OPPONENT VOICES", "DRIVERS": "DRIVER VOICES", "AMBIENT": "AMBIENT SOUNDS", "SUBTITLES": "SUBTITLES", "BLOOD": "BLOOD", "CONTROLS": "CONTROLS", "MUSIC": "MUSIC", "DIFFICULTY": "DIFFICULTY"}
 	const NOTES := {"ANNOUNCER": "THE GUY WHO THINKS THIS IS AN ARCADE.", "OPPONENTS": "NINE PEOPLE WITH OPINIONS ABOUT YOU.", "DRIVERS": "DRIVERS, AND ANYONE ON THE SIDEWALK.",
-		"AMBIENT": "TRAFFIC, TIRES, WIND, U-LOCKS, BEEPS.", "MUSIC": "EIGHT SONGS. NO REFUNDS.", "SUBTITLES": "WHAT EVERYBODY JUST YELLED, IN WRITING.", "CONTROLS": "REMAP THE KEYBOARD OR CONTROLLER."}
+		"AMBIENT": "TRAFFIC, TIRES, WIND, U-LOCKS, BEEPS.", "MUSIC": "EIGHT SONGS. NO REFUNDS.", "SUBTITLES": "WHAT EVERYBODY JUST YELLED, IN WRITING.", "BLOOD": "A FEW DROPS WHEN SOMEBODY EATS IT.", "CONTROLS": "REMAP THE KEYBOARD OR CONTROLLER."}
 	var menu: Menu
 
 	func _process(_dt: float) -> void:
@@ -334,8 +337,8 @@ class Laptop_ extends PixelUI:
 		for i in Menu.SETTINGS.size():
 			var id: String = Menu.SETTINGS[i]
 			var on: bool = i == row
-			var y := 21 + i * 15 + (4 if i > 0 else 0) + (4 if i > 5 else 0)
-			if on: draw_rect(Rect2(6, y - 4, W - 44, 15), Color(1.0, 0.23, 0.6, 0.45))
+			var y := 20 + i * 14 + (4 if i > 0 else 0) + (4 if i > 5 else 0)
+			if on: draw_rect(Rect2(6, y - 4, W - 44, 14), Color(1.0, 0.23, 0.6, 0.45))
 			var c := PixelUI.YEL if on else PixelUI.INK
 			txt(LABELS[id], 12, y, c)
 			var value := ""
@@ -347,6 +350,7 @@ class Laptop_ extends PixelUI:
 			match id:
 				"DIFFICULTY": value = Game.DIFFICULTY[Game.difficulty][0]
 				"SUBTITLES": value = "ON" if Game.subtitles else "OFF"
+				"BLOOD": value = "ON" if Game.blood else "OFF"
 				"CONTROLS": value = "REMAP..."
 			txt(value, 202, y, c, 1, 1)
 			if on and id != "CONTROLS":
@@ -907,5 +911,6 @@ func _set_option(id: String, d: int) -> void:
 	match id:
 		"DIFFICULTY": Game.difficulty = posmod(Game.difficulty + d, Game.DIFFICULTY.size())
 		"SUBTITLES": Game.subtitles = not Game.subtitles
+		"BLOOD": Game.blood = not Game.blood
 		_: return
 	Game.sfx("blip", -8.0)

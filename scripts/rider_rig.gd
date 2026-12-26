@@ -22,6 +22,7 @@ var girth := 0.1
 var hold := Vector3.ZERO        # where the hand takes hold of the hat: wide brims are held by the edge
 var hat_node: MeshInstance3D     # or the hair, without one
 var combed := true               # has a hat on
+var low_brim := false            # it covers the neck: scratch under it
 var lock_hand: MeshInstance3D
 var lock_bag: MeshInstance3D
 var bar: MeshInstance3D
@@ -39,7 +40,7 @@ func setup(build := {}, skin := Color.WHITE, cap := Color.WHITE) -> void:
 	var bottom: PackedStringArray = Game.option("BOTTOM", build)[1].split("/")
 	var pants := bottom[0]
 	girth = GIRTH[pants] + Riders.extra(body, "thigh", -0.2, 1)
-	var shoes: String = Game.option("SHOES", build)[1]
+	var shoes: PackedStringArray = Game.option("SHOES", build)[1].split("/")
 	var hat: PackedStringArray = Game.option("HEADWEAR", build)[1].split("/")
 	var cut: String = CUT.get(top[0], top[0])
 	var bare := bag[0] == "none"
@@ -47,7 +48,9 @@ func setup(build := {}, skin := Color.WHITE, cap := Color.WHITE) -> void:
 	if who != Riders.all[0].id: swap.merge({"face": "face_" + who, "skin": "skin_" + who, "arm": "arm_" + who})
 	for m in ["shirt", "tank", "jersey", "wind_grey", "hoodie_grey", "surplus_olive"]: swap.merge({m: top[1], m + "_arm": top[1] + "_arm"})
 	for m in ["cut_blue", "cargo_olive", "lycra_91", "work_tan", "run_green"]: swap[m] = bottom[1]
-	var style := {"Pelvis": pants, "Thigh": pants, "Torso": cut, "UpperArm": cut, "Forearm": cut if cut in LONG else "", "Foot": shoes, "Bag": bag[0], "Shin": "work" if pants == "work" else ""}
+	for m in ["canvas", "low_tape", "low_five", "low_pit", "slip_check", "slip_oat"]: swap[m] = shoes[1]
+	if shoes[1].begins_with("hi_"): swap.laces = shoes[1] + "_laces"
+	var style := {"Pelvis": pants, "Thigh": pants, "Torso": cut, "UpperArm": cut, "Forearm": cut if cut in LONG else "", "Foot": shoes[0], "Bag": bag[0], "Shin": "work" if pants == "work" else ""}
 	for n in ["Pelvis", "Torso", "Bag", "Head", "UpperArmL", "UpperArmR", "ForearmL", "ForearmR", "ThighL", "ThighR", "ShinL", "ShinR", "FootL", "FootR"]:
 		if n == "Bag" and bare: continue
 		var kind: String = style.get(n.trim_suffix("L").trim_suffix("R"), "")
@@ -56,9 +59,12 @@ func setup(build := {}, skin := Color.WHITE, cap := Color.WHITE) -> void:
 		(parts["Torso"] if n in ["Bag", "Head"] else self).add_child(p)
 	parts.Head.position = Riders.trunk(body, Vector3(0, 0.545, 0)) + Vector3(0, 0, -0.015)
 	parts.Head.scale = Vector3.ONE * body.head
-	hold = {"bucket": Vector3(0.180, 0.135, -0.105), "cone": Vector3(0.203, 0.160, -0.09), "none": Vector3(0.166, 0.280, -0.085) if who == Riders.all[0].id else Vector3(0.126, 0.243, -0.084)}.get(hat[0].get_slice("_", 0), Vector3(0.135, 0.155, -0.125))
+	hold = {"racer": Vector3(0.207, 0.147, -0.110) if hat[0] == "racer_bowl" else Vector3(0.142, 0.160, -0.125), "bucket": Vector3(0.180, 0.135, -0.105), "cone": Vector3(0.203, 0.160, -0.09), "none": Vector3(0.166, 0.280, -0.085) if who == Riders.all[0].id else Vector3(0.126, 0.243, -0.084)}.get(hat[0].get_slice("_", 0), Vector3(0.135, 0.155, -0.125))
 	combed = hat[0] != "none"
-	if combed: hat_node = _make( "Hat_" + hat[0], {"cap": hat[1], "brim": hat[1].replace("cap", "brim"), "knit": hat[1], "bucket": hat[1], "cone": hat[1], "helmet": hat[1]}, tints)
+	low_brim = hat[0] == "racer_bowl"
+	var racers := {}
+	for m in ["racer_white", "racer_gum", "racer_fjord", "racer_watt", "racer_bowl"]: racers[m] = hat[-1]
+	if combed: hat_node = _make( "Hat_" + hat[0], {"cap": hat[1], "brim": hat[1].replace("cap", "brim"), "knit": hat[1], "bucket": hat[1], "cone": hat[1], "helmet": hat[1]}.merged(racers), tints)
 	var hair := _make( "Hair" + ({"none": "", "helmet_hairnet": "_net" if who == Riders.all[0].id else "_hat"}.get(hat[0], "_hat") as String))      # what a hat leaves of it
 	if combed: parts.Head.add_child(hair)
 	else: hat_node = hair
@@ -316,8 +322,8 @@ func idle(t: float, w: Dictionary) -> void:
 		var hand := shoulder + Vector3(s * (0.11 + 0.01 * breath + clear), -0.545 * body.arm, -0.05 + 0.02 * sway * s + 0.22 * sin(ph) * walk)
 		var pole := Vector3(s * 0.5, -0.1, 1.0)
 		if i and itch > 0.0:                                              # up in front of the chest with the elbow down, and only then over the shoulder with the elbow up
-			var nape := head * Vector3(0.090, 0.050 + 0.010 * sin(t * 24.0) * claw + 0.012 * sin(t * 2.3), 0.125)
-			hand = hand.bezier_interpolate(shoulder + torso.basis * Vector3(0.16, -0.12, -0.42), head * Vector3(0.26, 0.08, -0.24), nape, itch)
+			var nape := head * Vector3(0.090, 0.050 + 0.010 * sin(t * 24.0) * claw + 0.012 * sin(t * 2.3), 0.125) + (torso.basis * Vector3(0.045, -0.085, 0.040) if low_brim else Vector3.ZERO)
+			hand = hand.bezier_interpolate(shoulder + torso.basis * Vector3(0.16, -0.12, -0.42), head * Vector3(0.30 if low_brim else 0.26, 0.0 if low_brim else 0.08, -0.24), nape, itch)
 			pole = pole.bezier_interpolate(Vector3(0.6, -1.0, 0.6), Vector3(0.9, -1.0, -0.4), Vector3(1.0, 0.25, -0.45), itch)
 		for k in [[hat if i else 0.0, head * (hold + Vector3.ONE * 0.010 * sin(t * 5.0) * Vector3(1, 1, 0)), Vector3(1.0, -0.55, -0.1)],                                                                  # tug the brim straight
 				[top, torso * _on(Vector3(0.03 + 0.10 * sin(t * 3.0), 0.31, -0.235) if i else Vector3(-0.13, 0.09, -0.19 - 0.03 * maxf(0.0, sin(t * 3.0)))), Vector3(s, -0.55, 0.15)],      # sweep a hand across the print, tug the hem

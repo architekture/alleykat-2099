@@ -193,4 +193,55 @@ def helmets():
     t = Tex(64, 32, "#5e3820", seed=785).noise(9); [t.rect(x, 0, 1, 32, "#3a2010") for x in range(0, 64, 16)]; [t.rect(0, y, 64, 1, "#8a5a34", mix=.6) for y in (6, 25)]; t.scratches(8, ["#8a6240", "#2c180c"], 5); out(t, "leather")
 
 
-def build(): hair(); caps(); knits(); buckets(); cones(); helmets()
+# ------------------------------------------------------------ race helmets, 128 x 128. Left to right is back to front. Rows 0-111 go over the head: 111 is the edge over the right ear, 56 the crown.
+# paint(t) does the right half and the left one mirrors it; words go on afterwards, so they can be read on both sides. Rows 112-119 are the liner behind the vents, 120-127 the edge
+def racer(name, color, liner, edge, seed, paint=None, word=None):
+    """word: what it says, how far along (0 is the back), which row, its colour"""
+    t = Tex(128, 128, color, seed=seed).noise(2.5)
+    if paint: paint(t)
+    t.a[0:56] = t.a[56:112][::-1]
+    if word:
+        s, x, y, c = word; say(t, s, x, y, c); left = Tex(128, 128); left.a = t.a[::-1, ::-1]; say(left, s, 127 - x, y + 16, c)      # the other ear, seen the right way up
+    t.rect(0, 112, 128, 8, liner); t.rect(0, 120, 128, 8, edge); out(t, name)
+
+def sweep(t, color, f, x0=0, x1=128):
+    """Everything below the curve f(0 at the back, 1 at the front) = how far up from the ear, 0 to 1."""
+    for x in range(x0, x1): h = f(x / 127) * 56; t.rect(x, 112 - h, 1, h, color)
+
+def racers():
+    K, W = "#17181c", "#f4f5f2"
+    low = lambda c, f: lambda t: sweep(t, c, f)
+    racer("racer_white", W, "#c9ced4", "#2a2c32", 790, low("#dfe3e6", lambda x: .16), ("ORBITAL", 62, 97, K))
+    racer("racer_night", "#26282e", "#d8341e", K, 791, low(K, lambda x: .16), ("ORBITAL", 62, 97, "#d8341e"))
+    racer("racer_plunge", "#1f7f96", "#f0c83c", "#143c4c", 792, low("#175c74", lambda x: .16 + .5 * max(0, .4 - x)), ("ORBITAL", 62, 97, W))
+    for k, (name, c, shade, word) in enumerate((("gum", "#ff7ab8", "#ff5aa4", W), ("apple", "#a6ec3a", "#86d420", "#1f5a1c"), ("soda", "#ff8a1e", "#f86a0c", W), ("razz", "#38b4ff", "#1a8cf0", W))):
+        racer("racer_" + name, c, "#f7f4ee", "#f7f4ee", 793 + k, low(shade, lambda x: .20 + .12 * np.sin(x * 3)), ("YUM", 60, 98, word))
+    def folds(hi, lo, line): return lambda t: (sweep(t, hi, lambda x: .72 - .45 * x), sweep(t, line, lambda x: .47 - .34 * x), sweep(t, lo, lambda x: .42 - .34 * x))
+    racer("racer_fjord", "#7d93a4", "#1c2026", K, 797, folds("#6a8092", "#2b3a48", "#f2f4f0"))
+    racer("racer_oslo", "#2c2d31", "#17181c", "#b98a3a", 798, folds("#242529", "#18191c", "#d8a64a"))
+    racer("racer_sun", W, "#24262c", K, 799, folds("#e8eaea", "#ffd21e", "#24262c"))
+    def watt(t): sweep(t, "#d8241c", lambda x: .55 - .75 * x if x < .7 else .02); sweep(t, W, lambda x: max(0, .49 - .75 * x)); sweep(t, "#d8241c", lambda x: max(0, .42 - .75 * x))
+    racer("racer_watt", W, K, "#d8241c", 800, watt, ("4 WATTS", 80, 88, K))
+    def smooth(t):
+        for x in range(128): k = x / 127; t.rect(x, 0, 1, 128, "#%02x%02x%02x" % tuple(int(a + (b - a) * k) for a, b in zip((232, 60, 150), (66, 40, 150))))
+        t.noise(3); sweep(t, K, lambda x: .17)
+    racer("racer_smooth", "#8030a0", K, K, 801, smooth, ("NO THOUGHTS", 62, 103, "#f4c8ff"))
+    # the fishbowl. Rows 0-69 are the shell, from the crown down, x going right round from the back; 77-127 the visor, right to left. What is see-through there glows
+    def bowl(name, shell, second, word, color, lens, seed):
+        t = Tex(128, 128, shell, seed=seed).noise(2.5)
+        for x in range(128): d = abs(x - 64) / 64; h = 10 + 34 * d ** 2; t.rect(x, 70 - h * .55, 1, h, second)
+        t.rect(60, 0, 8, 44, second)
+        for x, w in zip((22, 105), word): say(t, w, x, 34, color)
+        t.rect(0, 70, 128, 7, "#141418")
+        L = [rgb(c) for c in lens]
+        for y in range(77, 128):
+            for x in range(128):
+                k = min(.999, max(0, (y - 77) / 51 + .10 * np.sin(x * .05 + 1))) * (len(L) - 1); i = int(k); t.a[y, x, :3] = L[i] + (L[i + 1] - L[i]) * (k - i); t.a[y, x, 3] = 190
+        for x0, w in ((26, 9), (39, 3)):                                          # the sky in it
+            for y in range(80, 118): t.rect(x0 + (118 - y) * .45, y, w, 1, "#ffffff", 120, .55)
+        out(t, name)
+    bowl("racer_bowl", "#f7d21e", "#17181c", ("AERO", "AERO"), "#17181c", ("#2a1a50", "#8a2a9a", "#ff5a6a", "#ffc83c"), 802)
+    bowl("racer_probe", "#f2f4f4", "#b8c0c8", ("THEY", "KNOW"), "#3a9a5a", ("#0c2a3a", "#0e8a7a", "#7af07a", "#d8ffb0"), 803)
+
+
+def build(): hair(); caps(); knits(); buckets(); cones(); helmets(); racers()

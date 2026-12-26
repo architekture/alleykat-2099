@@ -137,9 +137,32 @@ const PARTS := {
 		["FALSE START", "runner/run_red", [0, 0, 0, 0], "DISQUALIFIED WITH STYLE."],
 		["NIGHT JOG", "runner/run_black", [0, 0, 0, 0], "RUNNING FROM SOMETHING."],
 		["CLASS OF '78", "runner/run_gold", [0, 0, 0, 0], "SHORTER THAN YOU REMEMBER."]],
-	"SHOES": [["CANVAS HI-TOPS", "hitop", [0, 0, 0, 0], "HOLES IN THEM BY FRIDAY."],
-		["SHELL-TOE LOWS", "lowtop", [0, 0, 0, 0], "TOO CLEAN. FIX THAT."],
-		["CLIPLESS SHOES", "road", [0, 0, 0, 0], "CLACK CLACK CLACK CLACK."]],
+	"SHOES": [["CANVAS HI-TOPS", "hitop/canvas", [0, 0, 0, 0], "HOLES IN THEM BY FRIDAY."],
+		["SHELL-TOE LOWS", "lowtop/lowtop", [0, 0, 0, 0], "TOO CLEAN. FIX THAT."],
+		["CLIPLESS SHOES", "road/roadshoe", [0, 0, 0, 0], "CLACK CLACK CLACK CLACK."],
+		["FIRE HYDRANT", "hitop/hi_red", [0, 0, 0, 0], "PARK IN FRONT OF THEM. SEE WHAT HAPPENS."],
+		["DEEP END", "hitop/hi_blue", [0, 0, 0, 0], "NO LIFEGUARD ON DUTY."],
+		["WHITE TIGER", "hitop/hi_tiger", [0, 0, 0, 0], "ENDANGERED. SO ARE YOU."],
+		["SLOW JOGGER", "lowtop_run/low_tape", [0, 0, 0, 0], "IT'S 1972 AND YOUR KNEES ARE FINE."],
+		["LOWRIDER", "lowtop_run/low_rider", [0, 0, 0, 0], "SLOW AND LOW. MOSTLY SLOW."],
+		["LAWN CHAIR", "lowtop_run/low_lawn", [0, 0, 0, 0], "FOLDS UP WHEN YOU SIT DOWN."],
+		["CHERRY COLA", "lowtop_run/low_cola", [0, 0, 0, 0], "FLAT SINCE YESTERDAY."],
+		["FIVE-A-SIDE", "lowtop_hall/low_five", [0, 0, 0, 0], "INDOORS ONLY, SAYS THE BOX."],
+		["AWAY KIT", "lowtop_hall/low_away", [0, 0, 0, 0], "LOST IN THESE TOO."],
+		["GOALKEEPER", "lowtop_hall/low_keeper", [0, 0, 0, 0], "NOTHING GETS PAST. EXCEPT BUSES."],
+		["HANDBALL", "lowtop_hall/low_wall", [0, 0, 0, 0], "PLAYED AGAINST A WALL. LIKE YOU RIDE."],
+		["PIT LANE", "lowtop_pit/low_pit", [0, 0, 0, 0], "MADE FOR PEDALS. OTHER PEDALS."],
+		["PHOTO FINISH", "lowtop_pit/low_photo", [0, 0, 0, 0], "SECOND, BY A TOE."],
+		["POWDER BLUE", "lowtop_pit/low_powder", [0, 0, 0, 0], "MATCHES YOUR DAD'S TUXEDO."],
+		["DOUBLE YELLOW", "lowtop_pit/low_line", [0, 0, 0, 0], "NO PASSING. YOU'LL PASS."],
+		["CHECKED OUT", "slipon_deck/slip_check", [0, 0, 0, 0], "EVERY RECORD STORE HAS A PAIR."],
+		["BLACKOUT", "slipon_deck/slip_blackout", [0, 0, 0, 0], "NOTHING TO TIE. NOTHING TO SEE."],
+		["GREASE FIRE", "slipon_deck/slip_fire", [0, 0, 0, 0], "DO NOT PUT OUT WITH WATER."],
+		["POOL'S CLOSED", "slipon_deck/slip_pool", [0, 0, 0, 0], "YOU WENT IN ANYWAY."],
+		["OAT MILK", "slipon_rope/slip_oat", [0, 0, 0, 0], "A DOLLAR EXTRA."],
+		["BUY ONE", "slipon_rope/slip_navy", [0, 0, 0, 0], "SOMEBODY ELSE GETS THE OTHER."],
+		["DECKCHAIR", "slipon_rope/slip_deckchair", [0, 0, 0, 0], "SAND IN THE LEFT ONE. ALWAYS."],
+		["SEMESTER ABROAD", "slipon_rope/slip_abroad", [0, 0, 0, 0], "YOU CAME BACK DIFFERENT."]],
 	"BAG": [["RUSH 99", "messenger/bag", [0, 0, 0, 0], "SMELLS LIKE BLUEPRINTS AND COFFEE."],
 		["DAILY GRIND", "messenger/bag_b", [0, 0, 0, 0], "CARRIED THE NEWS, BACK WHEN THERE WAS ANY."],
 		["CAMO SLING", "sling/bag_c", [0, 0, 0, 0], "CAPACITY: ONE BURRITO."],
@@ -189,14 +212,27 @@ const PARTS := {
 		["WATERMELON", "helmet/helmet_melon", [0, 0, 0, 0], "THUMP IT. SOUNDS RIPE."],
 		["PYLON", "helmet/helmet_pylon", [0, 0, 0, 0], "PEOPLE WILL PARK NEXT TO YOU."],
 		["LEATHER HAIRNET", "helmet_hairnet/leather", [0, 0, 0, 0], "STATE OF THE ART, 1928."],
-		["NONE", "none", [0, 0, 0, 0], "YOUR HAIR. YOUR PROBLEM."]]}
-const KINDS := {"cap": "RACING CAPS", "beanie": "BEANIES", "bucket": "BUCKET HATS", "cone": "TRAFFIC CONES", "helmet": "HELMETS", "plain": "PLAIN TEES", "tee": "T-SHIRTS", "league": "LITTLE LEAGUE", "tank": "TANK TOPS", "hoodie": "HOODIES", "surplus": "SURPLUS JACKETS", "jersey": "JERSEYS", "wind": "WINDBREAKERS",
-	"cutoffs": "CUTOFFS", "cargo": "CARGO SHORTS", "work": "WORK PANTS", "runner": "RUNNING SHORTS", "lycra": "BIKE SHORTS", "hitop": "HIGH-TOPS", "lowtop": "LOW-TOPS", "road": "ROAD SHOES",
+		["NONE", "none", [0, 0, 0, 0], "YOUR HAIR. YOUR PROBLEM."],
+		["ORBITAL", "racer_orb/racer_white", [0, 0, 0, 0], "TWO SHELLS. ONE BRAIN CELL."],
+		["NIGHT SHIFT", "racer_orb/racer_night", [0, 0, 0, 0], "MOSTLY HOLES. THEY CHARGE FOR THE HOLES."],
+		["COLD PLUNGE", "racer_orb/racer_plunge", [0, 0, 0, 0], "YOU WON'T STOP TALKING ABOUT IT."],
+		["BUBBLE GUM", "racer_drop/racer_gum", [0, 0, 0, 0], "ALREADY CHEWED."],
+		["SOUR APPLE", "racer_drop/racer_apple", [0, 0, 0, 0], "MAKES THE SAME FACE YOU DO UPHILL."],
+		["ORANGE SODA", "racer_drop/racer_soda", [0, 0, 0, 0], "SHAKEN. DO NOT OPEN."],
+		["BLUE RASPBERRY", "racer_drop/racer_razz", [0, 0, 0, 0], "NOT A REAL FRUIT."],
+		["FJORD FOCUS", "racer_edge/racer_fjord", [0, 0, 0, 0], "FOLDED BY HAND IN THE DARK."],
+		["OSLO MOTION", "racer_edge/racer_oslo", [0, 0, 0, 0], "COSTS MORE THAN THE BIKE."],
+		["MIDNIGHT SUN", "racer_edge/racer_sun", [0, 0, 0, 0], "NOBODY SLEEPS. NOBODY BRAKES."],
+		["FOUR WATTS", "racer_aero/racer_watt", [0, 0, 0, 0], "A HUNDRED DOLLARS EACH."],
+		["SMOOTH BRAIN", "racer_aero/racer_smooth", [0, 0, 0, 0], "NOTHING TO SLOW THE AIR DOWN IN THERE."],
+		["FISHBOWL", "racer_bowl/racer_bowl", [0, 0, 0, 0], "THE WIND TUNNEL LAUGHED FIRST."],
+		["THEY KNOW", "racer_bowl/racer_probe", [0, 0, 0, 0], "THEY TOOK YOU. THEY BROUGHT YOU BACK."]]}
+const KINDS := {"cap": "RACING CAPS", "beanie": "BEANIES", "bucket": "BUCKET HATS", "cone": "TRAFFIC CONES", "helmet": "HELMETS", "racer": "RACE HELMETS", "plain": "PLAIN TEES", "tee": "T-SHIRTS", "league": "LITTLE LEAGUE", "tank": "TANK TOPS", "hoodie": "HOODIES", "surplus": "SURPLUS JACKETS", "jersey": "JERSEYS", "wind": "WINDBREAKERS",
+	"cutoffs": "CUTOFFS", "cargo": "CARGO SHORTS", "work": "WORK PANTS", "runner": "RUNNING SHORTS", "lycra": "BIKE SHORTS", "hitop": "HIGH-TOPS", "lowtop": "LOW-TOPS", "slipon": "SLIP-ONS", "road": "ROAD SHOES",
 	"messenger": "MESSENGER BAGS", "sling": "SLINGS", "rolltop": "ROLLTOPS", "none": "NONE"}      # what each type is called on the rack, in the order they come round
 const ON_ROW := {"plain": "JUST A TEE", "tee": "GRAPHIC TEE", "league": "VINTAGE TEE", "tank": "TANK TOP", "hoodie": "ZIP-UP HOODIE", "surplus": "SURPLUS JACKET", "jersey": "CYCLING JERSEY", "wind": "CYCLING WINDBREAKER",
-	"cap": "CYCLING CAP", "beanie": "BEANIE", "bucket": "BUCKET HAT", "cone": "TRAFFIC CONE", "helmet": "HELMET", "cutoffs": "CUTOFFS", "cargo": "CARGO SHORTS", "work": "WORK PANTS", "runner": "RUNNING SHORTS", "lycra": "CYCLING SHORTS",
-	"hitop": "HIGH-TOPS", "lowtop": "LOW-TOPS", "road": "CYCLING SHOES", "messenger": "MESSENGER BAG", "sling": "SLING BAG", "rolltop": "ROLLTOP PACK", "none": "NONE"}      # what the main menu calls a type. Bike parts go by their own names
-const CLOTH := {"hitop": "canvas", "road": "roadshoe"}      # its texture, where that has another name
+	"cap": "CYCLING CAP", "beanie": "BEANIE", "bucket": "BUCKET HAT", "cone": "TRAFFIC CONE", "helmet": "HELMET", "racer": "RACE HELMET", "cutoffs": "CUTOFFS", "cargo": "CARGO SHORTS", "work": "WORK PANTS", "runner": "RUNNING SHORTS", "lycra": "CYCLING SHORTS",
+	"hitop": "HIGH-TOPS", "lowtop": "LOW-TOPS", "slipon": "SLIP-ONS", "road": "CYCLING SHOES", "messenger": "MESSENGER BAG", "sling": "SLING BAG", "rolltop": "ROLLTOP PACK", "none": "NONE"}      # what the main menu calls a type. Bike parts go by their own names
 const RENAMED := {"TOP": "TEE", "HEADWEAR": "HAT"}      # what older save files call them
 
 # damage: bike damage taken. stall: time spent off the bike. grace: seconds of protection after remounting.
@@ -220,6 +256,7 @@ var rider := "gus"            # who you are: an id in assets/characters.json. Th
 var binds := {}
 var volumes := {}             # bus -> 0..LOUDEST
 var subtitles := true
+var blood := true             # a few drops when somebody goes down or takes a lock: scripts/blood.gd
 var fullscreen := -1          # 1 yes, 0 no, -1 never asked: then only if the window is too big for the screen
 var save_path := "user://garage.cfg"
 var args := OS.get_cmdline_user_args()
@@ -276,6 +313,7 @@ func load_settings() -> void:
 	rider = Riders.of(str(cfg.get_value("garage", "RIDER", ""))).id
 	for b in BUSES: volumes[b] = clampi(int(cfg.get_value("sound", b, LOUDEST)), 0, LOUDEST)
 	subtitles = bool(cfg.get_value("sound", "SUBTITLES", true))
+	blood = bool(cfg.get_value("display", "BLOOD", true))
 	fullscreen = clampi(int(cfg.get_value("display", "FULLSCREEN", -1)), -1, 1)
 	apply_volumes()
 	var old := int(cfg.get_value("controls", "BINDS", 1)) < BINDS
@@ -311,6 +349,7 @@ func save_settings() -> void:
 	cfg.set_value("garage", "RIDER", rider)
 	for b in BUSES: cfg.set_value("sound", b, volumes[b])
 	cfg.set_value("sound", "SUBTITLES", subtitles)
+	cfg.set_value("display", "BLOOD", blood)
 	cfg.set_value("display", "FULLSCREEN", fullscreen)
 	cfg.set_value("controls", "BINDS", BINDS)
 	for a in ACTIONS:
@@ -476,8 +515,7 @@ func on_row(cat: String) -> String:
 
 ## Name of the texture it is made of.
 static func cloth(cat: String, i: int) -> String:
-	var key: String = PARTS[cat][i][1].get_slice("/", 1)
-	return CLOTH.get(key, key)
+	return PARTS[cat][i][1].get_slice("/", 1)
 
 
 static func kinds(cat: String) -> Array:

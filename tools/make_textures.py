@@ -4,7 +4,7 @@ import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 from texlib import Tex, text_mask, glyph
-import bags_tex, cities_tex, cities2_tex, tops_tex, bottoms_tex, hats_tex, people_tex
+import bags_tex, cities_tex, cities2_tex, tops_tex, bottoms_tex, hats_tex, shoes_tex, people_tex
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets")
 GLOW = 40
@@ -318,6 +318,13 @@ def props():
     t = Tex(32, 32, "#ffffff", 0)
     yy, xx = np.mgrid[0:32, 0:32]; d = np.hypot(xx - 15.5, yy - 15.5) / 16
     t.a[..., 3] = np.clip(1 - d, 0, 1) * 255; out(t, "soft")
+    for name, seed, big, n in (("blood_splat", 850, 7.5, 13), ("blood_drip", 851, 7.0, 4)):      # stains on the road: scripts/blood.gd
+        t = Tex(32, 32, "#7a0a12", 0, seed); r = t.r; c = 16
+        for k in range(9): a = r.uniform(0, 2 * np.pi); t.circle(c + np.cos(a) * big * .6, c + np.sin(a) * big * .6, big * r.uniform(.35, .7), "#7a0a12", alpha=255)
+        t.circle(c, c, big, "#7a0a12", alpha=255)
+        for k in range(n):                                                        # thrown off the edge, smaller the further they got
+            a, d = r.uniform(0, 2 * np.pi), r.uniform(1.1, 2.0) * big; d = min(d, 14); t.line(c + np.cos(a) * big * .7, c + np.sin(a) * big * .7, c + np.cos(a) * d * .8, c + np.sin(a) * d * .8, "#7a0a12", 1, 255); t.circle(c + np.cos(a) * d, c + np.sin(a) * d, r.uniform(.7, 1.9), "#7a0a12", alpha=255)
+        t.circle(c - 2, c - 2, big * .45, "#9a1620"); t.noise(5); out(t, name)
     t = Tex(16, 8, "#0a0810", 0); t.line(0, 1, 7, 5, "#0a0810", 2, 255); t.line(15, 1, 8, 5, "#0a0810", 2, 255); out(t, "bat")
 
 def tucson():
@@ -648,5 +655,5 @@ def peds():
     t = Tex(32, 32, "#d8d8d8", seed=202).noise(10); t.rect(0, 0, 32, 10, "#ececec"); t.rect(0, 10, 32, 1, "#7a7a7a"); t.rect(13, 8, 6, 5, "#c8b46a"); cell(30, t)
     cell(31, Tex(32, 32, "#bfeaff", 0, seed=203).noise(6)); out(T, "peds")
 
-for fn in (fonts, rider, bike, ground, facades, signs, props, tucson, sanfran, fits, garage, peds, bags_tex.build, tops_tex.build, bottoms_tex.build, hats_tex.build, people_tex.build, cities_tex.build, cities2_tex.build): fn()
+for fn in (fonts, rider, bike, ground, facades, signs, props, tucson, sanfran, fits, garage, peds, bags_tex.build, tops_tex.build, bottoms_tex.build, hats_tex.build, shoes_tex.build, people_tex.build, cities_tex.build, cities2_tex.build): fn()
 print("textures:", len(os.listdir(os.path.join(ROOT, "textures"))))

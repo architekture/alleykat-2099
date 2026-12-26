@@ -44,7 +44,7 @@ A PS1-style messenger race through condensed, near-future cities. Godot 4.8 + Bl
 - **The film** is not a video. It puts the game's own riders on real streets, picks five places at random each time, and cuts on the bar to `intro.wav` (`intro_song` in `tools/make_audio.py`). In `scripts/film.gd`, `SCENES` is the edit, `CARDS` the text, `RACES` / `CRUISES` / `FINISHES` the places, and `_shoot` the cameras.
 - **Demo races** start on a good stretch of a random city (`DEMOS`, one per city) and last 45 seconds. They never touch your bike, city, difficulty or save.
 
-**Options:** the laptop on the bed. Difficulty, remapping, subtitles, and five volumes: announcer, opponents, drivers (and people on the sidewalk), ambient (every sound effect) and music. Hold left / right to run a slider. Voices play a line at the new volume. All of it is saved.
+**Options:** the laptop on the bed. Difficulty, remapping, subtitles, blood on or off, and five volumes: announcer, opponents, drivers (and people on the sidewalk), ambient (every sound effect) and music. Hold left / right to run a slider. Voices play a line at the new volume. All of it is saved.
 
 - **The finish:** everybody skids to a stop sideways past the line, each to a spot of their own. Steer as you cross to choose which way you come round.
 - **Draft:** sit within 2 m of the wheel ahead for up to 12% more speed, for as long as you stay there.
@@ -68,7 +68,7 @@ These are the defaults. Remap them in the game under **Options > Controls** in t
 
 **Record a video:** `tools/record.sh film`, `tools/record.sh demo tokyo` (any city) or `tools/record.sh attract` (two intros, two demos, the titles between) puts a 1080p60 MP4 with sound in `build/videos/`. Add `small` for half the file size. A game window opens while it records and closes by itself. You can cover or minimise it, just do not close it. Needs Blender, which does the MP4. `attract` uses about 5 GB of disk while it works.
 
-**Test:** `tests/run.sh` (a couple of minutes, headless). Clothes, front and back, one sheet each: `wardrobe` or `wardrobe bag` in `tests/shots.tscn`. Flicker checks: `tests/flicker.py`. Screenshots: `tests/shots.tscn` with `tour_tokyo`, `ride_tokyo`, `zoo_tokyo` (any city), or `look_tokyo x,z,x,z` to stand somewhere and look somewhere else. Frame times: `legs tokyo` (every street), `drive tokyo` (55 s of a race), and `census` to count what a city makes the renderer draw.
+**Test:** `tests/run.sh` (a couple of minutes, headless). Clothes, front and back, one sheet each: `wardrobe`, `wardrobe bag` or `wardrobe headwear racer` in `tests/shots.tscn`. Flicker checks: `tests/flicker.py`. Screenshots: `tests/shots.tscn` with `tour_tokyo`, `ride_tokyo`, `zoo_tokyo` (any city), or `look_tokyo x,z,x,z` to stand somewhere and look somewhere else. Frame times: `legs tokyo` (every street), `drive tokyo` (55 s of a race), and `census` to count what a city makes the renderer draw.
 
 **Add a character:** an entry in `assets/characters.json` with their body in metres (`tools/people_models.py` explains the rows), a face in `tools/people_tex.py`, a head and a haircut in `PEOPLE` in `tools/people_models.py`. Run `tools/make_textures.py`, then `blender -b -P tools/build_models.py -- riders`: that also cuts the whole wardrobe to their size. The menu picks it up. Add `clip <id>` to `tests/run.sh`: it checks clothes, hands and reach on the new body.
 
@@ -80,12 +80,13 @@ These are the defaults. Remap them in the game under **Options > Controls** in t
 | Difficulty levels, starting bars, share of rude drivers | `DIFFICULTY` in `scripts/game.gd` |
 | Draft distance and boost, nutrition bar boost | constants at the top of `scripts/bike.gd` |
 | Top speed, acceleration | `setup()` in `scripts/bike.gd` |
+| Blood: how much, how big, how long it stays | `scripts/blood.gd` |
 | Songs | `tools/make_audio.py`, list in `SONGS` in `scripts/game.gd` |
 | Voice lines, voices | `assets/voice/lines.json`, `VOICES` in `tools/make_voices.py` |
 | When people speak | `scripts/voices.gd` |
 | Default controls | `ACTIONS` in `scripts/game.gd` |
 | Playable characters: names, ages, stories, body measurements | `assets/characters.json` (heads and hair: `tools/people_models.py`, faces and tattoos: `tools/people_tex.py`) |
-| Parts and their stats, clothes, shoes, bags | `PARTS` in `scripts/game.gd` (models: `rider()` in `tools/build_models.py`, bag designs: `tools/bags_tex.py`, tops: `tools/tops_tex.py`, bottoms: `tools/bottoms_tex.py`, hats and hair: `tools/hats_tex.py`) |
+| Parts and their stats, clothes, shoes, bags | `PARTS` in `scripts/game.gd` (models: `rider()` in `tools/build_models.py`, bag designs: `tools/bags_tex.py`, tops: `tools/tops_tex.py`, bottoms: `tools/bottoms_tex.py`, hats and hair: `tools/hats_tex.py`; race helmets, low-tops and slip-ons: `tools/gear_models.py`, shoe designs: `tools/shoes_tex.py`) |
 | Clothes rack: size, speed and lighting of the turning model | `scripts/gear_view.gd` (layout: `_rack` in `scripts/menu.gd`) |
 | Menu stations, camera angles, globe | `scripts/menu.gd` (models: `garage()` and `bedroom()` in `tools/build_models.py`) |
 | Options on the laptop | `SETTINGS` and `Laptop_` in `scripts/menu.gd`; volumes are `BUSES` in `scripts/game.gd` |

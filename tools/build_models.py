@@ -7,7 +7,7 @@ import numpy as np
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 from meshlib import Mesh, reset, export, dome, wall, block, columns
-import cities_models, cities2_models, people_models
+import cities_models, cities2_models, people_models, gear_models
 
 
 # ============================================================ RIDER
@@ -156,6 +156,7 @@ def rider(also=True):
     over = [(cos(pi * i / 8) * .104, -.004, .176 + sin(pi * i / 8) * .122) for i in range(9)]; [m.tube(a, b, .009, "leather", n=5) for a, b in zip(over, over[1:])]
     for s in (-1, 1): m.path([(s * .102, .020, .172), (s * .088, .050, .06), (s * .030, .072, -.012)], .0045, "leather", 4)
     m.box((0, .076, -.016), (.05, .016, .014), "leather"); m.build("Hat_helmet_hairnet")
+    if also: gear_models.helmets()
 
     def hand(m, s):                                                              # glove, thumb, knuckles
         m.box((0, .004, -.30), (.044, .062, .075), "noise#26262a", taper=(.9, .9)); m.box((-s * .03, .028, -.285), (.022, .026, .05), "skin"); m.box((0, .040, -.315), (.042, .022, .045), "skin")
@@ -218,6 +219,7 @@ def rider(also=True):
         m.loft([(-.092, .040, .126, 0, .048), (-.080, .042, .129, 0, .048)], "noise#17171c", 10, power=.8); m.box((0, .082, -.100), (.036, .050, .014), "noise#d8241c")
         for y, z in ((.052, -.014), (.092, -.028)): m.box((0, y, z), (.082, .020, .012), "noise#17171c", rot=Matrix.Rotation(radians(-22), 3, "X"))
         m.tube((s * .036, .058, -.010), (s * .046, .060, -.002), .011, "noise#d8241c", n=8, caps=True); m.build("Foot" + S + "_road")
+        gear_models.shoes(S)
 
     m = Mesh()                                                                  # U-lock: held at the shackle, crossbar is the business end
     arc = [(cos(a) * .052, 0, .05 * sin(a)) for a in (0, pi / 4, pi / 2, 3 * pi / 4, pi)]

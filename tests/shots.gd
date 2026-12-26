@@ -159,7 +159,7 @@ func options() -> void:
 	for i in 5:
 		await frames([14, 14, 14, 20, 90][i])
 		await snap("options_in%d" % i)
-	for k in [["ANNOUNCER", 3], ["OPPONENTS", 5], ["MUSIC", 10], ["SUBTITLES", 0], ["CONTROLS", 0]]:
+	for k in [["ANNOUNCER", 3], ["OPPONENTS", 5], ["MUSIC", 10], ["SUBTITLES", 0], ["BLOOD", 0], ["CONTROLS", 0]]:
 		m.row = Menu.SETTINGS.find(k[0])
 		for i in k[1]: m._swap(-1)
 		await frames(20)
@@ -1263,8 +1263,9 @@ func asks() -> void:
 
 
 ## Everything there is to wear, one picture a slot: each piece from the front and the back, sharper than the game shows it, with its name and where it comes from in Game.PARTS.
-func wardrobe() -> void:                                    # or `wardrobe bag` for one slot
+func wardrobe() -> void:                                    # or `wardrobe bag` for one slot, `wardrobe headwear racer` for one type
 	var wanted: String = "" if Game.args.size() < 3 or Game.args[2].begins_with("--") else Game.args[2]
+	var only: String = "" if Game.args.size() < 4 or Game.args[3].begins_with("--") else Game.args[3]
 	const CELL := Vector2i(480, 560)
 	const VIEWS := {"HEADWEAR": [1.73, 0.92, 0.5], "TOP": [1.20, 1.15, 0.0], "BOTTOM": [0.62, 1.45, 0.4], "SHOES": [0.10, 0.62, 0.9], "BAG": [1.22, 1.15, 0.0]}      # height, how much fits in, turn
 	get_viewport().scaling_3d_scale = 1.0
@@ -1297,7 +1298,7 @@ func wardrobe() -> void:                                    # or `wardrobe bag` 
 	for cat in VIEWS:
 		if not wanted in ["", cat.to_lower()]: continue
 		if Game.PARTS[cat].size() < 7: sheets.append([cat.to_lower(), cat, range(Game.PARTS[cat].size())])
-		else: for k in Game.kinds(cat): sheets.append(["%s-%s" % [cat.to_lower(), k], cat, Game.variants(cat, k)])
+		else: for k in Game.kinds(cat).filter(func(t: String) -> bool: return only in ["", t]): sheets.append(["%s-%s" % [cat.to_lower(), k], cat, Game.variants(cat, k)])
 	for s in sheets:
 		var cat: String = s[1]
 		var sheet := Image.create(CELL.x * s[2].size(), CELL.y * 2, false, Image.FORMAT_RGB8)
@@ -1364,12 +1365,13 @@ func people() -> void:
 	root.add_child(bike)
 	var place := func(cat: String, key: String) -> int: return Game.PARTS[cat].find_custom(func(o: Array) -> bool: return o[1] == key)
 	const OUTFITS := [["none", "tee/shirt", "cutoffs/cut_blue", "none", 0], ["cap/cap_molto", "jersey/jersey_molto", "lycra/lycra_molto", "messenger/bag", 2], ["beanie_pom/knit_gran", "hoodie/hoodie_hook", "work/work_tan", "sling/bag_c", 1],
-		["none", "tank/tank_black", "runner/run_pink", "rolltop/bag_roll", 0], ["helmet/helmet_stickers", "surplus/surplus_olive", "cargo/cargo_tiger", "none", 1], ["bucket/bucket_denim", "wind/wind_chute", "lycra/lycra_black", "none", 2]]
+		["none", "tank/tank_black", "runner/run_pink", "rolltop/bag_roll", 0], ["helmet/helmet_stickers", "surplus/surplus_olive", "cargo/cargo_tiger", "none", 1], ["bucket/bucket_denim", "wind/wind_chute", "lycra/lycra_black", "none", 2],
+		["racer_bowl/racer_bowl", "jersey/jersey_turbo", "lycra/lycra_black", "none", 1], ["racer_drop/racer_gum", "tee/shirt", "cutoffs/cut_blue", "messenger/bag", 2], ["racer_aero/racer_smooth", "wind/wind_chute", "lycra/lycra_black", "rolltop/bag_roll", 0]]
 	var wanted := range(OUTFITS.size()).filter(func(i: int) -> bool: return str(i) in Game.args)
 	for f in wanted if wanted else range(OUTFITS.size()):
 		var k: Array = OUTFITS[f]
 		for id in Riders.ids():
-			var fit := {"WHO": id, "HEADWEAR": place.call("HEADWEAR", k[0]), "TOP": place.call("TOP", k[1]), "BOTTOM": place.call("BOTTOM", k[2]), "BAG": place.call("BAG", k[3]), "SHOES": f % 3, "BARS": k[4]}
+			var fit := {"WHO": id, "HEADWEAR": place.call("HEADWEAR", k[0]), "TOP": place.call("TOP", k[1]), "BOTTOM": place.call("BOTTOM", k[2]), "BAG": place.call("BAG", k[3]), "SHOES": f % 3 if f < 6 else [14, 18, 7][f - 6], "BARS": k[4]}
 			var r := RiderRig.new()
 			root.add_child(r)
 			r.setup(fit)
@@ -1511,7 +1513,7 @@ func pocket() -> void:
 func variants() -> void:
 	var m := _menu(Menu.FITS)
 	await frames(60)
-	for k in [["BAG", 5], ["BAG", 8], ["BAG", 10], ["TOP", 1], ["TOP", 11], ["TOP", 19], ["TOP", 39], ["TOP", 30], ["HEADWEAR", 7], ["HEADWEAR", 34], ["BOTTOM", 1], ["BOTTOM", 28], ["BOTTOM", 18], ["BOTTOM", 24], ["SHOES", 1]]:
+	for k in [["BAG", 5], ["BAG", 8], ["BAG", 10], ["TOP", 1], ["TOP", 11], ["TOP", 19], ["TOP", 39], ["TOP", 30], ["HEADWEAR", 7], ["HEADWEAR", 34], ["BOTTOM", 1], ["BOTTOM", 28], ["BOTTOM", 18], ["BOTTOM", 24], ["SHOES", 1], ["HEADWEAR", 46], ["SHOES", 20]]:
 		m.row = Menu.CATS[Menu.FITS].find(k[0])
 		m.look_t = 0.0
 		Game.loadout[k[0]] = k[1]
@@ -1525,6 +1527,35 @@ func variants() -> void:
 			await snap("rack-bag-5-3")
 		m.pick = -1
 		await frames(20)
+
+## What a crash and a U-lock leave on the road, through the camera you play with: `blood seattle`.
+func blood() -> void:
+	post()
+	Game.level = maxi(0, CityMap.LEVELS.find(Game.args[2]))
+	var r := Race.new()
+	add_child(r)
+	var p := r.player
+	r.countdown = 0.0
+	for b in r.bikes: b.state = Bike.S.RIDE
+	r.traffic.target = 0
+	for c in r.traffic.cars.duplicate(): c.queue_free()
+	r.traffic.cars.clear()
+	await frames(50)
+	var o: Bike = r.bikes[1]
+	p.vel = p.forward() * 9.0
+	o.ai = null
+	o.place_at(p.pos + p.forward() * 1.5 + Vector2(-p.forward().y, p.forward().x) * 1.5, p.heading)
+	o.vel = p.vel
+	o.struck(p, Vector2(-p.forward().y, p.forward().x))
+	for i in 3:
+		await frames(5)
+		await snap("blood-lock-%d" % i)
+	await frames(30)
+	p.vel = p.forward() * 11.0
+	p.crash("CAR", -p.forward(), 10.0)
+	for i in 6:
+		await frames([5, 8, 20, 25, 40, 60][i])
+		await snap("blood-crash-%d" % i)
 
 ## The whole bike, everybody on it, and the outfit, turning in the middle of the screen.
 func spins() -> void:

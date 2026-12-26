@@ -292,6 +292,43 @@ func ulock() -> void:
 		hit = await until(func() -> bool: return p.flinch > 0.0, 60) >= 0
 	check(hit, "AI racers swing back")
 
+## Drops when somebody goes down or takes a lock, stains where they land, nothing when it is off or too far to see.
+func blood() -> void:
+	boot()
+	var stains := func() -> int: return r.blood._next[0] + r.blood._next[1]
+	put(Vector2(-134, -1000), Vector2.DOWN, 3, 12.0)
+	await ticks(5)
+	check(r.blood.drops.is_empty() and stains.call() == 0, "a clean road to begin with")
+	p.crash("CAR", Vector2.UP, 10.0)
+	check(r.blood.drops.size() == 10, "going down sheds %d drops" % r.blood.drops.size())
+	await until(func() -> bool: return r.blood._next[0] > 0, 120)
+	check(r.blood._next[0] == 1, "one bigger stain where they hit the ground")
+	await ticks(90)
+	var n: int = stains.call()
+	check(n == 17 and r.blood.drops.is_empty() and r.blood._air.visible_instance_count == 0, "every drop lands and stays (%d stains)" % n)
+	for at in [p.position, p.position + Vector3(9, 3, 0), Vector3(-40, 9, 300)]:      # road and sidewalk
+		var flat := Blood.lie(at, 0.3)
+		check(absf(flat.origin.y - CityMap.height(Vector2(at.x, at.z)) - 0.025) < 0.001 and flat.basis.y.normalized().y > 0.95, "a stain lies on the ground at %.0f, %.0f" % [at.x, at.z])
+	var o := r._add_bike("DUMMY", Rival.ROSTER[0][1])
+	o.state = Bike.S.RIDE
+	o.place_at(p.pos + Vector2(2, 4), PI)
+	o.struck(p, Vector2.LEFT)
+	check(o.state == Bike.S.RIDE and r.blood.drops.size() == 7, "a lock that lands: %d drops, still riding" % r.blood.drops.size())
+	await ticks(90)
+	n = stains.call()
+	o.place_at(p.pos + Vector2(0, 100), PI)
+	o.crash("WALL", Vector2.UP, 8.0)
+	check(r.blood.drops.is_empty(), "nothing for somebody 100 m away")
+	Game.blood = false
+	p.state = Bike.S.RIDE
+	put(Vector2(-134, -960), Vector2.DOWN, 3, 12.0)
+	p.crash("CAR", Vector2.UP, 10.0)
+	await ticks(90)
+	check(r.blood.drops.is_empty() and stains.call() == n, "nothing at all with BLOOD off")
+	Game.blood = true
+	for i in 300: r.blood.stain(p.position, 0.2, 1)
+	check(r.blood._ground[1].visible_instance_count == Blood.STAINS, "the oldest stains go after %d" % Blood.STAINS)
+
 func jam() -> void:
 	boot()
 	put(Vector2(-134, -1000), Vector2.DOWN, 3)
@@ -957,6 +994,10 @@ func options() -> void:
 			check(Game.subtitles, "subtitles are on to begin with")
 			await press(KEY_D)
 			check(not Game.subtitles, "  and can be turned off")
+		elif id == "BLOOD":
+			check(Game.blood, "blood is on to begin with")
+			await press(KEY_D)
+			check(not Game.blood, "  and can be turned off")
 		await press(KEY_DOWN)
 	check(m.row == 0, "the rows go round")
 	var at := m.screen()
@@ -967,10 +1008,13 @@ func options() -> void:
 	Game.save_settings()
 	for b in Game.BUSES: Game.volumes[b] = 10
 	Game.subtitles = true
+	Game.blood = true
 	Game.fullscreen = -1
 	Game.load_settings()
 	check(Game.BUSES.all(func(b: String) -> bool: return Game.volumes[b] == 3) and not Game.subtitles and db.call("MUSIC") < -15.0, "volumes and subtitles survive a restart")
 	check(Game.fullscreen == 1, "so does fullscreen")
+	check(not Game.blood, "and blood, or the lack of it")
+	Game.blood = true
 	main.free()
 	boot()
 	check(r._loops.values().all(func(a: AudioStreamPlayer) -> bool: return a.bus == "AMBIENT") and Game._pool.all(func(a: AudioStreamPlayer) -> bool: return a.bus == "AMBIENT") and Game._music.bus == "MUSIC", "every sound in a race goes through a slider")
