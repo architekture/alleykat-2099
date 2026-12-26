@@ -540,8 +540,10 @@ func _bike(b: Bike) -> void:
 	var f := b.vel / v
 	var r := Vector2(-f.y, f.x)
 	for q in near(b.pos + f * 6.0, 9.0):
-		if q.state == P.DOWN or q.state == P.RISE: continue                         # nobody gets run over twice
 		var d := q.pos - b.pos
+		if q.state == P.DOWN or q.state == P.RISE:                                  # nobody gets run over twice, but you can fall over them
+			b.pass_over(q, q.state == P.DOWN and d.length() < 0.9, q.clock < Bike.FRESH)
+			continue
 		var x := d.dot(r)
 		var ahead := d.dot(f)
 		if absf(x) < REACH and ahead > -0.7 and ahead < 1.05 and q.up < 0.6:

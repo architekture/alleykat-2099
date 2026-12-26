@@ -199,7 +199,7 @@ func options() -> void:
 	m.crow = 1
 	await frames(120)
 	await snap("options_keys")
-	m.crow = 4
+	m.crow = 5
 	m.waiting = 4.5
 	await frames(3)
 	await snap("options_waiting")

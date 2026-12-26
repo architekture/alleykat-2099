@@ -4,18 +4,20 @@ extends Node
 # action: name, keyboard defaults, pad defaults. The first entry of each list is the main one: it is shown in prompts and replaced by remapping.
 const ACTIONS := {
 	"throttle": ["PEDAL", ["k:%d" % KEY_W, "k:%d" % KEY_UP], ["a:%d:1" % JOY_AXIS_TRIGGER_RIGHT]],
-	"skid": ["SKID", ["k:%d" % KEY_S, "k:%d" % KEY_SPACE, "k:%d" % KEY_DOWN], ["a:%d:1" % JOY_AXIS_TRIGGER_LEFT]],
+	"skid": ["SKID", ["k:%d" % KEY_S, "k:%d" % KEY_DOWN], ["a:%d:1" % JOY_AXIS_TRIGGER_LEFT]],
 	"left": ["STEER LEFT", ["k:%d" % KEY_A, "k:%d" % KEY_LEFT], ["a:%d:-1" % JOY_AXIS_LEFT_X, "b:%d" % JOY_BUTTON_DPAD_LEFT]],
 	"right": ["STEER RIGHT", ["k:%d" % KEY_D, "k:%d" % KEY_RIGHT], ["a:%d:1" % JOY_AXIS_LEFT_X, "b:%d" % JOY_BUTTON_DPAD_RIGHT]],
+	"hop": ["HOP", ["k:%d" % KEY_SPACE], ["b:%d" % JOY_BUTTON_B]],
 	"attack": ["SWING U-LOCK", ["k:%d" % KEY_E], ["b:%d" % JOY_BUTTON_X, "b:%d" % JOY_BUTTON_RIGHT_SHOULDER]],
 	"eat": ["EAT NUTRITION BAR", ["k:%d" % KEY_F], ["b:%d" % JOY_BUTTON_DPAD_UP]],
 	"aero": ["AERO TUCK", ["k:%d" % KEY_SHIFT], ["b:%d" % JOY_BUTTON_A]],
 	"look_back": ["LOOK BACK", ["k:%d" % KEY_Q], ["b:%d" % JOY_BUTTON_DPAD_DOWN]],
 	"reset_bike": ["RESET BIKE", ["k:%d" % KEY_R], ["b:%d" % JOY_BUTTON_BACK]],
 	"pause": ["PAUSE", ["k:%d" % KEY_ESCAPE], ["b:%d" % JOY_BUTTON_START]]}
-# Controller defaults that have moved since BINDS 1. A save still holding one gets the new default; anything you chose yourself stays.
-const BINDS := 2
-const MOVED := {"eat": ["b:%d" % JOY_BUTTON_A], "aero": ["b:%d" % JOY_BUTTON_B], "look_back": ["b:%d" % JOY_BUTTON_Y, "b:%d" % JOY_BUTTON_LEFT_SHOULDER]}
+# Defaults that have moved: action, the BINDS they moved in, which device, what they were. An older save still holding one gets the new default; anything you chose yourself stays.
+const BINDS := 3
+const MOVED := {"eat": [2, "pad", ["b:%d" % JOY_BUTTON_A]], "aero": [2, "pad", ["b:%d" % JOY_BUTTON_B]], "look_back": [2, "pad", ["b:%d" % JOY_BUTTON_Y, "b:%d" % JOY_BUTTON_LEFT_SHOULDER]],
+	"skid": [3, "key", ["k:%d" % KEY_S, "k:%d" % KEY_SPACE, "k:%d" % KEY_DOWN]]}
 # menu navigation is not remappable, so no set of bindings can lock you out
 const FIXED := {
 	"menu_up": ["k:%d" % KEY_W, "k:%d" % KEY_UP, "b:%d" % JOY_BUTTON_DPAD_UP, "a:%d:-1" % JOY_AXIS_LEFT_Y],
@@ -239,11 +241,12 @@ const RENAMED := {"TOP": "TEE", "HEADWEAR": "HAT"}      # what older save files 
 # damage: bike damage taken. stall: time spent off the bike. grace: seconds of protection after remounting.
 # bump: m/s of impact you can shrug off. traffic: cars nearby. pace / temper: rival speed and aggression. shove: how hard their hits unbalance you.
 # band: how much a rival far ahead of you eases off. chase: how much faster one far behind you can go. Both grow in a straight line with the gap.
+# trip: riding into something lying in the road puts you down. trap: a rival who falls over your bike is your takedown.
 # bars: nutrition bars you start with; takedowns earn more. rude: share of drivers who will not lift for you.
 const DIFFICULTY := [
-	["EASY", {"damage": 0.32, "stall": 0.80, "grace": 3.0, "bump": 6.0, "traffic": 42, "pace": 0.91, "temper": 0.6, "shove": 0.75, "band": 0.18, "chase": 0.10, "bars": 3, "rude": 0.15, "crowd": 40, "mall": 1.0, "gap": 2.0, "draft": 4.0, "pull": 0.16}, "A FAIR FIGHT. A FEW CRASHES WON'T END YOU."],
-	["NORMAL", {"damage": 0.50, "stall": 1.0, "grace": 2.2, "bump": 4.5, "traffic": 65, "pace": 1.0, "temper": 1.0, "shove": 1.0, "band": 0.12, "chase": 0.16, "bars": 1, "rude": 0.30, "crowd": 60, "mall": 1.4, "gap": 1.7, "draft": 3.0, "pull": 0.14}, "RUSH HOUR. THEY WANT YOUR TEETH."],
-	["HARD", {"damage": 0.95, "stall": 1.25, "grace": 1.4, "bump": 3.6, "traffic": 90, "pace": 1.06, "temper": 1.6, "shove": 1.35, "band": 0.07, "chase": 0.19, "bars": 0, "rude": 0.50, "crowd": 80, "mall": 1.8, "gap": 1.4, "draft": 2.0, "pull": 0.12}, "GRIDLOCK. NO MERCY. BRING A BETTER BIKE."]]
+	["EASY", {"damage": 0.32, "stall": 0.80, "grace": 3.0, "bump": 6.0, "traffic": 42, "pace": 0.91, "temper": 0.6, "shove": 0.75, "band": 0.18, "chase": 0.10, "bars": 3, "rude": 0.15, "crowd": 40, "mall": 1.0, "gap": 2.0, "draft": 4.0, "pull": 0.16, "trip": false, "trap": false}, "A FAIR FIGHT. A FEW CRASHES WON'T END YOU."],
+	["NORMAL", {"damage": 0.50, "stall": 1.0, "grace": 2.2, "bump": 4.5, "traffic": 65, "pace": 1.0, "temper": 1.0, "shove": 1.0, "band": 0.12, "chase": 0.16, "bars": 1, "rude": 0.30, "crowd": 60, "mall": 1.4, "gap": 1.7, "draft": 3.0, "pull": 0.14, "trip": true, "trap": true}, "RUSH HOUR. THEY WANT YOUR TEETH."],
+	["HARD", {"damage": 0.95, "stall": 1.25, "grace": 1.4, "bump": 3.6, "traffic": 90, "pace": 1.06, "temper": 1.6, "shove": 1.35, "band": 0.07, "chase": 0.19, "bars": 0, "rude": 0.50, "crowd": 80, "mall": 1.8, "gap": 1.4, "draft": 2.0, "pull": 0.12, "trip": true, "trap": false}, "GRIDLOCK. NO MERCY. BRING A BETTER BIKE."]]
 const SONGS := [["race_1", "RED LIGHT ROMANCE", "DEAD SPOKES"], ["race_2", "NO REFUNDS, NO REGRETS", "SKID PATCH"],
 	["race_3", "DETENTION BICYCLE CLUB", "THE FLAT TIRES"], ["race_4", "LAST BUS OUT OF TOWN", "CHAIN WITCH"],
 	["race_5", "YOUR COUCH, MY PROBLEM", "TWO DOLLAR TUBES"], ["race_6", "32 SPOKES OF FURY", "U-LOCK CLAN"],
@@ -326,8 +329,8 @@ func load_settings() -> void:
 	aero_toggle = bool(cfg.get_value("controls", "AERO_TOGGLE", false))
 	fullscreen = clampi(int(cfg.get_value("display", "FULLSCREEN", -1)), -1, 1)
 	apply_volumes()
-	var old := int(cfg.get_value("controls", "BINDS", 1)) < BINDS
-	var moved := func(a: String, dev: String) -> bool: return old and dev == "pad" and a in MOVED and cfg.get_value("controls", a + "_pad", []) == MOVED[a]
+	var old := int(cfg.get_value("controls", "BINDS", 1))
+	var moved := func(a: String, dev: String) -> bool: return a in MOVED and old < MOVED[a][0] and dev == MOVED[a][1] and cfg.get_value("controls", a + "_" + dev, []) == MOVED[a][2]
 	for a in ACTIONS:
 		for dev in ["key", "pad"]:
 			if moved.call(a, dev): continue

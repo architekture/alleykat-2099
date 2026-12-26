@@ -20,6 +20,10 @@ const AERO_GRIP := 0.12
 const KERB := 0.15
 const STEEP := 0.12           # a slope that gives the gearing its full effect
 const CLIMB := 0.09           # and what that is, as a share of top speed
+const HOP_TIME := 0.50        # seconds in the air
+const HOP_HIGH := 0.50
+const HOP_COST := 30.0        # balance
+const FRESH := 0.35           # seconds before a bike or a person that has just gone down is in anybody's way
 const STOP_SPOTS := 1.7        # metres either side of a parked bike that the next finisher keeps clear of
 const DURATION := {S.DOWN: 1.15, S.GETUP: 0.45, S.RUN: 0.55, S.LIFT: 0.75}
 
@@ -58,6 +62,7 @@ var place := 0
 var invuln := 0.0
 var skidding := false
 var slide := 0.0          # seconds in the current powerslide
+var hop := 0.0            # 0 on the ground, else 0..1 through the jump
 var boost := 0.0
 var drafting: Bike = null   # whose slipstream we are in
 var draft := 0.0          # 0..1, how much of it we feel: builds fast, fades over about half a second
@@ -91,9 +96,12 @@ var _side := 1.0          # which way the bike fell
 var _anim := 0.0
 var _slope := 0.0
 var _tilt := 0.0
+var _level := 0.0         # height of the wheels when they are down
+var _under := {}          # what is lying where we are: each counts once, as we get there
 var _lift_from := Vector2.ZERO
 var _lift_to := Vector2.ZERO
 var _shadow: MeshInstance3D
+var _shadow_up := 0.0
 # the skid stop over the finish line: sideways along a curve from the line to a free spot
 var stop_to := Vector2.ZERO
 var stop_turn := 1.0          # which way the bike comes round: 1 left, -1 right
@@ -124,6 +132,7 @@ func setup(p_build: Dictionary, cap := Color.WHITE) -> void:
 	rig.top_level = true
 	rig.setup(build, cap)
 	_shadow = Psx.blob(Vector2(1.0, 2.3))
+	_shadow_up = _shadow.position.y
 	add_child(_shadow)
 	_smoke = CPUParticles3D.new()
 	_smoke.amount = 14
@@ -155,7 +164,7 @@ func place_at(p: Vector2, yaw: float) -> void:
 	pos = p
 	heading = yaw
 	vel = Vector2.ZERO
-	position.y = _ground()
+	_level = _ground()
 	_moved = true
 	_animate(0.0)
 
@@ -184,6 +193,11 @@ func _physics_process(dt: float) -> void:
 	flinch = move_toward(flinch, 0.0, dt * 2.5)
 	swing_cd = maxf(0.0, swing_cd - dt)
 	balance = minf(100.0, balance + 9.0 * dt)
+	if hop > 0.0:
+		hop += dt / HOP_TIME
+		if hop >= 1.0:
+			hop = 0.0
+			event.emit("land", {})
 	match state:
 		S.GRID:
 			_read_input(dt)
@@ -214,6 +228,7 @@ func _read_input(dt: float) -> void:
 		elif Input.is_action_just_pressed("aero"): aero = not aero
 		if Input.is_action_just_pressed("attack"): attack()
 		if Input.is_action_just_pressed("eat"): eat()
+		if Input.is_action_just_pressed("hop"): jump()
 		if Input.is_action_just_pressed("reset_bike") and state == S.RIDE: respawn()
 
 
@@ -259,8 +274,8 @@ func _drive(dt: float) -> void:
 	steer = move_toward(steer, steer_in, dt * (7.0 if absf(steer_in) > 0.05 else 9.0))
 	var f := forward()
 	var v := vel.dot(f)
-	skidding = skid > 0.12 and v > 1.5
-	var flat := aero and not skidding and swing <= 0.0 and eating <= 0.0 and v > 4.0      # needs both hands and your weight still
+	skidding = skid > 0.12 and v > 1.5 and hop <= 0.0
+	var flat := aero and not skidding and hop <= 0.0 and swing <= 0.0 and eating <= 0.0 and v > 4.0      # needs both hands and your weight still
 	tuck = move_toward(tuck, 1.0 if flat else 0.0, dt * (2.6 if flat else 4.5))
 	var worn := lerpf(0.86, 1.0, clampf(hp / 50.0, 0.0, 1.0))
 	var vmax := top * worn * (1.0 + surge) * (1.0 + AERO_TOP * tuck) * (1.0 + maxf(0.06 if boost > 0.0 else 0.0, maxf(_rule("pull", DRAFT_TOP) * draft, fuel_top if fuel > 0.0 else 0.0)))
@@ -270,6 +285,7 @@ func _drive(dt: float) -> void:
 	if skidding:                                         # no brakes: lock the cranks and drag the rear tyre
 		v -= skid * lerpf(10.5, 4.2, absf(steer)) * dt
 		if throttle > 0.1 and absf(steer) > 0.3: v += accel * 0.35 * throttle * dt
+	elif hop > 0.0: pass                                 # nothing to push against
 	elif throttle > 0.02 and v < vmax * throttle:
 		v += accel * throttle * push * maxf(0.10, 1.0 - pow(maxf(v, 0.0) / vmax, 1.8)) * dt
 	else:
@@ -278,9 +294,10 @@ func _drive(dt: float) -> void:
 	vmax *= 1.0 + clampf(-_slope * 0.6, 0.0, 0.14)          # spinning out downhill
 	if CityMap.on_rail(pos) and not CityMap.on_road(pos): vmax *= 0.72      # loose dirt off the tarmac
 	if v > vmax: v = move_toward(v, vmax, 7.0 * dt)         # shoves and slides can't leave you above top speed for long
-	if skid > 0.12 and v <= 1.5: v = move_toward(v, 0.0, 8.0 * dt)
+	if skid > 0.12 and v <= 1.5 and hop <= 0.0: v = move_toward(v, 0.0, 8.0 * dt)
 	var rate := lerpf(2.5, 1.12, clampf(v / 21.0, 0.0, 1.0)) * turn * (1.0 - AERO_TURN * tuck)
 	if skidding: rate *= 1.0 + 0.95 * skid
+	if hop > 0.0: rate *= 0.3
 	rate *= clampf(v / 3.0, 0.35, 1.0)
 	var side := vel - f * vel.dot(f)
 	vel = f * v + side
@@ -290,6 +307,7 @@ func _drive(dt: float) -> void:
 	var along := vel.dot(f)
 	var lat := vel - f * along
 	var k := grip * (1.0 - AERO_GRIP * tuck) if not skidding else lerpf(grip, 1.5, minf(1.0, skid * 1.3))
+	if hop > 0.0: k = 0.0
 	var kept := lat * exp(-k * dt)
 	if along < vmax:                                     # grip turns a slide back into speed, but only up to top speed: rubbing along a car must not be a free boost
 		along = minf(vmax, along + (lat.length() - kept.length()) * (0.62 if throttle > 0.1 else 0.3))
@@ -345,6 +363,12 @@ func _collide(dt: float) -> void:
 				if rear: car.stunned = maxf(car.stunned, 0.7)
 				vel += n * hit * (0.5 if rear else 1.1)
 				if invuln <= 0.0 and hit > 0.8: hurt(1.5 + hit)
+	for o in race.bikes:
+		if o == self: continue
+		var d: Vector2 = pos - o.middle()
+		var f: Vector2 = o.forward()
+		pass_over(o, o.lying() and absf(d.dot(f)) < 1.2 and absf(d.cross(f)) < 0.75, o._tumble < FRESH)
+		if state != S.RIDE: return
 	for o in race.bikes:                                    # shoulder to shoulder
 		if o != self and o.state == S.RIDE and pos.distance_squared_to(o.pos) < 2.9:
 			var d: Vector2 = pos - o.pos                       # an ellipse: bikes are long and thin, so wheels do not overlap in a draft
@@ -360,6 +384,54 @@ func _collide(dt: float) -> void:
 			if rel < 0.0:
 				vel -= n * rel * 0.55
 				o.vel += n * rel * 0.55
+
+
+## Up and over, any time you like. It costs balance, so the next U-lock finds you wobbling.
+func jump() -> void:
+	if hop > 0.0 or state != S.RIDE: return
+	hop = 0.001
+	balance = maxf(1.0, balance - HOP_COST)
+	event.emit("hop", {})
+
+
+## How far off the ground.
+func air() -> float:
+	return HOP_HIGH * 4.0 * hop * (1.0 - hop)
+
+
+## In the road, for others to get over or round, until it is picked up.
+func lying() -> bool:
+	return state in [S.DOWN, S.GETUP, S.RUN, S.WRECKED]
+
+
+## Where a bike on its side is: it does not lie on top of its wheels, but next to them.
+func middle() -> Vector2:
+	var f := forward()
+	return pos + Vector2(f.y, -f.x) * _side * 0.4
+
+
+## A bike or a person is lying where we are (or not, any more). Whoever is in the air as they get there is over it.
+func pass_over(what: Object, here: bool, fresh: bool) -> void:
+	if not here:
+		_under.erase(what)
+		return
+	if what in _under: return
+	_under[what] = true
+	var v := speed()
+	if fresh or hop > 0.0 or invuln > 0.0 or state != S.RIDE or v < 2.0: return
+	_end_boost()
+	if v > _rule("bump", 4.5) and (race.rules.trip or not is_player):
+		if what is Bike and what.is_player and race.rules.trap:
+			_hit_by = what
+			_hit_at = race.time
+		var f := forward()
+		crash("TRIP", Vector2(-f.y, f.x) * (1.0 if randf() < 0.5 else -1.0), minf(v * 0.5, 7.0))      # over the bars
+		return
+	vel *= 0.62
+	flinch = 1.0
+	balance = maxf(1.0, balance - HOP_COST)
+	hurt(2.0)
+	event.emit("bump", {})
 
 
 ## Somebody was on the sidewalk (Crowd found the contact). A direct hit puts you both down; clipping a shoulder costs speed, not the boost.
@@ -502,6 +574,8 @@ func crash(kind: String, n: Vector2, hit: float) -> void:
 	tuck = 0.0
 	aero = false
 	slide = 0.0
+	hop = 0.0
+	_under.clear()
 	skidding = false
 	_tumble = 0.0
 	_side = 1.0 if randf() < 0.5 else -1.0
@@ -597,6 +671,7 @@ func respawn() -> void:
 	heading = atan2(-d.x, -d.y)
 	vel = d * 3.0
 	invuln = 2.5
+	hop = 0.0
 	_moved = true
 
 
@@ -668,9 +743,10 @@ func _animate(dt: float) -> void:
 func _pose(dt: float) -> void:
 	_anim += dt
 	var ground := _ground()                              # eased over a kerb, but never further from the road than that
-	position = Vector3(pos.x, clampf(move_toward(position.y, ground, maxf(dt, 0.02) * 2.5), ground - KERB, ground + KERB), pos.y)
+	_level = clampf(move_toward(_level, ground, maxf(dt, 0.02) * 2.5), ground - KERB, ground + KERB)
+	position = Vector3(pos.x, _level + air(), pos.y)
 	_tilt = lerpf(_tilt, atan(_slope), 1.0 - exp(-8.0 * dt))
-	rotation = Vector3(_tilt, heading, 0)
+	rotation = Vector3(_tilt + 0.24 * sin(hop * TAU), heading, 0)      # front wheel up first, and down first
 	var v := vel.dot(forward())
 	var up := state in [S.GRID, S.RIDE, S.DONE]
 	var worn := 1.0 - hp / 100.0
@@ -686,6 +762,7 @@ func _pose(dt: float) -> void:
 	rig.visible = not blink
 	_smoke.emitting = skidding and state in [S.RIDE, S.DONE] or state == S.GRID and _anim < 0.3      # a puff on the start line: the first smoke ever drawn costs a 90 ms hitch, so not mid-race
 	_shadow.basis = Basis()
+	_shadow.position.y = _shadow_up - air()
 	if state == S.DONE:
 		_slope = CityMap.slope(pos, forward())
 		var down := smoothstep(0.05, 0.40, stop_t)                                        # laid over, inside foot out
@@ -701,7 +778,7 @@ func _pose(dt: float) -> void:
 		visual.transform = Transform3D(Basis(Vector3.BACK, _lean - sway * 0.09 + sin(_anim * 40.0) * flinch * 0.08), Vector3.ZERO)
 		rig.global_transform = global_transform * visual.transform
 		var effort := clampf(throttle * (1.25 - v / top), 0.0, 1.0)
-		rig.ride(visual, effort, sway, swing, swing_side, flinch, -steer * 0.35, eating, smoothstep(0.0, 1.0, tuck))
+		rig.ride(visual, effort, sway, swing, swing_side, flinch, -steer * 0.35, eating, smoothstep(0.0, 1.0, tuck), sin(hop * PI))
 		return
 	var fall := 1.0
 	if state == S.LIFT: fall = 1.0 - smoothstep(0.15, 0.85, stage)

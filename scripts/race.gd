@@ -255,7 +255,7 @@ func _on_event(kind: String, data: Dictionary, b: Bike) -> void:
 				shake = 1.0
 				if Game.has_pad() and mode == PLAY: Input.start_joy_vibration(Input.get_connected_joypads()[0], 0.8, 1.0, 0.45)
 				voices.announce("ann_crash" if kind == "crash" else "ann_total", 2 if kind == "crash" else 4)
-				if kind == "crash": hud.flash({"BUS": "FLATTENED BY A BUS!", "CAR": "DOORED!", "U-LOCK": "KNOCKED OFF!", "REAR": "REAR-ENDED! LOOK BACK!", "PED": "SIDEWALKS ARE FOR WALKING!"}.get(data.kind, "WIPEOUT!"), 1.6, Color("ff4a4a"))
+				if kind == "crash": hud.flash({"BUS": "FLATTENED BY A BUS!", "CAR": "DOORED!", "U-LOCK": "KNOCKED OFF!", "REAR": "REAR-ENDED! LOOK BACK!", "PED": "SIDEWALKS ARE FOR WALKING!", "TRIP": "HOP OVER IT NEXT TIME!"}.get(data.kind, "WIPEOUT!"), 1.6, Color("ff4a4a"))
 			elif b.taken_by == player and not over: _takedown(b)
 			elif kind == "wrecked": hud.flash(b.racer + " IS OUT!", 2.0, Color("ffb03a"))
 			elif data.kind == "U-LOCK" and dist < 12.0: hud.flash(b.racer + " TAKEN DOWN!", 1.8, Color("a8ff48"))
@@ -279,6 +279,13 @@ func _on_event(kind: String, data: Dictionary, b: Bike) -> void:
 				if randf() < 0.6: voices.rider(data.by, "hit", 2)
 				shake = maxf(shake, 0.55)
 				if Game.has_pad() and mode == PLAY: Input.start_joy_vibration(Input.get_connected_joypads()[0], 0.5, 0.6, 0.2)
+		"hop":
+			if dist < 25.0: Game.sfx("whoosh", vol - 11.0, randf_range(1.35, 1.5))
+		"land":
+			if dist < 25.0: Game.sfx("clang", vol - 19.0, randf_range(0.42, 0.5))
+		"bump":
+			if dist < 40.0: Game.sfx("clang", vol - 8.0, randf_range(0.5, 0.6))
+			if b == player: shake = maxf(shake, 0.6)
 		"boost":
 			if b == player: hud.flash("SLIDE BOOST", 0.7, Color("38e8ff"))
 		"eat":
@@ -349,7 +356,7 @@ func _camera(dt: float, snap := false) -> void:
 	var yaw := _cam_yaw + (PI if ride and Input.is_action_pressed("look_back") else 0.0)
 	var back := Vector3(sin(yaw), 0, cos(yaw))
 	var fast := clampf(v / 20.0, 0.0, 1.0)
-	var eye := player.get_global_transform_interpolated().origin + Vector3.UP * (1.15 - 0.10 * player.tuck)
+	var eye := player.get_global_transform_interpolated().origin + Vector3.UP * (1.15 - 0.10 * player.tuck - 0.6 * player.air())
 	var dist := lerpf(3.5, 4.1, fast) + (1.0 if not ride else 0.0) - rush * 0.75 - player.tuck * 0.20      # lean in when it gets fast
 	for k in 6:                                           # pull in rather than clip through a building
 		var p := eye + back * (dist + 0.4)
