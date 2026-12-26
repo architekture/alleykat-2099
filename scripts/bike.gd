@@ -746,7 +746,8 @@ func _pose(dt: float) -> void:
 	_level = clampf(move_toward(_level, ground, maxf(dt, 0.02) * 2.5), ground - KERB, ground + KERB)
 	position = Vector3(pos.x, _level + air(), pos.y)
 	_tilt = lerpf(_tilt, atan(_slope), 1.0 - exp(-8.0 * dt))
-	rotation = Vector3(_tilt + 0.24 * sin(hop * TAU), heading, 0)      # front wheel up first, and down first
+	var pitch := 0.24 * sin(hop * TAU)                   # front wheel up first, and down first
+	rotation = Vector3(_tilt + pitch, heading, 0)
 	var v := vel.dot(forward())
 	var up := state in [S.GRID, S.RIDE, S.DONE]
 	var worn := 1.0 - hp / 100.0
@@ -761,8 +762,8 @@ func _pose(dt: float) -> void:
 	visual.visible = not blink
 	rig.visible = not blink
 	_smoke.emitting = skidding and state in [S.RIDE, S.DONE] or state == S.GRID and _anim < 0.3      # a puff on the start line: the first smoke ever drawn costs a 90 ms hitch, so not mid-race
-	_shadow.basis = Basis()
-	_shadow.position.y = _shadow_up - air()
+	var flat := Basis(Vector3.RIGHT, -pitch)
+	_shadow.transform = Transform3D(flat, flat * Vector3(0, _shadow_up - air(), 0))
 	if state == S.DONE:
 		_slope = CityMap.slope(pos, forward())
 		var down := smoothstep(0.05, 0.40, stop_t)                                        # laid over, inside foot out

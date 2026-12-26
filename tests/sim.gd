@@ -2763,7 +2763,7 @@ func hops() -> void:
 		for i in 40:
 			await get_tree().physics_frame
 			out.high = maxf(out.high, p.position.y - CityMap.height(p.pos))
-			out.shadow = maxf(out.shadow, absf(p._shadow.position.y + p.air() - p._shadow_up))
+			out.shadow = maxf(out.shadow, absf((p.transform * p._shadow.transform.origin).y - p._level - p._shadow_up) + absf((p.transform.basis * p._shadow.basis).y.y - 1.0))
 			out.long += int(p.hop > 0.0)
 		return out
 	for k in 3:
