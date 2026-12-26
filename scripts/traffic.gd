@@ -34,7 +34,7 @@ class Car extends Node3D:
 	var gone := false
 	var gap := INF
 	var waiting := 0.0         # seconds stopped for something other than a red light
-	var barge := 0.0           # while > 0, push through a jam
+	var barge := 0.0           # while > 0, push into a blocked junction or past a rider in the way
 	var rude := false
 	var lane_f := 0.0          # where it really is between lanes during a lane change
 	var change_cd := 0.0
@@ -250,12 +250,14 @@ func _plan(c: Car) -> void:
 			c.next = {"out": true, "at": CityMap.level.RAIL_X, "half": 0.0, "turn": 0.0}
 		return
 	var o: Array = others[c.next.i]
-	var moves := []
-	if (c.dir > 0 and c.next.at < _end(s) - 2.0) or (c.dir < 0 and c.next.at > s[2] + 2.0):
-		moves += [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
-	if s[1] < _end(o) - 2.0: moves.append(1.0)
-	if s[1] > o[2] + 2.0: moves.append(-1.0)
-	c.next.turn = moves[randi() % moves.size()] if moves else 0.0
+	var onward: bool = c.next.at < _end(s) - 2.0 if c.dir > 0 else c.next.at > s[2] + 2.0
+	var ways := []
+	if s[1] < _end(o) - 2.0: ways.append(1.0)
+	if s[1] > o[2] + 2.0: ways.append(-1.0)
+	var near_side := (-c.dir if c.ns else c.dir) * CityMap.side         # the turn that crosses nobody's path
+	if onward: c.next.turn = near_side if c.lane == 1 and c.kind != "Bus" and near_side in ways and randf() < 0.25 else 0.0      # a bus needs both lanes to get round
+	elif ways.size() == 2: c.next.turn = near_side if c.lane == 1 else -near_side
+	else: c.next.turn = ways[0] if ways else 0.0
 
 
 func _physics_process(dt: float) -> void:
@@ -290,14 +292,14 @@ func _drive(c: Car, dt: float) -> void:
 		var t := c.pos.y if c.ns else c.pos.x
 		var stop: float = c.next.half + 4.6 + c.hl
 		var d: float = (c.next.at - t) * c.dir - stop
-		if d > -1.0 and (not _green(c.ns) or (c.barge <= 0.0 and _box_taken(c))):
+		if d > -1.0 and (not _green(c.ns) or (c.barge <= 0.0 and (_box_taken(c) or _exit_full(c)))):
 			want = minf(want, sqrt(maxf(0.0, d) * 2.0 * 5.0))
 			red = not _green(c.ns)
 		elif c.next.turn != 0.0:
 			want = minf(want, 6.0 + maxf(0.0, d) * 0.4)
 	else:
 		want = 7.0
-	if c.barge <= 0.0: want = minf(want, _gap(c))
+	want = minf(want, _gap(c))
 	if c.stunned > 0.0: want = 0.0
 	if c.spd >= 0.5: c.waiting = 0.0                           # a red light pauses their patience, it does not restore it
 	elif not red and c.stunned <= 0.0: c.waiting += dt
@@ -343,20 +345,38 @@ func _box_taken(c: Car) -> bool:
 	var mid := Vector2(s[1], c.next.at) if c.ns else Vector2(c.next.at, s[1])
 	var half := Vector2(s[4], c.next.half) if c.ns else Vector2(c.next.half, s[4])
 	for o in near(mid, 18.0):
-		if o != c and absf(o.pos.x - mid.x) < half.x + o.hl * 0.6 and absf(o.pos.y - mid.y) < half.y + o.hl * 0.6:
-			if o.ns != c.ns or not o.curve.is_empty():
-				# cars queued at their own stop line are outside the box
-				if absf(o.pos.x - mid.x) < half.x + 1.0 and absf(o.pos.y - mid.y) < half.y + 1.0: return true
+		if o == c or (o.ns == c.ns and o.curve.is_empty()): continue
+		var reach: Vector2 = half + (o.facing * o.hl).abs() + (o.facing.orthogonal() * o.hw).abs()      # nose to tail: a bus is in the way until its rear bumper has left
+		if absf(o.pos.x - mid.x) < reach.x and absf(o.pos.y - mid.y) < reach.y: return true
 	return false
 
 
-func _turn(c: Car) -> void:
-	var o: Array = _list(not c.ns)[c.next.i]
+## Nor stop in it: wait at the line until there is room for all of us on the far side.
+func _exit_full(c: Car) -> bool:
+	var ahead := Vector2(0, c.dir) if c.ns else Vector2(c.dir, 0)
+	var out := Vector2(c.pos.x, c.next.at + c.dir * c.next.half) if c.ns else Vector2(c.next.at + c.dir * c.next.half, c.pos.y)
+	if c.next.turn != 0.0:
+		out = _turn_end(c)
+		ahead = Vector2(c.next.turn, 0) if c.ns else Vector2(0, c.next.turn)
+	for o in near(out, c.hl * 2.0 + 8.0):
+		var d: Vector2 = o.pos - out
+		if o != c and o.spd < 3.0 and o.facing.dot(ahead) > 0.7 and absf(d.cross(ahead)) < c.hw + o.hw:
+			var f := d.dot(ahead)
+			if f > -o.hl and f - o.hl < c.hl * 2.0 + 1.0: return true
+	return false
+
+
+## Where the turn planned at the next intersection lets go of the car.
+func _turn_end(c: Car) -> Vector2:
 	var s: Array = _list(c.ns)[c.street]
+	var x := _lane_x(_list(not c.ns)[c.next.i], c.next.turn, c.lane, not c.ns)
+	var out: float = s[1] + c.next.turn * s[4]
+	return Vector2(out, x) if c.ns else Vector2(x, out)
+
+
+func _turn(c: Car) -> void:
 	var nd: float = c.next.turn
-	var x := _lane_x(o, nd, c.lane, not c.ns)
-	var out: float = s[1] + nd * s[4]
-	var end := Vector2(x, out) if not c.ns else Vector2(out, x)
+	var end := _turn_end(c)
 	var mid := Vector2(c.pos.x, end.y) if c.ns else Vector2(end.x, c.pos.y)
 	c.curve = [c.pos, mid, end]
 	c.lane_f = c.lane
@@ -385,15 +405,21 @@ func _look_ahead(c: Car) -> float:
 	var best := INF
 	var warning := false
 	var slow := false                                          # something in our lane is holding us up
+	var left := c.curve_len * (1.0 - c.curve_t)
+	var onto := Vector2(0, c.dir) if c.ns else Vector2(c.dir, 0)
 	for o in near(c.pos, reach):
 		if o == c: continue
+		if c.curve:                                            # the street we are turning into
+			var e: Vector2 = o.pos - c.curve[2]
+			if o.facing.dot(onto) > 0.4 and e.dot(onto) > 0.0 and absf(e.cross(onto)) < c.hw + o.hw + 0.2:
+				best = minf(best, _follow(maxf(0.0, o.velocity.dot(onto)), left + e.dot(onto) - c.hl - o.hl - 2.5))
 		var d: Vector2 = o.pos - c.pos
 		var f := d.dot(c.facing)
 		if f > 0.0 and o.facing.dot(c.facing) > 0.4 and absf(d.dot(r)) < c.hw + o.hw + 0.2:
 			var v := maxf(0.0, o.velocity.dot(c.facing))
 			best = minf(best, _follow(v, f - c.hl - o.hl - 2.5))
 			slow = slow or v < c.cruise - 3.0
-	for b in get_parent().bikes:
+	for b in (get_parent().bikes if c.barge <= 0.0 else []):
 		var d: Vector2 = b.pos - c.pos
 		var f := d.dot(c.facing)
 		if f <= 0.0 or f > reach or absf(d.dot(r)) > c.hw + 0.7: continue
@@ -414,6 +440,7 @@ func _look_ahead(c: Car) -> float:
 	if slow and c.change_cd <= 0.0 and c.lane_f == c.lane and c.spd > 3.0 and c.curve.is_empty() and best < c.cruise and _lane_free(c, 1 - c.lane):
 		c.lane = 1 - c.lane
 		c.change_cd = 3.0
+		if not c.rail: _plan(c)                                # which way we may turn depends on the lane
 	return best
 
 
@@ -431,7 +458,7 @@ func _lane_free(c: Car, lane: int) -> bool:
 		if o == c or absf(d.dot(r)) > c.hw + o.hw + 0.4: continue
 		var f := d.dot(c.facing)
 		var room: float = c.hl + o.hl
-		if f > -room - 4.0 - maxf(0.0, o.spd - c.spd) * 2.0 and f < room + 8.0: return false
+		if f > -room - 4.0 - maxf(0.0, o.spd - c.spd) * 2.0 and f < room + 8.0 + pow(maxf(0.0, c.spd - o.spd), 2.0) / 12.0: return false
 	for b in get_parent().bikes:
 		var d: Vector2 = b.pos - at
 		var f := d.dot(c.facing)

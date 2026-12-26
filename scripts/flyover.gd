@@ -52,7 +52,7 @@ func _sight(s: Array, k: float) -> void:
 	race.cam.fov = 62.0
 
 
-## From high up the road, over the traffic on the empty side, and round behind you.
+## From high up the road, over the traffic (trams have poles on the roof) on the empty side, and round behind you.
 func _down(k: float) -> void:
 	var seat := race.cam.transform
 	var fov := race.cam.fov
@@ -63,7 +63,7 @@ func _down(k: float) -> void:
 	var lat := (p - CityMap.ROUTE[0]).dot(right)
 	var round_ := PI * smoothstep(0.25, 1.0, k)
 	var at := p + d * cos(round_) * lerpf(62.0, 5.0, sin(e * PI / 2.0)) + right * (lerpf(lat, -CityMap.side * CityMap.LEG_HALF[0] * 0.45, sin(round_)) - lat)
-	var from := Vector3(at.x, CityMap.height(at) + lerpf(36.0, 4.4, sin(e * PI / 2.0)), at.y)
+	var from := Vector3(at.x, CityMap.height(at) + lerpf(36.0, 5.6, sin(e * PI / 2.0)), at.y)
 	race.cam.look_at_from_position(from, race.player.position + Vector3.UP * 1.1)
 	race.cam.transform = race.cam.transform.interpolate_with(seat, smoothstep(0.6, 1.0, k))
 	race.cam.fov = lerpf(78.0, fov, e)

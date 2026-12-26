@@ -39,8 +39,7 @@ class Panel_ extends PixelUI:
 		if hurt > 0.0: draw_rect(Rect2(0, 0, W, H), Color(0.9, 0.1, 0.1, hurt * 0.25))
 		if r.over:
 			if r.over_time > r.results_at(): _results(r, W, H)
-			for c in r.voices.captions.values():
-				if Game.subtitles: txt(c[0], W / 2, H - 24, c[1], 1, 1)
+			_captions(W, H - 24)
 			if r.over_time <= r.results_at(): txt("BIKE TOTALED" if p.place == 0 else "FINISH!", W / 2, H * (0.36 if p.place == 0 else 0.10), PixelUI.HOT if p.place == 0 else PixelUI.YEL, 4, 1)
 			return
 		# standing and clock
@@ -111,9 +110,7 @@ class Panel_ extends PixelUI:
 			txt(msg, W / 2, H * 0.27, msg_col, sc, 1)
 		if p.state in [Bike.S.DOWN, Bike.S.GETUP, Bike.S.RUN, Bike.S.LIFT] and int(r.time * 8.0) % 2 == 0:
 			txt(buttons("MASH {A}!") if Game.has_pad() else "MASH %s!" % Game.label("attack"), W / 2, H * 0.68, PixelUI.YEL, 2, 1)
-		for who in (r.voices.captions if Game.subtitles else {}):      # crushed speech needs them
-			var c: Array = r.voices.captions[who]
-			txt(c[0], W / 2, H - (68 if who == "ann" else 57), c[1], 1, 1)
+		_captions(W, H - 57)
 		if r.age > 0.5 and r.age < 6.5 and r.countdown <= 0.0 and not hud.paused:
 			var w := hud.now_playing.length() * 6 + 14
 			var x := W / 2 - w / 2
@@ -129,6 +126,12 @@ class Panel_ extends PixelUI:
 		if hud.paused:
 			ask("PAUSED", Hud.PAUSE, hud.row, hud.picked.emit, "{B} RESUME" if Game.has_pad() else "ESC RESUME")
 			txt(hud.now_playing, W / 2, 108, PixelUI.CYAN, 1, 1)
+
+	## Crushed speech needs subtitles. The street has the line at y, the announcer always the one above it.
+	func _captions(W: float, y: float) -> void:
+		for who in (hud.race.voices.captions if Game.subtitles else {}):
+			var c: Array = hud.race.voices.captions[who]
+			txt(c[0], W / 2, y - (11 if who == "ann" else 0), c[1], 1, 1)
 
 	## Over the flyover: where we are, on a banner that comes in fast and leaves faster.
 	func _way_in(f: Flyover, W: float, H: float) -> void:

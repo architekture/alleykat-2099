@@ -1675,6 +1675,44 @@ func finish() -> void:
 	check(blocked == 0, "%d of 6 pictures spoilt by somebody in front" % blocked)
 	check(feet < 0.12, "a foot on the ground (%.0f cm off at worst)" % (feet * 100))
 
+## Cars in each other's bodywork near the player, over a whole race; and nothing solid stands where cars drive.
+func traffic() -> void:
+	boot()
+	p.ai = Rival.new(1.0, 0.0, 0.0)
+	r.traffic.target = r.rules.traffic
+	r.traffic.setup(r.city, p.pos)
+	var met := {}
+	var t := 0
+	while t < 60 * 400 and p.racing():
+		await get_tree().physics_frame
+		t += 1
+		p.hp = 100.0
+		p.invuln = 1.0
+		if t % 6: continue
+		for c in r.traffic.near(p.pos, 100.0):
+			for o in r.traffic.near(c.pos, 7.0):
+				if o.get_instance_id() > c.get_instance_id() and _bumped(c, o) and not met.has([c, o]): met[[c, o]] = "%s and %s at %s" % [c.kind, o.kind, c.pos.round()]
+	check(p.place > 0, "round the course in %d s" % (t / 60))
+	check(met.size() <= 12, "%d cars drove into each other: %s" % [met.size(), met.values()])
+	var there := {}
+	for k in r.city.map._hash: for s in r.city.map._hash[k]: there[s] = s if s is Rect2 else Rect2(s.x - s.z, s.y - s.z, s.z * 2.0, s.z * 2.0)
+	var stray := []
+	for ns in [true, false]:
+		for s in (CityMap.NS if ns else CityMap.EW):
+			if s[0] == "MALL": continue
+			var a := Vector2(s[1] - s[4] + 0.5, s[2])
+			var b := Vector2(s[1] + s[4] - 0.5, Traffic._end(s))
+			var road := Rect2(a, b - a) if ns else Rect2(a.y, a.x, b.y - a.y, b.x - a.x)
+			for box in there.values(): if road.intersects(box): stray.append("%s %s" % [s[0], box])
+	check(stray.is_empty(), "nothing stands in the road: %s" % [stray])
+
+func _bumped(a: Traffic.Car, b: Traffic.Car) -> bool:
+	for k in [[a, b], [b, a]]:
+		for u in [-0.92, -0.46, 0.0, 0.46, 0.92]: for v in [-0.85, 0.85]:
+			var d: Vector2 = k[0].pos + k[0].facing * k[0].hl * u + k[0].facing.orthogonal() * k[0].hw * v - k[1].pos
+			if absf(d.dot(k[1].facing)) < k[1].hl * 0.92 and absf(d.cross(k[1].facing)) < k[1].hw * 0.85: return true
+	return false
+
 func levels() -> void:                                     # all of them, or the ones named
 	for i in CityMap.LEVELS.size():
 		if Game.args.size() > 2 and CityMap.LEVELS[i] not in Game.args: continue

@@ -1739,3 +1739,19 @@ func flyover() -> void:
 			await snap("fly_%s_%d" % [CityMap.LEVELS[level], k])
 			k += 1
 		r.free()
+
+## Everybody talking at once: riding, just over the line, and over the results.
+func subtitles() -> void:
+	Game.level = 1
+	CityMap.load_level(1)
+	var r := await _stage(3, Vector2(-150, 0), 12.0)
+	for k in 3:
+		if k == 1:
+			r.over = true
+			r.player.place = 2
+			r.player.finish_time = 200.0
+		if k == 2: r.over_time = r.results_at() + 0.2
+		r.voices.hush = true
+		r.voices.captions = {"ann": ["RIDER DOWN! RIDER DOWN!", PixelUI.YEL, 9.0, true], "street": ["DRIVER: GET ON THE SIDEWALK!", Color("ffb03a"), 9.0, true]}
+		await _wait(4)
+		await snap("subtitles_%d" % k)

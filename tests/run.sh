@@ -41,6 +41,10 @@ levels 1 paris
 levels 1 nyc
 levels 1 warsaw
 jam
+traffic 1 normal jakarta
+traffic 1 normal cdmx
+traffic 1 normal tokyo
+traffic 1 normal nyc
 controls
 powerslide
 wheels

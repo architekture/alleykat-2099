@@ -8,6 +8,7 @@ var rng := RandomNumberGenerator.new()
 var art: Dictionary
 var _chunks := {}
 var _paved: Array[Rect2] = []      # ground already covered, so nothing is laid underneath it
+var _bridges: Array[Rect2] = []
 var _props := {}
 var terrain: Callable         # ground height beside the off-grid road
 var _flush_ids := false     # tests/shots.gd: remember which texture each surface uses
@@ -532,6 +533,7 @@ func river(row: int, west := -1100.0, east := 1100.0, stone := "granite", rail :
 		quay(Vector2(at, z1), Vector2(s[1] - wide if s[4] > 0.0 else east, z1), Vector2.UP, rail, stone)
 		at = s[1] + wide
 		if s[4] <= 0.0: continue
+		_bridges.append(Rect2(s[1] - wide, z0, wide * 2.0, z1 - z0))
 		var n := maxi(2, roundi((z1 - z0) / 30.0))
 		for side in [-1.0, 1.0]:
 			var x: float = s[1] + side * s[4]
@@ -659,7 +661,11 @@ func _street_props() -> void:
 					var roll := rng.randf()
 					if roll < 0.18: prop("Trash", q, 0, 0.36)
 					elif roll < 0.34: prop("Scooter", q, rng.randf() * TAU, 0.35)
-					elif roll < 0.60: prop(CityMap.level.TREES[rng.randi() % CityMap.level.TREES.size()], q + (Vector3(side * 0.9, 0, 0) if ns else Vector3(0, 0, side * 0.9)), rng.randf() * TAU, 0.4, 0.8)
+					elif roll < 0.60:
+						var kind: String = CityMap.level.TREES[rng.randi() % CityMap.level.TREES.size()]
+						var turn := rng.randf() * TAU
+						if not _bridges.any(func(b: Rect2) -> bool: return b.has_point(Vector2(q.x, q.z))):      # too wide for the footway of a bridge
+							prop(kind, q + (Vector3(side * 0.9, 0, 0) if ns else Vector3(0, 0, side * 0.9)), turn, 0.4, 0.8)
 				side = -side
 				t += 15.0
 	for n in CityMap.NS:                                                 # signals on the far right of each approach

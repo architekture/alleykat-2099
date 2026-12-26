@@ -95,7 +95,9 @@ static func _kota(c: City) -> void:
 	for k in 16: c.prop("Ojek", Vector3(-230 + k * 1.6, 0.15, -421), PI / 2 + 0.2, 0.5)
 	for x in range(-232, -60, 19): c.prop("StreetLight" if x % 2 else "Palm", Vector3(x, 0.15, -426), 0.0, 0.3)
 	for x in [-86, -78, -70]: c.prop("Warung", Vector3(x, 0.15, -422), 0.0, 1.5)
-	for k in 9: for s in [-1.0, 1.0]: c.prop("Ondel%d" % (k % 2), Vector3(-400 + k * 90.0, 0.15, -560 + s * 9.7), PI if s > 0 else 0.0, 0.7, 1.35)
+	for k in 9: for s in [-1.0, 1.0]:
+		var p := Vector2(-400 + k * 90.0, -560 + s * 9.7)
+		if not CityMap.on_road(p): c.prop("Ondel%d" % (k % 2), Vector3(p.x, 0.15, p.y), PI if s > 0 else 0.0, 0.7, 1.35)
 	c.sea(Rect2(-1300, -1500, 2700, 922))
 	c.quay(Vector2(-514, -578), Vector2(424, -578), Vector2.UP, "gg_rail#8a8474", "curb")
 	var k := 0
