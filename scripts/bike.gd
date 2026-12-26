@@ -18,7 +18,6 @@ const AERO_TOP := 0.045       # extra top speed in a full aero tuck
 const AERO_TURN := 0.14       # and the steering and grip it costs
 const AERO_GRIP := 0.12
 const KERB := 0.15
-const SLIP_FROM := 0.80       # share of top speed from which full lock is more than the tires can take
 const STEEP := 0.12           # a slope that gives the gearing its full effect
 const CLIMB := 0.09           # and what that is, as a share of top speed
 const STOP_SPOTS := 1.7        # metres either side of a parked bike that the next finisher keeps clear of
@@ -58,7 +57,6 @@ var finish_time := -1.0
 var place := 0
 var invuln := 0.0
 var skidding := false
-var slip := 0.0           # you only: 0 the tires hold, 1 they are gone. Full lock at top speed without skidding
 var slide := 0.0          # seconds in the current powerslide
 var boost := 0.0
 var drafting: Bike = null   # whose slipstream we are in
@@ -196,7 +194,6 @@ func _physics_process(dt: float) -> void:
 			_collide(dt)
 			_fight(dt)
 			_gates()
-			if slip >= 1.0 and state == S.RIDE: _wash_out()
 		S.DONE:
 			_skid_stop(dt)
 		S.WRECKED:
@@ -284,8 +281,6 @@ func _drive(dt: float) -> void:
 	if skid > 0.12 and v <= 1.5: v = move_toward(v, 0.0, 8.0 * dt)
 	var rate := lerpf(2.5, 1.12, clampf(v / 21.0, 0.0, 1.0)) * turn * (1.0 - AERO_TURN * tuck)
 	if skidding: rate *= 1.0 + 0.95 * skid
-	_slip(v, dt)
-	rate *= 1.0 - 0.45 * loose()
 	rate *= clampf(v / 3.0, 0.35, 1.0)
 	var side := vel - f * vel.dot(f)
 	vel = f * v + side
@@ -295,7 +290,6 @@ func _drive(dt: float) -> void:
 	var along := vel.dot(f)
 	var lat := vel - f * along
 	var k := grip * (1.0 - AERO_GRIP * tuck) if not skidding else lerpf(grip, 1.5, minf(1.0, skid * 1.3))
-	k = lerpf(k, 1.2, loose())
 	var kept := lat * exp(-k * dt)
 	if along < vmax:                                     # grip turns a slide back into speed, but only up to top speed: rubbing along a car must not be a free boost
 		along = minf(vmax, along + (lat.length() - kept.length()) * (0.62 if throttle > 0.1 else 0.3))
@@ -309,28 +303,6 @@ func _drive(dt: float) -> void:
 			event.emit("boost", {})
 		slide = 0.0
 	pos += vel * dt
-
-
-## Full lock at top speed is a knife edge: the tires squeal, then run wide, then let go. Backing off or skidding saves it.
-func _slip(v: float, dt: float) -> void:
-	if not is_player or ai: return
-	var over := (v / top - SLIP_FROM) / (1.0 - SLIP_FROM)
-	if skidding or absf(steer) < 0.95 or over <= 0.0:
-		slip = move_toward(slip, 0.0, dt * 3.0)
-		return
-	var hold: float = race.rules.slip
-	slip = minf(1.0, slip + dt / (hold if hold > 0.0 else 1.4) * lerpf(0.7, 1.0, minf(over, 1.0)) * (1.0 + 0.25 * tuck))
-
-
-func _wash_out() -> void:
-	if race.rules.slip <= 0.0 or invuln > 0.0: return            # on easy you only run wide
-	var f := forward()
-	crash("SLIDE", Vector2(f.y, -f.x) * signf(steer), 4.0)
-
-
-## 0 while the tires hold, 1 when they are running wide.
-func loose() -> float:
-	return smoothstep(0.35, 0.75, slip)
 
 
 func _collide(dt: float) -> void:
@@ -529,7 +501,6 @@ func crash(kind: String, n: Vector2, hit: float) -> void:
 	draft = 0.0
 	tuck = 0.0
 	aero = false
-	slip = 0.0
 	slide = 0.0
 	skidding = false
 	_tumble = 0.0
@@ -713,7 +684,7 @@ func _pose(dt: float) -> void:
 	var blink := invuln > 0.0 and invuln < INF and int(invuln * 12.0) % 2 == 0 and is_player
 	visual.visible = not blink
 	rig.visible = not blink
-	_smoke.emitting = (skidding or loose() > 0.2) and state in [S.RIDE, S.DONE] or state == S.GRID and _anim < 0.3      # a puff on the start line: the first smoke ever drawn costs a 90 ms hitch, so not mid-race
+	_smoke.emitting = skidding and state in [S.RIDE, S.DONE] or state == S.GRID and _anim < 0.3      # a puff on the start line: the first smoke ever drawn costs a 90 ms hitch, so not mid-race
 	_shadow.basis = Basis()
 	if state == S.DONE:
 		_slope = CityMap.slope(pos, forward())

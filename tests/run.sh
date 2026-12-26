@@ -189,7 +189,6 @@ edges tucson nyc warsaw cdmx
 slipstream
 tuck
 gears
-knife
 fluid
 mall 1 normal austin
 mall 1 normal tucson

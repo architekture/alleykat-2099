@@ -97,7 +97,6 @@ class Panel_ extends PixelUI:
 		var mph := str(int(p.speed() * 2.237))
 		txt(mph, W - 32, H - 34, PixelUI.CYAN if p.boost > 0.0 or p.draft > 0.3 else (Color("ffb03a") if p.fuel > 0.0 else PixelUI.INK), 4, 2)
 		txt("MPH", W - 8, H - 15, PixelUI.DIM, 1, 2)
-		if p.slip > 0.25 and not p.skidding: txt("%s: SKID TO TURN" % Game.label("skid"), W / 2, H * 0.62, PixelUI.HOT if int(r.time * 10.0) % 2 else PixelUI.YEL, 2, 1)
 		if p.skidding: txt("SKID", W - 8, H - 27, PixelUI.HOT, 1, 2)
 		if p.drafting: txt("DRAFTING", W - 8, H - 46, PixelUI.CYAN, 1, 2)
 		if p.tuck > 0.5: txt("AERO", W - 8 - (54 if p.drafting else 0), H - 46, PixelUI.YEL, 1, 2)

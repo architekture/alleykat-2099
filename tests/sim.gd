@@ -2749,55 +2749,6 @@ func gears() -> void:
 	axis(JOY_AXIS_TRIGGER_RIGHT, 0.0)
 
 
-## Full lock at top speed: first the tires complain, then you run wide, then you are down. The skid is the way round.
-func knife() -> void:
-	for k in 3:
-		Game.difficulty = k
-		if r: r.free()
-		boot()
-		var id: String = Game.DIFFICULTY[k][0]
-		axis(JOY_AXIS_TRIGGER_RIGHT, 1.0)
-		var ride := func(lock: float, skid_: float, secs: float, v: float) -> Dictionary:
-			p.state = Bike.S.RIDE
-			p.hp = 100.0
-			p.invuln = 0.0
-			p.slip = 0.0
-			p.steer = 0.0
-			p.crashes = 0
-			r.city.map._hash.clear()                              # all the room in the world
-			put(Vector2(0, -600), Vector2.DOWN, 3, v)
-			axis(JOY_AXIS_LEFT_X, lock)
-			axis(JOY_AXIS_TRIGGER_LEFT, skid_)
-			var out := {"down": -1.0, "loose": 0.0, "turn": 0.0}
-			var h := p.heading
-			for i in int(secs * 60):
-				await get_tree().physics_frame
-				out.loose = maxf(out.loose, p.loose())
-				if p.state == Bike.S.RIDE: out.turn = rad_to_deg(absf(wrapf(p.heading - h, -PI, PI)))
-				if p.crashes > 0:
-					out.down = i / 60.0
-					break
-			axis(JOY_AXIS_LEFT_X, 0.0)
-			axis(JOY_AXIS_TRIGGER_LEFT, 0.0)
-			await ticks(3)
-			return out
-		var top: float = p.top
-		var full: Dictionary = await ride.call(1.0, 0.0, 2.5, top)
-		if k == 0: check(full.down < 0.0 and full.loose > 0.9, "%s: runs wide, never goes down" % id)
-		else: check(full.down > 0.7 and full.down < 1.8, "%s: down after %.1f s of full lock at top speed" % [id, full.down])
-		var tap: Dictionary = await ride.call(1.0, 0.0, 0.40, top)
-		check(tap.down < 0.0 and tap.loose < 0.15, "  a quick dodge is fine")
-		var part: Dictionary = await ride.call(0.7, 0.0, 2.0, top)
-		check(part.down < 0.0 and part.loose == 0.0, "  so is leaning in less than all the way")
-		axis(JOY_AXIS_TRIGGER_RIGHT, 0.6)
-		var slow: Dictionary = await ride.call(1.0, 0.0, 2.0, top * 0.55)
-		axis(JOY_AXIS_TRIGGER_RIGHT, 1.0)
-		check(slow.down < 0.0, "  or not going flat out")
-		var skid_: Dictionary = await ride.call(1.0, 1.0, 0.7, top)
-		check(skid_.down < 0.0 and skid_.loose == 0.0 and skid_.turn > 85.0, "  the skid takes you round: %.0f degrees in 0.7 s" % skid_.turn)
-	axis(JOY_AXIS_TRIGGER_RIGHT, 0.0)
-
-
 ## Drawn between physics steps on fast screens, in the first race and after a restart, without anybody streaking in from somewhere else.
 func fluid() -> void:
 	var main := _switch_on()
