@@ -31,6 +31,7 @@ func build() -> void:
 	for b in CityMap.level.BLOCKS:
 		_block(Rect2(b[0], b[2], b[1] - b[0], b[3] - b[2]), b[4], b[5])
 	CityMap.level.dress(self)
+	_mouth()
 	_street_props()
 	_route_markers()
 	_flush()
@@ -457,6 +458,14 @@ func roadside(object: String, s: float, lat: float, scale_ := 1.0, up := 0.0, tu
 	var o := Vector3(p.x, terrain.call(p) + up, p.y)
 	_landmark(object, o, Vector2.ZERO, scale_, atan2(face.x, face.y) + turn)
 	return o
+
+
+## Invisible walls either side of where the mountain road leaves town: past that line it is the only place to be.
+func _mouth() -> void:
+	if CityMap.rail_i < 0: return
+	var p: Vector2 = CityMap.line[CityMap.rail_i]
+	var wide := CityMap.ROAD_EDGE + 0.5
+	for z in [p.y - wide - 90.0, p.y + wide]: map.add_rect(Rect2(p.x - 9.0, z, 9.5, 90.0))
 
 
 ## Invisible walls round the outside of a town laid out with CityMap.grid(). d = how far past the outer streets, per side.

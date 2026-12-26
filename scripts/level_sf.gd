@@ -64,6 +64,7 @@ static func dress(c: City) -> void:
 	_castro(c)
 	_presidio(c)
 	_bridge(c)
+	for r in [Rect2(-642, -540, 84, 9.5), Rect2(-559.5, -540, 1100, 27.5), Rect2(-642, -387.5, 99.5, 9), Rect2(-552, -387.5, 9.5, 600)]: c.map.add_rect(r)      # behind the last buildings
 	c._landmark("SutroHill", Vector3(-900, 4, 130), Vector2.ZERO)
 	c._landmark("CoitHill", Vector3(390, -1, -640), Vector2.ZERO)
 	c._landmark("Alcatraz", Vector3(-400, -14, -1010), Vector2.ZERO)

@@ -9,7 +9,7 @@ const ACTIONS := {
 	"right": ["STEER RIGHT", ["k:%d" % KEY_D, "k:%d" % KEY_RIGHT], ["a:%d:1" % JOY_AXIS_LEFT_X, "b:%d" % JOY_BUTTON_DPAD_RIGHT]],
 	"attack": ["SWING U-LOCK", ["k:%d" % KEY_E], ["b:%d" % JOY_BUTTON_X, "b:%d" % JOY_BUTTON_RIGHT_SHOULDER]],
 	"eat": ["EAT NUTRITION BAR", ["k:%d" % KEY_F], ["b:%d" % JOY_BUTTON_DPAD_UP]],
-	"aero": ["AERO TUCK (HOLD)", ["k:%d" % KEY_SHIFT], ["b:%d" % JOY_BUTTON_A]],
+	"aero": ["AERO TUCK", ["k:%d" % KEY_SHIFT], ["b:%d" % JOY_BUTTON_A]],
 	"look_back": ["LOOK BACK", ["k:%d" % KEY_Q], ["b:%d" % JOY_BUTTON_DPAD_DOWN]],
 	"reset_bike": ["RESET BIKE", ["k:%d" % KEY_R], ["b:%d" % JOY_BUTTON_BACK]],
 	"pause": ["PAUSE", ["k:%d" % KEY_ESCAPE], ["b:%d" % JOY_BUTTON_START]]}
@@ -35,6 +35,7 @@ const PAD_NAMES := {JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY
 const SPARES := {"key": [KEY_F, KEY_G, KEY_C, KEY_V, KEY_X], "pad": [JOY_BUTTON_Y, JOY_BUTTON_B, JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_STICK, JOY_BUTTON_LEFT_STICK]}
 const STATS := ["SPEED", "ACCEL", "HANDLING", "TOUGHNESS"]
 const BASE := [3, 3, 3, 3]
+const GEAR := [1.0, 0.0, -1.0]      # per CRANKS: 1 climbs best, -1 is quickest down the other side
 const MUSIC_DB := -13.0
 const BUSES := ["ANNOUNCER", "OPPONENTS", "DRIVERS", "AMBIENT", "MUSIC"]      # one volume each. DRIVERS has the people on the sidewalk too, AMBIENT every sound effect
 const LOUDEST := 10
@@ -49,9 +50,9 @@ const PARTS := {
 	"RIMS": [["BENT BOX RIMS", "box", [0, 1, 0, 1], "32 SPOKES, 29 OF THEM TIGHT."],
 		["DEEP-V PINKS", "deep", [1, 0, 0, 2], "HEAVY, LOUD, HARD TO KILL."],
 		["TRI-SPOKES", "tri", [2, 0, 1, -1], "HUMS LIKE A UFO ABOVE 30."]],
-	"CRANKS": [["STEEL 46T", "steel", [0, 2, 0, 0], "SPINNY. JUMPS OFF THE LINE."],
-		["ALLOY 48T", "alloy", [1, 1, 0, 0], "THE HONEST GEAR."],
-		["DISC 53T", "disc", [3, -1, 0, 0], "A WALL AT LOW SPEED, A MISSILE AFTER."]],
+	"CRANKS": [["STEEL 46T", "steel", [0, 2, 0, 0], "SPINNY. EATS HILLS. RUNS OUT OF LEGS ON THE FLAT."],
+		["ALLOY 48T", "alloy", [1, 1, 0, 0], "THE HONEST GEAR. FINE EVERYWHERE, BEST NOWHERE."],
+		["DISC 53T", "disc", [3, -1, 0, 0], "A WALL UPHILL. A MISSILE EVERYWHERE ELSE."]],
 	"TIRES": [["BALD SLICKS", "202022", [0, 0, -1, 0], "LONG, GREASY SKIDS."],
 		["GUMWALLS", "a87840", [0, 0, 1, 0], "GRIPPY. MATCHES NOTHING."],
 		["HOT PINKS", "e83aa8", [0, 0, 2, -1], "SOFT COMPOUND. STICKS TO EVERYTHING."]],
@@ -240,9 +241,9 @@ const RENAMED := {"TOP": "TEE", "HEADWEAR": "HAT"}      # what older save files 
 # band: how much a rival far ahead of you eases off. chase: how much faster one far behind you can go. Both grow in a straight line with the gap.
 # bars: nutrition bars you start with; takedowns earn more. rude: share of drivers who will not lift for you.
 const DIFFICULTY := [
-	["EASY", {"damage": 0.32, "stall": 0.80, "grace": 3.0, "bump": 6.0, "traffic": 42, "pace": 0.91, "temper": 0.6, "shove": 0.75, "band": 0.18, "chase": 0.10, "bars": 3, "rude": 0.15, "crowd": 40, "mall": 1.0, "gap": 2.0}, "A FAIR FIGHT. A FEW CRASHES WON'T END YOU."],
-	["NORMAL", {"damage": 0.50, "stall": 1.0, "grace": 2.2, "bump": 4.5, "traffic": 65, "pace": 1.0, "temper": 1.0, "shove": 1.0, "band": 0.12, "chase": 0.16, "bars": 1, "rude": 0.30, "crowd": 60, "mall": 1.4, "gap": 1.7}, "RUSH HOUR. THEY WANT YOUR TEETH."],
-	["HARD", {"damage": 0.95, "stall": 1.25, "grace": 1.4, "bump": 3.6, "traffic": 90, "pace": 1.06, "temper": 1.6, "shove": 1.35, "band": 0.07, "chase": 0.19, "bars": 0, "rude": 0.50, "crowd": 80, "mall": 1.8, "gap": 1.4}, "GRIDLOCK. NO MERCY. BRING A BETTER BIKE."]]
+	["EASY", {"damage": 0.32, "stall": 0.80, "grace": 3.0, "bump": 6.0, "traffic": 42, "pace": 0.91, "temper": 0.6, "shove": 0.75, "band": 0.18, "chase": 0.10, "bars": 3, "rude": 0.15, "crowd": 40, "mall": 1.0, "gap": 2.0, "draft": 4.0, "pull": 0.16, "slip": 0.0}, "A FAIR FIGHT. A FEW CRASHES WON'T END YOU."],
+	["NORMAL", {"damage": 0.50, "stall": 1.0, "grace": 2.2, "bump": 4.5, "traffic": 65, "pace": 1.0, "temper": 1.0, "shove": 1.0, "band": 0.12, "chase": 0.16, "bars": 1, "rude": 0.30, "crowd": 60, "mall": 1.4, "gap": 1.7, "draft": 3.0, "pull": 0.14, "slip": 1.15}, "RUSH HOUR. THEY WANT YOUR TEETH."],
+	["HARD", {"damage": 0.95, "stall": 1.25, "grace": 1.4, "bump": 3.6, "traffic": 90, "pace": 1.06, "temper": 1.6, "shove": 1.35, "band": 0.07, "chase": 0.19, "bars": 0, "rude": 0.50, "crowd": 80, "mall": 1.8, "gap": 1.4, "draft": 2.0, "pull": 0.12, "slip": 0.95}, "GRIDLOCK. NO MERCY. BRING A BETTER BIKE."]]
 const SONGS := [["race_1", "RED LIGHT ROMANCE", "DEAD SPOKES"], ["race_2", "NO REFUNDS, NO REGRETS", "SKID PATCH"],
 	["race_3", "DETENTION BICYCLE CLUB", "THE FLAT TIRES"], ["race_4", "LAST BUS OUT OF TOWN", "CHAIN WITCH"],
 	["race_5", "YOUR COUCH, MY PROBLEM", "TWO DOLLAR TUBES"], ["race_6", "32 SPOKES OF FURY", "U-LOCK CLAN"],
@@ -263,6 +264,7 @@ var binds := {}
 var volumes := {}             # bus -> 0..LOUDEST
 var subtitles := true
 var blood := true             # a few drops when somebody goes down or takes a lock: scripts/blood.gd
+var aero_toggle := false      # the tuck stays on until you press again, instead of for as long as you hold it
 var fullscreen := -1          # 1 yes, 0 no, -1 never asked: then only if the window is too big for the screen
 var save_path := "user://garage.cfg"
 var args := OS.get_cmdline_user_args()
@@ -321,6 +323,7 @@ func load_settings() -> void:
 	for b in BUSES: volumes[b] = clampi(int(cfg.get_value("sound", b, LOUDEST)), 0, LOUDEST)
 	subtitles = bool(cfg.get_value("sound", "SUBTITLES", true))
 	blood = bool(cfg.get_value("display", "BLOOD", true))
+	aero_toggle = bool(cfg.get_value("controls", "AERO_TOGGLE", false))
 	fullscreen = clampi(int(cfg.get_value("display", "FULLSCREEN", -1)), -1, 1)
 	apply_volumes()
 	var old := int(cfg.get_value("controls", "BINDS", 1)) < BINDS
@@ -357,6 +360,7 @@ func save_settings() -> void:
 	for b in BUSES: cfg.set_value("sound", b, volumes[b])
 	cfg.set_value("sound", "SUBTITLES", subtitles)
 	cfg.set_value("display", "BLOOD", blood)
+	cfg.set_value("controls", "AERO_TOGGLE", aero_toggle)
 	cfg.set_value("display", "FULLSCREEN", fullscreen)
 	cfg.set_value("controls", "BINDS", BINDS)
 	for a in ACTIONS:

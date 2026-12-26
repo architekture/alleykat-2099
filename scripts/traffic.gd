@@ -39,6 +39,7 @@ class Car extends Node3D:
 	var lane_f := 0.0          # where it really is between lanes during a lane change
 	var change_cd := 0.0
 	var warned := 0.0          # seconds the player has been hearing this horn
+	var fresh := true          # not drawn anywhere yet
 	var beside := 0.0          # race.gd: which side of the player's front wheel it was on last tick
 
 	func to_local2(p: Vector2) -> Vector2:
@@ -337,6 +338,8 @@ func _drive(c: Car, dt: float) -> void:
 	c.velocity = ((c.pos - before) / dt).limit_length(c.spd + 3.0)      # joining the mountain road can shift a car sideways in one step
 	c.position = Vector3(c.pos.x, CityMap.rail_height(c.s) if c.rail else CityMap.hill(c.pos), c.pos.y)
 	c.rotation = Vector3(atan(CityMap.rail_grade(c.s) * c.dir if c.rail else CityMap.slope(c.pos, c.facing)), atan2(-c.facing.x, -c.facing.y) - drift * 7.0 * CityMap.side, 0)
+	if c.fresh: c.reset_physics_interpolation()
+	c.fresh = false
 
 
 ## Don't block the box: wait at the line while crossing or turning traffic is still inside.

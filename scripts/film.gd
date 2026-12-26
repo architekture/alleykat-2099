@@ -135,10 +135,6 @@ func _ready() -> void:
 	if sync: Game.music("intro", false)
 
 
-func _exit_tree() -> void:
-	get_tree().physics_interpolation = false
-
-
 func _process(dt: float) -> void:
 	t += dt / BAR
 	var at := Game.music_at() if sync and not OS.has_feature("movie") else -1.0      # a recording runs slower than the clock on the wall, but picture and sound go frame by frame

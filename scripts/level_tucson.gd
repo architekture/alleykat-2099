@@ -59,6 +59,7 @@ static func dress(c: City) -> void:
 	for x in range(262, 480, 17):                                        # palm-lined mall
 		for z in [-350.5, -329.5]: c.prop("Palm", Vector3(x, 0.15, z), c.rng.randf() * TAU, 0.3, c.rng.randf_range(0.9, 1.15))
 	c.highway(-400.0, -460.0, 640.0)
+	for r in [Rect2(-768, -520, 1080, 9.5), Rect2(310.5, -520, 10, 71.5), Rect2(310.5, -458, 300, 9.5)]: c.map.add_rect(r)      # behind the last buildings
 	_wash(c)
 	_underpass(c)
 	for p in [[Vector3(-568 - 2.0, 0.15, -250), 0.0], [Vector3(-550.2, 0.15, -120), PI], [Vector3(9.8, 0.15, -260), PI], [Vector3(-240, 0.15, 9.8), PI / 2], [Vector3(-650, 0.15, -449.8), PI / 2]]:

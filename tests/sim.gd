@@ -1321,10 +1321,15 @@ func options() -> void:
 	check(m.folder == "", "  and you come back to the desktop")
 	await press(KEY_DOWN)
 	await press(KEY_ENTER)
-	check(m.folder == "GAME" and m.settings() == ["DIFFICULTY", "BLOOD", "BACK"], "GAME has the difficulty and the blood")
+	check(m.folder == "GAME" and m.settings() == ["DIFFICULTY", "AERO", "BLOOD", "BACK"], "GAME has the difficulty, the tuck and the blood")
 	var hard := Game.difficulty
 	await press(KEY_D)
 	check(Game.difficulty != hard, "  D changes the difficulty")
+	await press(KEY_A)
+	await press(KEY_DOWN)
+	check(not Game.aero_toggle, "the tuck is for as long as you hold it to begin with")
+	await press(KEY_D)
+	check(Game.aero_toggle, "  and can be a toggle")
 	await press(KEY_A)
 	await press(KEY_DOWN)
 	check(Game.blood, "blood is on to begin with")
@@ -1374,7 +1379,7 @@ func draft() -> void:
 	boot()
 	axis(JOY_AXIS_TRIGGER_RIGHT, 1.0)
 	var got := {}
-	for gap in [INF, 1.5, 2.6, -99.0]:                        # alone, tucked in, just too far, riding alongside
+	for gap in [INF, 1.5, 2.8, 3.4, -99.0]:                   # alone, tucked in, just near enough, just too far, riding alongside
 		put(Vector2(-134, -1100), Vector2.DOWN, 3, 11.0)
 		p.draft = 0.0
 		var o: Bike = null
@@ -1394,8 +1399,9 @@ func draft() -> void:
 		if o:
 			r.bikes.erase(o)
 			o.queue_free()
+	check(got[2.8] > got[INF] * 1.08, "  and at 2.8 m on NORMAL")
 	check(got[1.5] > got[INF] * 1.08, "draft is faster: %.1f vs %.1f m/s alone" % [got[1.5], got[INF]])
-	check(absf(got[2.6] - got[INF]) < 0.2 and absf(got[-99.0] - got[INF]) < 0.4, "no draft at 2.6 m (%.1f) or side by side (%.1f)" % [got[2.6], got[-99.0]])
+	check(absf(got[3.4] - got[INF]) < 0.2 and absf(got[-99.0] - got[INF]) < 0.4, "no draft at 3.4 m (%.1f) or side by side (%.1f)" % [got[3.4], got[-99.0]])
 	put(Vector2(-134, -1100), Vector2.DOWN, 3, 11.0)             # and for real: ride up behind someone slower and sit there
 	var o := dummy(Vector2(-134, -1094), 9.0)
 	var n := 0
@@ -1778,8 +1784,8 @@ func race() -> void:
 	while t < 60 * 420 and r.bikes.any(func(b: Bike) -> bool: return b.racing()):
 		await get_tree().physics_frame
 		fastest = maxf(fastest, p.speed())
-		var gain := maxf(p.fuel_top if p.fuel > 0.0 else 0.0, maxf(Bike.DRAFT_TOP * p.draft, 0.06 if p.boost > 0.0 else 0.0))
-		var limit := p.top * (1.0 + gain) * (1.0 + Bike.AERO_TOP * p.tuck) * (1.0 + clampf(-p._slope * 0.6, 0.0, 0.14))
+		var gain := maxf(p.fuel_top if p.fuel > 0.0 else 0.0, maxf(r.rules.pull * p.draft, 0.06 if p.boost > 0.0 else 0.0))
+		var limit := p.top * (1.0 + gain) * (1.0 + Bike.AERO_TOP * p.tuck) * (1.0 + clampf(-p._slope * 0.6, 0.0, 0.14)) * (1.0 + Bike.CLIMB * p.gear * clampf(p._slope / Bike.STEEP, -0.5, 1.0))
 		over = over + 1 if p.state == Bike.S.RIDE and p.vel.dot(p.forward()) > limit + 0.3 else 0      # a boost running out may exceed it for a moment
 		longest = maxi(longest, over)
 		if over in [30, 60, 90]:                               # what is going on when it does
@@ -2587,3 +2593,201 @@ func looks() -> void:
 			var women := field.filter(func(k: int) -> bool: return not k in men).size()
 			for o in [["tones", t.size()], ["bodies", b.size()], ["women", women], ["darker half", dark]]: least[o[0]] = mini(least[o[0]], o[1])
 	check(least.tones >= 3 and least.bodies >= 5 and least.women >= 2 and least["darker half"] >= 3, "in 3200 fields, the least mixed one: %s" % [least])
+
+
+## Nobody rides off the edge of the world: everywhere a bike can get to is on a street, on the mountain road, or within 25 m of the paving.
+func edges() -> void:
+	for city in Game.args:
+		if not city in CityMap.LEVELS: continue
+		CityMap.load_level(CityMap.LEVELS.find(city))
+		var c := City.new()
+		add_child(c)
+		c.build()
+		var near := {}                                            # 5 m squares with paving within 25 m
+		for r: Rect2 in c._paved:
+			var g := r.grow(25.0)
+			for x in range(floori(g.position.x / 5.0), ceili(g.end.x / 5.0)): for y in range(floori(g.position.y / 5.0), ceili(g.end.y / 5.0)): near[Vector2i(x, y)] = true
+		var start := Vector2i(CityMap.ROUTE[0].round())
+		var seen := {start: true}
+		var todo := [start]
+		var at := 0
+		var out := Vector2.INF
+		while at < todo.size() and out == Vector2.INF:
+			var q: Vector2i = todo[at]
+			at += 1
+			for d in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+				var w: Vector2i = q + d
+				if seen.has(w): continue
+				seen[w] = true
+				var p := Vector2(w)
+				if c.map.push_out(p, Bike.RADIUS).length() > 0.3: continue
+				if not near.has(Vector2i((p / 5.0).floor())) and not CityMap.on_rail(p) and not CityMap.on_road(p): out = p
+				todo.append(w)
+		check(out == Vector2.INF and todo.size() > 200000, "%s: no way out, %d square metres to ride%s" % [city, todo.size(), "" if out == Vector2.INF else ", but there is one at %s" % out])
+		c.free()
+
+
+## Put anywhere, by a reset or anything else, a bike is on the road and not under or over it.
+func grounded() -> void:
+	for city in ["sf", "bogota", "montreal", "tucson", "seattle"]:
+		if r: r.free()
+		Game.level = CityMap.LEVELS.find(city)
+		boot()
+		await ticks(5)
+		var off := 0.0
+		for g in range(1, CityMap.FINISH + 1):
+			for back in 3:                                            # on the way to this gate, and further on than it, having missed it
+				var k := mini(g + back, CityMap.FINISH)
+				var d := CityMap.leg_dir(k)
+				put(CityMap.ROUTE[k - 1].lerp(CityMap.ROUTE[k], 0.6), d if back != 1 else -d, g, 12.0)
+				if back: p.respawn()
+				for i in 12:
+					await get_tree().physics_frame
+					off = maxf(off, absf(p.position.y - CityMap.height(p.pos)))
+		check(off < 0.3, "%s: never more than %.2f m off the ground, resets and all" % [city, off])
+
+
+## The slipstream reaches further, and pulls harder, the easier it is. For you: the others get what everybody gets on HARD.
+func slipstream() -> void:
+	var got := []
+	for k in 3:
+		Game.difficulty = k
+		if r: r.free()
+		boot()
+		var far := 0.0
+		for gap in [1.8, 2.2, 2.8, 3.2, 3.8, 4.2]:
+			put(Vector2(-134, -1100), Vector2.DOWN, 3, 11.0)
+			var o := dummy(p.pos + Vector2(0, Bike.LENGTH + gap), 11.0)
+			await get_tree().physics_frame
+			if p.drafting == o: far = gap
+			r.bikes.erase(o)
+			o.queue_free()
+		got.append([far, r.rules.pull])
+		var a := dummy(Vector2(-134, -900), 11.0)
+		a.ai = Rival.new(1.0, 0.0, 0.0)
+		check(a._rule("draft", Bike.DRAFT_GAP) == Bike.DRAFT_GAP and a._rule("pull", Bike.DRAFT_TOP) == Bike.DRAFT_TOP, "%s: a rival's slipstream is always the same" % Game.DIFFICULTY[k][0])
+	check(got == [[3.8, 0.16], [2.8, 0.14], [1.8, 0.12]], "yours reaches 4, 3 and 2 m: %s" % [got])
+
+
+## Hold it, or press it on and off.
+func tuck() -> void:
+	boot()
+	axis(JOY_AXIS_TRIGGER_RIGHT, 1.0)
+	for toggle in [false, true]:
+		Game.aero_toggle = toggle
+		p.aero = false
+		put(Vector2(-134, -1100), Vector2.DOWN, 3, 11.0)
+		hold(KEY_SHIFT, true)
+		await ticks(40)
+		check(p.tuck > 0.9, "%s: down on the bars" % ("toggle" if toggle else "hold"))
+		hold(KEY_SHIFT, false)
+		await ticks(40)
+		check((p.tuck > 0.9) == toggle, "  let go: %s" % ("still down" if toggle else "up again"))
+		if toggle:
+			hold(KEY_SHIFT, true)
+			await ticks(40)
+			hold(KEY_SHIFT, false)
+			check(p.tuck < 0.1, "  press again: up")
+			hold(KEY_SHIFT, true)
+			await ticks(2)
+			hold(KEY_SHIFT, false)
+			p.crash("WALL", Vector2.UP, 3.0)
+			check(not p.aero, "  a crash sits you up for good")
+	Game.save_settings()
+	Game.aero_toggle = false
+	Game.load_settings()
+	check(Game.aero_toggle, "and it is remembered")
+	Game.aero_toggle = false
+	axis(JOY_AXIS_TRIGGER_RIGHT, 0.0)
+
+
+## Small rings up, big rings along and down. Ridden, not calculated.
+func gears() -> void:
+	var v := {}
+	for ring in 3:
+		for hill in ["flat", "up", "down"]:
+			Game.loadout.CRANKS = ring
+			Game.level = CityMap.LEVELS.find("austin" if hill == "flat" else "sf")
+			if r: r.free()
+			boot()
+			axis(JOY_AXIS_TRIGGER_RIGHT, 1.0)
+			if hill == "flat": put(Vector2(-134, -1100), Vector2.DOWN, 3, 11.0)
+			else: put(Vector2(-484, -448 if hill == "up" else -290), Vector2.DOWN, 4, 11.0)
+			var last := 0.0
+			for i in 330:
+				await get_tree().physics_frame
+				if hill == "flat": last = p.speed()
+				elif absf(p._slope) > (0.17 if hill == "up" else 0.11): last = p.speed()
+			v[[ring, hill]] = last
+	var ratio := func(hill: String) -> float: return v[[0, hill]] / v[[2, hill]]
+	print("  46T / 48T / 53T: ", v)
+	check(ratio.call("up") > 1.05 and ratio.call("up") < 1.12, "46T climbs %.0f%% faster than 53T" % ((ratio.call("up") - 1.0) * 100.0))
+	check(ratio.call("flat") < 0.97 and ratio.call("down") < 0.95, "and is slower on the flat (%.2f) and downhill (%.2f)" % [ratio.call("flat"), ratio.call("down")])
+	check(v[[1, "up"]] < v[[0, "up"]] and v[[1, "up"]] > v[[2, "up"]], "48T is in between")
+	axis(JOY_AXIS_TRIGGER_RIGHT, 0.0)
+
+
+## Full lock at top speed: first the tires complain, then you run wide, then you are down. The skid is the way round.
+func knife() -> void:
+	for k in 3:
+		Game.difficulty = k
+		if r: r.free()
+		boot()
+		var id: String = Game.DIFFICULTY[k][0]
+		axis(JOY_AXIS_TRIGGER_RIGHT, 1.0)
+		var ride := func(lock: float, skid_: float, secs: float, v: float) -> Dictionary:
+			p.state = Bike.S.RIDE
+			p.hp = 100.0
+			p.invuln = 0.0
+			p.slip = 0.0
+			p.steer = 0.0
+			p.crashes = 0
+			r.city.map._hash.clear()                              # all the room in the world
+			put(Vector2(0, -600), Vector2.DOWN, 3, v)
+			axis(JOY_AXIS_LEFT_X, lock)
+			axis(JOY_AXIS_TRIGGER_LEFT, skid_)
+			var out := {"down": -1.0, "loose": 0.0, "turn": 0.0}
+			var h := p.heading
+			for i in int(secs * 60):
+				await get_tree().physics_frame
+				out.loose = maxf(out.loose, p.loose())
+				if p.state == Bike.S.RIDE: out.turn = rad_to_deg(absf(wrapf(p.heading - h, -PI, PI)))
+				if p.crashes > 0:
+					out.down = i / 60.0
+					break
+			axis(JOY_AXIS_LEFT_X, 0.0)
+			axis(JOY_AXIS_TRIGGER_LEFT, 0.0)
+			await ticks(3)
+			return out
+		var top: float = p.top
+		var full: Dictionary = await ride.call(1.0, 0.0, 2.5, top)
+		if k == 0: check(full.down < 0.0 and full.loose > 0.9, "%s: runs wide, never goes down" % id)
+		else: check(full.down > 0.7 and full.down < 1.8, "%s: down after %.1f s of full lock at top speed" % [id, full.down])
+		var tap: Dictionary = await ride.call(1.0, 0.0, 0.40, top)
+		check(tap.down < 0.0 and tap.loose < 0.15, "  a quick dodge is fine")
+		var part: Dictionary = await ride.call(0.7, 0.0, 2.0, top)
+		check(part.down < 0.0 and part.loose == 0.0, "  so is leaning in less than all the way")
+		axis(JOY_AXIS_TRIGGER_RIGHT, 0.6)
+		var slow: Dictionary = await ride.call(1.0, 0.0, 2.0, top * 0.55)
+		axis(JOY_AXIS_TRIGGER_RIGHT, 1.0)
+		check(slow.down < 0.0, "  or not going flat out")
+		var skid_: Dictionary = await ride.call(1.0, 1.0, 0.7, top)
+		check(skid_.down < 0.0 and skid_.loose == 0.0 and skid_.turn > 85.0, "  the skid takes you round: %.0f degrees in 0.7 s" % skid_.turn)
+	axis(JOY_AXIS_TRIGGER_RIGHT, 0.0)
+
+
+## Drawn between physics steps on fast screens, in the first race and after a restart, without anybody streaking in from somewhere else.
+func fluid() -> void:
+	var main := _switch_on()
+	await ticks(10)
+	for go in 2:
+		main.race(true)
+		await until(func() -> bool: return main.screen is Race and not main._busy and main.screen.age > 1.0)
+		await ticks(10)
+		check(get_tree().physics_interpolation, "%s: smoothing is on" % ("after a restart" if go else "first race"))
+		var q: Race = main.screen
+		check([q.cam, q.crowd, q.blood].all(func(n: Node) -> bool: return not n.is_physics_interpolated()), "  not for what moves every frame anyway")
+		check(q.traffic.cars.all(func(c: Traffic.Car) -> bool: return not c.fresh), "  no car is drawn on its way in from nowhere")
+	main.menu("garage")
+	await ticks(5)
+	check(not get_tree().physics_interpolation, "and it is off in the garage")

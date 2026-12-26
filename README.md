@@ -30,7 +30,7 @@ A PS1-style messenger race through condensed, near-future cities. Godot 4.8 + Bl
 | Steer | Left stick | A D / arrows |
 | Swing U-lock | X or RB | E |
 | Eat nutrition bar | D-pad up | F |
-| Aero tuck (hold) | A | Shift |
+| Aero tuck (hold, or a toggle: OPTIONS, GAME) | A | Shift |
 | Get up faster | mash A or X | mash E / Enter |
 | Look back / reset / pause | D-pad down / Back / Start | Q / R / Esc |
 | Fullscreen | | F11 |
@@ -59,7 +59,9 @@ A PS1-style messenger race through condensed, near-future cities. Godot 4.8 + Bl
 - **Controls:** remapping.
 
 - **The finish:** everybody skids to a stop sideways past the line, each to a spot of their own. Steer as you cross to choose which way you come round.
-- **Draft:** sit within 2 m of the wheel ahead for up to 12% more speed, for as long as you stay there.
+- **Draft:** sit close behind the wheel ahead for more speed, for as long as you stay there: within 4 m for 16% on EASY, 3 m for 14% on NORMAL, 2 m for 12% on HARD. Opponents always get what HARD gives you.
+- **Knife edge:** full lock near top speed is more than the tires can take. They squeal, run wide, and after about a second let go (on EASY you only run wide). Skid round instead.
+- **Gearing:** the 46T climbs steep hills about 8% faster than the 53T, and is about 7% slower on the flat and more than that downhill. The 48T is in between.
 - **Nutrition bars:** start with 3 on Easy, 1 on Normal, 0 on Hard. Taking a rider down with the U-lock earns one, up to 3. They work best when you are losing: 20% more speed for 4 s in the lead, up to 40% for 9 s when far behind. Swinging your lock, powersliding, getting hit by a rival or crashing ends the boost. Shoulder bumps and glancing scrapes do not.
 - **Aero tuck:** hold it for 4.5% more top speed. Steering is 14% slower and grip 12% lower. Skidding, swinging or eating sits you up.
 - **Rivals:** ten riders a race, you included. There is one rival per city (Rainier Shine, Lady Bird, Karl Fogg, Sonoran Dog, Mindy Gap, Raspoutine, Shibuya Later, Rambla On, Aperol Flynn, Arepa Knievel, Tram Stoker, Jakarta Blanche, Chilango Fast, Eiffel Over, Flatbush Gordon, Pole Position). The local always shows up; the other eight are drawn at random. Each has one of the six riders' bodies, a skin tone of their own and hair in its natural color, or dyed: half the field, a new color every race. They take turns swinging at you.
@@ -91,7 +93,8 @@ These are the defaults. Remap them in the game under **Options > Controls** in t
 |---|---|
 | Handling, damage, stall length | `scripts/bike.gd` |
 | Difficulty levels, starting bars, share of rude drivers | `DIFFICULTY` in `scripts/game.gd` |
-| Draft distance and boost, nutrition bar boost | constants at the top of `scripts/bike.gd` |
+| Draft distance and pull, seconds to the slide-out, per difficulty | `DIFFICULTY` in `scripts/game.gd` (`draft`, `pull`, `slip`) |
+| What hills do to each gear, nutrition bar boost | constants at the top of `scripts/bike.gd`, `GEAR` in `scripts/game.gd` |
 | Top speed, acceleration | `setup()` in `scripts/bike.gd` |
 | Blood: how much, how big, how long it stays | `scripts/blood.gd` |
 | Songs | 1 to 8: `tools/make_audio.py`. 9 to 20: `tools/make_songs.py`, played by `tools/band.py` (name songs to render only those). List in `SONGS` in `scripts/game.gd` |

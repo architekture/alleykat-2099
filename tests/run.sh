@@ -180,6 +180,16 @@ crowd 1 warsaw
 blend
 rivals
 looks
+grounded
+edges austin barcelona london milan
+edges sf bogota montreal seattle
+edges melbourne jakarta paris tokyo
+edges tucson nyc warsaw cdmx
+slipstream
+tuck
+gears
+knife
+fluid
 mall 1 normal austin
 mall 1 normal tucson
 mall 1 normal barcelona

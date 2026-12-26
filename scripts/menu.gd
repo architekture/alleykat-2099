@@ -9,7 +9,7 @@ signal exit
 enum {RACES, BIKE, WHO, FITS, OPTIONS}
 const TABS := ["RACES", "BIKE", "RIDER", "FITS", "OPTIONS"]
 # rows on the laptop: its desktop, and the window behind each entry (CONTROLS has a page to itself). Volumes are named after their audio bus
-const SETTINGS := {"": ["SOUND", "GAME", "CONTROLS"], "SOUND": ["ANNOUNCER", "OPPONENTS", "DRIVERS", "AMBIENT", "MUSIC", "SUBTITLES", "SOUND TEST", "BACK"], "GAME": ["DIFFICULTY", "BLOOD", "BACK"]}
+const SETTINGS := {"": ["SOUND", "GAME", "CONTROLS"], "SOUND": ["ANNOUNCER", "OPPONENTS", "DRIVERS", "AMBIENT", "MUSIC", "SUBTITLES", "SOUND TEST", "BACK"], "GAME": ["DIFFICULTY", "AERO", "BLOOD", "BACK"]}
 const LEAVE := ["STAY", "TITLE SCREEN", "EXIT GAME"]      # what Esc asks in the garage
 const CATS := {BIKE: ["FRAME", "BARS", "RIMS", "CRANKS", "TIRES"], FITS: ["HEADWEAR", "TOP", "BOTTOM", "SHOES", "BAG"]}
 const DESK := Vector3(-4.6, 0, -2.55)
@@ -348,11 +348,11 @@ class Panel_ extends PixelUI:
 
 ## What is on the laptop: the settings, or the key list. Drawn at its own resolution and shown on the lid.
 class Laptop_ extends PixelUI:
-	const LABELS := {"ANNOUNCER": "ANNOUNCER VOICE", "OPPONENTS": "OPPONENT VOICES", "DRIVERS": "DRIVER VOICES", "AMBIENT": "AMBIENT SOUNDS", "SUBTITLES": "SUBTITLES", "BLOOD": "BLOOD", "MUSIC": "MUSIC", "DIFFICULTY": "DIFFICULTY", "SOUND TEST": "SOUND TEST", "BACK": "BACK TO OPTIONS"}
+	const LABELS := {"ANNOUNCER": "ANNOUNCER VOICE", "OPPONENTS": "OPPONENT VOICES", "DRIVERS": "DRIVER VOICES", "AMBIENT": "AMBIENT SOUNDS", "SUBTITLES": "SUBTITLES", "BLOOD": "BLOOD", "AERO": "AERO TUCK", "MUSIC": "MUSIC", "DIFFICULTY": "DIFFICULTY", "SOUND TEST": "SOUND TEST", "BACK": "BACK TO OPTIONS"}
 	const NOTES := {"ANNOUNCER": "THE GUY WHO THINKS THIS IS AN ARCADE.", "OPPONENTS": "NINE PEOPLE WITH OPINIONS ABOUT YOU.", "DRIVERS": "DRIVERS, AND ANYONE ON THE SIDEWALK.",
-		"AMBIENT": "TRAFFIC, TIRES, WIND, U-LOCKS, BEEPS.", "MUSIC": "TWENTY SONGS. NO REFUNDS.", "SUBTITLES": "WHAT EVERYBODY JUST YELLED, IN WRITING.", "BLOOD": "A FEW DROPS WHEN SOMEBODY EATS IT.", "BACK": "THAT WILL DO.",
+		"AMBIENT": "TRAFFIC, TIRES, WIND, U-LOCKS, BEEPS.", "MUSIC": "TWENTY SONGS. NO REFUNDS.", "SUBTITLES": "WHAT EVERYBODY JUST YELLED, IN WRITING.", "BLOOD": "A FEW DROPS WHEN SOMEBODY EATS IT.", "AERO": "HOLD THE BUTTON, OR PRESS IT ON AND OFF.", "BACK": "THAT WILL DO.",
 		"SOUND": "TURN IT UP. TURN THEM DOWN.", "GAME": "HOW MUCH DO YOU WANT THIS TO HURT?", "CONTROLS": "YOUR HANDS, YOUR RULES."}
-	const INSIDE := {"SOUND": "VOLUMES, SUBTITLES, SOUND TEST", "GAME": "DIFFICULTY, BLOOD", "CONTROLS": "KEYBOARD AND CONTROLLER"}      # what each window has in it
+	const INSIDE := {"SOUND": "VOLUMES, SUBTITLES, SOUND TEST", "GAME": "DIFFICULTY, AERO TUCK, BLOOD", "CONTROLS": "KEYBOARD AND CONTROLLER"}      # what each window has in it
 	const ICONS := {"SOUND": ["     X      ", "    XX   X  ", "   XXX    X ", "XXXXXX  X X ", "XXXXXX  X  X", "XXXXXX  X  X", "XXXXXX  X  X", "XXXXXX  X X ", "   XXX    X ", "    XX   X  ", "     X      "],
 		"GAME": ["            ", "  XX    XX  ", " XXXXXXXXXX ", " XX XXXX XX ", "XX   XX XX X", "XXX XXXX XXX", "XXXXXXXXXXXX", "XXXX    XXXX", "XXX      XXX", "XX        XX", "            "],
 		"CONTROLS": ["XXXXXXXXXXXX", "X          X", "X XX XX XX X", "X XX XX XX X", "X          X", "X XX XX XX X", "X XX XX XX X", "X          X", "X  XXXXXX  X", "X          X", "XXXXXXXXXXXX"]}
@@ -444,6 +444,7 @@ class Laptop_ extends PixelUI:
 				"DIFFICULTY": value = Game.DIFFICULTY[Game.difficulty][0]
 				"SUBTITLES": value = "ON" if Game.subtitles else "OFF"
 				"BLOOD": value = "ON" if Game.blood else "OFF"
+				"AERO": value = "TOGGLE" if Game.aero_toggle else "HOLD"
 				"SOUND TEST":
 					value = "%02d/%d" % [menu.track + 1, Game.SONGS.size()]
 					spot(Rect2(176, y - 4, 50, 14), menu._play)
@@ -1183,6 +1184,7 @@ func _set_option(id: String, d: int) -> void:
 		"DIFFICULTY": Game.difficulty = posmod(Game.difficulty + d, Game.DIFFICULTY.size())
 		"SUBTITLES": Game.subtitles = not Game.subtitles
 		"BLOOD": Game.blood = not Game.blood
+		"AERO": Game.aero_toggle = not Game.aero_toggle
 		"SOUND TEST":
 			track = posmod(track + d, Game.SONGS.size())
 			testing = true

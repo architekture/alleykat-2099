@@ -118,6 +118,10 @@ func _ready() -> void:
 	else:
 		next_song()
 	_camera(1.0, true)
+	if mode == FILM: return                              # it sees to this itself
+	for n in [cam, crowd, blood, sky]:                   # moved every frame, or nothing to blend between
+		if n: n.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	get_tree().physics_interpolation = true              # everybody moves 60 times a second, and many screens draw twice as often
 
 
 func next_song() -> void:
@@ -251,7 +255,7 @@ func _on_event(kind: String, data: Dictionary, b: Bike) -> void:
 				shake = 1.0
 				if Game.has_pad() and mode == PLAY: Input.start_joy_vibration(Input.get_connected_joypads()[0], 0.8, 1.0, 0.45)
 				voices.announce("ann_crash" if kind == "crash" else "ann_total", 2 if kind == "crash" else 4)
-				if kind == "crash": hud.flash({"BUS": "FLATTENED BY A BUS!", "CAR": "DOORED!", "U-LOCK": "KNOCKED OFF!", "REAR": "REAR-ENDED! LOOK BACK!", "PED": "SIDEWALKS ARE FOR WALKING!"}.get(data.kind, "WIPEOUT!"), 1.6, Color("ff4a4a"))
+				if kind == "crash": hud.flash({"BUS": "FLATTENED BY A BUS!", "CAR": "DOORED!", "U-LOCK": "KNOCKED OFF!", "REAR": "REAR-ENDED! LOOK BACK!", "PED": "SIDEWALKS ARE FOR WALKING!", "SLIDE": "LOST THE FRONT!"}.get(data.kind, "WIPEOUT!"), 1.6, Color("ff4a4a"))
 			elif b.taken_by == player and not over: _takedown(b)
 			elif kind == "wrecked": hud.flash(b.racer + " IS OUT!", 2.0, Color("ffb03a"))
 			elif data.kind == "U-LOCK" and dist < 12.0: hud.flash(b.racer + " TAKEN DOWN!", 1.8, Color("a8ff48"))
@@ -345,7 +349,7 @@ func _camera(dt: float, snap := false) -> void:
 	var yaw := _cam_yaw + (PI if ride and Input.is_action_pressed("look_back") else 0.0)
 	var back := Vector3(sin(yaw), 0, cos(yaw))
 	var fast := clampf(v / 20.0, 0.0, 1.0)
-	var eye := player.position + Vector3.UP * (1.15 - 0.10 * player.tuck)
+	var eye := player.get_global_transform_interpolated().origin + Vector3.UP * (1.15 - 0.10 * player.tuck)
 	var dist := lerpf(3.5, 4.1, fast) + (1.0 if not ride else 0.0) - rush * 0.75 - player.tuck * 0.20      # lean in when it gets fast
 	for k in 6:                                           # pull in rather than clip through a building
 		var p := eye + back * (dist + 0.4)
@@ -363,7 +367,7 @@ func _camera(dt: float, snap := false) -> void:
 func _audio() -> void:
 	var v := player.speed()
 	var on := player.state in [Bike.S.RIDE, Bike.S.DONE]
-	_loops.skid.volume_db = -9.0 if on and player.skidding else -80.0
+	_loops.skid.volume_db = -9.0 if on and player.skidding else (-26.0 + 14.0 * player.loose() if on and player.slip > 0.15 else -80.0)      # tires complain before they go
 	_loops.skid.pitch_scale = 0.8 + v * 0.02
 	_loops.wind.volume_db = linear_to_db(clampf(v / 18.0, 0.001, 1.0)) - 7.0 + rush * 5.0
 	_loops.wind.pitch_scale = 1.0 + rush * 0.45

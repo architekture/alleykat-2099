@@ -97,13 +97,14 @@ class Panel_ extends PixelUI:
 		var mph := str(int(p.speed() * 2.237))
 		txt(mph, W - 32, H - 34, PixelUI.CYAN if p.boost > 0.0 or p.draft > 0.3 else (Color("ffb03a") if p.fuel > 0.0 else PixelUI.INK), 4, 2)
 		txt("MPH", W - 8, H - 15, PixelUI.DIM, 1, 2)
+		if p.slip > 0.25 and not p.skidding: txt("%s: SKID TO TURN" % Game.label("skid"), W / 2, H * 0.62, PixelUI.HOT if int(r.time * 10.0) % 2 else PixelUI.YEL, 2, 1)
 		if p.skidding: txt("SKID", W - 8, H - 27, PixelUI.HOT, 1, 2)
 		if p.drafting: txt("DRAFTING", W - 8, H - 46, PixelUI.CYAN, 1, 2)
 		if p.tuck > 0.5: txt("AERO", W - 8 - (54 if p.drafting else 0), H - 46, PixelUI.YEL, 1, 2)
 		if r.countdown > 1.0:
 			txt(str(int(r.countdown)), W / 2, H * 0.30, PixelUI.YEL, 8, 1)
 			txt("%s PEDAL   %s SKID   %s STEER   %s SWING U-LOCK" % [Game.label("throttle"), Game.label("skid"), Game.steer_label(), Game.label("attack")], W / 2, H * 0.62, PixelUI.INK, 1, 1)
-			txt("HOLD %s AERO TUCK   %s NUTRITION BAR   %s LOOK BACK" % [Game.label("aero"), Game.label("eat"), Game.label("look_back")], W / 2, H * 0.62 + 13, PixelUI.CYAN, 1, 1)
+			txt("%s %s AERO TUCK   %s NUTRITION BAR   %s LOOK BACK" % ["PRESS" if Game.aero_toggle else "HOLD", Game.label("aero"), Game.label("eat"), Game.label("look_back")], W / 2, H * 0.62 + 13, PixelUI.CYAN, 1, 1)
 			txt("DRAFT BEHIND RACERS.  KNOCK ONE DOWN TO EARN A NUTRITION BAR", W / 2, H * 0.62 + 26, Color("a8ff48"), 1, 1)
 		elif msg_t > 0.0:
 			var sc := 3 if msg.length() < 18 else 2
