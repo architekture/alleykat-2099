@@ -2759,8 +2759,14 @@ func fluid() -> void:
 		await ticks(10)
 		check(get_tree().physics_interpolation, "%s: smoothing is on" % ("after a restart" if go else "first race"))
 		var q: Race = main.screen
-		check([q.cam, q.crowd, q.blood].all(func(n: Node) -> bool: return not n.is_physics_interpolated()), "  not for what moves every frame anyway")
+		check(([q.cam, q.crowd, q.blood, q.city] + q.city.get_children()).all(func(n: Node) -> bool: return not n.is_physics_interpolated()), "  not for what moves every frame anyway, or not at all")
+		check((q.bikes + q.traffic.cars).all(func(n: Node) -> bool: return n.is_physics_interpolated()), "  but for every rider and car")
 		check(q.traffic.cars.all(func(c: Traffic.Car) -> bool: return not c.fresh), "  no car is drawn on its way in from nowhere")
 	main.menu("garage")
 	await ticks(5)
 	check(not get_tree().physics_interpolation, "and it is off in the garage")
+	main.free()
+	get_tree().physics_interpolation = true
+	r = Race.new()
+	add_child(r)
+	check(not get_tree().physics_interpolation, "and while a city is built, or its landmarks are drawn in the middle of the map (tests/shots.gd drawn)")

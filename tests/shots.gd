@@ -151,6 +151,33 @@ func menu() -> void:
 	await frames(80)
 	await snap("menu_bike")
 
+## Is everything drawn where it stands? For each city named (or all of them), the share of the picture that changes when it is put there again: should be 0.
+## Run with --fixed-fps 120: at 60 nothing is ever drawn between two steps.
+func drawn() -> void:
+	for id in (CityMap.LEVELS if Game.args.size() < 3 or Game.args[2].begins_with("--") else Game.args[2].split(",")):
+		Game.level = CityMap.LEVELS.find(id)
+		var r := Race.new(false, true)
+		add_child(r)
+		await frames(80)
+		r.process_mode = Node.PROCESS_MODE_DISABLED
+		await frames(2)
+		await RenderingServer.frame_post_draw
+		var was := get_viewport().get_texture().get_image()
+		for n in r.city.get_children():
+			if n is VisualInstance3D: RenderingServer.instance_set_transform(n.get_instance(), n.global_transform)
+		await RenderingServer.frame_post_draw
+		var now := get_viewport().get_texture().get_image()
+		var off := 0
+		var all := 0
+		for y in range(0, was.get_height(), 8):
+			for x in range(0, was.get_width(), 8):
+				all += 1
+				var d := was.get_pixel(x, y) - now.get_pixel(x, y)
+				if absf(d.r) + absf(d.g) + absf(d.b) > 0.15: off += 1
+		print("  %-10s %.1f%% %s" % [id, 100.0 * off / all, "WRONG" if off > all / 200 else ""])
+		r.free()
+
+
 ## The bed and the laptop: on the way there, each kind of row, and the key list.
 func options() -> void:
 	var m := _menu(Menu.FITS)

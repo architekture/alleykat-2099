@@ -45,11 +45,13 @@ var _best := {}
 
 
 func _init(p_autopilot := false, flyover := false) -> void:
+	physics_interpolation_mode = PHYSICS_INTERPOLATION_MODE_OFF      # riders and traffic turn it on for themselves
 	autopilot = p_autopilot
 	if flyover: fly = Flyover.new(self)
 
 
 func _ready() -> void:
+	get_tree().physics_interpolation = false             # _process turns it on. Whatever is built while it is on gets drawn in the wrong place
 	CityMap.load_level(level)
 	add_child(Psx.environment(CityMap.level.MOOD))
 	add_child(Psx.sun(CityMap.level.MOOD))
@@ -118,10 +120,6 @@ func _ready() -> void:
 	else:
 		next_song()
 	_camera(1.0, true)
-	if mode == FILM: return                              # it sees to this itself
-	for n in [cam, crowd, blood, sky]:                   # moved every frame, or nothing to blend between
-		if n: n.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	get_tree().physics_interpolation = true              # everybody moves 60 times a second, and many screens draw twice as often
 
 
 func next_song() -> void:
@@ -171,6 +169,7 @@ func _add_bike(racer: String, build: Dictionary, cap := Color.WHITE) -> Bike:
 	var b := Bike.new()
 	b.racer = racer
 	b.race = self
+	b.physics_interpolation_mode = PHYSICS_INTERPOLATION_MODE_ON
 	add_child(b)
 	b.setup(build, cap)
 	b.event.connect(_on_event.bind(b))
@@ -236,6 +235,7 @@ func _physics_process(dt: float) -> void:
 
 
 func _process(dt: float) -> void:
+	get_tree().physics_interpolation = true              # everybody moves 60 times a second, and many screens draw twice as often
 	if mode != FILM: _camera(dt, fly != null)
 	if fly and fly.shoot(dt): land()
 	if sky: sky.position = cam.position - cam.basis.z * (5.0 + player.speed() * (0.9 if CityMap.level.WEATHER == "snow" else 0.35)) + Vector3.UP * (4.5 if CityMap.level.WEATHER == "snow" else 6.0)

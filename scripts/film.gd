@@ -131,7 +131,6 @@ func _ready() -> void:
 	l.add_child(ui)
 	add_child(l)
 	card = CARDS[0][1]
-	get_tree().physics_interpolation = true                 # riders move 60 times a second; the camera, on most screens, twice as often
 	if sync: Game.music("intro", false)
 
 
@@ -198,8 +197,6 @@ func _load(scene: int) -> void:
 	race.spot = {"at": at, "speed": fast, "rows": {"race": PACK, "cruise": FRIENDS, "finish": CHASE}[kind]}
 	add_child(race)
 	move_child(race, 0)
-	race.cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF      # we move it every frame ourselves
-	race.crowd.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF       # it draws people in whatever order it finds them: nothing to blend between
 	who = race.player
 	race.player.invuln = INF
 	race.player.ai.upright = true                            # sits up, so you can see who it is
