@@ -1,5 +1,5 @@
 #!/bin/sh
-# Records the game to build/videos/, 1080p60 with sound: tools/record.sh film | demo <city> | attract   [small]
+# Records the game to build/videos/, 1080p60 with sound: tools/record.sh film | demo <city> | attract | flyovers   [small]
 # Opens a game window that plays and closes by itself. Cover it or minimise it if you like. Needs Blender for the MP4.
 cd "$(dirname "$0")/.."
 G="${GODOT:-/Applications/Godot.app/Contents/MacOS/Godot}"
@@ -9,7 +9,7 @@ WHAT=$1 CITY= Q=HIGH
 [ $# -gt 0 ] && shift
 [ "$WHAT" = demo ] && { CITY=$1; [ $# -gt 0 ] && shift; }
 [ "$1" = small ] && { Q=LOW; shift; }
-case "$WHAT" in film|demo|attract) ;; *) die "usage: tools/record.sh film | demo <city> | attract   [small]" ;; esac
+case "$WHAT" in film|demo|attract|flyovers) ;; *) die "usage: tools/record.sh film | demo <city> | attract | flyovers   [small]" ;; esac
 [ $# -eq 0 ] || die "what is '$1'?"
 if [ "$WHAT" = demo ]; then
 	CITIES=$(sed -n 's/^const LEVELS := \[\([^]]*\)\].*/\1/p' scripts/city_map.gd | tr -d '",')
