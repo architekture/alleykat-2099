@@ -104,7 +104,7 @@ var _stop_push := Vector2.ZERO
 var _smoke: CPUParticles3D
 
 
-func setup(p_build: Dictionary, skin := Color.WHITE, cap := Color.WHITE) -> void:
+func setup(p_build: Dictionary, cap := Color.WHITE) -> void:
 	build = p_build
 	var s := Game.stats(build)
 	top = 11.4 + s[0] * 0.33                             # starter bike ~28 mph, fastest build ~34
@@ -116,7 +116,7 @@ func setup(p_build: Dictionary, skin := Color.WHITE, cap := Color.WHITE) -> void
 	visual.setup(build)
 	add_child(rig)
 	rig.top_level = true
-	rig.setup(build, skin, cap)
+	rig.setup(build, cap)
 	_shadow = Psx.blob(Vector2(1.0, 2.3))
 	add_child(_shadow)
 	_smoke = CPUParticles3D.new()

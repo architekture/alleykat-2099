@@ -72,6 +72,7 @@ def rider():
         t.rect(x, 27, 7, 1, "#6b4632")
     t.rect(30, 30, 4, 9, "#b87d5b"); t.rect(29, 38, 6, 2, "#8f5b41")
     t.rect(27, 45, 10, 2, "#7d3a32"); t.rect(28, 47, 8, 1, "#d39a7c"); out(t, "face")
+    grown = np.zeros((64, 64)); grown[:46, :17] = grown[:46, 47:] = grown[:18] = grown[34:46, 17:20] = grown[34:46, 44:47] = 1; people_tex.mask("gus", grown, [(23, 28, 7, 4), (34, 28, 7, 4)])
     t = Tex(64, 32, "#d8d2c0", seed=4).noise(8)
     t.rect(26, 0, 12, 32, "#c2271f"); t.rect(30, 0, 4, 32, "#1c2f66")
     for x in (0, 13, 51): t.rect(x, 0, 1, 32, "#8d8878")

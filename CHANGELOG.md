@@ -4,6 +4,7 @@
 The number also lives in `project.godot` (`config/version`), and each version from 0.2.9 on has a git tag. Earlier ones were counted afterwards from the request history and have no save point.
 
 ## 2026-12-26
+- **0.4.3** Crowds on the streets without cars: La Rambla, Central Park, the Galleria, Hosier Lane, Madero, Stare Miasto and the malls of Austin and Tucson, with a gap that winds through them and room to get going at a start. Most pedestrians have their head bent over a lit-up phone, and see you later for it. Knocked down, they sit up, get their knees under them, stand, shake a fist and walk on, without a jump anywhere. The opponents ride in the six bodies you can pick, sixteen skin tones between them, and half of them turn up with their hair dyed, differently every race. They steer round people
 - **0.4.2** The announcer names eleven of the cities again, as keen as each other and with room to breathe: no more shrieking in Milan, Paris, London and Warsaw. Austin and Tucson go without their states. CRITERIUM GAMES has its last S back, a higher and angrier shout, and a skid that swings the back wheel out towards you
 
 ## 2026-12-25

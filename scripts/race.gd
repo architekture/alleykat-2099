@@ -55,18 +55,18 @@ func _ready() -> void:
 	add_child(Psx.sun(CityMap.level.MOOD))
 	add_child(city)
 	city.build()
+	var dyes := Rival.dyes(riders)
 	if mode == PLAY: player = _add_bike("YOU", Game.outfit())
 	else:
-		var s: Array = Rival.ROSTER[star]
-		player = _add_bike(s[0], s[1], s[2], s[3])
+		player = _add_bike(Rival.ROSTER[star][0], Rival.outfit(star, dyes.pop_back()), Rival.ROSTER[star][2])
 	player.is_player = true
 	player.bars = rules.bars
 	if autopilot:
 		player.ai = Rival.new(1.0, 0.8, 0.0)
 	for k in Rival.lineup(CityMap.city, star).slice(0, riders - 1):
 		var r: Array = Rival.ROSTER[k]
-		var b := _add_bike(r[0], r[1], r[2], r[3])
-		b.ai = Rival.new(r[4] * rules.pace, r[5] * rules.temper, 0.0)
+		var b := _add_bike(r[0], Rival.outfit(k, dyes.pop_back()), r[2])
+		b.ai = Rival.new(r[3] * rules.pace, r[4] * rules.temper, 0.0)
 		b.top = lerpf(b.top, maxf(b.top, player.top), Rival.KEEN)
 		b.voice = "r%d" % k
 	var grid: Array = bikes.slice(1, 1 + SLOT) + [player] + bikes.slice(1 + SLOT)
@@ -163,12 +163,12 @@ func clear_way() -> void:
 	traffic._rebucket()
 
 
-func _add_bike(racer: String, build: Dictionary, skin := Color.WHITE, cap := Color.WHITE) -> Bike:
+func _add_bike(racer: String, build: Dictionary, cap := Color.WHITE) -> Bike:
 	var b := Bike.new()
 	b.racer = racer
 	b.race = self
 	add_child(b)
-	b.setup(build, skin, cap)
+	b.setup(build, cap)
 	b.event.connect(_on_event.bind(b))
 	bikes.append(b)
 	return b

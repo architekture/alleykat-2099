@@ -1,7 +1,7 @@
 class_name Psx
 ## Turns "<texture>" / "<texture>#rrggbb" material names from Blender into PS1-shaded materials.
 
-const CUTOUT := ["spokes", "spokes_dark", "leaves", "paloverde", "frond", "patch", "carwheel", "ring_steel", "ring_alloy", "ring_disc", "bat", "cypress", "euc", "gg_rail", "gg_truss", "lattice", "geodesic", "bare", "fir", "fir_wet", "sakura", "tank", "jersey", "jersey_arm", "stripes", "jacaranda", "maple", "papel", "fro_fuzz", "blood_splat", "blood_drip"]
+const CUTOUT := ["spokes", "spokes_dark", "leaves", "paloverde", "frond", "patch", "carwheel", "ring_steel", "ring_alloy", "ring_disc", "bat", "cypress", "euc", "gg_rail", "gg_truss", "lattice", "geodesic", "bare", "fir", "fir_wet", "sakura", "tank", "jersey", "jersey_arm", "stripes", "jacaranda", "maple", "papel", "fro_fuzz", "fro_fuzz_pale", "blood_splat", "blood_drip"]
 static var _mats := {}
 static var _scenes := {}
 
@@ -21,6 +21,20 @@ static func mat(id: String, tint := Color.WHITE) -> ShaderMaterial:
 	m.set_shader_parameter("cutout", parts[0] in CUTOUT or parts[0].get_slice("_", 0) in ["tank", "cut", "cargo", "run"] and "_" in parts[0])
 	_mats[key] = m
 	return m
+
+
+## A rider's face with skin tinted and hair dyed. mask: what is what on it.
+static func face(id: String, mask: String, tint: Color, dye: Color) -> ShaderMaterial:
+	var key := id + tint.to_html() + dye.to_html()
+	if not _mats.has(key):
+		var m := ShaderMaterial.new()
+		m.shader = load("res://shaders/face.gdshader")
+		for k in ["tex", "tex_far"]: m.set_shader_parameter(k, load("res://assets/textures/%s.png" % id))
+		m.set_shader_parameter("mask", load("res://assets/textures/%s.png" % mask))
+		m.set_shader_parameter("tint", tint)
+		m.set_shader_parameter("dye", dye)
+		_mats[key] = m
+	return _mats[key]
 
 
 static func soft(shader: String, tint: Color) -> ShaderMaterial:

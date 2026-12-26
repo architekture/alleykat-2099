@@ -1563,6 +1563,7 @@ func drivers() -> void:
 ## The first seven seconds of a race, up to the first corner, eight times over: nobody should meet a car before they have got going.
 func grid() -> void:
 	var hits := []
+	var folk := []
 	var wrong := 0
 	var solid := 0
 	var riders := 0
@@ -1571,7 +1572,7 @@ func grid() -> void:
 		boot(false, true)
 		var names := {}
 		for b in r.bikes: names[b.racer] = true
-		var local: Array = Rival.ROSTER.filter(func(o: Array) -> bool: return o[6] == CityMap.LEVELS[Game.level])
+		var local: Array = Rival.ROSTER.filter(func(o: Array) -> bool: return o[5] == CityMap.LEVELS[Game.level])
 		if names.size() != Rival.FIELD or local.is_empty() or not names.has(local[0][0]): check(false, "ten different riders, the local among them: %s" % [names.keys()])
 		var d := CityMap.leg_dir(1)
 		var rt := Vector2(-d.y, d.x) * CityMap.side
@@ -1581,12 +1582,14 @@ func grid() -> void:
 			solid += int(r.city.map.push_out(b.pos, 0.5) != Vector2.ZERO)
 			for o in r.bikes: solid += int(o != b and o.pos.distance_to(b.pos) < 1.0)
 			b.event.connect(func(kind: String, data: Dictionary) -> void:
-				if kind in ["crash", "wrecked"] and data.get("kind", "") in ["CAR", "BUS", "REAR"]: hits.append("%s %.1f s" % [b.racer, r.time]))
+				if kind in ["crash", "wrecked"] and data.get("kind", "") in ["CAR", "BUS", "REAR"]: hits.append("%s %.1f s" % [b.racer, r.time])
+				if kind in ["crash", "wrecked"] and data.get("kind", "") == "PED": folk.append("%s %.1f s" % [b.racer, r.time]))
 		while r.time < 7.0: await get_tree().physics_frame
 		r.free()
 	print("  GRID %s: %d riders, %d over the line, %d hit by traffic: %s" % [CityMap.LEVELS[Game.level], riders, wrong, hits.size(), hits.slice(0, 8)])
 	check(wrong == 0 and solid == 0, "everyone lines up on their own side of the road, clear of walls and each other")
 	check(hits.size() <= riders * 0.02, "the start is clear of traffic (%d of %d riders hit in seven seconds)" % [hits.size(), riders])
+	check(folk.size() <= riders * 0.04, "and of people (%d of %d ran into one) %s" % [folk.size(), riders, folk.slice(0, 6)])
 
 ## Everybody over the line at once, a few times over: sideways, clear of each other, and nobody in front of the camera.
 func finish() -> void:
@@ -2374,3 +2377,138 @@ func crowd() -> void:
 		for k in 25: await get_tree().physics_frame
 		jumped += int(q.state == Crowd.P.HOP)
 	check(jumped > 4 and jumped < 36, "a jogger jumps clear some of the time (%d of 40)" % jumped)
+
+
+## The car-free streets on this city's route: full of people, with a way through that a rider can follow.
+func mall() -> void:
+	CityMap.load_level(Game.level)
+	var legs := 0
+	for g in range(1, CityMap.FINISH + 1):
+		var a := CityMap.ROUTE[g - 1]
+		var b := CityMap.ROUTE[g]
+		var ahead := []
+		var most := 0
+		var inside := 0
+		var seen := 0
+		var down := []
+		var off := []
+		var rides := 0
+		for go in 3:
+			seed(int(Game.args[1]) * 100 + go)
+			r = Race.new(true)
+			if g > 1: r.spot = {"at": CityMap.near_s(a) + 14.0, "speed": 11.0, "rows": []}
+			add_child(r)
+			p = r.player
+			var c := r.crowd
+			var piece := range(c._malls, c._blocks.size()).filter(func(k: int) -> bool: return [0.0, 0.25, 0.5].any(func(f: float) -> bool: return c._blocks[k].has_point(a.lerp(b, f)) and CityMap.leg_dir(g).dot(Vector2.RIGHT if c._blocks[k].size.x > c._blocks[k].size.y else Vector2.DOWN) != 0.0))
+			if piece.is_empty():
+				r.free()
+				break
+			var home: Rect2 = c._blocks[piece[0]]
+			for o in r.bikes: o.event.connect(func(kind: String, data: Dictionary) -> void:
+				if kind in ["crash", "wrecked"] and home.has_point(o.pos): (down if data.get("kind", "") == "PED" else off).append("%s %s" % ["YOU" if o == p else "", o.pos.round()]))
+			rides += r.bikes.size()
+			var t := 0
+			while t < 60 * 45 and p.gate <= g:
+				await get_tree().physics_frame
+				t += 1
+				if t % 30 or p.state != Bike.S.RIDE: continue
+				var here := c.peds.filter(func(q: Crowd.Ped) -> bool: return q.block >= c._malls and q.pos.distance_to(p.pos) < 90.0 and (q.pos - p.pos).dot(p.forward()) > 0.0)
+				var far := p.pos + CityMap.leg_dir(g) * 60.0
+				if p.pos.distance_to(CityMap.ROUTE[0]) > 90.0 and far.distance_to(CityMap.ROUTE[CityMap.FINISH]) > 90.0 and c._blocks.slice(c._malls).any(func(o: Rect2) -> bool: return o.has_point(far)): ahead.append(here.size())
+				most = maxi(most, here.size())
+				for q in here:
+					if q.block != piece[0] or q.stray or q.state != Crowd.P.WALK or q.clock < 3.0: continue
+					seen += 1
+					var side := 1 if home.size.y > home.size.x else 0
+					inside += int(absf(q.off - c._gap(q.block, q.t)) < c._room(q.block, q.t).x - 0.4)
+			r.free()
+		if rides == 0: continue
+		legs += 1
+		var usual: float = ahead.reduce(func(n: int, k: int) -> int: return n + k, 0) / maxf(1.0, ahead.size())
+		print("  MALL %s leg %d: %d people in the next 90 m, %d at most, %d of %d in the gap; of %d riders %d ran into one, %d fell some other way %s" % [CityMap.city, g, usual, most, inside, seen, rides, down.size(), off.size(), down])
+		if not ahead.is_empty(): check(usual >= 12 * r_mall(), "there is a crowd ahead")
+		check(inside <= seen * 0.04, "nearly everybody keeps out of the gap")
+		check(down.size() <= rides * 0.35, "most riders get through on their wheels")
+	check(legs > 0, "%d car-free streets on the way" % legs)
+
+
+func r_mall() -> float:
+	return Game.DIFFICULTY[Game.difficulty][1].mall
+
+
+## A pedestrian from walking to flat on the ground and back to walking: nothing about the pose ever jumps, and neither do they.
+func blend() -> void:
+	boot()
+	r.crowd.set_physics_process(false)
+	var on := 0
+	r.crowd.resize(r.rules.crowd)
+	for k in 10:
+		r.crowd.resize(r.rules.crowd)
+		on += r.crowd.peds.reduce(func(n: int, q: Crowd.Ped) -> int: return n + int(q.phone != 0), 0)
+	var share := float(on) / (10 * r.crowd.peds.size())
+	check(share > 0.5 and share < 0.85, "%d%% of them have their head in a phone" % roundi(share * 100.0))
+	for what in ["knocked over backwards", "knocked down from behind", "jumping clear", "turning round"]:
+		r.crowd.peds.clear()
+		var q := person_at(3, 3, 100.0)
+		q.phone = -1
+		q.read = -1.0
+		q.stay = 0.5
+		q.facing = Vector2.UP
+		var worst := {}
+		var was := {}
+		var path := []
+		for i in 900:
+			if i == 120:
+				if what == "jumping clear": r.crowd._hop(q, Vector2.RIGHT)
+				elif what == "turning round": r.crowd._about(q)
+				else:
+					q.fly = Vector3(0, 3, 6.0 if "backwards" in what else -6.0)
+					q.spin = 1.0 if "backwards" in what else -1.0
+					q.stay = 2.0
+					r.crowd._enter(q, Crowd.P.DOWN)
+			r.crowd._step(q, 1.0 / 60.0, i % 6 == 0)
+			if path.is_empty() or path[-1] != q.state: path.append(q.state)
+			var now := {"phone": q.read, "stride": q.go, "arms": q.panic, "knees": q.squat, "fist": q.rage, "tip": q.tip, "height": q.up, "turn": q.facing, "place": q.pos}
+			for k in now:
+				if was.has(k): worst[k] = maxf(worst.get(k, 0.0), was[k].distance_to(now[k]) if now[k] is Vector2 else absf(was[k] - now[k]))
+			was = now
+		var most := {"phone": 0.16, "stride": 0.09, "arms": 0.21, "knees": 0.06, "fist": 0.07, "tip": 0.06, "height": 0.08, "turn": 0.09, "place": 0.13}
+		check(worst.keys().all(func(k: String) -> bool: return worst[k] <= most[k]), "%s: no jumps %s" % [what, worst])
+		check(q.state == Crowd.P.WALK and q.read == -1.0 and q.go > 0.5 and q.tip == 0.0 and q.squat == 0.0 and q.rage == 0.0, "  and back to walking, on the phone %s" % [path])
+
+
+## The field: whose bodies they have, and in what colors.
+func rivals() -> void:
+	var women := [1, 4, 5, 7, 13]                                 # by their voices
+	var bodies := {}
+	var tones := {}
+	for k in Rival.ROSTER.size():
+		var o: Dictionary = Rival.ROSTER[k][1]
+		bodies[o.WHO] = true
+		tones[o.SKIN] = true
+		check(o.WHO in Riders.ids() and (o.WHO in ["sol", "mina", "odarka"]) == (k in women), "%s has the body for the voice: %s" % [Rival.ROSTER[k][0], o.WHO])
+	check(bodies.size() == Riders.ids().size() and tones.size() == Rival.ROSTER.size(), "%d bodies and %d skin tones between %d of them" % [bodies.size(), tones.size(), Rival.ROSTER.size()])
+	for k in 50:
+		var dyes := Rival.dyes(Rival.FIELD)
+		var bright := dyes.filter(func(c: String) -> bool: return c != "")
+		if bright.any(func(c: String) -> bool: return bright.count(c) > 1) or bright.size() != Rival.FIELD / 2: check(false, "half of them dye their hair, no two alike: %s" % [dyes])
+	for id in Riders.ids():
+		for hat in ["none", "cap", "helmet_hairnet"]:
+			var rig := RiderRig.new()
+			add_child(rig)
+			rig.setup({"WHO": id, "SKIN": "5e3a28", "HAIR": "28b8d8", "HEADWEAR": Game.variants("HEADWEAR", hat.get_slice("_", 0)).filter(func(i: int) -> bool: return Game.PARTS.HEADWEAR[i][1].begins_with(hat))[0]})
+			var plain := []
+			for m: MeshInstance3D in rig.find_children("*", "MeshInstance3D", true, false):
+				for s in m.mesh.get_surface_count():
+					var part: String = m.mesh.surface_get_material(s).resource_name
+					if part == "face" or part.begins_with("fro") or part.begins_with("hair_") or part.begins_with("buzz"):
+						var look: ShaderMaterial = m.get_surface_override_material(s)
+						if look.get_shader_parameter("dye") == null and look.get_shader_parameter("tint") == Color.WHITE: plain.append(m.name + "/" + part)
+			check(plain.is_empty(), "%s, %s: every hair is dyed %s" % [id, hat, plain])
+			rig.free()
+	Game.rider = "sol"
+	boot(false, true)
+	check(not r.player.build.has("SKIN") and not r.player.build.has("HAIR"), "you stay as you are")
+	var them := r.bikes.filter(func(b: Bike) -> bool: return b != p)
+	check(them.all(func(b: Bike) -> bool: return b.build.has("SKIN") and b.rig.who == b.build.WHO), "they all ride in bodies of their own")

@@ -1,6 +1,7 @@
 """Faces, skin, tattoos and hair of the playable characters (assets/characters.json). Gus is painted in make_textures.py. Imported by make_textures.py.
 face_<id> is 128 x 128 and wraps round the head: x = 64 the nose, 32 the right ear, 96 the left ear, 0 the back. Rows: 0-35 scalp, 47 eyebrows, 60 eyes, 76 nose, 91 mouth, 120 chin.
-skin_<id> is everything bare, arm_<id> (64 x 64) the tattooed bits: right arm and left shin. hair_<id> is 64 x 64: strands hang down it, tips at the bottom."""
+skin_<id> is everything bare, arm_<id> (64 x 64) the tattooed bits: right arm and left shin. hair_<id> is 64 x 64: strands hang down it, tips at the bottom.
+mask_<id> says what on a face is hair (red) or eyes (green), for opponents, who dye theirs: shaders/psx.gdshaderinc. hair_pale is hair of any color."""
 import os
 import numpy as np
 from texlib import Tex, rgb
@@ -23,15 +24,16 @@ def hair(name, color, light, seed, tips=None):
     if tips: [t.rect(x, 46 + r.integers(0, 10), 1, 20, tips, mix=.8) for x in range(64)]
     t.noise(5); out(t, name)
 
-def face(who, skin, seed, scalp, brow, eyes, lips, lid="#3a241a", lash=0, brow_w=3, arch=1, shade=.80, extra=None, mouth=91, bones=False):
-    """scalp(t): what grows on it. lash: how much make-up. bones: light on the chin and cheekbones, shadow under them, for a head with a jaw of its own."""
+def face(who, skin, seed, scalp, hue, brow, eyes, lips, lid="#3a241a", lash=0, brow_w=3, arch=1, shade=.80, extra=None, mouth=91, bones=False):
+    """scalp(t): what grows on it, in the color hue. lash: how much make-up. bones: light on the chin and cheekbones, shadow under them, for a head with a jaw of its own."""
     t = Tex(128, 128, skin, seed=seed); D, L = dark(skin, shade), dark(skin, 1.12); t.noise(3).noise(3, 2)
     if bones:
         for s in (-1, 1): [soft(t, 64 + s * (12 + 3 * k), 121 - 3.2 * k, 7, 6, D, .30) for k in range(8)]; soft(t, 64 + s * 20, 76, 9, 5, L, .40)      # along the jaw, up to the ear
         soft(t, 64, 114, 8, 6, L, .45); t.rect(0, 125, 128, 3, D, mix=.8)              # the underside is in the shade
     else: soft(t, 64, 114, 26, 12, D, .55)
     soft(t, 64, 34, 30, 14, L, .35); [soft(t, 64 + s * 24, 84, 10, 18, D, .45) for s in (-1, 1)]; [soft(t, 64 + s * 11, 57, 11, 9, D, .55) for s in (-1, 1)]; [soft(t, 64 + s * 15, 73, 9, 7, "#d0604a", .16) for s in (-1, 1)]      # brow, jaw, cheeks, sockets
-    scalp(t)
+    bald = t.a[..., :3].copy(); scalp(t); H = rgb(hue) - rgb(skin); grown = np.clip((t.a[..., :3] - bald) @ H / (H @ H), 0, 1); grown[grown < .25] = 0
+    mask(who, grown, [(64 + s * 11 - 7, 56, 15, 7) for s in (-1, 1)], np.where(grown > .95, np.clip(t.a[..., :3].mean(-1) / rgb(hue).mean(), .55, 1.1), 1))
     for s in (-1, 1):
         cx = 64 + s * 11
         for k in range(-7, 8):                                                    # eye: an almond, higher at the outside
@@ -47,6 +49,13 @@ def face(who, skin, seed, scalp, brow, eyes, lips, lid="#3a241a", lash=0, brow_w
     out(t, "face_" + who)
     out(Tex(32, 32, skin, seed=seed + 1).noise(5).shade_v(1.05, .90), "skin_" + who)
 
+def mask(who, hair, eyes, shade=1.0):
+    """hair and shade: 0..1 per pixel. eyes: rectangles."""
+    h, w = hair.shape; t = Tex(w, h, "#000000", seed=880); t.a[..., 0] = hair * 255; t.a[..., 2] = 200 * shade
+    for x in range(w): t.a[:, x, 2] += t.r.uniform(-45, 45)
+    for x, y, ww, hh in eyes: t.a[y:y + hh, x:x + ww, 1] = 255
+    out(t, "mask_" + who)
+
 def arm(who, skin, seed, ink):
     t = Tex(64, 64, skin, seed=seed).noise(5).shade_v(1.05, .90); ink(t); out(t, "arm_" + who)
 
@@ -60,7 +69,7 @@ def vik():
     def stubble(t):
         r = t.r; soft(t, 64, 100, 34, 24, "#4a3630", .55)
         for _ in range(700): x, y = 64 + r.normal(0, 17), r.uniform(83, 122); (abs(x - 64) > 10 or not 88 < y < 98) and t.rect(x, y, 1, 1, "#33241e", mix=.34)
-    face("vik", S, 800, scalp, "#1a1210", "#4a2c18", ("#8a4c3a", "#a86450"), brow_w=4, arch=.8, extra=stubble)
+    face("vik", S, 800, scalp, H, "#1a1210", "#4a2c18", ("#8a4c3a", "#a86450"), brow_w=4, arch=.8, extra=stubble)
     def ink(t):
         I = "#22282e"; say(t, "SIDE B", 32, 22, I, 1, 1); t.rect(12, 6, 40, 13, I); t.rect(14, 8, 36, 9, S); [(t.circle(x, 12, 3, I, 1.5)) for x in (23, 41)]; t.rect(27, 10, 10, 4, I)      # a cassette
         [t.rect(0, y, 64, 1, I) for y in (36, 39, 42, 45)]; [t.circle(x, y, 1.6, I) for x, y in ((8, 40), (20, 37), (33, 43), (46, 38), (56, 41))]      # four strings and a bass line
@@ -77,7 +86,7 @@ def sol():
             for x in range(78, 128): y = 24 + k * 7 + (x - 78) * .20 + (3 if x > 108 else 0) * ((x - 108) / 20); t.rect(x, int(y), 1, 2, S)
         t.rect(91, 50, 5, 14, H, mix=.35)
     def stud(t): t.rect(86, 47, 1, 5, S); [t.rect(x, 70 + (x % 3), 1, 1, dark(S, .7)) for x in (48, 52, 55, 73, 76, 80)]      # nose stud, a slit in the brow, freckles
-    face("sol", S, 810, scalp, "#3a1a20", "#5a3418", ("#9a3a44", "#c05a5c"), lash=1, brow_w=3, arch=1.5, extra=stud, mouth=97, bones=True)
+    face("sol", S, 810, scalp, H, "#3a1a20", "#5a3418", ("#9a3a44", "#c05a5c"), lash=1, brow_w=3, arch=1.5, extra=stud, mouth=97, bones=True)
     def ink(t):
         I, R, G = "#26303a", "#c83a48", "#3a7a58"
         blob(t, 32, 14, 8, 8, R); [t.circle(32 + dx, 14 + dy, rr, dark(R, .6), rr - 1.2) for dx, dy, rr in ((0, 0, 7.5), (1, 0, 5), (0, 1, 2.6))]; blob(t, 21, 22, 6, 2.6, G, .5); blob(t, 43, 22, 6, 2.6, G, -.5)      # a rose
@@ -94,7 +103,7 @@ def mina():
             for x in range(128):
                 edge = 34 if 39 < x < 89 else (52 if 28 < x < 100 else 72)
                 if y < edge: t.a[y, x, :3] = (rgb(S) * .36 + rgb("#2a2426") * .64) * (.84 + .24 * r.random())                                    # a number two, skin showing through
-    face("mina", S, 820, scalp, "#241c1e", "#2e1c14", ("#a03440", "#bc4a50"), lid="#120e12", lash=3, brow_w=2, arch=.9, extra=lambda t: t.rect(72, 91, 1, 2, "#5a3a2a"), mouth=97, bones=True)      # eyeliner like a stage light, a mole over the lip
+    face("mina", S, 820, scalp, "#2a2426", "#241c1e", "#2e1c14", ("#a03440", "#bc4a50"), lid="#120e12", lash=3, brow_w=2, arch=.9, extra=lambda t: t.rect(72, 91, 1, 2, "#5a3a2a"), mouth=97, bones=True)      # eyeliner like a stage light, a mole over the lip
     def ink(t):
         I = "#2a2c36"; [t.rect(x * 4, y * 4 + 40, 4, 4, I) for x in range(16) for y in range(3) if (x + y) % 2]; t.rect(0, 38, 64, 1, I); t.rect(0, 53, 64, 1, I)                 # two-tone, all the way round
         say(t, "1040", 32, 10, I, 1, 2); t.line(16, 30, 30, 26, I); t.line(48, 30, 34, 26, I); t.circle(16, 30, 1.6, I); t.circle(48, 30, 1.6, I)               # the tax form, over crossed drumsticks
@@ -110,7 +119,7 @@ def odarka():
     S, H = "#efc6a4", "#cda55c"
     def scalp(t): t.rect(0, 0, 128, 33, dark(H, .97)); [t.rect(x, 24, 1, 8 + x * 5 % 4, dark(H, .84 + .05 * (x * 3 % 5)), mix=.7) for x in range(30, 98)]; t.rect(0, 33, 27, 31, dark(H, .80)); t.rect(101, 33, 27, 31, dark(H, .80)); t.rect(0, 64, 14, 22, dark(H, .66)); t.rect(114, 64, 14, 22, dark(H, .66))
     def sun(t): [t.rect(x, 71 + (x * 7 % 4), 1, 1, dark(S, .80)) for x in (47, 50, 53, 56, 72, 75, 79, 82)]; [soft(t, 64 + s * 17, 75, 9, 6, "#e0705c", .22) for s in (-1, 1)]      # freckles, and pink from the wind
-    face("odarka", S, 830, scalp, "#94703c", "#4686c4", ("#b25a58", "#d07c74"), lid="#5a3c2c", lash=1, brow_w=2, arch=1.4, extra=sun, mouth=97, bones=True)
+    face("odarka", S, 830, scalp, H, "#94703c", "#4686c4", ("#b25a58", "#d07c74"), lid="#5a3c2c", lash=1, brow_w=2, arch=1.4, extra=sun, mouth=97, bones=True)
     def ink(t):
         I, R = "#2a2c38", "#b82c34"
         for x in range(0, 64, 8):                                                 # a cross-stitched band
@@ -139,10 +148,10 @@ def walker():
             cx = 64 + s * 11; [t.rect(cx + k, 66 + round(1.6 * (1 - (k / 6) ** 2)), 1, 1, D, mix=.75) for k in range(-6, 7)]; soft(t, cx, 65, 7, 3, "#a06a70", .35)      # has not slept
             [t.line(cx + s * 9, 60 + k * 2, cx + s * 13, 59 + k * 4, dark(S, .80)) for k in (-1, 0, 1)]; t.line(64 + s * 8, 84, 64 + s * 13, 95, D)      # crow's feet, and the lines beside the mouth
             t.rect(cx - 6, 56, 13, 2, dark(S, .78))                                # heavy lids
-    face("walker", S, 840, scalp, "#4f3524", "#6f8a86", ("#94574c", "#b07466"), lid="#4a3226", brow_w=3, arch=.4, extra=years, mouth=97, bones=True)
+    face("walker", S, 840, scalp, H, "#4f3524", "#6f8a86", ("#94574c", "#b07466"), lid="#4a3226", brow_w=3, arch=.4, extra=years, mouth=97, bones=True)
     def ink(t):
         I = "#3a4a58"; say(t, "LAST CALL", 32, 8, I, 1, 2); t.rect(28, 28, 8, 14, I); t.rect(30, 22, 4, 7, I); t.rect(30, 31, 4, 6, S); t.rect(14, 41, 36, 1, I); say(t, "MEH", 32, 48, I)      # a bottle, and what he thinks of it
     arm("walker", S, 841, ink); hair("hair_walker", "#663f29", "#9c6642", 842)
 
 
-def build(): vik(); sol(); mina(); odarka(); walker()
+def build(): vik(); sol(); mina(); odarka(); walker(); hair("hair_pale", "#c8c8c8", "#ffffff", 850)

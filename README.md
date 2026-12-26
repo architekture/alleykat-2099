@@ -62,11 +62,12 @@ A PS1-style messenger race through condensed, near-future cities. Godot 4.8 + Bl
 - **Draft:** sit within 2 m of the wheel ahead for up to 12% more speed, for as long as you stay there.
 - **Nutrition bars:** start with 3 on Easy, 1 on Normal, 0 on Hard. Taking a rider down with the U-lock earns one, up to 3. They work best when you are losing: 20% more speed for 4 s in the lead, up to 40% for 9 s when far behind. Swinging your lock, powersliding, getting hit by a rival or crashing ends the boost. Shoulder bumps and glancing scrapes do not.
 - **Aero tuck:** hold it for 4.5% more top speed. Steering is 14% slower and grip 12% lower. Skidding, swinging or eating sits you up.
-- **Rivals:** ten riders a race, you included. There is one rival per city (Rainier Shine, Lady Bird, Karl Fogg, Sonoran Dog, Mindy Gap, Raspoutine, Shibuya Later, Rambla On, Aperol Flynn, Arepa Knievel, Tram Stoker, Jakarta Blanche, Chilango Fast, Eiffel Over, Flatbush Gordon, Pole Position). The local always shows up; the other eight are drawn at random. They take turns swinging at you.
+- **Rivals:** ten riders a race, you included. There is one rival per city (Rainier Shine, Lady Bird, Karl Fogg, Sonoran Dog, Mindy Gap, Raspoutine, Shibuya Later, Rambla On, Aperol Flynn, Arepa Knievel, Tram Stoker, Jakarta Blanche, Chilango Fast, Eiffel Over, Flatbush Gordon, Pole Position). The local always shows up; the other eight are drawn at random. Each has one of the six riders' bodies, a skin tone of their own and hair in its natural color, or dyed: half the field, a new color every race. They take turns swinging at you.
 - **The pack:** rivals behind you gain speed in a straight line with distance, from nothing at 6 m to a cap at 90 m (10 / 16 / 19% on Easy / Normal / Hard). Rivals far ahead ease off a little. Rivals more than 35 m behind also crash less and get up faster (`LUCK` in `scripts/rival.gd`). Tune it with `chase` and `band` in `DIFFICULTY` (`scripts/game.gd`).
 - **Hills:** climbs slow you down. Descents let you spin up to 14% past your normal top speed.
 - **Traffic:** every car is faster than you, both ways. Most drivers overtake. The ones leaning on the horn will not stop, so look back and move.
-- **Pedestrians:** 40 / 60 / 80 of them around you on Easy / Normal / Hard, sidewalks only. Hit one squarely and you both go down, boost and all. Clip a shoulder and you lose about a quarter of your speed but keep the boost. Below about 10 mph you just bump them. Some jump clear, more often if they can see you coming; phone users and NANA rarely do. A dash along the sidewalk can work, a whole street of it will not.
+- **Pedestrians:** 40 / 60 / 80 of them on the sidewalks around you on Easy / Normal / Hard. Two in three walk with their head in a phone and notice you less. Hit one squarely and you both go down, boost and all. Clip a shoulder and you lose about a quarter of your speed but keep the boost. Below about 10 mph you just bump them. Some jump clear, more often if they can see you coming; NANA rarely does. A dash along the sidewalk can work, a whole street of it will not.
+- **Car-free streets:** La Rambla, Central Park, the Galleria, Hosier Lane, Madero, Stare Miasto and the malls of Austin and Tucson have no cars but are full of people, curb to curb. They leave a gap that winds down the street, 4 / 3.4 / 2.8 m wide on Easy / Normal / Hard. A few stand in it anyway. Near a start or a finish the street is open.
 
 These are the defaults. Remap them in the game under **Options > Controls** in the main menu; choices are saved with your bike.
 
@@ -106,10 +107,10 @@ These are the defaults. Remap them in the game under **Options > Controls** in t
 | Finish line skid: where they stop, closing poses, camera | `_plan_stop()` in `scripts/bike.gd`, `skid_stop()` in `scripts/rider_rig.gd`, `PHOTO` in `scripts/race.gd` |
 | City blurb and globe position | `PLACE`, `FLAVOR`, `FACTS`, `LATLON` in `scripts/level_*.gd` |
 | Idle and gear-check animations | `idle()` in `scripts/rider_rig.gd` |
-| Rivals: names, bikes, clothes, temper, how many race | `ROSTER` and `FIELD` in `scripts/rival.gd` |
+| Rivals: names, bodies, skin, hair, bikes, clothes, temper, how many race | `ROSTER`, `DYES` and `FIELD` in `scripts/rival.gd` |
 | Starting grid | `SLOT` and `FILES` in `scripts/race.gd` |
 | Traffic speeds, overtaking, signals | `scripts/traffic.gd` |
-| Pedestrians: who they are, how they behave | `scripts/crowd.gd` (models: `pedestrians()` in `tools/build_models.py`, how many: `crowd` in `DIFFICULTY`) |
+| Pedestrians: who they are, how they behave | `scripts/crowd.gd` (models: `pedestrians()` in `tools/build_models.py`, how many: `crowd` in `DIFFICULTY`, on car-free streets `mall`, and how wide the way through: `gap`) |
 | A city's streets, route, blocks, landmarks | `scripts/level_<city>.gd` |
 | Hills | `HILLS` in `scripts/level_<city>.gd` |
 | How cities are built, mountain road | `scripts/city.gd`, `scripts/city_map.gd` |

@@ -428,6 +428,7 @@ func rivals() -> void:                                      # all of them on the
 	var cam := Camera3D.new()
 	cam.fov = 30
 	root.add_child(cam)
+	var dyes := Rival.DYES + Rival.DYES
 	for i in Rival.ROSTER.size():
 		var o: Array = Rival.ROSTER[i]
 		var b := BikeVisual.new()
@@ -435,7 +436,7 @@ func rivals() -> void:                                      # all of them on the
 		root.add_child(b)
 		root.add_child(r)
 		b.setup(o[1])
-		r.setup(o[1], o[2], o[3])
+		r.setup(Rival.outfit(i, dyes[i] if "dyed" in Game.args else ""), o[2])
 		b.pose(0, 0)
 		b.position = Vector3(i % 5 * 1.25, 0, i / 5 * 40.0)
 		r.position = b.position
@@ -1157,7 +1158,7 @@ func peds() -> void:
 			m.mesh = Crowd._meshes[k][0]
 			m.instance_count = 1
 			m.set_instance_transform(0, Transform3D(Basis(Vector3.UP, 0.35 + PI * back), Vector3(k % 6 * 1.05, 0, -20.0 * (k / 6) - 80.0 * back)))
-			m.set_instance_color(0, Color.WHITE)
+			m.set_instance_color(0, Color((1.0 if k in Crowd.RIGHT else -1.0) if "phones" in Game.args else 0.0, 0.0, 0.0))
 			m.set_instance_custom_data(0, Color(k * 0.7, 0.9 if back else 0.0, 0.0, (k * 5 + 2) % 16 * 16 + (k * 7 + 1) % 16))
 			var n := MultiMeshInstance3D.new()
 			n.multimesh = m
@@ -1755,3 +1756,71 @@ func subtitles() -> void:
 		r.voices.captions = {"ann": ["RIDER DOWN! RIDER DOWN!", PixelUI.YEL, 9.0, true], "street": ["DRIVER: GET ON THE SIDEWALK!", Color("ffb03a"), 9.0, true]}
 		await _wait(4)
 		await snap("subtitles_%d" % k)
+
+
+## Somebody gets run over, from the side: a frame every so often until they walk on. Args: kind, 0 from the front or 1 from behind.
+func getup() -> void:
+	Game.level = 0
+	CityMap.load_level(0)
+	var kind := int(Game.args[2])
+	var r := await _stage(5, Vector2(12.5, -290))
+	r.crowd.resize(0)
+	r.traffic.visible = false
+	for b in r.bikes: b.visible = false
+	var q := Crowd.Ped.new()
+	q.kind = kind
+	q.block = 3
+	q.side = 3
+	q.t = 106.0
+	q.off = 2.5
+	q.want = 2.5
+	q.wear = 50
+	q.phone = 1 if kind in Crowd.RIGHT else -1
+	q.read = q.phone
+	q.pace = 1.4
+	q.wary = 99.0
+	q.facing = Vector2(0, -1)
+	q.tall = Crowd._meshes[kind][1]
+	r.crowd.target = 1
+	r.crowd.set_physics_process(false)
+	r.crowd.peds.append(q)
+	for b in r.bikes: b.set_physics_process(false)
+	r.set_process(false)
+	r.set_physics_process(false)
+	r.cam.fov = 40
+	for k in 48:
+		if k == 4:
+			q.fly = Vector3(0, 3, 4.0 if Game.args[3] == "0" else -4.0)
+			q.spin = 1.0 if Game.args[3] == "0" else -1.0
+			q.stay = 2.0
+			r.crowd._enter(q, Crowd.P.DOWN)
+		for i in 8 if k < 12 else (12 if k > 20 else 8): r.crowd._step(q, 1.0 / 60.0, false)
+		r.crowd._show()
+		r.cam.global_position = Vector3(q.pos.x - 5.2, 1.5, q.pos.y - 0.6)
+		r.cam.look_at(Vector3(q.pos.x, 0.95, q.pos.y))
+		await get_tree().process_frame
+		await snap("getup_%s_%s_%02d" % [Game.args[2], Game.args[3], k])
+
+
+## A car-free street mid-race, as you ride into it and along it: mall_barcelona. Add a start for the grid of a race that begins on one.
+func mall(level: int) -> void:
+	Game.level = level
+	CityMap.load_level(level)
+	var start := "start" in Game.args
+	for g in ([1] if start else range(1, CityMap.FINISH + 1)):
+		var a := CityMap.ROUTE[g - 1]
+		var b := CityMap.ROUTE[g]
+		var here := func(s: Array, ns: bool) -> bool: return s[0] == "MALL" and absf((a.x if ns else a.y) - s[1]) < 1.0 and absf((b.x if ns else b.y) - s[1]) < 1.0 and (a.y + b.y if ns else a.x + b.x) / 2.0 > s[2] and (a.y + b.y if ns else a.x + b.x) / 2.0 < s[3]
+		if not start and not CityMap.NS.any(here.bind(true)) and not CityMap.EW.any(here.bind(false)): continue
+		var r: Race
+		if start:
+			post()
+			r = Race.new(true)
+			add_child(r)
+		else: r = await _stage(g, a + CityMap.leg_dir(g) * 12.0, 12.0)
+		r.player.invuln = INF
+		for k in 8:
+			if k: await _wait(75)
+			await snap("mall_%s_%d_%d" % [CityMap.LEVELS[level], g, k])
+		r.queue_free()
+		await _wait(2)

@@ -102,7 +102,7 @@ static func place(city: String, leg: int, along: float) -> float:
 
 static func local(city: String) -> int:
 	for i in Rival.ROSTER.size():
-		if Rival.ROSTER[i][6] == city: return i
+		if Rival.ROSTER[i][5] == city: return i
 	return 0
 
 

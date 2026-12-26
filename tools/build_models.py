@@ -666,10 +666,11 @@ def bedroom():
 
 # ============================================================ PEDESTRIANS
 # Eighteen adults, one texture sheet. Heights are fractions of the person's own height, so scripts/crowd.gd can find the joints:
-# hip .50, knee .27, shoulder .80, elbow .63. Parts are named Ped<number>x<height in cm>_<bone>, modelled standing at the origin.
+# hip .50, knee .27, shoulder .80, elbow .63, neck .845. Everybody has a phone, folded away until they look at it. Parts are named Ped<number>x<height in cm>_<bone>, modelled standing at the origin.
 # Colours #fefefe and #fdfdfd mean "top" and "bottom": those get a different colour on every copy.
 CELLS = "man woman oldman oldwoman beard specs shades visor plain stripe plaid floral tie hivis denim knit leather puffer scrubs dots hair curls shoe wood print cardigan apron tiedye track pleat bag glow".split()
 TOP, BOT = "fefefe", "fdfdfd"
+RIGHT = (1, 5, 12, 13)                                       # who holds their phone in the right hand: the others carry something in it
 
 class Bones:
     def __init__(self): self.m = {}
@@ -716,6 +717,8 @@ def person(num, H, skin, face, hair, haircol, top, bottom, shoes="2a2420", w=.20
     if leg == "gown": p("Skirt", "loft", bottom, botcol, [(h(.055), hips * 1.35, seat * 1.75), (h(.30), hips * 1.18, seat * 1.40), (h(.60), waist * 1.03, belly * 1.05, 0, gut)], n=8, power=.9)
     hand = lambda s: (s * (w + .040), .02, h(.462))
     if extra: extra(p, h, z, k, hand, f)
+    s = 1 if num in RIGHT else -1; x, y, z = hand(s); b = "Phone" + ("R" if s > 0 else "L")                # the screen is in front of a hanging hand, so it looks you in the face once the arm is up
+    p(b, "box", "plain", ("f4f4f8", "ff3a9a", "2a2a34", "38e8ff")[num % 4], (x, y + .035, z - .055), (.095, .020, .185)); p(b, "box", "glow", "ffffff", (x, y + .047, z - .055), (.083, .006, .165))
     for bone, m in p.m.items(): m.build("Ped%02dx%d_%s" % (num, round(H * 100), bone))
 
 def pedestrians():
@@ -724,13 +727,12 @@ def pedestrians():
     def beard(p, z, k, col, low=-.05, cell="curls", deep=.02): p("Body", "loft", cell, col, [(z + low * k, .030, .030, 0, .058 * k), (z + .02 * k, .062 * k, .050, 0, .050 * k), (z + .068 * k, .070 * k, .052 + deep * .5, 0, .040 * k)], n=8)
     def purse(p, h, col, s=1, big=1.0, cell="bag"): p("Body", "box", cell, col, (s * .245, -.01, h(.50)), (.07 * big, .22 * big, .17 * big)); p("Body", "path", "plain", col, [(s * .235, 0, h(.55)), (s * .10, .10, h(.72)), (-s * .02, .03, h(.838))], .011, n=3)
     def held(p, at, dy, dz, size, cell, col, side="R"): p("Fore" + side, "box", cell, col, (at[0], at[1] + dy, at[2] + dz), size)
-    def phone(p, at): held(p, at, .035, -.02, (.055, .014, .10), "shoe", "22222a"); held(p, at, .027, -.02, (.045, .004, .085), "glow", "ffffff")
     def cup(p, at): p("ForeR", "tube", "plain", "f0ece0", (at[0], at[1] + .05, at[2] - .07), (at[0], at[1] + .05, at[2] + .05), .032, r1=.040, n=6, caps=True)
 
     def office(p, h, z, k, at, f): p("Body", "quad", "tie", "ffffff", (-.055, .121, h(.655)), (.055, .121, h(.655)), (.085, .104, h(.808)), (-.085, .104, h(.808))); held(p, at(1), 0, -.17, (.07, .36, .25), "bag", "5a3420")
     person(0, 1.80, "e0ac8c", "specs", "short", "4a3428", "plain", "plain", topcol="3a4254", botcol="3a4254", extra=office)                                                                  # salaryman, briefcase
-    def boss(p, h, z, k, at, f): p("Body", "quad", "plain", "f4e8e0", (-.03, .112, h(.68)), (.03, .112, h(.68)), (.060, .098, h(.808)), (-.060, .098, h(.808))); phone(p, at(1)); purse(p, h, "8a2030", -1)
-    person(1, 1.70, "8a5a40", "woman", "bun", "1c1614", "plain", "plain", shoes="8a2030", w=.175, chest=.110, waist=.120, belly=.095, hips=.165, leg="skirt", limb=.86, extra=boss)                    # exec on the phone
+    def boss(p, h, z, k, at, f): p("Body", "quad", "plain", "f4e8e0", (-.03, .112, h(.68)), (.03, .112, h(.68)), (.060, .098, h(.808)), (-.060, .098, h(.808))); purse(p, h, "8a2030", -1)
+    person(1, 1.70, "8a5a40", "woman", "bun", "1c1614", "plain", "plain", shoes="8a2030", w=.175, chest=.110, waist=.120, belly=.095, hips=.165, leg="skirt", limb=.86, extra=boss)                    # exec
     def aloha(p, h, z, k, at, f): beard(p, z, k, "8a5a34"); held(p, at(1), .05, .02, (.09, .09, .06), "plaid", "f0d090")
     person(2, 1.78, "f0b898", "man", "short", "8a5a34", "floral", "plain", shoes="a87848", w=.245, chest=.150, waist=.235, belly=.205, gut=.055, hips=.215, seat=.155, limb=1.3, topcol=TOP, sleeve="short", leg="short", extra=aloha)      # big fella, taco
     def nana(p, h, z, k, at, f): p("ForeR", "path", "wood", "8a5a3a", [(at(1)[0], .10, .02), (at(1)[0], .06, h(.47)), (at(1)[0], -.03, h(.485))], .013, n=4); purse(p, h, "6a4a7a", -1, 1.1)
@@ -755,7 +757,7 @@ def pedestrians():
     person(11, 1.88, "d89a78", "oldman", "ring", "b8a898", "plaid", "denim", shoes="6a3a20", w=.205, chest=.115, waist=.150, belly=.115, hips=.145, limb=.95, botcol="6a7a9a", extra=cowboy)
     def sun(p, h, z, k, at, f): held(p, at(-1), 0, -.20, (.16, .30, .30), "stripe", "f0d8a0", "L"); p("Body", "path", "plain", "ffd21e", [(-.075, .07, h(.835)), (0, .13, h(.79)), (.075, .07, h(.835))], .013, n=4)
     person(12, 1.68, "5a3626", "woman", "afro", "17100c", "dots", "dots", shoes="ffb01e", w=.210, chest=.155, waist=.200, belly=.165, gut=.012, hips=.245, seat=.175, limb=1.3, botcol=TOP, sleeve="short", leg="skirt", extra=sun)      # sundress, shopping
-    def turban(p, h, z, k, at, f): p("Body", "loft", "pleat", "e8641c", f((.135, .100, .122, -.006), (.20, .122, .140, -.008), (.27, .112, .128, -.006), (.325, .050, .060, 0)), n=8); beard(p, z, k, "c8c4c0", -.10); phone(p, at(1))
+    def turban(p, h, z, k, at, f): p("Body", "loft", "pleat", "e8641c", f((.135, .100, .122, -.006), (.20, .122, .140, -.008), (.27, .112, .128, -.006), (.325, .050, .060, 0)), n=8); beard(p, z, k, "c8c4c0", -.10)
     person(13, 1.77, "a86c48", "specs", "none", "c8c4c0", "puffer", "plain", w=.215, chest=.140, waist=.180, belly=.150, gut=.010, hips=.165, limb=1.05, extra=turban)
     def hijab(p, h, z, k, at, f): p("Body", "loft", "plain", TOP, f((-.10, .135, .115, -.010), (-.02, .100, .100, -.012), (.05, .096, .092, -.035), (.13, .098, .098, -.030), (.20, .098, .120, -.004), (.26, .078, .098, -.004), (.288, .030, .040, 0)), n=10); purse(p, h, "a87848", 1); cup(p, at(1))
     person(14, 1.65, "d0a080", "woman", "none", "000000", "plain", "plain", shoes="4a3a3a", w=.180, chest=.120, waist=.150, belly=.120, hips=.175, limb=.95, topcol="6a6a7e", botcol="6a6a7e", leg="gown", extra=hijab)

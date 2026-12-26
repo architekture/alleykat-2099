@@ -28,12 +28,13 @@ var lock_bag: MeshInstance3D
 var bar: MeshInstance3D
 
 
-## Dress the rider from a loadout. Call again to change clothes.
-func setup(build := {}, skin := Color.WHITE, cap := Color.WHITE) -> void:
+## Dress the rider from a loadout. Call again to change clothes. SKIN and HAIR in it are colors for somebody who only borrows this body; cap tints the hat.
+func setup(build := {}, cap := Color.WHITE) -> void:
 	for c in get_children(): c.free()
 	parts.clear()
 	who = Riders.of(build.get("WHO", "")).id
 	body = Riders.body(who)
+	var skin := Riders.tint(who, build.SKIN) if "SKIN" in build else Color.WHITE
 	var tints := {"skin": skin, "face": skin, "arm": skin, "cap": cap, "knit": cap, "bucket": cap, "helmet": cap}
 	var top: PackedStringArray = Game.option("TOP", build)[1].split("/")
 	var bag: PackedStringArray = Game.option("BAG", build)[1].split("/")
@@ -57,6 +58,16 @@ func setup(build := {}, skin := Color.WHITE, cap := Color.WHITE) -> void:
 		var p := _make( n + ("_" + kind if kind != "" else ""), swap, tints)
 		parts[n] = p
 		(parts["Torso"] if n in ["Bag", "Head"] else self).add_child(p)
+	if "HAIR" in build:
+		var head: MeshInstance3D = parts.Head
+		var dye := Color(build.HAIR)
+		for i in head.mesh.get_surface_count():
+			if head.mesh.surface_get_material(i).resource_name == "face": head.set_surface_override_material(i, Psx.face(swap.get("face", "face"), "mask_" + who, skin, dye))
+		swap.merge({"fro": "fro_pale", "fro_fuzz": "fro_fuzz_pale", "buzz_mina": "hair_pale"})
+		tints.merge({"fro": dye, "fro_fuzz": dye, "buzz_mina": dye.lerp(Color(build.get("SKIN", Riders.of(who).skin)), 0.36)})
+		for m in ["hair_" + who, "hair_" + who + "2"]: swap[m] = "hair_pale"
+		tints["hair_" + who] = dye
+		tints["hair_" + who + "2"] = dye.darkened(0.35)
 	parts.Head.position = Riders.trunk(body, Vector3(0, 0.545, 0)) + Vector3(0, 0, -0.015)
 	parts.Head.scale = Vector3.ONE * body.head
 	hold = {"racer": Vector3(0.207, 0.147, -0.110) if hat[0] == "racer_bowl" else Vector3(0.142, 0.160, -0.125), "bucket": Vector3(0.180, 0.135, -0.105), "cone": Vector3(0.203, 0.160, -0.09), "none": Vector3(0.166, 0.280, -0.085) if who == Riders.all[0].id else Vector3(0.126, 0.243, -0.084)}.get(hat[0].get_slice("_", 0), Vector3(0.135, 0.155, -0.125))
@@ -65,7 +76,7 @@ func setup(build := {}, skin := Color.WHITE, cap := Color.WHITE) -> void:
 	var racers := {}
 	for m in ["racer_white", "racer_gum", "racer_fjord", "racer_watt", "racer_bowl"]: racers[m] = hat[-1]
 	if combed: hat_node = _make( "Hat_" + hat[0], {"cap": hat[1], "brim": hat[1].replace("cap", "brim"), "knit": hat[1], "bucket": hat[1], "cone": hat[1], "helmet": hat[1]}.merged(racers), tints)
-	var hair := _make( "Hair" + ({"none": "", "helmet_hairnet": "_net" if who == Riders.all[0].id else "_hat"}.get(hat[0], "_hat") as String))      # what a hat leaves of it
+	var hair := _make( "Hair" + ({"none": "", "helmet_hairnet": "_net" if who == Riders.all[0].id else "_hat"}.get(hat[0], "_hat") as String), swap, tints)      # what a hat leaves of it
 	if combed: parts.Head.add_child(hair)
 	else: hat_node = hair
 	parts.Head.add_child(hat_node)

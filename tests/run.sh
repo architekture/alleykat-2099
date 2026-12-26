@@ -177,6 +177,17 @@ crowd 1 cdmx
 crowd 1 paris
 crowd 1 nyc
 crowd 1 warsaw
+blend
+rivals
+mall 1 normal austin
+mall 1 normal tucson
+mall 1 normal barcelona
+mall 1 hard barcelona
+mall 1 normal milan
+mall 1 normal melbourne
+mall 1 normal cdmx
+mall 1 normal nyc
+mall 1 easy warsaw
 LIST
 xargs -P 10 -I{} sh -c '"$G" --headless --path . --fixed-fps 60 --quit-after 60000 res://tests/sim.tscn -- $1 --test 2>&1 | head -c 200000 > "$D/$(echo $1 | tr " " _)"' _ {} < "$D.list"
 for f in "$D"/*; do grep -E "^  |^PASS|^FAIL|SCRIPT ERROR|at: .*\.gd" "$f" | grep -vE "^ +at: (clear|cleanup)" | head -30; done

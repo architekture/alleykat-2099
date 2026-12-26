@@ -22,11 +22,12 @@ def hair():
     for _ in range(230):                                                          # curls: little hooks, lit from above
         x, y, c = r.integers(0, 64), r.integers(0, 64), ("#3a2a22", "#4a362a", "#0d0908", "#2c1f19")[r.integers(4)]
         for dx, dy in ((0, 1), (0, 0), (1, -1), (2, -1), (3, 0), (3, 1))[:r.integers(3, 7)]: t.a[(y + dy) % 64, (x + dx) % 64, :3] = rgb(c)
-    out(t, "fro"); keep = np.zeros((64, 64), bool)
+    pale = lambda name: (p := Tex(64, 64), p.a.__setitem__(slice(None), t.a), p.a.__setitem__((..., slice(0, 3)), t.a[..., :3].mean(-1, keepdims=True) * 1.6 + 130), out(p, name))       # for opponents: any color goes on top
+    out(t, "fro"); pale("fro_pale"); keep = np.zeros((64, 64), bool)
     for _ in range(150):                                                          # the loose ones, which stand off the rest
         x, y = r.integers(0, 64, 2)
         for dx, dy in ((0, 1), (0, 0), (1, -1), (2, -1), (3, 0), (3, 1), (2, 2))[:r.integers(3, 8)]: keep[(y + dy) % 64, (x + dx) % 64] = True
-    t.a[~keep, 3] = 0; out(t, "fro_fuzz")
+    t.a[~keep, 3] = 0; out(t, "fro_fuzz"); pale("fro_fuzz_pale")
 
 
 # ------------------------------------------------------------ racing caps
