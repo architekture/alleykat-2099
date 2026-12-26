@@ -455,7 +455,12 @@ func _skid_stop(dt: float) -> void:
 	skidding = t < 0.97
 	var at := pos
 	_collide(dt)
-	_stop_push += pos - at                                  # a car leaning on you moves you along
+	if t >= 1.0 and (_stop_push != Vector2.ZERO or pos != at):                 # a car leaning on you moves you along, but not into somebody else
+		for o in race.bikes:
+			if o == self or o.state != S.DONE: continue
+			var gap := pos.distance_to(o.pos)
+			if gap < 1.3: pos += (o.pos.direction_to(pos) if gap > 0.01 else Vector2.from_angle(place)) * (1.3 - gap) * 0.5
+	_stop_push += pos - at
 	vel = (pos - was) / dt if skidding else Vector2.ZERO
 
 
@@ -506,6 +511,7 @@ func _fly(dt: float) -> void:
 	var floor_y := CityMap.height(Vector2(_rider_pos.x, _rider_pos.z)) + 0.20
 	if _rider_pos.y < floor_y:
 		_rider_pos.y = floor_y
+		if _rider_vel.y < -2.0: event.emit("thud", {"at": _rider_pos})
 		_rider_vel.y = maxf(0.0, -_rider_vel.y * 0.25 - 0.3)
 		_rider_vel.x *= exp(-5.0 * dt)
 		_rider_vel.z *= exp(-5.0 * dt)

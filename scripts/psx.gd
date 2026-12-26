@@ -1,7 +1,7 @@
 class_name Psx
 ## Turns "<texture>" / "<texture>#rrggbb" material names from Blender into PS1-shaded materials.
 
-const CUTOUT := ["spokes", "spokes_dark", "leaves", "paloverde", "frond", "patch", "carwheel", "ring_steel", "ring_alloy", "ring_disc", "bat", "cypress", "euc", "gg_rail", "gg_truss", "lattice", "geodesic", "bare", "fir", "fir_wet", "sakura", "tank", "jersey", "jersey_sleeve", "stripes", "jacaranda", "maple", "papel"]
+const CUTOUT := ["spokes", "spokes_dark", "leaves", "paloverde", "frond", "patch", "carwheel", "ring_steel", "ring_alloy", "ring_disc", "bat", "cypress", "euc", "gg_rail", "gg_truss", "lattice", "geodesic", "bare", "fir", "fir_wet", "sakura", "tank", "jersey", "jersey_arm", "stripes", "jacaranda", "maple", "papel", "fro_fuzz", "blood_splat", "blood_drip"]
 static var _mats := {}
 static var _scenes := {}
 
@@ -16,9 +16,9 @@ static func mat(id: String, tint := Color.WHITE) -> ShaderMaterial:
 	var tex: Texture2D = load("res://assets/textures/%s.png" % parts[0])
 	m.set_shader_parameter("tex", tex)
 	m.set_shader_parameter("tex_far", tex)
-	if parts[0].begins_with("mural") or parts[0] == "checker": m.set_shader_parameter("pull", 0.003)      # painted on something
+	if parts[0].begins_with("mural") or parts[0].begins_with("blood") or parts[0] == "checker": m.set_shader_parameter("pull", 0.003)      # painted on something
 	m.set_shader_parameter("tint", tint * (Color(parts[1]) if parts.size() > 1 else Color.WHITE))
-	m.set_shader_parameter("cutout", parts[0] in CUTOUT)
+	m.set_shader_parameter("cutout", parts[0] in CUTOUT or parts[0].get_slice("_", 0) in ["tank", "cut", "cargo", "run"] and "_" in parts[0])
 	_mats[key] = m
 	return m
 
@@ -41,6 +41,11 @@ static func _load(model: String) -> void:
 		table[String(n.name)] = n.mesh
 	root.free()
 	_scenes[model] = table
+
+
+static func has(model: String, object: String) -> bool:
+	if not _scenes.has(model): _load(model)
+	return _scenes[model].has(object)
 
 
 ## Fresh MeshInstance3D for one named object of a .glb. `swap` maps material name -> replacement, `tints` name -> Color.

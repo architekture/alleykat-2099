@@ -1,17 +1,10 @@
-"""Synthesises every sound effect and song (numpy, 22 kHz, 16-bit; music is stereo)."""
+"""Synthesises every sound effect and the first ten songs (numpy, 22 kHz, 16-bit; music is stereo). The other songs: make_songs.py."""
 import os, wave
 import numpy as np
-SR = 22050
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "audio")
+from dsp import SR, OUT, t_, env, hz, lp, hp, bp, string
 R = np.random.default_rng(99)
-t_ = lambda d: np.arange(int(SR * d)) / SR
 noise = lambda d: R.uniform(-1, 1, int(SR * d))
-env = lambda x, k: x * np.exp(-np.arange(len(x)) / SR * k)
 
-def lp(x, a):                                    # box-ish low-pass via FFT, a = cutoff Hz
-    f = np.fft.rfft(x); q = np.fft.rfftfreq(len(x), 1 / SR); return np.fft.irfft(f / (1 + (q / a) ** 4) ** .5, len(x))
-def hp(x, a): return x - lp(x, a)
-def bp(x, a, b): return hp(lp(x, b), a)
 def save(name, x, peak=.8):
     x = x / (np.abs(x).max() + 1e-9) * peak
     x = np.round(x * 2047) / 2047                # 12-bit crunch
@@ -45,18 +38,7 @@ for d, k, a, b, g in [(.0, 26, 2500, 9000, .8), (.07, 30, 2500, 9000, .6), (.26,
 save("munch", munch, .7)
 
 # ---- music: a small pop-punk band. Major key, I-V-vi-IV, palm-muted verses, open choruses, octave lead, gang vocals.
-hz = lambda n: 440 * 2 ** ((n - 69) / 12)
 _cache = {}
-
-
-def string(n, d, ring, bright, cents=0.0, seed=0):
-    """One plucked string: harmonics that fade faster the higher they are."""
-    t = t_(d); f = hz(n + cents / 100); ph = np.random.default_rng(seed + n).uniform(0, 6.28, 40)
-    out = np.zeros(len(t))
-    for k in range(1, 40):
-        if k * f > SR * .45: break
-        out += np.sin(2 * np.pi * k * f * t + ph[k]) / k ** bright * np.exp(-t * ring * (1 + .16 * k))
-    return out
 
 
 def amp(x, drive):

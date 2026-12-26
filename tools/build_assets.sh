@@ -8,6 +8,8 @@ PY="${BLENDER_PYTHON:-$(ls "$(dirname "$BLENDER")"/../Resources/*/python/bin/pyt
 A=$!
 "$PY" -B tools/make_audio.py &
 B=$!
-wait $A; wait $B
+"$PY" -B tools/make_songs.py &
+C=$!
+wait $A; wait $B; wait $C
 if [ -x build/voices/env/bin/python ]; then HF_HUB_OFFLINE=1 build/voices/env/bin/python -B tools/make_voices.py; else echo "voice tools not installed (tools/setup_voices.sh): keeping the voices you have"; fi
 "$BLENDER" -b --factory-startup -noaudio --python-exit-code 1 -P tools/build_models.py | grep -E "MODEL|Error|error|Traceback|File" 

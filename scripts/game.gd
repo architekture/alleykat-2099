@@ -26,6 +26,7 @@ const FIXED := {
 	"back": ["k:%d" % KEY_ESCAPE, "k:%d" % KEY_BACKSPACE, "b:%d" % JOY_BUTTON_B],
 	"opt_prev": ["k:%d" % KEY_A, "k:%d" % KEY_LEFT, "b:%d" % JOY_BUTTON_DPAD_LEFT, "a:%d:-1" % JOY_AXIS_LEFT_X],      # change what is on it
 	"opt_next": ["k:%d" % KEY_D, "k:%d" % KEY_RIGHT, "b:%d" % JOY_BUTTON_DPAD_RIGHT, "a:%d:1" % JOY_AXIS_LEFT_X],
+	"spin": ["k:%d" % KEY_V, "b:%d" % JOY_BUTTON_Y],                                    # look at it from all sides
 	"go": ["k:%d" % KEY_R, "b:%d" % JOY_BUTTON_START],
 	"quit_race": ["k:%d" % KEY_BACKSPACE]}
 const PAD_NAMES := {JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY_BUTTON_Y: "Y", JOY_BUTTON_BACK: "BACK", JOY_BUTTON_START: "START",
@@ -54,29 +55,184 @@ const PARTS := {
 	"TIRES": [["BALD SLICKS", "202022", [0, 0, -1, 0], "LONG, GREASY SKIDS."],
 		["GUMWALLS", "a87840", [0, 0, 1, 0], "GRIPPY. MATCHES NOTHING."],
 		["HOT PINKS", "e83aa8", [0, 0, 2, -1], "SOFT COMPOUND. STICKS TO EVERYTHING."]],
-	# clothes. Key = models named <Part>_<key> in rider.blend; "model/texture" where one model wears several textures
+	# clothes. Key = models named <Part>_<key> in rider.blend; "model/texture" where one model wears several textures.
+	# Pieces whose key starts the same (up to the first _ or /) are variants of one type, see `kind`. Saves store the place in the list: add new ones at the end.
 	"TOP": [["DEAD SPOKES TEE", "tee/shirt", [0, 0, 0, 0], "TOUR 2099. YOU WERE THERE."],
-		["CHAIN WITCH TEE", "tee/shirt_b", [0, 0, 0, 0], "DOOM FROM MARFA."],
+		["TUCSON TEE", "tee/shirt_tucson", [0, 0, 0, 0], "SHE SAYS HI. BRING WATER."],
 		["SKID PATCH TEE", "tee/shirt_c", [0, 0, 0, 0], "TWO CHORDS, NO BRAKES."],
 		["NO BRAKES TANK", "tank/tank", [0, 0, 0, 0], "SUNSCREEN IS FOR THE SLOW."],
-		["'91 TEAM JERSEY", "jersey/jersey", [0, 0, 0, 0], "THREE CRASHES. ZERO WINS. ALL THE COLORS."]],
-	"BOTTOM": [["CUTOFFS", "cutoffs", [0, 0, 0, 0], "THESE USED TO BE JEANS."],
-		["CARGO SHORTS", "cargo", [0, 0, 0, 0], "ELEVEN POCKETS. ALL ZIP TIES."],
-		["BIKE SHORTS", "lycra", [0, 0, 0, 0], "THE PADDING IS NOT NEGOTIABLE."],
-		["WORK PANTS", "work", [0, 0, 0, 0], "ONE LEG ROLLED. YOU KNOW WHY."]],
-	"SHOES": [["CANVAS HI-TOPS", "hitop", [0, 0, 0, 0], "HOLES IN THEM BY FRIDAY."],
-		["SHELL-TOE LOWS", "lowtop", [0, 0, 0, 0], "TOO CLEAN. FIX THAT."],
-		["CLIPLESS SHOES", "road", [0, 0, 0, 0], "CLACK CLACK CLACK CLACK."]],
+		["'91 TEAM JERSEY", "jersey/jersey", [0, 0, 0, 0], "THREE CRASHES. ZERO WINS. ALL THE COLORS."],
+		["AUSTIN TEE", "tee/shirt_austin", [0, 0, 0, 0], "THE BAT GOT HERE FIRST."],
+		["BARCELONA TEE", "tee/shirt_barca", [0, 0, 0, 0], "CHECK YOUR POCKETS. NO, THE OTHER ONE."],
+		["TOKYO TEE", "tee/shirt_tokyo", [0, 0, 0, 0], "IT LEFT ON TIME. YOU DIDN'T."],
+		["NEW YORK TEE", "tee/shirt_nyc", [0, 0, 0, 0], "THE CAB DISAGREES."],
+		["FRISCO TEE", "tee/shirt_sf", [0, 0, 0, 0], "WEAR IT THERE. SEE WHAT THEY CALL YOU."],
+		["BIKE POLO TEE", "tee/shirt_polo", [0, 0, 0, 0], "THREE ON THREE. FOUR AFTER THE FIGHT."],
+		["NO FEET TEE", "tee/shirt_feet", [0, 0, 0, 0], "ONE TOE ON THE GROUND AND YOU ARE FURNITURE."],
+		["JUST A SHIRT", "plain/shirt_white", [0, 0, 0, 0], "WHITE. FOR NOW."],
+		["ALSO A SHIRT", "plain/shirt_black", [0, 0, 0, 0], "BLACK. HIDES THE GREASE."],
+		["STILL A SHIRT", "plain/shirt_teal", [0, 0, 0, 0], "FOUND IT AT THE LAUNDROMAT."],
+		["COUCH STRIPES", "plain/shirt_couch", [0, 0, 0, 0], "MATCHES YOUR GRANDMA'S SOFA. SMELLS LIKE IT TOO."],
+		["POPSICLE", "plain/shirt_popsicle", [0, 0, 0, 0], "FOUR FLAVORS. ALL OF THEM SUGAR."],
+		["LUGNUTS NO. 99", "league/shirt_lug", [0, 0, 0, 0], "0 AND 14. GREAT SNACKS THOUGH."],
+		["SAL'S SEPTIC", "league/shirt_sal", [0, 0, 0, 0], "PROUD SPONSOR OF LAST PLACE."],
+		["LAUNDRY DAY", "tank/tank_black", [0, 0, 0, 0], "THE LAST CLEAN THING YOU OWN."],
+		["HEAT STROKE", "tank/tank_coral", [0, 0, 0, 0], "SAME COLOR AS YOUR SHOULDERS."],
+		["SHOP RAG", "tank/tank_rag", [0, 0, 0, 0], "IT WAS A SHIRT. THEN IT WAS A RAG. WELCOME BACK."],
+		["MASH POTATOES", "tank/tank_mash", [0, 0, 0, 0], "NO GEARS. ALL GRAVY."],
+		["TAN LINES", "tank/tank_tan", [0, 0, 0, 0], "THEY STOP AT THE GLOVES."],
+		["MOLTO TARDI", "jersey/jersey_molto", [0, 0, 0, 0], "WON EVERYTHING IN '72. STILL LATE WITH YOUR PACKAGE."],
+		["PARK CHAMPION", "jersey/jersey_rainbow", [0, 0, 0, 0], "WORLD TITLE, PARKING LOT DIVISION."],
+		["RETURN TO SENDER", "jersey/jersey_post", [0, 0, 0, 0], "NEITHER RAIN NOR SNOW. MONDAYS, MAYBE."],
+		["9-TO-NEVER", "jersey/jersey_never", [0, 0, 0, 0], "OPEN LATE. CLOSED EMOTIONALLY."],
+		["NO SPONSOR", "jersey/jersey_blue", [0, 0, 0, 0], "NOBODY ASKED."],
+		["STILL NO SPONSOR", "jersey/jersey_wine", [0, 0, 0, 0], "WE CALLED AROUND."],
+		["HIGHLIGHTER", "wind/wind_hilite", [0, 0, 0, 0], "THEY STILL WON'T SEE YOU."],
+		["DRIZZLE", "wind/wind_grey", [0, 0, 0, 0], "WATER RESISTANT. SO ARE CATS."],
+		["NIGHT SHIFT", "wind/wind_night", [0, 0, 0, 0], "BLACK ON BLACK ON ASPHALT. BOLD."],
+		["PARACHUTE", "wind/wind_chute", [0, 0, 0, 0], "CATCHES WIND LIKE ONE TOO."],
+		["BUS SEAT", "wind/wind_bus", [0, 0, 0, 0], "SOMEBODY ALREADY STUCK GUM ON IT."],
+		["ZEBRA CROSSING", "wind/wind_zebra", [0, 0, 0, 0], "CARS STILL DON'T STOP FOR IT."],
+		["RIGHT HOOK", "hoodie/hoodie_hook", [0, 0, 0, 0], "HARDCORE. NO TURN SIGNAL."],
+		["DOOR ZONE", "hoodie/hoodie_door", [0, 0, 0, 0], "DOOM METAL. EVERY SONG ENDS THE SAME WAY."],
+		["HARDCOURT CLUB", "hoodie/hoodie_court", [0, 0, 0, 0], "POLO, THE KIND WITHOUT THE CHAMPAGNE."],
+		["GYM GREY", "hoodie/hoodie_grey", [0, 0, 0, 0], "NEVER BEEN TO ONE."],
+		["BRICK", "hoodie/hoodie_brick", [0, 0, 0, 0], "WARM. HEAVY. NOT FOR THROWING."],
+		["DEEP END", "hoodie/hoodie_teal", [0, 0, 0, 0], "THE STRINGS ARE UNEVEN. LEAVE IT."],
+		["MILD OLIVE", "surplus/surplus_olive", [0, 0, 0, 0], "FIVE BUCKS A POUND, BY THE BIN."],
+		["WET SAND", "surplus/surplus_sand", [0, 0, 0, 0], "THERE IS STILL SOME IN THE POCKETS."],
+		["OVERCAST", "surplus/surplus_slate", [0, 0, 0, 0], "GOES WITH EVERY SKY IN SEATTLE."],
+		["MUD SEASON", "surplus/surplus_mud", [0, 0, 0, 0], "YOU CAN'T TELL. THAT'S THE POINT."],
+		["SHRUBBERY", "surplus/surplus_shrub", [0, 0, 0, 0], "WORKS GREAT IN A HEDGE. LESS SO ON BROADWAY."]],
+	"BOTTOM": [["CUTOFFS", "cutoffs/cut_blue", [0, 0, 0, 0], "THESE USED TO BE JEANS."],
+		["CARGO SHORTS", "cargo/cargo_olive", [0, 0, 0, 0], "ELEVEN POCKETS. ALL ZIP TIES."],
+		["BIKE SHORTS", "lycra/lycra_91", [0, 0, 0, 0], "THE PADDING IS NOT NEGOTIABLE."],
+		["WORK PANTS", "work/work_tan", [0, 0, 0, 0], "ONE LEG ROLLED. YOU KNOW WHY."],
+		["BLACK CUTOFFS", "cutoffs/cut_black", [0, 0, 0, 0], "MORE HOLE THAN SHORT."],
+		["LAUNDROMAT BLUE", "cutoffs/cut_faded", [0, 0, 0, 0], "NINETEEN YEARS OF SPIN CYCLE."],
+		["BUSINESS CASUAL", "cutoffs/cut_khaki", [0, 0, 0, 0], "THESE HAD A MEETING ONCE."],
+		["WET CEMENT", "cargo/cargo_grey", [0, 0, 0, 0], "SOMEBODY WROTE THEIR NAME IN IT."],
+		["BLACK HOLE", "cargo/cargo_black", [0, 0, 0, 0], "THINGS GO IN THE POCKETS. THAT'S ALL WE KNOW."],
+		["TIGER STRIPE", "cargo/cargo_tiger", [0, 0, 0, 0], "YOU CAN HEAR THEM COMING."],
+		["DEEP POCKETS", "cargo/cargo_navy", [0, 0, 0, 0], "NOTHING IN THEM. RENT WAS DUE."],
+		["DIRT NAP", "cargo/cargo_brown", [0, 0, 0, 0], "WASHED ONCE. BY RAIN."],
+		["RUSTY ZIPPER", "cargo/cargo_rust", [0, 0, 0, 0], "STUCK HALFWAY SINCE MARCH."],
+		["JUST BLACK", "lycra/lycra_black", [0, 0, 0, 0], "GOES WITH ANY CRASH."],
+		["NOT QUITE BLACK", "lycra/lycra_navy", [0, 0, 0, 0], "IT'S NAVY. NOBODY NOTICED."],
+		["GREY AREA", "lycra/lycra_grey", [0, 0, 0, 0], "GREY LYCRA. YOU ARE BRAVE."],
+		["MOLTO SHORTS", "lycra/lycra_molto", [0, 0, 0, 0], "MATCHES THE JERSEY. STILL LATE."],
+		["PARK SHORTS", "lycra/lycra_rainbow", [0, 0, 0, 0], "THE REST OF THE WORLD TITLE."],
+		["POSTAGE DUE", "lycra/lycra_post", [0, 0, 0, 0], "SIGNED FOR. NEVER DELIVERED."],
+		["NEVER SHORTS", "lycra/lycra_never", [0, 0, 0, 0], "NO SHIRT, NO SHOES, NO SERVICE."],
+		["SOOT", "work/work_black", [0, 0, 0, 0], "CLEAN OR DIRTY? EXACTLY."],
+		["GRAPHITE", "work/work_grey", [0, 0, 0, 0], "HB. SMUDGES."],
+		["SECOND SHIFT", "work/work_navy", [0, 0, 0, 0], "PAYS THE SAME AS THE FIRST."],
+		["RAILROAD", "work/work_rail", [0, 0, 0, 0], "HICKORY STRIPE. NO TRAIN."],
+		["FIRST COAT", "work/work_paint", [0, 0, 0, 0], "FIVE KITCHENS AND ONE MISTAKE."],
+		["ROAD CREW", "work/work_orange", [0, 0, 0, 0], "STAND STILL AND THEY'LL HAND YOU A SHOVEL."],
+		["BANANA PEEL", "work/work_yellow", [0, 0, 0, 0], "WATCH YOUR STEP."],
+		["GYM CLASS", "runner/run_green", [0, 0, 0, 0], "PICKED LAST. STILL FAST."],
+		["ELECTRIC PINK", "runner/run_pink", [0, 0, 0, 0], "UNPLUG BEFORE WASHING."],
+		["LANE FOUR", "runner/run_blue", [0, 0, 0, 0], "RESERVED FOR FAVORITES. OOPS."],
+		["FALSE START", "runner/run_red", [0, 0, 0, 0], "DISQUALIFIED WITH STYLE."],
+		["NIGHT JOG", "runner/run_black", [0, 0, 0, 0], "RUNNING FROM SOMETHING."],
+		["CLASS OF '78", "runner/run_gold", [0, 0, 0, 0], "SHORTER THAN YOU REMEMBER."]],
+	"SHOES": [["CANVAS HI-TOPS", "hitop/canvas", [0, 0, 0, 0], "HOLES IN THEM BY FRIDAY."],
+		["SHELL-TOE LOWS", "lowtop/lowtop", [0, 0, 0, 0], "TOO CLEAN. FIX THAT."],
+		["CLIPLESS SHOES", "road/roadshoe", [0, 0, 0, 0], "CLACK CLACK CLACK CLACK."],
+		["FIRE HYDRANT", "hitop/hi_red", [0, 0, 0, 0], "PARK IN FRONT OF THEM. SEE WHAT HAPPENS."],
+		["DEEP END", "hitop/hi_blue", [0, 0, 0, 0], "NO LIFEGUARD ON DUTY."],
+		["WHITE TIGER", "hitop/hi_tiger", [0, 0, 0, 0], "ENDANGERED. SO ARE YOU."],
+		["SLOW JOGGER", "lowtop_run/low_tape", [0, 0, 0, 0], "IT'S 1972 AND YOUR KNEES ARE FINE."],
+		["LOWRIDER", "lowtop_run/low_rider", [0, 0, 0, 0], "SLOW AND LOW. MOSTLY SLOW."],
+		["LAWN CHAIR", "lowtop_run/low_lawn", [0, 0, 0, 0], "FOLDS UP WHEN YOU SIT DOWN."],
+		["CHERRY COLA", "lowtop_run/low_cola", [0, 0, 0, 0], "FLAT SINCE YESTERDAY."],
+		["FIVE-A-SIDE", "lowtop_hall/low_five", [0, 0, 0, 0], "INDOORS ONLY, SAYS THE BOX."],
+		["AWAY KIT", "lowtop_hall/low_away", [0, 0, 0, 0], "LOST IN THESE TOO."],
+		["GOALKEEPER", "lowtop_hall/low_keeper", [0, 0, 0, 0], "NOTHING GETS PAST. EXCEPT BUSES."],
+		["HANDBALL", "lowtop_hall/low_wall", [0, 0, 0, 0], "PLAYED AGAINST A WALL. LIKE YOU RIDE."],
+		["PIT LANE", "lowtop_pit/low_pit", [0, 0, 0, 0], "MADE FOR PEDALS. OTHER PEDALS."],
+		["PHOTO FINISH", "lowtop_pit/low_photo", [0, 0, 0, 0], "SECOND, BY A TOE."],
+		["POWDER BLUE", "lowtop_pit/low_powder", [0, 0, 0, 0], "MATCHES YOUR DAD'S TUXEDO."],
+		["DOUBLE YELLOW", "lowtop_pit/low_line", [0, 0, 0, 0], "NO PASSING. YOU'LL PASS."],
+		["CHECKED OUT", "slipon_deck/slip_check", [0, 0, 0, 0], "EVERY RECORD STORE HAS A PAIR."],
+		["BLACKOUT", "slipon_deck/slip_blackout", [0, 0, 0, 0], "NOTHING TO TIE. NOTHING TO SEE."],
+		["GREASE FIRE", "slipon_deck/slip_fire", [0, 0, 0, 0], "DO NOT PUT OUT WITH WATER."],
+		["POOL'S CLOSED", "slipon_deck/slip_pool", [0, 0, 0, 0], "YOU WENT IN ANYWAY."],
+		["OAT MILK", "slipon_rope/slip_oat", [0, 0, 0, 0], "A DOLLAR EXTRA."],
+		["BUY ONE", "slipon_rope/slip_navy", [0, 0, 0, 0], "SOMEBODY ELSE GETS THE OTHER."],
+		["DECKCHAIR", "slipon_rope/slip_deckchair", [0, 0, 0, 0], "SAND IN THE LEFT ONE. ALWAYS."],
+		["SEMESTER ABROAD", "slipon_rope/slip_abroad", [0, 0, 0, 0], "YOU CAME BACK DIFFERENT."]],
 	"BAG": [["RUSH 99", "messenger/bag", [0, 0, 0, 0], "SMELLS LIKE BLUEPRINTS AND COFFEE."],
 		["DAILY GRIND", "messenger/bag_b", [0, 0, 0, 0], "CARRIED THE NEWS, BACK WHEN THERE WAS ANY."],
 		["CAMO SLING", "sling/bag_c", [0, 0, 0, 0], "CAPACITY: ONE BURRITO."],
-		["ROLLTOP PACK", "rolltop/bag_roll", [0, 0, 0, 0], "WATERPROOF. THE REST OF YOU ISN'T."]],
-	"HEADWEAR": [["ATX99 RACING CAP", "cap", [0, 0, 0, 0], "BRIM UP. ALWAYS."],
-		["CLIMBER'S DOTS", "cap_dots", [0, 0, 0, 0], "YOU LIVE IN A FLAT TOWN."],
-		["WATCH CAP", "beanie", [0, 0, 0, 0], "98 DEGREES. STILL WEARING IT."],
-		["CREEK BUCKET", "bucket", [0, 0, 0, 0], "SMELLS LIKE BARTON SPRINGS."],
-		["TRAFFIC CONE", "cone", [0, 0, 0, 0], "TECHNICALLY HIGH VISIBILITY."],
-		["CITY HELMET", "helmet", [0, 0, 0, 0], "YOUR MOM CALLED. SHE'S PROUD."]]}
+		["ROLLTOP PACK", "rolltop/bag_roll", [0, 0, 0, 0], "WATERPROOF. THE REST OF YOU ISN'T."],
+		["GRAPE ESCAPE", "messenger/bag_grape", [0, 0, 0, 0], "FIVE PINS. ONE OF THEM IS HOLDING IT TOGETHER."],
+		["COO YOU", "messenger_flap/bag_pigeon", [0, 0, 0, 0], "SEWN ON BY HAND. MEANT FROM THE HEART."],
+		["HOUSE COLORS", "messenger_flap/bag_house", [0, 0, 0, 0], "OFFICIAL MERCHANDISE. NOBODY GOT PAID."],
+		["SHOW AND TELL", "sling/bag_abc", [0, 0, 0, 0], "RED, YELLOW, BLUE. NO NAPS."],
+		["NO FENDERS", "sling/bag_mud", [0, 0, 0, 0], "IT WAS YELLOW ON MONDAY."],
+		["OFFICE GREY", "sling/bag_grey", [0, 0, 0, 0], "CLEAN. ORGANIZED. SUSPICIOUS."],
+		["ROYAL FLUSH", "rolltop_neat/bag_royal", [0, 0, 0, 0], "ALL IN. MOSTLY LATE."],
+		["HARD TO FIND", "rolltop_neat/bag_pixel", [0, 0, 0, 0], "PUT IT DOWN ONCE. NEVER SAW IT AGAIN."],
+		["THANK YOU", "rolltop_neat/bag_thanks", [0, 0, 0, 0], "TEN CENTS AT THE REGISTER. HAVE A NICE DAY."],
+		["NONE", "none", [0, 0, 0, 0], "LOCK IN THE BACK POCKET. LIKE IT USED TO BE DONE."]],
+	"HEADWEAR": [["ATX99 RACING CAP", "cap/cap", [0, 0, 0, 0], "BRIM UP. ALWAYS."],
+		["CLIMBER'S DOTS", "cap/cap_dots", [0, 0, 0, 0], "YOU LIVE IN A FLAT TOWN."],
+		["WATCH CAP", "beanie/knit", [0, 0, 0, 0], "98 DEGREES. STILL WEARING IT."],
+		["CREEK BUCKET", "bucket/bucket", [0, 0, 0, 0], "SMELLS LIKE BARTON SPRINGS."],
+		["TRAFFIC CONE", "cone/cone", [0, 0, 0, 0], "TECHNICALLY HIGH VISIBILITY."],
+		["CITY HELMET", "helmet/helmet", [0, 0, 0, 0], "YOUR MOM CALLED. SHE'S PROUD."],
+		["TURBO CAP", "cap/cap_turbo", [0, 0, 0, 0], "MATCHES THE JERSEY. MATCHES NOTHING ELSE."],
+		["MOLTO CAP", "cap/cap_molto", [0, 0, 0, 0], "KEEPS THE ESPRESSO OUT OF YOUR EYES."],
+		["PARK CHAMP CAP", "cap/cap_rainbow", [0, 0, 0, 0], "NEVER WASHED. THE LUCK WOULD COME OUT."],
+		["POSTAGE DUE CAP", "cap/cap_post", [0, 0, 0, 0], "LEAVE IT WITH A NEIGHBOR."],
+		["9-TO-NEVER CAP", "cap/cap_never", [0, 0, 0, 0], "COMES WITH A FREE HOT DOG. DON'T."],
+		["GREASE TRAP", "cap/cap_black", [0, 0, 0, 0], "IT WAS BLACK WHEN YOU BOUGHT IT, TOO."],
+		["NO BRAKEMAN", "cap/cap_hickory", [0, 0, 0, 0], "CHOO CHOO. GET OUT OF THE WAY."],
+		["SKA PHASE", "cap/cap_check", [0, 0, 0, 0], "EVERYBODY HAD ONE. YOURS IS ONGOING."],
+		["PINK SLIP", "cap/cap_pink", [0, 0, 0, 0], "FIRED FROM THREE COURIER COMPANIES. SO FAR."],
+		["CHUKKER CAP", "cap/cap_court", [0, 0, 0, 0], "WORN AT THE COURT. BOTH KINDS."],
+		["LOOKOUT", "beanie/knit_black", [0, 0, 0, 0], "NOT A BURGLAR. JUST DRESSED LIKE ONE."],
+		["DEER SEASON", "beanie/knit_orange", [0, 0, 0, 0], "SO NOBODY SHOOTS YOU. NO PROMISES."],
+		["LOST AND FOUND", "beanie/knit_grey", [0, 0, 0, 0], "MOSTLY LOST. THE MOTHS FOUND IT."],
+		["HOT MUSTARD", "beanie/knit_mustard", [0, 0, 0, 0], "NOT A STAIN. THAT'S THE COLOR."],
+		["GRANDMA'S BEST", "beanie_pom/knit_gran", [0, 0, 0, 0], "SHE KNITS THEM. YOU LOSE THEM."],
+		["SKI LODGE", "beanie_pom/knit_ski", [0, 0, 0, 0], "NEAREST SNOW: 900 MILES."],
+		["MOP WATER", "bucket/bucket_black", [0, 0, 0, 0], "WAS BLACK. HAS SEEN THINGS."],
+		["JORTS FOR HEADS", "bucket/bucket_denim", [0, 0, 0, 0], "MADE FROM THE LEGS OF YOUR CUTOFFS."],
+		["TIGER BUCKET", "bucket/bucket_tiger", [0, 0, 0, 0], "GOES WITH THE SHORTS. YOU'RE STILL VISIBLE."],
+		["BEACH TOWEL", "bucket/bucket_towel", [0, 0, 0, 0], "SAND INCLUDED."],
+		["BACK OF THE BUS", "bucket/bucket_bus", [0, 0, 0, 0], "SOMEBODY IS MISSING A SEAT."],
+		["LIME CONE", "cone/cone_lime", [0, 0, 0, 0], "FOR WHEN ORANGE IS TOO SUBTLE."],
+		["RUN OVER", "cone/cone_wreck", [0, 0, 0, 0], "IT DID ITS JOB. ONCE."],
+		["BLACK ICE", "helmet/helmet_black", [0, 0, 0, 0], "INVISIBLE, BUT SAFE."],
+		["DUCT SEASON", "helmet/helmet_tape", [0, 0, 0, 0], "REPLACE AFTER ONE CRASH. OR DON'T."],
+		["SPONSORED", "helmet/helmet_stickers", [0, 0, 0, 0], "THE STICKERS ARE LOAD-BEARING."],
+		["WATERMELON", "helmet/helmet_melon", [0, 0, 0, 0], "THUMP IT. SOUNDS RIPE."],
+		["PYLON", "helmet/helmet_pylon", [0, 0, 0, 0], "PEOPLE WILL PARK NEXT TO YOU."],
+		["LEATHER HAIRNET", "helmet_hairnet/leather", [0, 0, 0, 0], "STATE OF THE ART, 1928."],
+		["NONE", "none", [0, 0, 0, 0], "YOUR HAIR. YOUR PROBLEM."],
+		["ORBITAL", "racer_orb/racer_white", [0, 0, 0, 0], "TWO SHELLS. ONE BRAIN CELL."],
+		["NIGHT SHIFT", "racer_orb/racer_night", [0, 0, 0, 0], "MOSTLY HOLES. THEY CHARGE FOR THE HOLES."],
+		["COLD PLUNGE", "racer_orb/racer_plunge", [0, 0, 0, 0], "YOU WON'T STOP TALKING ABOUT IT."],
+		["BUBBLE GUM", "racer_drop/racer_gum", [0, 0, 0, 0], "ALREADY CHEWED."],
+		["SOUR APPLE", "racer_drop/racer_apple", [0, 0, 0, 0], "MAKES THE SAME FACE YOU DO UPHILL."],
+		["ORANGE SODA", "racer_drop/racer_soda", [0, 0, 0, 0], "SHAKEN. DO NOT OPEN."],
+		["BLUE RASPBERRY", "racer_drop/racer_razz", [0, 0, 0, 0], "NOT A REAL FRUIT."],
+		["FJORD FOCUS", "racer_edge/racer_fjord", [0, 0, 0, 0], "FOLDED BY HAND IN THE DARK."],
+		["OSLO MOTION", "racer_edge/racer_oslo", [0, 0, 0, 0], "COSTS MORE THAN THE BIKE."],
+		["MIDNIGHT SUN", "racer_edge/racer_sun", [0, 0, 0, 0], "NOBODY SLEEPS. NOBODY BRAKES."],
+		["FOUR WATTS", "racer_aero/racer_watt", [0, 0, 0, 0], "A HUNDRED DOLLARS EACH."],
+		["SMOOTH BRAIN", "racer_aero/racer_smooth", [0, 0, 0, 0], "NOTHING TO SLOW THE AIR DOWN IN THERE."],
+		["FISHBOWL", "racer_bowl/racer_bowl", [0, 0, 0, 0], "THE WIND TUNNEL LAUGHED FIRST."],
+		["THEY KNOW", "racer_bowl/racer_probe", [0, 0, 0, 0], "THEY TOOK YOU. THEY BROUGHT YOU BACK."]]}
+const KINDS := {"cap": "RACING CAPS", "beanie": "BEANIES", "bucket": "BUCKET HATS", "cone": "TRAFFIC CONES", "helmet": "HELMETS", "racer": "RACE HELMETS", "plain": "PLAIN TEES", "tee": "T-SHIRTS", "league": "LITTLE LEAGUE", "tank": "TANK TOPS", "hoodie": "HOODIES", "surplus": "SURPLUS JACKETS", "jersey": "JERSEYS", "wind": "WINDBREAKERS",
+	"cutoffs": "CUTOFFS", "cargo": "CARGO SHORTS", "work": "WORK PANTS", "runner": "RUNNING SHORTS", "lycra": "BIKE SHORTS", "hitop": "HIGH-TOPS", "lowtop": "LOW-TOPS", "slipon": "SLIP-ONS", "road": "ROAD SHOES",
+	"messenger": "MESSENGER BAGS", "sling": "SLINGS", "rolltop": "ROLLTOPS", "none": "NONE"}      # what each type is called on the rack, in the order they come round
+const ON_ROW := {"plain": "JUST A TEE", "tee": "GRAPHIC TEE", "league": "VINTAGE TEE", "tank": "TANK TOP", "hoodie": "ZIP-UP HOODIE", "surplus": "SURPLUS JACKET", "jersey": "CYCLING JERSEY", "wind": "CYCLING WINDBREAKER",
+	"cap": "CYCLING CAP", "beanie": "BEANIE", "bucket": "BUCKET HAT", "cone": "TRAFFIC CONE", "helmet": "HELMET", "racer": "RACE HELMET", "cutoffs": "CUTOFFS", "cargo": "CARGO SHORTS", "work": "WORK PANTS", "runner": "RUNNING SHORTS", "lycra": "CYCLING SHORTS",
+	"hitop": "HIGH-TOPS", "lowtop": "LOW-TOPS", "slipon": "SLIP-ONS", "road": "CYCLING SHOES", "messenger": "MESSENGER BAG", "sling": "SLING BAG", "rolltop": "ROLLTOP PACK", "none": "NONE"}      # what the main menu calls a type. Bike parts go by their own names
 const RENAMED := {"TOP": "TEE", "HEADWEAR": "HAT"}      # what older save files call them
 
 # damage: bike damage taken. stall: time spent off the bike. grace: seconds of protection after remounting.
@@ -90,15 +246,23 @@ const DIFFICULTY := [
 const SONGS := [["race_1", "RED LIGHT ROMANCE", "DEAD SPOKES"], ["race_2", "NO REFUNDS, NO REGRETS", "SKID PATCH"],
 	["race_3", "DETENTION BICYCLE CLUB", "THE FLAT TIRES"], ["race_4", "LAST BUS OUT OF TOWN", "CHAIN WITCH"],
 	["race_5", "YOUR COUCH, MY PROBLEM", "TWO DOLLAR TUBES"], ["race_6", "32 SPOKES OF FURY", "U-LOCK CLAN"],
-	["race_7", "PORCH LIGHT SUNDAY", "CORNER STORE CREW"], ["race_8", "VILLAIN IN THE BIKE LANE", "IRON HELMET"]]
+	["race_7", "PORCH LIGHT SUNDAY", "CORNER STORE CREW"], ["race_8", "VILLAIN IN THE BIKE LANE", "IRON HELMET"],
+	["race_9", "HALF A TANK TO NEW HAVEN", "THE PARTS BIN"], ["race_10", "CHAIN GREASE SUMMER", "LATE FOR PRACTICE"], ["race_11", "LAST RITES, RED LIGHT", "THE PALLBEARINGS"],
+	["race_12", "HEADWIND FOR AUGUST", "MESA AVENUE"], ["race_13", "TIRE PATCH KISSES", "MILWAUKEE MITTENS"], ["race_14", "PAVEMENT AND PENNIES", "PRETTY STITCHES"], ["race_15", "YOU WIN, I CRASH", "GENTLY USED"],
+	["race_16", "DISPATCH THE AVALANCHE", "TWICE REMOVED"], ["race_17", "FIVE FLIGHTS UP", "WEDNESDAY VIGIL"],
+	["race_18", "LOADING DOCK, LOADING DOCK", "FIBBERS"], ["race_19", "MEET ME AT THE VELODROME", "THE ARCHDUKES"], ["race_20", "ELEVATOR ETIQUETTE", "WARM WARM WEATHER"]]
 
 var level := 0
 var song := -1
+var tune := ""                 # the file that is on, whatever it is
+var _deck := []                # songs still to come
 var difficulty := 1
 var loadout := {"FRAME": 0, "BARS": 0, "RIMS": 0, "CRANKS": 0, "TIRES": 0, "HEADWEAR": 0, "TOP": 0, "BOTTOM": 0, "SHOES": 0, "BAG": 0}
+var rider := "gus"            # who you are: an id in assets/characters.json. The outfit is the same for everybody
 var binds := {}
 var volumes := {}             # bus -> 0..LOUDEST
 var subtitles := true
+var blood := true             # a few drops when somebody goes down or takes a lock: scripts/blood.gd
 var fullscreen := -1          # 1 yes, 0 no, -1 never asked: then only if the window is too big for the screen
 var save_path := "user://garage.cfg"
 var args := OS.get_cmdline_user_args()
@@ -141,6 +305,7 @@ func _exit_tree() -> void:                                  # drop static caches
 	PixelUI.font = null
 	PixelUI.font_fine = null
 	PixelUI._files.clear()
+	PixelUI._sheets.clear()
 	PixelUI._fits.clear()
 
 
@@ -152,8 +317,10 @@ func load_settings() -> void:
 		loadout[k] = clampi(int(cfg.get_value("garage", k, cfg.get_value("garage", RENAMED.get(k, k), 0))), 0, PARTS[k].size() - 1)
 	difficulty = clampi(int(cfg.get_value("garage", "DIFFICULTY", 1)), 0, DIFFICULTY.size() - 1)
 	level = clampi(int(cfg.get_value("garage", "LEVEL", 0)), 0, CityMap.LEVELS.size() - 1)
+	rider = Riders.of(str(cfg.get_value("garage", "RIDER", ""))).id
 	for b in BUSES: volumes[b] = clampi(int(cfg.get_value("sound", b, LOUDEST)), 0, LOUDEST)
 	subtitles = bool(cfg.get_value("sound", "SUBTITLES", true))
+	blood = bool(cfg.get_value("display", "BLOOD", true))
 	fullscreen = clampi(int(cfg.get_value("display", "FULLSCREEN", -1)), -1, 1)
 	apply_volumes()
 	var old := int(cfg.get_value("controls", "BINDS", 1)) < BINDS
@@ -186,8 +353,10 @@ func save_settings() -> void:
 		cfg.set_value("garage", k, loadout[k])
 	cfg.set_value("garage", "DIFFICULTY", difficulty)
 	cfg.set_value("garage", "LEVEL", level)
+	cfg.set_value("garage", "RIDER", rider)
 	for b in BUSES: cfg.set_value("sound", b, volumes[b])
 	cfg.set_value("sound", "SUBTITLES", subtitles)
+	cfg.set_value("display", "BLOOD", blood)
 	cfg.set_value("display", "FULLSCREEN", fullscreen)
 	cfg.set_value("controls", "BINDS", BINDS)
 	for a in ACTIONS:
@@ -198,6 +367,7 @@ func save_settings() -> void:
 ## When the game opens.
 func open_window() -> void:
 	if "--test" in args or DisplayServer.get_name() == "headless": return
+	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN              # the menus draw their own pointer, see PixelUI
 	var room := DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen()).size
 	var need := DisplayServer.window_get_size_with_decorations()
 	if fullscreen == 1 or fullscreen == -1 and (need.x > room.x or need.y > room.y): _fill(true)
@@ -213,8 +383,7 @@ func toggle_fullscreen() -> void:
 
 func _fill(on: bool) -> void:                               # exclusive: the other kind leaves a line of pixels round the edge on Windows
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN if on else DisplayServer.WINDOW_MODE_WINDOWED)
-	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN if on else Input.MOUSE_MODE_VISIBLE
-
+	
 
 # ---------------------------------------------------------------- controls
 # A binding is a short string: "k:<physical keycode>", "b:<pad button>" or "a:<pad axis>:<sign>".
@@ -321,19 +490,65 @@ static func name_of(id: String) -> String:
 			return ("L" if n < JOY_AXIS_RIGHT_X else "R") + "-STICK " + dir
 
 
+## The same, for PixelUI to draw: the button itself where there is a picture of it.
+static func sign_of(id: String) -> String:
+	var called := name_of(id)
+	return PixelUI.buttons("{%s}" % called) if is_pad(id) and called in PixelUI.PADS else called
+
+
 ## Main binding for prompts, for whichever device is in use.
 func label(action: String) -> String:
-	return name_of(binds[action]["pad" if has_pad() else "key"][0])
+	return sign_of(binds[action]["pad" if has_pad() else "key"][0])
 
 
 func steer_label() -> String:
-	var l := label("left")
-	var r := label("right")
-	return "L-STICK" if l == "L-STICK LEFT" and r == "L-STICK RIGHT" else l + "/" + r
+	var dev := "pad" if has_pad() else "key"
+	var l := name_of(binds.left[dev][0])
+	var r := name_of(binds.right[dev][0])
+	if l.ends_with(" LEFT") and r == l.trim_suffix("LEFT") + "RIGHT":      # one thing, both ways
+		return PixelUI.buttons("{D-PAD LEFT/RIGHT}" if l == "D-PAD LEFT" else "{%s}" % l.trim_suffix(" LEFT"))
+	return label("left") + ("" if has_pad() else "/") + label("right")
+
+
+## What the game gives you to start with, for some of the categories.
+func reset_parts(cats: Array) -> void:
+	for cat in cats: loadout[cat] = 0
+
+
+## You: what you wear and ride, and who is in it.
+func outfit() -> Dictionary:
+	return loadout.merged({"WHO": rider})
 
 
 func option(cat: String, build: Dictionary) -> Array:
 	return PARTS[cat][build.get(cat, 0)]
+
+
+## What type of thing it is: every "messenger..." bag is one type, each of them a variant.
+static func kind(cat: String, i: int) -> String:
+	return PARTS[cat][i][1].get_slice("/", 0).get_slice("_", 0)
+
+
+## What the main menu says you have on: the type if it has a name there, or else the piece itself.
+func on_row(cat: String) -> String:
+	return ON_ROW.get(kind(cat, loadout[cat]), PARTS[cat][loadout[cat]][0])
+
+
+## Name of the texture it is made of.
+static func cloth(cat: String, i: int) -> String:
+	return PARTS[cat][i][1].get_slice("/", 1)
+
+
+static func kinds(cat: String) -> Array:
+	var all := []
+	for i in PARTS[cat].size(): if not kind(cat, i) in all: all.append(kind(cat, i))
+	var sorted := KINDS.keys().filter(func(k: String) -> bool: return k in all)
+	return sorted if sorted.size() == all.size() else all      # bike parts have no types
+
+
+## Everything of one type, as places in PARTS[cat].
+static func variants(cat: String, what: String) -> Array:
+	return range(PARTS[cat].size()).filter(func(i: int) -> bool: return kind(cat, i) == what)
 
 
 func stats(build: Dictionary) -> Array:
@@ -345,7 +560,7 @@ func stats(build: Dictionary) -> Array:
 
 
 func has_pad() -> bool:
-	return not Input.get_connected_joypads().is_empty()
+	return "--pad" in args or not Input.get_connected_joypads().is_empty()      # --pad: for pictures
 
 
 func stream(id: String, loop := false) -> AudioStreamWAV:
@@ -381,6 +596,7 @@ func duck(db: float) -> void:
 
 
 func music(id: String, loop := true) -> void:
+	tune = id
 	_music.stream = stream(id, loop)
 	_music.volume_db = MUSIC_DB
 	_music.play()
@@ -397,8 +613,12 @@ static func any_press(e: InputEvent) -> bool:
 	return from_event(e) != "" or (e is InputEventMouseButton or e is InputEventAction) and e.pressed
 
 
-## Random race track, never the same one twice in a row. Returns [file, title, band].
+## The next race track off a shuffled deck: all of them before any comes round again, and never the same one twice in a row. Returns [file, title, band].
 func race_music() -> Array:
-	song = randi() % SONGS.size() if song < 0 else (song + 1 + randi() % (SONGS.size() - 1)) % SONGS.size()
+	if _deck.is_empty():
+		_deck = range(SONGS.size())
+		_deck.shuffle()
+		if _deck.back() == song: _deck.reverse()
+	song = _deck.pop_back()
 	music(SONGS[song][0])
 	return SONGS[song]

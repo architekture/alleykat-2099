@@ -4,7 +4,7 @@ import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 from texlib import Tex, text_mask, glyph
-import cities_tex, cities2_tex
+import bags_tex, cities_tex, cities2_tex, tops_tex, bottoms_tex, hats_tex, shoes_tex, people_tex, pads_tex
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets")
 GLOW = 40
@@ -44,29 +44,12 @@ def font(name="alley", k=1):
 def fonts():
     font()
     font("alley2", 2)
+    pads_tex.sheet(1, lambda g: g).save(os.path.join(ROOT, "fonts", "pads.png"))
+    pads_tex.sheet(2, fine).save(os.path.join(ROOT, "fonts", "pads2.png"))
 
 # ---------------------------------------------------------------- rider
-def skull_wheel(t, cx, cy, c):
-    t.circle(cx, cy, 11, c, 9)
-    for a in np.arange(0, np.pi, np.pi / 6):
-        t.line(cx - np.cos(a) * 9, cy - np.sin(a) * 9, cx + np.cos(a) * 9, cy + np.sin(a) * 9, "#777777")
-    t.circle(cx, cy - 1, 6, c); t.rect(cx - 3, cy + 4, 6, 3, c)
-    t.rect(cx - 4, cy - 2, 3, 3, "#101010"); t.rect(cx + 1, cy - 2, 3, 3, "#101010")
-    for i in (-2, 0, 2): t.rect(cx + i, cy + 5, 1, 2, "#101010")
-
 def rider():
-    for name, base, ink, title in (("shirt", "#1b1b20", "#e8e4d4", ("DEAD", "SPOKES")),
-                                   ("shirt_b", "#b9b4a5", "#a01818", ("CHAIN", "WITCH")),
-                                   ("shirt_c", "#5c1420", "#f0c040", ("SKID", "PATCH"))):
-        t = Tex(128, 64, base, seed=3).noise(7).noise(6, 4)
-        t.text(title[0], 64, 8, ink, 1, center=True)          # u=.5 is the chest
-        skull_wheel(t, 64, 28, ink)
-        t.text(title[1], 64, 42, ink, 1, center=True)
-        for i, city in enumerate(("TOUR 2099", "AUSTIN", "HOUSTON", "MARFA")):   # back print wraps the seam
-            m = text_mask(city); x0 = -(m.shape[1] // 2)
-            for j, k in zip(*np.nonzero(m)): t.a[12 + i * 9 + j, (x0 + k) % 128, :3] = Tex(1, 1, ink).a[0, 0, :3]
-        t.rect(0, 0, 128, 2, ink, mix=.35).shade_v(1.08, .8); out(t, name)
-    t = Tex(32, 32, "#1b1b20").noise(8).shade_v(1.1, .85).rect(0, 29, 32, 2, "#34343c"); out(t, "sleeve")
+    t = Tex(32, 32, "#1b1b20").noise(8).shade_v(1.1, .85).rect(0, 29, 32, 2, "#34343c"); out(t, "shirt_arm")
     t = Tex(64, 64, "#48688f", seed=5).noise(12).noise(8, 2)
     for x in (0, 32): t.rect(x, 0, 1, 64, "#2c4468"); t.rect(x + 2, 0, 1, 64, "#b08a45", mix=.5)
     t.rect(12, 18, 12, 16, "#7f9fc0", mix=.5); t.rect(40, 30, 9, 7, "#c9b79a")   # worn patch + hole
@@ -127,7 +110,7 @@ def rider():
             w = int((11 - s) * .42); t.rect(16 + np.cos(th) * s - w / 2, 16 + np.sin(th) * s - w / 2, w + 1, w + 1, "#22408c", 255)
     out(t, "patch")
     t = Tex(128, 64, "#1f2126", seed=6).noise(8).noise(5, 2)                      # messenger bag: flap face
-    t.rect(0, 0, 128, 3, "#e8641c"); t.rect(4, 50, 120, 3, "#e8641c"); t.rect(4, 3, 2, 48, "#e8641c"); t.rect(122, 3, 2, 48, "#e8641c")
+    [t.rect(*r, "#ffd21e") for r in ((0, 0, 128, 3), (4, 50, 120, 3), (4, 3, 2, 48), (122, 3, 2, 48))]      # yellow piping
     for x in (28, 92): t.rect(x, 0, 9, 64, "#34373f"); t.rect(x + 1, 44, 7, 5, "#c6ccd4")
     t.rect(44, 38, 41, 6, "#cfd6de"); t.rect(44, 40, 41, 1, "#9aa4b0")            # reflective strip
     t.rect(47, 12, 35, 18, "#101114"); t.text("RUSH", 65, 15, "#e8641c", center=True); t.text("99", 65, 23, "#cfd6de", center=True)
@@ -337,6 +320,13 @@ def props():
     t = Tex(32, 32, "#ffffff", 0)
     yy, xx = np.mgrid[0:32, 0:32]; d = np.hypot(xx - 15.5, yy - 15.5) / 16
     t.a[..., 3] = np.clip(1 - d, 0, 1) * 255; out(t, "soft")
+    for name, seed, big, n in (("blood_splat", 850, 7.5, 13), ("blood_drip", 851, 7.0, 4)):      # stains on the road: scripts/blood.gd
+        t = Tex(32, 32, "#7a0a12", 0, seed); r = t.r; c = 16
+        for k in range(9): a = r.uniform(0, 2 * np.pi); t.circle(c + np.cos(a) * big * .6, c + np.sin(a) * big * .6, big * r.uniform(.35, .7), "#7a0a12", alpha=255)
+        t.circle(c, c, big, "#7a0a12", alpha=255)
+        for k in range(n):                                                        # thrown off the edge, smaller the further they got
+            a, d = r.uniform(0, 2 * np.pi), r.uniform(1.1, 2.0) * big; d = min(d, 14); t.line(c + np.cos(a) * big * .7, c + np.sin(a) * big * .7, c + np.cos(a) * d * .8, c + np.sin(a) * d * .8, "#7a0a12", 1, 255); t.circle(c + np.cos(a) * d, c + np.sin(a) * d, r.uniform(.7, 1.9), "#7a0a12", alpha=255)
+        t.circle(c - 2, c - 2, big * .45, "#9a1620"); t.noise(5); out(t, name)
     t = Tex(16, 8, "#0a0810", 0); t.line(0, 1, 7, 5, "#0a0810", 2, 255); t.line(15, 1, 8, 5, "#0a0810", 2, 255); out(t, "bat")
 
 def tucson():
@@ -514,15 +504,11 @@ def fits():
     t = Tex(32, 32, "#ff2a8a", seed=142)
     for k in range(-1, 4): t.line(k * 12, 32, k * 12 + 16, 0, P[(k + 1) % 5], 5)
     for x in range(0, 32, 2): t.rect(x, 32 - t.r.integers(1, 10), 2, 12, "#e8e0d0", 0)
-    t.rect(10, 8, 7, 4, "#e8e0d0", 0); t.noise(5); out(t, "jersey_sleeve")
-    # ---- bottoms
+    t.rect(10, 8, 7, 4, "#e8e0d0", 0); t.noise(5); out(t, "jersey_arm")
+    # ---- cloth of cargo shorts and work pants, for what hangs on the rail (the ones people wear: bottoms_tex.py)
     t = Tex(64, 64, "#6e7148", seed=143).noise(9).noise(7, 3)
     for x in (0, 32): t.rect(x, 0, 1, 64, "#4a4c30"); t.rect(x + 2, 0, 1, 64, "#8c8f62", mix=.6)
     t.rect(0, 58, 64, 1, "#4a4c30"); t.rect(0, 62, 64, 2, "#55583a"); out(t, "cargo")
-    t = Tex(32, 32, "#6e7148", seed=144).noise(8).rect(0, 0, 32, 32, "#4a4c30", mix=.12).rect(1, 1, 30, 9, "#7c8052").rect(1, 10, 30, 1, "#3c3e28").rect(14, 6, 4, 3, "#2c2c20").rect(15, 11, 2, 20, "#565a3a"); out(t, "cargo_pocket")
-    t = Tex(64, 64, "#17171c", seed=145).noise(4)
-    for x in (10, 42): t.rect(x, 0, 12, 64, "#ff2a8a"); t.rect(x + 3, 0, 2, 64, "#ffd21e"); t.rect(x + 8, 0, 2, 64, "#18c8c0")
-    t.rect(0, 55, 64, 9, "#26262e"); t.text("GRIP", 4, 57, "#e8e4d4"); t.text("GRIP", 36, 57, "#e8e4d4"); t.shade_v(1.15, .9); out(t, "lycra")
     t = Tex(64, 64, "#8a6f4a", seed=146).noise(8).noise(6, 3)
     for x in (0, 32): t.rect(x, 0, 1, 64, "#5c4830"); t.rect(x + 2, 0, 1, 64, "#b89a6c", mix=.6)
     t.rect(8, 30, 15, 20, "#7a613f"); t.rect(8, 30, 15, 1, "#b89a6c"); t.rect(8, 49, 15, 1, "#b89a6c"); t.scratches(9, ["#33291c", "#2a2a2a"], 6); out(t, "canvaspant")
@@ -541,7 +527,6 @@ def fits():
     t = Tex(128, 64, "#b8301f", seed=149).noise(8).noise(5, 2); t.rect(0, 0, 128, 21, "#efe4c8"); t.rect(0, 21, 128, 3, "#17171c")    # colour-blocked paper-route bag
     t.rect(4, 58, 120, 2, "#efe4c8"); t.text("DAILY GRIND", 64, 7, "#17171c", 1, center=True)
     for x in (28, 92): t.rect(x, 0, 9, 64, "#17171c"); t.rect(x + 1, 46, 7, 5, "#c6ccd4")
-    t.circle(64, 41, 13, "#efe4c8"); t.circle(64, 41, 10, "#17171c"); [t.line(64, 41, 64 + np.cos(a) * 9, 41 + np.sin(a) * 9, "#efe4c8") for a in np.arange(0, 6.2, np.pi / 4)]; t.circle(64, 41, 3, "#ffd21e")
     t.scratches(10, ["#7a1c10", "#d8644c"]); out(t, "bag_b")
     t = Tex(128, 64, "#2c3a30", seed=150).noise(6)                                                                                     # camo sling
     for k in range(60): t.circle(t.r.integers(0, 128), t.r.integers(0, 64), t.r.integers(3, 8), ("#4c5c3a", "#1a2420", "#77734a", "#2c3a30")[k % 4])
@@ -599,6 +584,13 @@ def garage():
     t = Tex(64, 64, "#3a2230", seed=165).noise(8)                                                                                      # threadbare rug
     for k, c in enumerate(("#a8442a", "#d8a040", "#2a6a6a", "#a8442a")): t.rect(4 + k * 6, 4 + k * 6, 56 - k * 12, 56 - k * 12, c); t.rect(6 + k * 6, 6 + k * 6, 52 - k * 12, 52 - k * 12, "#3a2230")
     t.noise(14).scratches(20, ["#6a5a50"], 6); out(t, "rug")
+    t = Tex(116, 256, "#d9d2bd", seed=91)                                            # height chart. The lines are where the garage camera sees them behind somebody that tall
+    at = lambda feet: 256 * (1 - (1.02 + (feet * .3048 - 1.02) * 1.35) / 2.55)
+    for k in range(10, 28):
+        y = round(at(k / 4)); full = k % 4 == 0; half = k % 2 == 0
+        for x0 in ((0,) if full else (0, 90 if half else 100)): t.rect(x0, y, 116 if full else (26 if half else 16), 2 if full else 1, "#2a2430")
+        if full: [t.text("%d" % (k // 4), x, y - 17, "#c2271f" if k == 24 else "#2a2430", 2) for x in (6, 100)]
+    t.noise(10).scratches(14, ["#b8ae94"], 8); out(t, "heights")
     # ---- the bedroom corner
     t = Tex(64, 64, "#4a3a78", seed=300).noise(7)                                                                                      # duvet cover: little bolts, one bleach stain
     for k in range(8):
@@ -665,5 +657,5 @@ def peds():
     t = Tex(32, 32, "#d8d8d8", seed=202).noise(10); t.rect(0, 0, 32, 10, "#ececec"); t.rect(0, 10, 32, 1, "#7a7a7a"); t.rect(13, 8, 6, 5, "#c8b46a"); cell(30, t)
     cell(31, Tex(32, 32, "#bfeaff", 0, seed=203).noise(6)); out(T, "peds")
 
-for fn in (fonts, rider, bike, ground, facades, signs, props, tucson, sanfran, fits, garage, peds, cities_tex.build, cities2_tex.build): fn()
+for fn in (fonts, rider, bike, ground, facades, signs, props, tucson, sanfran, fits, garage, peds, bags_tex.build, tops_tex.build, bottoms_tex.build, hats_tex.build, shoes_tex.build, people_tex.build, cities_tex.build, cities2_tex.build): fn()
 print("textures:", len(os.listdir(os.path.join(ROOT, "textures"))))

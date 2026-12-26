@@ -125,6 +125,11 @@ func _looks() -> void:
 
 
 func _input(e: InputEvent) -> void:
+	PixelUI.watch(e)
+	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT and screen is Race and screen.mode == Race.PLAY and (screen.hud.paused or screen.over):
+		get_viewport().set_input_as_handled()
+		screen.hud.ui.click()
+		return
 	if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_TAB:
 		_looks()
 		get_viewport().set_input_as_handled()
@@ -148,10 +153,24 @@ func _on_race(action: String) -> void:
 		"garage": menu("garage")
 
 
+func _on_pause_menu(i: int) -> void:
+	if i < 0:
+		_pause(false)
+		return
+	Game.sfx("select", -6.0)
+	match Hud.PAUSE[i]:
+		"RESTART": race()
+		"SKIP SONG":                                          # and stay: the next one may be no better
+			screen.next_song()
+			screen.hud.row = i
+		"GARAGE": menu("garage")
+
+
 func _pause(on: bool) -> void:
 	get_tree().paused = on
 	screen.hud.paused = on
 	screen.hud.row = 0
+	if not screen.hud.picked.is_connected(_on_pause_menu): screen.hud.picked.connect(_on_pause_menu)
 
 
 func _process(dt: float) -> void:
@@ -173,10 +192,6 @@ func _process(dt: float) -> void:
 	elif on.call("menu_up") or on.call("menu_down"):
 		screen.hud.row = posmod(screen.hud.row + (-1 if on.call("menu_up") else 1), Hud.PAUSE.size())
 		Game.sfx("blip", -8.0)
-	elif on.call("accept"):
-		Game.sfx("select", -6.0)
-		match Hud.PAUSE[screen.hud.row]:
-			"RESTART": race()
-			"GARAGE": menu("garage")
+	elif on.call("accept"): _on_pause_menu(screen.hud.row)
 	elif on.call("quit_race"): menu("garage")
 	elif on.call("pause") or on.call("back"): _pause(false)

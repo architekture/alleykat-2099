@@ -4,6 +4,8 @@ var out := ""
 var _posted := false
 
 func _ready() -> void:
+	for id in Riders.ids():
+		if id in Game.args: Game.rider = id                       # any set, with somebody else on the bike
 	out = Game.args[0]
 	AudioServer.set_bus_mute(0, true)
 	get_window().size = Vector2i(1920, 1080)
@@ -114,7 +116,7 @@ func rooms() -> void:
 		var m := Menu.new()
 		add_child(m)
 		m.page = "garage"
-		m._pan(2)
+		m._pan(Menu.FITS)
 		await frames(90)
 		await snap("room_%d" % i)
 		m.queue_free()
@@ -151,17 +153,21 @@ func menu() -> void:
 
 ## The bed and the laptop: on the way there, each kind of row, and the key list.
 func options() -> void:
-	var m := _menu(2)
+	var m := _menu(Menu.FITS)
 	await frames(60)
 	m._pan(1)
 	for i in 5:
 		await frames([14, 14, 14, 20, 90][i])
 		await snap("options_in%d" % i)
-	for k in [["ANNOUNCER", 3], ["OPPONENTS", 5], ["MUSIC", 10], ["SUBTITLES", 0], ["CONTROLS", 0]]:
-		m.row = Menu.SETTINGS.find(k[0])
-		for i in k[1]: m._swap(-1)
+	for k in [["SOUND", "ANNOUNCER", 3], ["SOUND", "OPPONENTS", 5], ["SOUND", "SUBTITLES", 0], ["SOUND", "SOUND TEST", 11], ["GAME", "DIFFICULTY", 1], ["GAME", "BLOOD", 0], ["GAME", "BACK", 0]]:
+		if m.folder != k[0]:
+			if m.folder != "": m._close()
+			m._open(k[0])
+		m.row = m.settings().find(k[1])
+		for i in k[2]: m._swap(-1)
 		await frames(20)
-		await snap("options_" + k[0].to_lower())
+		await snap("options_" + k[1].to_lower().replace(" ", "_"))
+	m._close()
 	m.page = "controls"
 	m.crow = 1
 	await frames(120)
@@ -177,6 +183,108 @@ func options() -> void:
 		await frames(9)
 		await snap("options_out%d" % i)
 
+## Every screen with something to press or click on it. With --pad: the controller's buttons.
+func prompts() -> void:
+	var m := _menu()
+	await frames(100)
+	PixelUI.mouse = Vector2(120, 34 + 12 * 3) * PixelUI.FINE
+	m.t = 100.1                                             # when the race button is lit
+	await frames(3)
+	await snap("prompts_races")
+	for section in [Menu.BIKE, Menu.WHO, Menu.FITS]:
+		m._pan(section - m.section)
+		m._move(-m.row)
+		PixelUI.mouse = Vector2(100, 37 + 14 * 2) * PixelUI.FINE
+		await frames(110)
+		await snap("prompts_" + Menu.TABS[section].to_lower())
+		if section == Menu.WHO: continue
+		for k in 2:
+			m._swap(1)
+			m._move(1)
+		m._move(5 - m.row)
+		m._reset()
+		PixelUI.mouse = Vector2(100, 37 + 14 * 6) * PixelUI.FINE
+		await frames(60)
+		await snap("prompts_%s_reset" % Menu.TABS[section].to_lower())
+		m.sure = false
+	m._move(1)
+	m._open_rack()
+	PixelUI.mouse = Vector2(100, 53 + 21 * 2 + 9) * PixelUI.FINE
+	await frames(60)
+	await snap("prompts_rack")
+	m._close()
+	m._look_round()
+	await frames(60)
+	await snap("prompts_spin")
+	m._close()
+	m._pan(1)
+	await frames(200)
+	PixelUI.mouse = Vector2(260, 100) * PixelUI.FINE
+	await frames(3)
+	await snap("prompts_options")
+	m._open("SOUND")
+	m.row = 6
+	m._swap(-1)
+	PixelUI.mouse = Vector2(330, 118) * PixelUI.FINE
+	await frames(10)
+	await snap("prompts_sound")
+	m._close()
+	m._open("GAME")
+	await frames(3)
+	await snap("prompts_game")
+	m._close()
+	m.page = "controls"
+	m.crow = 1
+	await frames(160)
+	await snap("prompts_keys")
+	m.page = "garage"
+	m._pan(1)
+	m._ask_leave()
+	await frames(120)
+	await snap("prompts_leave")
+	m.free()
+	var r := Race.new()
+	add_child(r)
+	await frames(60)
+	await snap("prompts_start")
+	r.countdown = 0.0
+	r.player.bars = 2
+	r.hud.now_playing = "THE ARCHDUKES - MEET ME AT THE VELODROME"
+	r.player.balance = 50.0
+	r.age = 1.0
+	await frames(30)
+	await snap("prompts_song")
+	r.hud.paused = true
+	PixelUI.mouse = Vector2(240, 158) * PixelUI.FINE
+	await frames(3)
+	await snap("prompts_pause")
+
+## Everybody in front of the height chart, in a few outfits, then the walk over to the rail and back.
+func riders() -> void:
+	var m := _menu(Menu.WHO)
+	await frames(100)
+	for i in Riders.all.size():
+		await snap("rider_%d" % i)
+		m._move(1)
+		if i == 0:
+			for k in 3:
+				await frames(6)
+				await snap("rider_turn%d" % k)
+		await frames(110)
+	for d in [1, -1]:
+		m._pan(d)
+		for k in 8:
+			await frames(7)
+			await snap("rider_walk%s%d" % ["" if d > 0 else "_back", k])
+		await frames(80)
+		await snap("rider_there" if d > 0 else "rider_back")
+	m._pan(-1)
+	await frames(100)
+	await snap("rider_bike")
+	m.page = "title"
+	await frames(120)
+	await snap("rider_title")
+
 func station() -> void:                                     # the repair stand, row by row
 	var m := _menu(1)
 	for i in 5:
@@ -186,7 +294,7 @@ func station() -> void:                                     # the repair stand, 
 		await snap("station_%d" % i)
 
 func _gear(cat: String) -> void:
-	var m := _menu(2)
+	var m := _menu(Menu.FITS)
 	m.row = Menu.CATS[Menu.FITS].find(cat)
 	for k in Game.PARTS[cat].size():
 		m._inspect()
@@ -201,9 +309,9 @@ func shoes() -> void: await _gear("SHOES")
 func bags() -> void: await _gear("BAG")
 
 func idle() -> void:                                        # nobody touching anything
-	var m := _menu(2)
+	var m := _menu(Menu.FITS)
 	Game.loadout.merge({"TOP": 4, "HEADWEAR": 5, "BOTTOM": 3, "SHOES": 1, "BAG": 3}, true)
-	m.rig.setup(Game.loadout)
+	m.rig.setup(Game.outfit())
 	m.row = 2
 	m.look_t = 0.0
 	for i in 8:
@@ -211,7 +319,7 @@ func idle() -> void:                                        # nobody touching an
 		await snap("idle_%d" % i)
 
 func fit_check() -> void:                                  # close-ups of the places where clothes and hands meet
-	var m := _menu(2)
+	var m := _menu(Menu.FITS)
 	m.set_process(false)
 	m.ui.visible = false
 	var n := 0
@@ -269,7 +377,7 @@ func worn() -> void:                                        # every outfit on a 
 		var r := RiderRig.new()
 		root.add_child(b)
 		root.add_child(r)
-		var fit := {"BARS": i % 3, "TOP": i % 5, "BOTTOM": i % 4, "SHOES": i % 3, "BAG": i % 4, "HEADWEAR": 5 - i}
+		var fit := {"BARS": i % 3, "TOP": i % 5, "BOTTOM": [5, 28, 9, 19, 23, 27][i], "SHOES": i % 3, "BAG": i % 4, "HEADWEAR": 5 - i}
 		b.setup(fit)
 		r.setup(fit)
 		b.crank_angle = i * 1.1
@@ -282,6 +390,35 @@ func worn() -> void:                                        # every outfit on a 
 		cam.look_at(Vector3(3.1, 0.85, 0) if v[0] in ["back", "front"] else (Vector3(5.6, 0.9, 0) if v[0] == "side" else Vector3(0.6, 0.9, 0)))
 		await frames(2)
 		await snap("worn_" + v[0])
+
+func jackets() -> void:                                     # everything with a new cut, on the bike: riding, looking round, tucked, swinging, with every kind of bag
+	var root := Node3D.new()
+	add_child(root)
+	get_viewport().scaling_3d_scale = 1.0
+	root.add_child(Psx.environment())
+	root.add_child(Psx.sun())
+	var cam := Camera3D.new()
+	cam.fov = 30
+	root.add_child(cam)
+	var look := ["wind/wind_chute", "hoodie/hoodie_brick", "surplus/surplus_sand", "hoodie/hoodie_hook", "wind/wind_zebra", "surplus/surplus_shrub"]
+	for i in 6:
+		var b := BikeVisual.new()
+		var r := RiderRig.new()
+		root.add_child(b)
+		root.add_child(r)
+		var fit := {"BARS": i % 3, "TOP": Game.PARTS.TOP.find_custom(func(o: Array) -> bool: return o[1] == look[i]), "BOTTOM": i % 4, "SHOES": i % 3, "BAG": [0, 3, 2, 3, 5, 0][i], "HEADWEAR": [5, 2, 0, 5, 3, 1][i]}
+		b.setup(fit)
+		r.setup(fit)
+		b.crank_angle = i * 1.1
+		b.pose(0, 0)
+		b.position.x = i * 1.25
+		r.position = b.position
+		r.ride(b, 0.0, 0.0, 0.45 if i == 2 else 0.0, 1, 0.0, 0.7 if i == 1 else 0.0, 0.0, 1.0 if i in [3, 4] else 0.0)
+	for v in [["back", Vector3(3.1, 2.0, 7.0)], ["front", Vector3(3.1, 1.6, -7.2)], ["hood", Vector3(0.4, 2.2, 2.4)], ["roll", Vector3(3.6, 1.7, -2.6)]]:
+		cam.position = v[1]
+		cam.look_at({"hood": Vector3(1.25, 1.35, 0), "roll": Vector3(2.5, 1.2, 0)}.get(v[0], Vector3(3.1, 0.85, 0)))
+		await frames(2)
+		await snap("jackets_" + v[0])
 
 func rivals() -> void:                                      # all of them on their own bikes, five to a picture
 	var root := Node3D.new()
@@ -1203,3 +1340,373 @@ func asks() -> void:
 	r.hud.paused = true
 	await frames(3)
 	await snap("asks_pause")
+
+
+## Everything there is to wear, one picture a slot: each piece from the front and the back, sharper than the game shows it, with its name and where it comes from in Game.PARTS.
+func wardrobe() -> void:                                    # or `wardrobe bag` for one slot, `wardrobe headwear racer` for one type
+	var wanted: String = "" if Game.args.size() < 3 or Game.args[2].begins_with("--") else Game.args[2]
+	var only: String = "" if Game.args.size() < 4 or Game.args[3].begins_with("--") else Game.args[3]
+	const CELL := Vector2i(480, 560)
+	const VIEWS := {"HEADWEAR": [1.73, 0.92, 0.5], "TOP": [1.20, 1.15, 0.0], "BOTTOM": [0.62, 1.45, 0.4], "SHOES": [0.10, 0.62, 0.9], "BAG": [1.22, 1.15, 0.0]}      # height, how much fits in, turn
+	get_viewport().scaling_3d_scale = 1.0
+	var root := Node3D.new()
+	add_child(root)
+	var env := Psx.environment()
+	env.environment = env.environment.duplicate()
+	env.environment.background_mode = Environment.BG_COLOR
+	env.environment.background_color = Color("6c6480")
+	env.environment.fog_enabled = false
+	env.environment.ambient_light_color = Color(0.6, 0.6, 0.6)       # plain daylight: the colours as painted
+	root.add_child(env)
+	var cam := Camera3D.new()
+	cam.fov = 20
+	root.add_child(cam)
+	var sun := Psx.sun()
+	sun.light_color = Color.WHITE
+	sun.light_energy = 0.66
+	root.add_child(sun)
+	var l := CanvasLayer.new()
+	var tag := PixelUI.new()
+	add_child(l)
+	l.add_child(tag)
+	var words := ["", ""]
+	tag.draw.connect(func() -> void:
+		tag.draw_rect(Rect2(0, tag.size.y - 34, tag.size.x, 34), Color(0.05, 0.02, 0.09))
+		tag.txt(words[0], tag.size.x / 2, tag.size.y - 29, PixelUI.YEL, 1, 1)
+		tag.txt(words[1], tag.size.x / 2, tag.size.y - 14, PixelUI.CYAN, 1, 1))
+	var sheets := []                                      # [name, slot, which pieces]
+	for cat in VIEWS:
+		if not wanted in ["", cat.to_lower()]: continue
+		if Game.PARTS[cat].size() < 7: sheets.append([cat.to_lower(), cat, range(Game.PARTS[cat].size())])
+		else: for k in Game.kinds(cat).filter(func(t: String) -> bool: return only in ["", t]): sheets.append(["%s-%s" % [cat.to_lower(), k], cat, Game.variants(cat, k)])
+	for s in sheets:
+		var cat: String = s[1]
+		var sheet := Image.create(CELL.x * s[2].size(), CELL.y * 2, false, Image.FORMAT_RGB8)
+		for col in s[2].size():
+			var i: int = s[2][col]
+			var r := RiderRig.new()
+			root.add_child(r)
+			r.setup({"TOP": 0, cat: i})
+			r.stand(0.0, 0.0, 0.0)
+			if cat != "BAG":
+				r.parts.Bag.visible = false
+				r.lock_bag.visible = false
+			for back in 2:
+				var a: float = VIEWS[cat][2] + PI * back
+				var at := Vector3(0, VIEWS[cat][0], 0)
+				cam.position = at + Vector3(sin(a), 0.12, -cos(a)) * VIEWS[cat][1] / 2.0 / tan(deg_to_rad(10.0))
+				cam.look_at(at)
+				sun.rotation = cam.rotation + Vector3(-0.5, 0.5, 0)
+				words[0] = Game.PARTS[cat][i][0]
+				words[1] = Game.PARTS[cat][i][1].to_upper()
+				tag.queue_redraw()
+				await frames(3)
+				await RenderingServer.frame_post_draw
+				var pic := get_viewport().get_texture().get_image()
+				var wide := pic.get_height() * CELL.x / CELL.y
+				pic = pic.get_region(Rect2i((pic.get_width() - wide) / 2, 0, wide, pic.get_height()))
+				pic.convert(Image.FORMAT_RGB8)
+				pic.resize(CELL.x, CELL.y, Image.INTERPOLATE_LANCZOS)
+				sheet.blit_rect(pic, Rect2i(Vector2i.ZERO, CELL), Vector2i(CELL.x * col, CELL.y * back))
+			r.free()
+		sheet.save_png("%s/%s.png" % [out, s[0]])
+
+
+## The FITS menu on each type of one slot: `types top`.
+func types() -> void:
+	var cat: String = Game.args[2].to_upper()
+	var m := _menu(Menu.FITS)
+	m.row = Menu.CATS[Menu.FITS].find(cat)
+	for i in Game.kinds(cat).size():
+		m._wear(cat, Game.variants(cat, Game.kinds(cat)[i])[0])
+		await frames(70)
+		await snap("%s-%d" % [Game.args[2], i])
+
+## Everybody you can play, `people [outfit]...`: from the front, side and back, on the bike, tucked, close up.
+func people() -> void:
+	var root := Node3D.new()
+	add_child(root)
+	var env := Psx.environment()
+	env.environment = env.environment.duplicate()
+	env.environment.background_mode = Environment.BG_COLOR
+	env.environment.background_color = Color("6c6480")
+	env.environment.fog_enabled = false
+	env.environment.ambient_light_color = Color(0.6, 0.6, 0.6)
+	root.add_child(env)
+	var sun := Psx.sun()
+	sun.light_color = Color.WHITE
+	sun.light_energy = 0.66
+	root.add_child(sun)
+	get_viewport().scaling_3d_scale = 1.0
+	var cam := Camera3D.new()
+	cam.fov = 24
+	root.add_child(cam)
+	var bike := BikeVisual.new()
+	root.add_child(bike)
+	var place := func(cat: String, key: String) -> int: return Game.PARTS[cat].find_custom(func(o: Array) -> bool: return o[1] == key)
+	const OUTFITS := [["none", "tee/shirt", "cutoffs/cut_blue", "none", 0], ["cap/cap_molto", "jersey/jersey_molto", "lycra/lycra_molto", "messenger/bag", 2], ["beanie_pom/knit_gran", "hoodie/hoodie_hook", "work/work_tan", "sling/bag_c", 1],
+		["none", "tank/tank_black", "runner/run_pink", "rolltop/bag_roll", 0], ["helmet/helmet_stickers", "surplus/surplus_olive", "cargo/cargo_tiger", "none", 1], ["bucket/bucket_denim", "wind/wind_chute", "lycra/lycra_black", "none", 2],
+		["racer_bowl/racer_bowl", "jersey/jersey_turbo", "lycra/lycra_black", "none", 1], ["racer_drop/racer_gum", "tee/shirt", "cutoffs/cut_blue", "messenger/bag", 2], ["racer_aero/racer_smooth", "wind/wind_chute", "lycra/lycra_black", "rolltop/bag_roll", 0]]
+	var wanted := range(OUTFITS.size()).filter(func(i: int) -> bool: return str(i) in Game.args)
+	for f in wanted if wanted else range(OUTFITS.size()):
+		var k: Array = OUTFITS[f]
+		for id in Riders.ids():
+			var fit := {"WHO": id, "HEADWEAR": place.call("HEADWEAR", k[0]), "TOP": place.call("TOP", k[1]), "BOTTOM": place.call("BOTTOM", k[2]), "BAG": place.call("BAG", k[3]), "SHOES": f % 3 if f < 6 else [14, 18, 7][f - 6], "BARS": k[4]}
+			var r := RiderRig.new()
+			root.add_child(r)
+			r.setup(fit)
+			bike.setup(fit)
+			bike.crank_angle = 0.0
+			bike.pose(0, 0)
+			for v in ["front", "side", "back", "ride", "tuck", "face", "nape", "left"]:
+				bike.visible = v in ["ride", "tuck"]
+				if bike.visible: r.ride(bike, 0.0, 0.0, 0.0, 1, 0.0, 0.0, 0.0, 1.0 if v == "tuck" else 0.0)
+				else: r.idle(0.3, {})
+				var near: bool = v in ["face", "nape", "left"]
+				var at := Vector3(0, (r.parts.Torso.transform * r.parts.Head.position).y + 0.13 if near else (1.0 if bike.visible else 0.93), 0)
+				var a: float = {"front": 0.35, "side": 1.45, "back": PI + 0.3, "ride": 1.25, "tuck": 0.9, "face": 0.45, "nape": PI - 0.6, "left": -0.9}[v]
+				cam.look_at_from_position(at + Vector3(sin(a), 0.12, -cos(a)) * (1.25 if near else 4.9), at)
+				await frames(2)
+				await snap("p%d-%s-%s" % [f, v, id])
+			r.free()
+
+## Portraits: from the front, half turned, from the side, from behind and from above, bare-headed. Any rider ids: only them.
+func faces() -> void:
+	var root := Node3D.new()
+	add_child(root)
+	root.add_child(Psx.environment())
+	var sun := Psx.sun()
+	sun.light_color = Color.WHITE
+	sun.light_energy = 0.66
+	root.add_child(sun)
+	get_viewport().scaling_3d_scale = 1.0
+	var cam := Camera3D.new()
+	cam.fov = 24
+	root.add_child(cam)
+	var some := Riders.ids().filter(func(id: String) -> bool: return id in Game.args)
+	for id in some if some else Riders.ids():
+		var r := RiderRig.new()
+		root.add_child(r)
+		r.setup({"WHO": id, "HEADWEAR": Game.variants("HEADWEAR", "none")[0], "TOP": Game.variants("TOP", "tank")[0], "BAG": Game.variants("BAG", "none")[0]})
+		r.stand(0.0, 0.0, 0.0)
+		var at: Vector3 = r.parts.Torso.transform * r.parts.Head.position + Vector3(0, 0.12, -0.01)
+		var n := 0
+		for v in [Vector2(0.0, 0.06), Vector2(0.7, 0.06), Vector2(PI / 2, 0.06), Vector2(-0.7, 0.06), Vector2(PI - 0.3, 0.3), Vector2(PI, 1.6)]:
+			cam.look_at_from_position(at + Vector3(sin(v.x), v.y, -cos(v.x)).normalized() * 1.15, at)
+			await frames(2)
+			await snap("face-%s-%d" % [id, n])
+			n += 1
+		r.free()
+
+## A strip of frames of somebody standing around, from two sides: fidget <id> <from second> <to second> <frames a second> <bag> [what they are seeing to, from the start until half a second before the end]
+func fidget() -> void:
+	var root := Node3D.new()
+	add_child(root)
+	root.add_child(Psx.environment())
+	var sun := Psx.sun()
+	sun.light_color = Color.WHITE
+	sun.light_energy = 0.66
+	root.add_child(sun)
+	get_viewport().scaling_3d_scale = 1.0
+	var cam := Camera3D.new()
+	cam.fov = 24
+	root.add_child(cam)
+	var r := RiderRig.new()
+	root.add_child(r)
+	var a := Game.args.slice(Game.args.find("fidget") + 1)
+	r.setup({"WHO": a[0], "HEADWEAR": Game.variants("HEADWEAR", "none")[0], "TOP": 0, "BAG": Game.variants("BAG", a[4])[0]})
+	for v in [["front", -0.5], ["back", PI - 0.9]]:
+		var t := float(a[1])
+		var n := 0
+		while t < float(a[2]):
+			var k := smoothstep(0.0, 1.0, minf(1.0, minf(t - float(a[1]), float(a[2]) - 0.1 - t) * 2.4))      # as fast as in the menu
+			r.idle(t, {} if a[5] == "idle" else {a[5]: maxf(k, 0.0)})
+			cam.look_at_from_position(Vector3(sin(v[1]), 0.1, -cos(v[1])) * (3.0 if a[5] in ["idle", "HEADWEAR"] else 4.6) + Vector3(0, 1.45 if a[5] in ["idle", "HEADWEAR"] else 1.05, 0), Vector3(0, 1.42 if a[5] in ["idle", "HEADWEAR"] else 1.02, 0))
+			await frames(2)
+			await snap("%s-%s-%02d" % [a[0], v[0], n])
+			t += 1.0 / float(a[3])
+			n += 1
+
+## Bare-headed and in a few hats, riding, from behind and from the front.
+func heads() -> void:
+	var root := Node3D.new()
+	add_child(root)
+	root.add_child(Psx.environment())
+	root.add_child(Psx.sun())
+	var cam := Camera3D.new()
+	cam.fov = 28
+	root.add_child(cam)
+	var bike := BikeVisual.new()
+	root.add_child(bike)
+	var n := 0
+	for k in [["none", "hoodie", 0.0], ["none", "tee", 1.0], ["cap/cap_molto", "jersey/jersey_molto", 0.0], ["cap/cap_never", "jersey/jersey_never", 1.0], ["helmet_hairnet/leather", "wind", 0.0], ["beanie_pom/knit_gran", "surplus", 1.0]]:
+		var fit := {"HEADWEAR": Game.PARTS.HEADWEAR.find_custom(func(o: Array) -> bool: return o[1] == k[0]), "TOP": Game.PARTS.TOP.find_custom(func(o: Array) -> bool: return o[1].begins_with(k[1])), "BAG": n % 4}
+		var r := RiderRig.new()
+		root.add_child(r)
+		r.setup(fit)
+		bike.setup(fit)
+		bike.pose(0, 0)
+		r.ride(bike, 0.3, 0.0, 0.0, 1, 0.0, 0.0, 0.0, k[2])
+		for a in [0.3, 2.5]:
+			var at := Vector3(0, 1.35, 0.0)
+			cam.look_at_from_position(at + Vector3(sin(a), 0.2, cos(a)) * 2.4, at)
+			await frames(3)
+			await snap("heads-%d-%d" % [n, 0 if a < 1.0 else 1])
+		r.free()
+		n += 1
+
+## No bag: the U-lock in the back pocket of every kind of pants, under every kind of top, standing and riding.
+func pocket() -> void:
+	var root := Node3D.new()
+	add_child(root)
+	root.add_child(Psx.environment())
+	root.add_child(Psx.sun())
+	var cam := Camera3D.new()
+	cam.fov = 28
+	root.add_child(cam)
+	get_viewport().scaling_3d_scale = 0.6
+	var bike := BikeVisual.new()
+	root.add_child(bike)
+	var n := 0
+	for k in [["cutoffs", "tee"], ["cargo", "tank"], ["work", "surplus"], ["runner", "hoodie"], ["lycra", "jersey"], ["work", "wind"]]:
+		var fit := {"BAG": Game.variants("BAG", "none")[0], "BOTTOM": Game.variants("BOTTOM", k[0])[0], "TOP": Game.variants("TOP", k[1])[0]}
+		var r := RiderRig.new()
+		root.add_child(r)
+		r.setup(fit)
+		bike.setup(fit)
+		for how in 4:
+			bike.visible = how > 1
+			if how < 2: r.stand(0.0, 0.0, 0.0)
+			else:
+				bike.crank_angle = n * 1.1
+				bike.pose(0, 0)
+				r.ride(bike, 0.3, 0.0, 0.0, 1, 0.0, 0.0, 0.0, how - 2.0)
+			var at := Vector3(0, 1.05, 0.1)
+			var a: float = [0.35, 1.25, 0.25, 0.9][how]
+			cam.look_at_from_position(at + Vector3(sin(a), 0.25, cos(a)) * [1.7, 1.7, 2.6, 2.6][how], at)
+			await frames(3)
+			await snap("pocket-%d-%d" % [n, how])
+		r.free()
+		n += 1
+
+## The clothes rack, unfolding and open on each kind of thing.
+func variants() -> void:
+	var m := _menu(Menu.FITS)
+	await frames(60)
+	for k in [["BAG", 5], ["BAG", 8], ["BAG", 10], ["TOP", 1], ["TOP", 11], ["TOP", 19], ["TOP", 39], ["TOP", 30], ["HEADWEAR", 7], ["HEADWEAR", 34], ["BOTTOM", 1], ["BOTTOM", 28], ["BOTTOM", 18], ["BOTTOM", 24], ["SHOES", 1], ["HEADWEAR", 46], ["SHOES", 20]]:
+		m.row = Menu.CATS[Menu.FITS].find(k[0])
+		m.look_t = 0.0
+		Game.loadout[k[0]] = k[1]
+		m._open_rack()
+		if k[1] == 5: m._browse(1)
+		for i in 3:
+			await frames([8, 8, 60][i])
+			if i == 2 or k[1] == 5: await snap("rack-%s-%d-%d" % [k[0].to_lower(), k[1], i])
+		if k[1] == 5:
+			await frames(150)
+			await snap("rack-bag-5-3")
+		m.pick = -1
+		await frames(20)
+
+## What a crash and a U-lock leave on the road, through the camera you play with: `blood seattle`.
+func blood() -> void:
+	post()
+	Game.level = maxi(0, CityMap.LEVELS.find(Game.args[2]))
+	var r := Race.new()
+	add_child(r)
+	var p := r.player
+	r.countdown = 0.0
+	for b in r.bikes: b.state = Bike.S.RIDE
+	r.traffic.target = 0
+	for c in r.traffic.cars.duplicate(): c.queue_free()
+	r.traffic.cars.clear()
+	await frames(50)
+	var o: Bike = r.bikes[1]
+	p.vel = p.forward() * 9.0
+	o.ai = null
+	o.place_at(p.pos + p.forward() * 1.5 + Vector2(-p.forward().y, p.forward().x) * 1.5, p.heading)
+	o.vel = p.vel
+	o.struck(p, Vector2(-p.forward().y, p.forward().x))
+	for i in 3:
+		await frames(5)
+		await snap("blood-lock-%d" % i)
+	await frames(30)
+	p.vel = p.forward() * 11.0
+	p.crash("CAR", -p.forward(), 10.0)
+	for i in 6:
+		await frames([5, 8, 20, 25, 40, 60][i])
+		await snap("blood-crash-%d" % i)
+
+## The whole bike, everybody on it, and the outfit, turning in the middle of the screen.
+func spins() -> void:
+	var m := _menu(Menu.BIKE)
+	for k in [[Menu.BIKE, "gus"], [Menu.WHO, "gus"], [Menu.WHO, "vik"], [Menu.WHO, "sol"], [Menu.WHO, "mina"], [Menu.FITS, "sol"], [Menu.FITS, "vik"]]:
+		if m.section != k[0]: m._pan(k[0] - m.section)
+		Game.rider = k[1]
+		if k[0] == Menu.WHO: m.row = Riders.ids().find(k[1])
+		m._dress()
+		await frames(100)
+		if k[1] == "gus": await snap("spin-%d-%s-hint" % [k[0], k[1]])
+		await _tap("spin")
+		for i in 4:
+			await frames([8, 60, 200, 200][i])
+			await snap("spin-%d-%s-%d" % [k[0], k[1], i])
+		await _tap("back")
+		await frames(20)
+
+## Everybody pedaling on the track drops, the longest reach: a few moments of one turn of the cranks.
+func pedal() -> void:
+	Game.loadout.BARS = 2
+	var m := _menu(Menu.WHO)
+	await frames(30)
+	for id in Riders.ids():
+		Game.rider = id
+		m.row = Riders.ids().find(id)
+		m._dress()
+		await _tap("spin")
+		await frames(30)
+		m.turntable.turn = 1.5 * PI + 0.2
+		for i in 4:
+			await frames(13)
+			await snap("pedal-%s-%d" % [id, i])
+		await _tap("back")
+		await frames(20)
+
+## The two views that show a face: the pop-up from the front, and the camera on HEADWEAR.
+func closest() -> void:
+	var m := _menu(Menu.WHO)
+	await frames(30)
+	var some := Riders.ids().filter(func(id: String) -> bool: return id in Game.args)
+	for id in some if some else Riders.ids():
+		Game.rider = id
+		m._dress()
+		await _tap("spin")
+		m.turntable.turn = 0.0
+		await frames(40)
+		await snap("closest-%s-0" % id)
+		await _tap("back")
+		m._pan(1)
+		m.row = 0
+		await frames(150)
+		await snap("closest-%s-1" % id)
+		m._pan(-1)
+		await frames(20)
+
+func _tap(action: String) -> void:
+	for down in [true, false]:
+		var e := InputEventAction.new()
+		e.action = action
+		e.pressed = down
+		Input.parse_input_event(e)
+		await frames(2)
+
+func bagrace(k: int) -> void:                                # bagrace_<city>: three bags at racing distance
+	Game.level = maxi(k, 0)
+	CityMap.load_level(Game.level)
+	for bag in [5, 6, 11]:
+		Game.loadout.BAG = bag
+		var r: Race = await _stage(3, Vector2(-130, -1000))
+		await _wait(60)
+		await snap("race-%d" % bag)
+		r.queue_free()
+		await frames(3)

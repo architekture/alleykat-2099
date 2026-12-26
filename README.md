@@ -35,16 +35,24 @@ A PS1-style messenger race through condensed, near-future cities. Godot 4.8 + Bl
 | Look back / reset / pause | D-pad down / Back / Start | Q / R / Esc |
 | Fullscreen | | F11 |
 
-**Menu:** any button gets you off the title screen. Q / E (LB / RB) pans between Races, Bike, Fits and Options, and goes round at the ends. Up / down (W / S) picks a row. Left / right (A / D, D-pad) or Enter (A) changes it; on Races, left / right crosses to the other column. Enter on a city, or R (Start) anywhere, starts the race. Esc (B) asks whether to go back to the title screen or exit the game.
+**Menu:** any button gets you off the title screen. Q / E (LB / RB) pans between Races, Bike, Rider, Fits and Options, and goes round at the ends. Up / down (W / S) picks a row. Left / right (A / D, D-pad) changes it, and in Fits, Enter (A) opens the rack: every variant of what you have on, turning slowly. Enter (A) there puts it on, Esc (B) leaves things as they were. V (Y) on Bike, Rider and Fits opens the whole thing in the middle of the screen, turning at the same speed: the bare bike, the rider pedaling it, or the rider standing around in the outfit; V (Y) or Esc (B) closes it. On Races, left / right crosses to the other column. Enter on a city, or R (Start) anywhere, starts the race. Esc (B) asks whether to go back to the title screen or exit the game.
 
-**Paused:** restart the race or go to the garage. Restart is already picked, so Start then A (Esc then Enter) starts over. Esc (B or Start) resumes. Backspace is a shortcut to the garage.
+**Mouse:** everything in the menu can be clicked: sections, rows, arrows, sliders (drag them), and the prompts along the bottom. The first click on a row picks it, the second does what Enter does. On the clothes rack that is look, then wear. The wheel scrolls. Pause and results work too. Any key or button puts the pointer away.
+
+**RESET**, under the parts on BIKE and FITS, goes back to what the game gave you. It asks once. BIKE leaves your clothes alone, and FITS leaves your bike and rider alone.
+
+**Paused:** restart the race, skip the song or go to the garage. Skipping plays the next song right away and stays paused, so you can skip again. Restart is already picked, so Start then A (Esc then Enter) starts over. Esc (B or Start) resumes. Backspace is a shortcut to the garage.
 
 **Left alone** it runs like an arcade cabinet: film, title, demo race, title, demo race, title, film. Any button skips the film or a demo. The title waits 30 seconds, or 15 once the loop is running (top of `scripts/main.gd`).
 
 - **The film** is not a video. It puts the game's own riders on real streets, picks five places at random each time, and cuts on the bar to `intro.wav` (`intro_song` in `tools/make_audio.py`). In `scripts/film.gd`, `SCENES` is the edit, `CARDS` the text, `RACES` / `CRUISES` / `FINISHES` the places, and `_shoot` the cameras.
 - **Demo races** start on a good stretch of a random city (`DEMOS`, one per city) and last 45 seconds. They never touch your bike, city, difficulty or save.
 
-**Options:** the laptop on the bed. Difficulty, remapping, subtitles, and five volumes: announcer, opponents, drivers (and people on the sidewalk), ambient (every sound effect) and music. Hold left / right to run a slider. Voices play a line at the new volume. All of it is saved.
+**Options:** the laptop on the bed. It opens on three windows, and Esc (B) closes the one you are in. All of it is saved.
+
+- **Sound:** five volumes (announcer, opponents, drivers and people on the sidewalk, ambient for every sound effect, music) and subtitles. Hold left / right to run a slider. Voices play a line at the new volume. **Sound test:** left / right plays the next song, Enter (A) stops and starts it. It keeps playing while you move the other sliders, until you leave Sound.
+- **Game:** difficulty, and blood on or off.
+- **Controls:** remapping.
 
 - **The finish:** everybody skids to a stop sideways past the line, each to a spot of their own. Steer as you cross to choose which way you come round.
 - **Draft:** sit within 2 m of the wheel ahead for up to 12% more speed, for as long as you stay there.
@@ -64,9 +72,13 @@ These are the defaults. Remap them in the game under **Options > Controls** in t
 
 **Windows build:** `tools/build_windows.sh` makes a zip with one `.exe` in `build/windows/` (64-bit Intel or AMD). Needs the export templates for your Godot version (Editor > Manage Export Templates), not Windows. Settings are in `export_presets.cfg`.
 
+**Mac build:** `tools/build_mac.sh` makes a zipped app in `build/mac/` (Apple Silicon, macOS 13 or later). Needs a Mac and the same export templates. It is signed but not notarized: a Mac that downloaded it refuses the first time, until you allow it under System Settings > Privacy & Security > Open Anyway.
+
 **Record a video:** `tools/record.sh film`, `tools/record.sh demo tokyo` (any city) or `tools/record.sh attract` (two intros, two demos, the titles between) puts a 1080p60 MP4 with sound in `build/videos/`. Add `small` for half the file size. A game window opens while it records and closes by itself. You can cover or minimise it, just do not close it. Needs Blender, which does the MP4. `attract` uses about 5 GB of disk while it works.
 
-**Test:** `tests/run.sh` (a couple of minutes, headless). Flicker checks: `tests/flicker.py`. Screenshots: `tests/shots.tscn` with `tour_tokyo`, `ride_tokyo`, `zoo_tokyo` (any city), or `look_tokyo x,z,x,z` to stand somewhere and look somewhere else. Frame times: `legs tokyo` (every street), `drive tokyo` (55 s of a race), and `census` to count what a city makes the renderer draw.
+**Test:** `tests/run.sh` (a couple of minutes, headless). Every screen with a prompt on it: `prompts`, with `--pad` for the controller's buttons. Clothes, front and back, one sheet each: `wardrobe`, `wardrobe bag` or `wardrobe headwear racer` in `tests/shots.tscn`. Flicker checks: `tests/flicker.py`. Screenshots: `tests/shots.tscn` with `tour_tokyo`, `ride_tokyo`, `zoo_tokyo` (any city), or `look_tokyo x,z,x,z` to stand somewhere and look somewhere else. Frame times: `legs tokyo` (every street), `drive tokyo` (55 s of a race), and `census` to count what a city makes the renderer draw.
+
+**Add a character:** an entry in `assets/characters.json` with their body in metres (`tools/people_models.py` explains the rows), a face in `tools/people_tex.py`, a head and a haircut in `PEOPLE` in `tools/people_models.py`. Run `tools/make_textures.py`, then `blender -b -P tools/build_models.py -- riders`: that also cuts the whole wardrobe to their size. The menu picks it up. Add `clip <id>` to `tests/run.sh`: it checks clothes, hands and reach on the new body.
 
 **Add a city:** copy the nearest `scripts/level_*.gd`, add its name to `LEVELS` in `scripts/city_map.gd`, add a rival to `ROSTER` in `scripts/rival.gd` and a stretch of road to `DEMOS` in `scripts/film.gd`, write its models as a function in `tools/cities2_models.py` (add it to `CITIES`) and its facades, shops and signs in `tools/cities2_tex.py` (earlier cities are in `cities_models.py` and `cities_tex.py`). Set `LEFT` for left-hand traffic, `CARS` for local vehicles, `MOOD` for sky and weather (`MOODS` in `scripts/psx.gd`). The menu and globe pick it up. To rebuild one model set: `blender -b -P tools/build_models.py -- tokyo`. Check it with `levels 1 <city>` and `crowd 1 <city>` as in `tests/run.sh`.
 
@@ -76,11 +88,15 @@ These are the defaults. Remap them in the game under **Options > Controls** in t
 | Difficulty levels, starting bars, share of rude drivers | `DIFFICULTY` in `scripts/game.gd` |
 | Draft distance and boost, nutrition bar boost | constants at the top of `scripts/bike.gd` |
 | Top speed, acceleration | `setup()` in `scripts/bike.gd` |
-| Songs | `tools/make_audio.py`, list in `SONGS` in `scripts/game.gd` |
+| Blood: how much, how big, how long it stays | `scripts/blood.gd` |
+| Songs | 1 to 8: `tools/make_audio.py`. 9 to 20: `tools/make_songs.py`, played by `tools/band.py` (name songs to render only those). List in `SONGS` in `scripts/game.gd` |
+| Controller button pictures | `tools/pads_tex.py`, in text as `{A}`, `{LB}`, `{D-PAD UP}` (`buttons()` in `scripts/pixel_ui.gd`) |
 | Voice lines, voices | `assets/voice/lines.json`, `VOICES` in `tools/make_voices.py` |
 | When people speak | `scripts/voices.gd` |
 | Default controls | `ACTIONS` in `scripts/game.gd` |
-| Parts and their stats, clothes, shoes, bags | `PARTS` in `scripts/game.gd` (models: `rider()` in `tools/build_models.py`) |
+| Playable characters: names, ages, stories, body measurements | `assets/characters.json` (heads and hair: `tools/people_models.py`, faces and tattoos: `tools/people_tex.py`) |
+| Parts and their stats, clothes, shoes, bags | `PARTS` in `scripts/game.gd` (models: `rider()` in `tools/build_models.py`, bag designs: `tools/bags_tex.py`, tops: `tools/tops_tex.py`, bottoms: `tools/bottoms_tex.py`, hats and hair: `tools/hats_tex.py`; race helmets, low-tops and slip-ons: `tools/gear_models.py`, shoe designs: `tools/shoes_tex.py`) |
+| Clothes rack: size, speed and lighting of the turning model | `scripts/gear_view.gd` (layout: `_rack` in `scripts/menu.gd`) |
 | Menu stations, camera angles, globe | `scripts/menu.gd` (models: `garage()` and `bedroom()` in `tools/build_models.py`) |
 | Options on the laptop | `SETTINGS` and `Laptop_` in `scripts/menu.gd`; volumes are `BUSES` in `scripts/game.gd` |
 | Finish line skid: where they stop, closing poses, camera | `_plan_stop()` in `scripts/bike.gd`, `skid_stop()` in `scripts/rider_rig.gd`, `PHOTO` in `scripts/race.gd` |

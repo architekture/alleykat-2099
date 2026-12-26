@@ -54,6 +54,8 @@ func _ready() -> void:
 		if Game.DIFFICULTY[i][0].to_lower() in Game.args: Game.difficulty = i
 	for i in CityMap.LEVELS.size():
 		if CityMap.LEVELS[i] in Game.args: Game.level = i
+	for id in Riders.ids():
+		if id in Game.args: Game.rider = id
 	seed(int(Game.args[1]) if Game.args.size() > 2 else 1)
 	AudioServer.set_bus_mute(0, true)
 	await call(Game.args[0])
@@ -290,6 +292,43 @@ func ulock() -> void:
 		hit = await until(func() -> bool: return p.flinch > 0.0, 60) >= 0
 	check(hit, "AI racers swing back")
 
+## Drops when somebody goes down or takes a lock, stains where they land, nothing when it is off or too far to see.
+func blood() -> void:
+	boot()
+	var stains := func() -> int: return r.blood._next[0] + r.blood._next[1]
+	put(Vector2(-134, -1000), Vector2.DOWN, 3, 12.0)
+	await ticks(5)
+	check(r.blood.drops.is_empty() and stains.call() == 0, "a clean road to begin with")
+	p.crash("CAR", Vector2.UP, 10.0)
+	check(r.blood.drops.size() == 10, "going down sheds %d drops" % r.blood.drops.size())
+	await until(func() -> bool: return r.blood._next[0] > 0, 120)
+	check(r.blood._next[0] == 1, "one bigger stain where they hit the ground")
+	await ticks(90)
+	var n: int = stains.call()
+	check(n == 17 and r.blood.drops.is_empty() and r.blood._air.visible_instance_count == 0, "every drop lands and stays (%d stains)" % n)
+	for at in [p.position, p.position + Vector3(9, 3, 0), Vector3(-40, 9, 300)]:      # road and sidewalk
+		var flat := Blood.lie(at, 0.3)
+		check(absf(flat.origin.y - CityMap.height(Vector2(at.x, at.z)) - 0.025) < 0.001 and flat.basis.y.normalized().y > 0.95, "a stain lies on the ground at %.0f, %.0f" % [at.x, at.z])
+	var o := r._add_bike("DUMMY", Rival.ROSTER[0][1])
+	o.state = Bike.S.RIDE
+	o.place_at(p.pos + Vector2(2, 4), PI)
+	o.struck(p, Vector2.LEFT)
+	check(o.state == Bike.S.RIDE and r.blood.drops.size() == 7, "a lock that lands: %d drops, still riding" % r.blood.drops.size())
+	await ticks(90)
+	n = stains.call()
+	o.place_at(p.pos + Vector2(0, 100), PI)
+	o.crash("WALL", Vector2.UP, 8.0)
+	check(r.blood.drops.is_empty(), "nothing for somebody 100 m away")
+	Game.blood = false
+	p.state = Bike.S.RIDE
+	put(Vector2(-134, -960), Vector2.DOWN, 3, 12.0)
+	p.crash("CAR", Vector2.UP, 10.0)
+	await ticks(90)
+	check(r.blood.drops.is_empty() and stains.call() == n, "nothing at all with BLOOD off")
+	Game.blood = true
+	for i in 300: r.blood.stain(p.position, 0.2, 1)
+	check(r.blood._ground[1].visible_instance_count == Blood.STAINS, "the oldest stains go after %d" % Blood.STAINS)
+
 func jam() -> void:
 	boot()
 	put(Vector2(-134, -1000), Vector2.DOWN, 3)
@@ -315,29 +354,121 @@ func jam() -> void:
 		await get_tree().physics_frame
 	check(worst < 60.0, "no permanent gridlock: longest standstill %d s" % worst)
 
+func _look(m: Menu) -> String:                              # which meshes and materials ended up on screen
+	var look := ""
+	for c in (m.bike if m.section == Menu.BIKE else m.rig).find_children("*", "MeshInstance3D", true, false):
+		look += str(c.mesh.get_rid().get_id())
+		for k in c.mesh.get_surface_count(): look += "/%d" % c.get_surface_override_material(k).get_instance_id()
+	return look
+
+## Everybody can be picked, in the clothes you have on; and whoever it is, is who you look at in the rack, who races and who is there next time.
+func _pick_rider(m: Menu) -> void:
+	var fit := Game.loadout.duplicate()
+	var looks := {}
+	var ids := Riders.ids()
+	check(ids.size() >= 4 and Game.rider == ids[m.row], "%d riders, starting on the one you are" % ids.size())
+	var first := m.row
+	for i in ids.size():
+		m._move(1)
+		check(Game.rider == ids[m.row] and m.rig.who == Game.rider, "down picks " + Riders.all[m.row].name)
+		looks[_look(m)] = true
+		var it: Dictionary = Riders.all[m.row]
+		var lines: Array = Menu.Panel_.fold(it.words, 27)
+		check(it.name.length() <= 27 and it.job.length() <= 27 and lines.size() <= 5 and lines.all(func(s: String) -> bool: return s.length() <= 27), "  what there is to say about them fits")
+		var g := GearView.new()
+		add_child(g)
+		g.show_gear("TOP", 0)
+		await get_tree().process_frame
+		check(g._shown[2] == Game.rider, "  and is who wears it in the rack")
+		g.free()
+		Game.save_settings()
+		var was := Game.rider
+		Game.rider = ""
+		Game.load_settings()
+		check(Game.rider == was, "  and is remembered")
+	var tall := Riders.all.map(func(o: Dictionary) -> float: return Riders.height(o.body))
+	check(tall.min() > 1.60 and tall.max() < 1.88 and tall.max() - tall.min() > 0.08, "nobody is the same height, nobody too tall for the bike (%.2f to %.2f m)" % [tall.min(), tall.max()])
+	check(m.row == first and looks.size() == ids.size(), "the list goes round, and nobody looks like anybody else")
+	check(Game.loadout == fit and not m.rig.combed, "nobody changed clothes, but hats are off for the photo")
+	m.hold = 0.0
+	m._move(1)
+	for i in 120: await get_tree().process_frame
+	check(m.rig.position.distance_to(Menu.CHART) < 0.01, "they stand at the chart")
+	await press(KEY_ENTER)
+	check(m.section == Menu.FITS, "Enter goes on to the clothes")
+	for i in 120: await get_tree().process_frame
+	check(m.rig.position.distance_to(Menu.RIDER) < 0.01 and m._walk == 0.0, "and the rider walks over to the rail")
+	check(m.rig.combed == (Game.kind("HEADWEAR", Game.loadout.HEADWEAR) != "none"), "with the hat back on")
+	m._pan(-1)
+
+## V and Y open the whole bike, the rider on it or the outfit, turning like the clothes do. Nothing else works until it is closed, and nothing changed.
+func _spin(m: Menu) -> void:
+	var here := m.section
+	var had := [Game.loadout.duplicate(), Game.rider]
+	for section in [Menu.BIKE, Menu.WHO, Menu.FITS]:
+		m._pan(section - m.section)
+		await press(KEY_V)
+		var g := m.turntable
+		check(m.showing and [g._bike != null, g._rig != null] == {Menu.BIKE: [true, false], Menu.WHO: [true, true], Menu.FITS: [false, true]}[section], "V in %s shows %s" % [Menu.TABS[section], {Menu.BIKE: "only the bike", Menu.WHO: "the rider on the bike", Menu.FITS: "the rider on foot"}[section]])
+		var was := g.turn
+		for i in 60: await get_tree().process_frame
+		check(m.show_t == 1.0 and absf(fposmod(g.turn - was, TAU) - GearView.TURN) < 0.03, "  turning as fast as the clothes on the rack")
+		if g._rig: check(g._rig.who == Game.rider and g._rig.combed == (section == Menu.FITS and Game.kind("HEADWEAR", Game.loadout.HEADWEAR) != "none"), "  that is you, dressed as on the screen behind it")
+		var row := m.row
+		for k in [KEY_S, KEY_D, KEY_E, KEY_ENTER, KEY_R]: await press(k)
+		check(m.showing and [m.section, m.row, m.pick] == [section, row, -1], "  and the menu behind it waits")
+		await press(KEY_ESCAPE)
+		check(not m.showing and m.leave < 0, "  Esc closes it, and only it")
+		await button(JOY_BUTTON_Y)
+		check(m.showing, "  Y opens it")
+		await button(JOY_BUTTON_Y)
+		check(not m.showing, "  and closes it")
+	m._pan(Menu.RACES - m.section)
+	await press(KEY_V)
+	check(not m.showing, "V does nothing in RACES")
+	check(had == [Game.loadout, Game.rider], "and nothing you ride or wear has changed")
+	m._pan(here - m.section)
+
 func garage() -> void:
 	var m := Menu.new()
 	add_child(m)
 	m.page = "garage"
 	for part in ["Pelvis", "Torso"]: check(m.rig.parts.has(part), "rider has a " + part)
-	for section in [Menu.BIKE, Menu.FITS]:
+	for section in [Menu.BIKE, Menu.WHO, Menu.FITS]:
 		m._pan(1)
 		check(m.section == section, "right pans to " + Menu.TABS[section])
+		if section == Menu.WHO:
+			await _pick_rider(m)
+			continue
 		for row in Menu.CATS[section].size():
 			var cat: String = Menu.CATS[section][row]
 			m.row = row
 			var n: int = Game.PARTS[cat].size()
 			var stats := {}
 			var looks := {}
-			for i in n:
+			var types := Game.kinds(cat)
+			var seen := {}
+			for i in types.size():                               # every type, and every variant of it
 				m._swap(1)
-				await get_tree().process_frame
-				stats[str(Game.stats(Game.loadout))] = true
-				var look := ""                                  # which meshes and materials ended up on screen
-				for c in (m.bike if section == Menu.BIKE else m.rig).find_children("*", "MeshInstance3D", true, false):
-					look += str(c.mesh.get_rid().get_id())
-					for k in c.mesh.get_surface_count(): look += "/%d" % c.get_surface_override_material(k).get_instance_id()
-				looks[look] = true
+				var first: int = Game.loadout[cat]
+				var many := Game.variants(cat, Game.kind(cat, first)).size()
+				for k in many:
+					seen[Game.loadout[cat]] = true
+					await get_tree().process_frame
+					stats[str(Game.stats(Game.loadout))] = true
+					looks[_look(m)] = true
+					if section == Menu.BIKE: continue
+					m._open_rack()
+					if Game.PARTS[cat][first][1] == "none":
+						check(m.pick < 0, "NONE has no rack to open")
+						continue
+					var had: int = Game.loadout[cat]
+					m._browse(1)
+					if Game.loadout[cat] != had: check(false, "%s: browsing the rack changes clothes" % cat)
+					m._wear(cat, m.rack[m.pick])
+					m.pick = -1
+				if Game.loadout[cat] != first: check(false, "%s: variants of %s do not come round" % [cat, types[i]])
+			check(seen.size() == n, "%s: %d types, all %d pieces can be reached" % [cat, types.size(), n])
 			check(looks.size() == n, "%s: all %d options look different" % [cat, n])
 			check(stats.size() == (n if section == Menu.BIKE else 1), "%s options %s the stats" % [cat, "change" if section == Menu.BIKE else "leave alone"])
 			if section == Menu.FITS:
@@ -345,7 +476,36 @@ func garage() -> void:
 				for i in 50: await get_tree().process_frame
 				check(m.fuss[cat] > 0.0, "rider checks out the " + cat)
 				for i in m.rig.parts: check(m.rig.parts[i].transform.is_finite(), "%s pose is valid: %s" % [cat, i]) if not m.rig.parts[i].transform.is_finite() else null
-	m._pan(-1)
+	m.row = Menu.CATS[Menu.FITS].find("TOP")
+	m._wear("TOP", Game.variants("TOP", "wind")[2])
+	var names := []
+	for i in 8:
+		m._swap(1)
+		m._wear("TOP", Game.variants("TOP", Game.kind("TOP", Game.loadout.TOP))[-1])      # any variant goes by the name of its type
+		names.append(Game.on_row("TOP"))
+	for cat in Menu.CATS[Menu.FITS]: check(Game.kinds(cat).all(func(k: String) -> bool: return Game.ON_ROW.has(k) and Game.KINDS.has(k)), cat + " goes by the name of its type")
+	check(Game.kinds("BOTTOM") == ["cutoffs", "cargo", "work", "runner", "lycra"], "bottoms come round in order")
+	check(names == ["JUST A TEE", "GRAPHIC TEE", "VINTAGE TEE", "TANK TOP", "ZIP-UP HOODIE", "SURPLUS JACKET", "CYCLING JERSEY", "CYCLING WINDBREAKER"], "tops come round by type: " + ", ".join(names))
+	m.row = 4
+	m._wear("BAG", 0)
+	m.hold = 0.0
+	await press(KEY_ENTER)
+	check(m.pick == 0 and m.rack.size() == 5, "Enter opens the rack on the bag you have on, five of a kind")
+	await press(KEY_S)
+	await press(KEY_D)
+	check(m.pick == 2 and Game.loadout.BAG == 0, "down and right browse, and change nothing")
+	var was: float = m.window.turn
+	for i in 60: await get_tree().process_frame
+	check(m.open_t == 1.0 and m.window.turn > was, "it is open, and the bag is turning")
+	await press(KEY_ESCAPE)
+	check(m.pick < 0 and m.leave < 0 and Game.loadout.BAG == 0, "Esc closes it, and only it, with your own bag still on")
+	await press(KEY_ENTER)
+	await press(KEY_W)
+	var last: int = m.rack[4]
+	await press(KEY_ENTER)
+	check(m.pick < 0 and Game.loadout.BAG == last, "Enter puts on the one you are looking at")
+	await _spin(m)
+	m._pan(Menu.BIKE - Menu.FITS)
 	m.row = 0
 	for i in 240: await get_tree().process_frame
 	var still := m.cam.global_transform
@@ -354,7 +514,7 @@ func garage() -> void:
 		m._move(1)
 		for k in 20: await get_tree().process_frame
 	check(m.cam.global_transform.is_equal_approx(still), "bike camera never moves")
-	m._pan(1)
+	m._pan(Menu.FITS - Menu.BIKE)
 	m.looking = ""
 	var lo := Vector3.INF
 	var hi := -Vector3.INF
@@ -448,7 +608,9 @@ func flow() -> void:
 		await key("menu_down")
 	check(main.screen.row == 0, "the list goes round")
 	await key("menu_left")
-	check(main.screen.section == Menu.OPTIONS and Menu.SETTINGS[main.screen.row] == "DIFFICULTY", "left goes round to the options")
+	check(main.screen.section == Menu.OPTIONS and main.screen.settings()[main.screen.row] == "SOUND", "left goes round to the options")
+	await key("menu_down")
+	await key("accept")
 	var dif := Game.difficulty
 	await key("opt_next")
 	check(Game.difficulty == (dif + 1) % 3, "difficulty row changes the difficulty")
@@ -481,7 +643,16 @@ func flow() -> void:
 	var there := [Game.level, Game.difficulty]
 	await key("pause")
 	await key("menu_down")
-	check(Hud.PAUSE[r.hud.row] == "GARAGE", "down picks GARAGE")
+	check(Hud.PAUSE[r.hud.row] == "SKIP SONG", "down picks SKIP SONG")
+	var on := {Game.tune: true}
+	var where := r.time
+	for i in 3:
+		await key("accept")
+		on[Game.tune] = true
+		check(r.hud.now_playing == "%s - %s" % [Game.SONGS[Game.song][2], Game.SONGS[Game.song][1]] and Game.SONGS[Game.song][0] == Game.tune and Game._music.playing, "  on comes %s" % r.hud.now_playing)
+	check(on.size() == 4 and get_tree().paused and r.time == where and Hud.PAUSE[r.hud.row] == "SKIP SONG", "  a new one each time, and still paused")
+	await key("menu_down")
+	check(Hud.PAUSE[r.hud.row] == "GARAGE", "down again picks GARAGE")
 	await key("pause")
 	check(not get_tree().paused and main.screen == r, "pause again resumes, whatever is picked")
 	await button(JOY_BUTTON_START)
@@ -514,7 +685,7 @@ func flow() -> void:
 	m.exit.disconnect(get_tree().quit)                         # but not today
 	m.exit.connect(func() -> void: gone[0] += 1)
 	await ticks(20)
-	for section in 4:
+	for section in Menu.TABS.size():
 		await key("back")
 		check(m.leave == 0 and m.page == "garage", "Esc in %s asks first" % Menu.TABS[m.section])
 		var was := [m.section, m.row]
@@ -544,6 +715,221 @@ func crisp() -> void:
 	var same := true
 	for c in range(32, 96): same = same and PixelUI.font_fine.get_string_size(char(c), 0, -1, 16) == PixelUI.font.get_string_size(char(c), 0, -1, 8) * 2.0
 	check(same, "the fine letters take the same room as the old ones")
+
+## A click where it says so on the 480 x 270 grid, or the wheel.
+func click(at: Vector2, button := MOUSE_BUTTON_LEFT, let_go := true) -> void:
+	for step in [0, 1, 2] if let_go else [0, 1]:
+		var e: InputEventMouse = InputEventMouseMotion.new() if step == 0 else InputEventMouseButton.new()
+		e.position = get_viewport().get_final_transform() * (at * PixelUI.FINE)
+		if step > 0:
+			e.button_index = button
+			e.pressed = step == 1
+		Input.parse_input_event(e)
+		await ticks(3)
+
+## Where a tab of the menu is.
+func tab(i: int) -> Vector2:
+	var before := "".join(Menu.TABS.slice(0, i)).length() * 12.0 + i * 24
+	return Vector2(240 - ("".join(Menu.TABS).length() * 12.0 + 24 * (Menu.TABS.size() - 1)) / 2 + before + 12, 10)
+
+## Everything in the menu can be clicked, and nothing else happens when you do.
+func mouse() -> void:
+	var main: Node = load("res://scenes/main.tscn").instantiate()
+	add_child(main)
+	await ticks(20)
+	await click(Vector2(240, 135))
+	await ticks(20)
+	check(main.screen is Menu and main.screen.page == "title", "a click ends the film")
+	await click(Vector2(240, 135))
+	var m: Menu = main.screen
+	check(m.page == "garage" and m.section == Menu.RACES and Game.level == 0, "a click opens the garage, and that is all it does")
+	await click(Vector2(40, 34 + 12 * 2 + 3))
+	check(Game.level == 2 and m.row == 2, "a city")
+	await click(Vector2(40, 34 + 12 * 2 + 3))
+	check(main.screen == m, "  the same one again: no race by accident")
+	await click(Vector2(120, 34 + 3))
+	check(Game.level == ceili(CityMap.LEVELS.size() / 2.0), "  one in the other column")
+	for i in [Menu.WHO, Menu.BIKE, Menu.OPTIONS, Menu.FITS]:
+		await click(tab(i))
+		check(m.section == i, "tab %s" % Menu.TABS[i])
+	await click(Vector2(60, 37 + 14 * 3))
+	check(m.row == 3 and Game.loadout.SHOES == 0 and m.pick < 0, "FITS: a click picks SHOES")
+	await click(Vector2(60, 37 + 14 * 3))
+	check(m.pick == 0, "  another opens the variants")
+	for i in 40: await get_tree().process_frame
+	await click(Vector2(60, 53 + 21 * 2 + 6))
+	check(m.pick == 2 and Game.loadout.SHOES == 0, "  one of them: only looking")
+	await click(Vector2(60, 53 + 21 * 4 + 6), MOUSE_BUTTON_WHEEL_DOWN)
+	check(m.pick == 3, "  the wheel goes through them")
+	var seen: int = m.rack[m.pick]
+	await click(Vector2(380, 212))
+	check(m.pick < 0 and Game.loadout.SHOES == seen, "  WEAR IT")
+	await click(Vector2(60, 37 + 14 * 3))
+	for i in 40: await get_tree().process_frame
+	await click(Vector2(60, 53 + 6))
+	await click(Vector2(60, 53 + 6))
+	check(m.pick < 0 and Game.loadout.SHOES == m.rack[0], "  or click it twice")
+	await click(Vector2(60, 37 + 14 * 3))
+	for i in 40: await get_tree().process_frame
+	await click(Vector2(475, 120))
+	check(m.pick < 0 and m.section == Menu.FITS, "  beside it closes it")
+	for i in 20: await get_tree().process_frame
+	var type := Game.kind("SHOES", Game.loadout.SHOES)
+	await click(Vector2(184, 37 + 14 * 3))
+	check(Game.kind("SHOES", Game.loadout.SHOES) != type, "the arrow: the next type")
+	await click(tab(Menu.BIKE))
+	await click(Vector2(60, 37 + 14))
+	await click(Vector2(60, 37 + 14))
+	check(m.row == 1 and Game.loadout.BARS == 1, "BIKE: a click picks BARS, another changes them")
+	await click(tab(Menu.WHO))
+	await click(Vector2(60, 37 + 14 * 2))
+	check(Game.rider == Riders.all[2].id, "RIDER: a click picks %s" % Riders.all[2].name)
+	await click(tab(Menu.OPTIONS))
+	for i in 260: await get_tree().process_frame
+	var glass := func(p_: Vector2) -> Vector2:                 # a place on the laptop, on the way through the camera
+		var px := Vector2(m._glass.size)
+		return m.cam.unproject_position(m.screen() * Vector3((p_.x / px.x - 0.5) * Menu.SCREEN.x, (0.5 - p_.y / px.y) * Menu.SCREEN.y, 0)) / PixelUI.FINE
+	var y := func(id: String) -> float:
+		var i := m.settings().find(id)
+		return 28.0 + i * 14 + 4 * maxi(i - 4, 0) if m.folder == "SOUND" else 28.0 + i * 18
+	await click(glass.call(Vector2(100, 40)))
+	check(m.folder == "SOUND" and m.page == "garage", "OPTIONS: a click opens SOUND, on the laptop")
+	await click(glass.call(Vector2(142 + 8 * 3 + 3, y.call("MUSIC"))), MOUSE_BUTTON_LEFT, false)
+	check(m.settings()[m.row] == "MUSIC" and Game.volumes.MUSIC == 4, "  a click on the slider (%d)" % Game.volumes.MUSIC)
+	for to: Array in [[6, 7], [-4, 0], [9.5, 10]]:
+		var e := InputEventMouseMotion.new()
+		e.position = get_viewport().get_final_transform() * (glass.call(Vector2(142 + 8 * to[0] + 3, y.call("MUSIC") + 9)) * PixelUI.FINE)
+		e.button_mask = MOUSE_BUTTON_MASK_LEFT
+		Input.parse_input_event(e)
+		await ticks(3)
+		check(Game.volumes.MUSIC == to[1], "  dragged to %d (%d)" % [to[1], Game.volumes.MUSIC])
+	await click(glass.call(Vector2(200, y.call("SOUND TEST"))))
+	check(m.testing and Game.tune == "race_1", "  a click plays the first song")
+	await click(glass.call(Vector2(233, y.call("SOUND TEST"))))
+	check(m.testing and Game.tune == "race_2", "  the arrow, the next")
+	await click(glass.call(Vector2(200, y.call("SOUND TEST"))))
+	check(not m.testing and Game.tune == "menu", "  another click stops it")
+	await click(glass.call(Vector2(60, y.call("BACK"))))
+	check(m.folder == "" and m.row == 0, "  back to the desktop")
+	await click(glass.call(Vector2(100, 40 + 44)))
+	check(m.folder == "GAME", "  and GAME")
+	await click(glass.call(Vector2(220, y.call("DIFFICULTY"))))
+	var hard := Game.difficulty
+	await click(glass.call(Vector2(170, y.call("DIFFICULTY"))))
+	check(posmod(hard - Game.difficulty, Game.DIFFICULTY.size()) == 1, "  difficulty up and down")
+	await click(glass.call(Vector2(200, y.call("BLOOD"))))
+	check(not Game.blood, "  blood off")
+	await click(glass.call(Vector2(Menu.DESKTOP.x - 9, 6)))
+	check(m.folder == "", "  the X closes it")
+	await click(glass.call(Vector2(100, 40 + 88)))
+	check(m.page == "controls", "  the key list")
+	for i in 200: await get_tree().process_frame
+	await click(glass.call(Vector2(60, 34 + 14 * 4)))
+	check(m.crow == 4 and m.waiting == 0.0, "  a click picks the U-lock")
+	await click(glass.call(Vector2(60, 34 + 14 * 4)))
+	check(m.waiting > 0.0, "  another waits for a key")
+	await click(glass.call(Vector2(60, 34)))
+	check(m.waiting == 0.0 and m.crow == 4 and Game.binds.attack.key == ["k:%d" % KEY_E], "  and a click is not one")
+	await ticks(20)
+	await click(glass.call(Vector2(60, 34 + 14 * (Game.ACTIONS.size() + 1))))
+	check(m.page == "garage" and m.section == Menu.OPTIONS, "  back to the options")
+	await click(tab(Menu.RACES))
+	await click(Vector2(60, 215))
+	check(m.section == Menu.OPTIONS and m.folder == "GAME" and m.settings()[m.row] == "DIFFICULTY", "the difficulty on RACES leads to its setting")
+	await click(tab(Menu.RACES))
+	check(PixelUI.mouse.x >= 0.0, "the pointer is out")
+	await press(KEY_ESCAPE)
+	check(m.leave == 0 and PixelUI.mouse.x < 0.0, "a key puts it away")
+	await click(tab(Menu.BIKE))
+	check(m.section == Menu.RACES and m.leave == 0, "behind the question nothing can be clicked")
+	await click(Vector2(240, 133))
+	check(m.leave < 0 and m.page == "garage", "STAY")
+	await click(Vector2(384, 216))
+	await until(func() -> bool: return main.screen is Race, 60)
+	check(main.screen is Race, "and the big button starts the race")
+	await ticks(30)
+	await press(KEY_ESCAPE)
+	check(get_tree().paused and main.screen.hud.paused, "paused")
+	var was := Game.tune
+	await click(Vector2(240, 133 + 24))
+	check(Game.tune != was and get_tree().paused, "  a click skips the song")
+	await click(Vector2(240, 228))
+	check(not get_tree().paused, "  another goes on")
+	await press(KEY_ESCAPE)
+	await click(Vector2(240, 133 + 48))
+	check(main.screen is Menu and not get_tree().paused, "  another to the garage")
+	for ends: Array in [[-50, "RACE AGAIN"], [55, "GARAGE"]]:
+		main.race()
+		await until(func() -> bool: return main.screen is Race and not main._busy, 120)
+		var race: Race = main.screen
+		await ticks(20)
+		race.player.place = 1
+		race.over = true
+		race.over_time = race.results_at() + 1.0
+		await ticks(5)
+		await click(Vector2((124.0 if race.player.stop_turn > 0.0 else 480.0 - 124.0) + ends[0], 208))
+		await until(func() -> bool: return main.screen != race and not main._busy, 120)
+		check(main.screen != race and (main.screen is Race) == (ends[1] == "RACE AGAIN"), "results: %s" % ends[1])
+
+## RESET, under the parts of the bike and the clothes: asks once, and leaves the other section alone.
+func reset() -> void:
+	var m := Menu.new()
+	add_child(m)
+	m.page = "garage"
+	m.hold = 0.0
+	for c in Game.loadout: Game.loadout[c] = 1
+	Game.rider = "vik"
+	for section in [Menu.BIKE, Menu.FITS]:
+		var other: int = Menu.FITS if section == Menu.BIKE else Menu.BIKE
+		var rest := str(Menu.CATS[other].map(func(c: String) -> int: return Game.loadout[c]))
+		var look := _look(m)
+		m._pan(section - m.section)
+		m.row = 0
+		await press(KEY_UP)
+		check(m.cat() == "RESET", "%s: one up from the first row is RESET" % Menu.TABS[section])
+		await press(KEY_D)
+		check(not m.stock() and not m.sure, "  sideways does nothing")
+		await press(KEY_ENTER)
+		check(not m.stock() and m.sure, "  Enter asks")
+		await press(KEY_UP)
+		await press(KEY_DOWN)
+		check(m.cat() == "RESET" and not m.sure, "  moving away means no")
+		await press(KEY_ENTER)
+		await press(KEY_ENTER)
+		check(Menu.CATS[section].all(func(c: String) -> bool: return Game.loadout[c] == 0) and _look(m) != look, "  Enter twice: back to the defaults, and you see it")
+		check(rest == str(Menu.CATS[other].map(func(c: String) -> int: return Game.loadout[c])) and Game.rider == "vik", "  and nothing else")
+		await press(KEY_ENTER)
+		check(m.stock() and not m.sure, "  nothing left to reset")
+		for i in 60: await get_tree().process_frame
+
+## Controller buttons are drawn, not spelled: every one the game can name has its picture, and takes the room it is given.
+func glyphs() -> void:
+	var wide := (load("res://assets/fonts/pads.png") as Texture2D).get_size()
+	check(wide == Vector2(PixelUI.CELL.x * PixelUI.PADS.size(), PixelUI.CELL.y) and (load("res://assets/fonts/pads2.png") as Texture2D).get_size() == wide * 2.0, "%d pictures, in two sizes" % PixelUI.PADS.size())
+	var ids := Game.PAD_NAMES.keys().map(func(b: int) -> String: return "b:%d" % b) + ["a:%d:1" % JOY_AXIS_TRIGGER_LEFT, "a:%d:1" % JOY_AXIS_TRIGGER_RIGHT]
+	for a in [JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y, JOY_AXIS_RIGHT_X, JOY_AXIS_RIGHT_Y]: ids += ["a:%d:1" % a, "a:%d:-1" % a]
+	check(ids.all(func(id: String) -> bool: return Game.sign_of(id).length() == 1), "one for every button, trigger and stick")
+	check(Game.sign_of("b:17") == "BUTTON 17" and Game.sign_of("k:%d" % KEY_X) == "X", "a paddle and a key are still words")
+	check(PixelUI.width(PixelUI.buttons("{A} RACE")) == PixelUI.width("AA RACE") and PixelUI.width(PixelUI.buttons("{LT}")) == PixelUI.width("LTT"), "they are as wide as the letters they stand for")
+	var bad := []
+	for file in ["menu", "hud", "pixel_ui", "game"]:
+		for m: RegExMatch in RegEx.create_from_string("\\{([A-Z][A-Z0-9 /-]*)\\}").search_all(FileAccess.get_file_as_string("res://scripts/%s.gd" % file)):
+			if m.get_string(1) not in PixelUI.PADS + ["NAME"]: bad.append(m.get_string(1))
+	check(bad.is_empty(), "no prompt asks for a picture there is not %s" % [bad])
+	var m := Menu.new()
+	add_child(m)
+	m.page = "garage"
+	for i in Menu.TABS.size():
+		for row in 6:
+			m.row = row
+			for pad in [true, false]:
+				var room := 0.0
+				var all: Array = m.ui._hints(pad) if m.section != Menu.OPTIONS else []
+				for it in all: room += PixelUI.width(PixelUI.buttons(it[0]))
+				if room + 6 * all.size() > 470: check(false, "%s row %d: prompts are too wide (%d)" % [Menu.TABS[m.section], row, room])
+		m.row = 0
+		m._pan(1)
+	check(true, "the prompts fit in every section")
 
 ## Every look has its fonts, no text comes out wider than the room our own letters take, and Tab flips through them without skipping the film.
 func fonts() -> void:
@@ -812,8 +1198,13 @@ func options() -> void:
 	var db := func(b: String) -> float: return AudioServer.get_bus_volume_db(AudioServer.get_bus_index(b))
 	var mute := func(b: String) -> bool: return AudioServer.is_bus_mute(AudioServer.get_bus_index(b))
 	for b in Game.BUSES: check(Game.volumes[b] == Game.LOUDEST and db.call(b) == 0.0 and not mute.call(b), "%s starts at full volume" % b)
-	for i in Menu.SETTINGS.size():
-		var id: String = Menu.SETTINGS[i]
+	check(m.folder == "" and m.settings() == ["SOUND", "GAME", "CONTROLS"], "the laptop opens on three things")
+	await press(KEY_D)
+	check(m.folder == "", "  sideways does nothing")
+	await press(KEY_ENTER)
+	check(m.folder == "SOUND" and m.page == "garage", "Enter opens SOUND")
+	for i in m.settings().size():
+		var id: String = m.settings()[i]
 		check(m.row == i, "row %d is %s" % [i, id])
 		if id in Game.BUSES:
 			var before := Game.BUSES.map(db)
@@ -834,8 +1225,43 @@ func options() -> void:
 			check(Game.subtitles, "subtitles are on to begin with")
 			await press(KEY_D)
 			check(not Game.subtitles, "  and can be turned off")
+		elif id == "SOUND TEST":
+			var heard := {}
+			for k in Game.SONGS.size():
+				await press(KEY_D)
+				if m.testing and Game._music.playing: heard[Game.tune] = true
+			check(heard.size() == Game.SONGS.size() and Game.SONGS.all(func(s: Array) -> bool: return heard.has(s[0])) and m.track == 0, "D plays them all, %d songs, and goes round" % heard.size())
+			await press(KEY_A)
+			check(m.track == Game.SONGS.size() - 1 and Game.tune == Game.SONGS[-1][0], "A goes the other way")
+			await press(KEY_ENTER)
+			check(not m.testing and Game.tune == "menu", "Enter stops it, and the garage has its own music back")
+			await press(KEY_ENTER)
+			check(m.testing and Game.tune == Game.SONGS[-1][0], "  and plays it again")
 		await press(KEY_DOWN)
-	check(m.row == 0, "the rows go round")
+	check(m.row == 0 and m.testing, "the rows go round, with the song still on")
+	await press(KEY_ESCAPE)
+	check(m.folder == "" and m.row == 0 and m.leave < 0 and not m.testing and Game.tune == "menu", "Esc closes the window, and only it, and stops the song")
+	await press(KEY_ENTER)
+	m.row = 6
+	await press(KEY_ENTER)
+	await press(KEY_E)
+	check(m.section == Menu.RACES and not m.testing and Game.tune == "menu", "so does walking off")
+	await press(KEY_Q)
+	check(m.folder == "", "  and you come back to the desktop")
+	await press(KEY_DOWN)
+	await press(KEY_ENTER)
+	check(m.folder == "GAME" and m.settings() == ["DIFFICULTY", "BLOOD", "BACK"], "GAME has the difficulty and the blood")
+	var hard := Game.difficulty
+	await press(KEY_D)
+	check(Game.difficulty != hard, "  D changes the difficulty")
+	await press(KEY_A)
+	await press(KEY_DOWN)
+	check(Game.blood, "blood is on to begin with")
+	await press(KEY_D)
+	check(not Game.blood, "  and can be turned off")
+	await press(KEY_DOWN)
+	await press(KEY_ENTER)
+	check(m.folder == "" and m.row == 1, "BACK goes back")
 	var at := m.screen()
 	for i in 200: await get_tree().process_frame
 	var wide := m.ui.size.y / (2.0 * tan(deg_to_rad(m.cam.fov) / 2.0)) / (m.cam.global_position - at.origin).dot(at.basis.z) * Menu.SCREEN.x
@@ -844,10 +1270,13 @@ func options() -> void:
 	Game.save_settings()
 	for b in Game.BUSES: Game.volumes[b] = 10
 	Game.subtitles = true
+	Game.blood = true
 	Game.fullscreen = -1
 	Game.load_settings()
 	check(Game.BUSES.all(func(b: String) -> bool: return Game.volumes[b] == 3) and not Game.subtitles and db.call("MUSIC") < -15.0, "volumes and subtitles survive a restart")
 	check(Game.fullscreen == 1, "so does fullscreen")
+	check(not Game.blood, "and blood, or the lack of it")
+	Game.blood = true
 	main.free()
 	boot()
 	check(r._loops.values().all(func(a: AudioStreamPlayer) -> bool: return a.bus == "AMBIENT") and Game._pool.all(func(a: AudioStreamPlayer) -> bool: return a.bus == "AMBIENT") and Game._music.bus == "MUSIC", "every sound in a race goes through a slider")
@@ -1208,8 +1637,9 @@ func levels() -> void:                                     # all of them, or the
 	var heard := {}
 	var last := ""
 	var repeat := false
-	for i in 40:
+	for i in Game.SONGS.size() * 3:
 		var s: String = Game.race_music()[0]
+		if i == Game.SONGS.size() - 1: check(heard.size() == i, "every song once before any comes back")
 		repeat = repeat or s == last
 		last = s
 		heard[s] = true
@@ -1463,6 +1893,7 @@ func pack() -> void:
 var _solids := {}
 
 ## [name, points (corners and edge middles), triangle corners] for each surface of a mesh, in its own space.
+const SLAB := 0.02
 func _surfaces(mesh: Mesh) -> Array:
 	if not _solids.has(mesh):
 		var list := []
@@ -1476,12 +1907,18 @@ func _surfaces(mesh: Mesh) -> Array:
 				for j in 3:
 					pts[tris[k + j].snappedf(0.0005)] = true
 					pts[((tris[k + j] + tris[k + (j + 1) % 3]) / 2).snappedf(0.0005)] = true
-			list.append([mesh.surface_get_material(i).resource_name, PackedVector3Array(pts.keys()), tris])
+			var slabs := {}                                    # the same triangles by height, two centimetres each: every ray here is level
+			for k in range(0, tris.size(), 3):
+				for h in range(floori(minf(tris[k].y, minf(tris[k + 1].y, tris[k + 2].y)) / SLAB), floori(maxf(tris[k].y, maxf(tris[k + 1].y, tris[k + 2].y)) / SLAB) + 1):
+					if not slabs.has(h): slabs[h] = []
+					slabs[h].append_array([tris[k], tris[k + 1], tris[k + 2]])
+			list.append([mesh.surface_get_material(i).resource_name, PackedVector3Array(pts.keys()), tris, slabs])
 		_solids[mesh] = list
 	return _solids[mesh]
 
 ## How deep p is inside a closed shell (0 = outside). Rays go sideways, because sleeves and trouser legs are open at the ends.
-func _depth(p: Vector3, tris: PackedVector3Array) -> float:
+func _depth(p: Vector3, shell: Array) -> float:
+	var tris: Array = shell[3].get(floori(p.y / SLAB), [])
 	var nearest := INF
 	for d in [Vector3.RIGHT, Vector3.FORWARD, Vector3.LEFT, Vector3.BACK, Vector3(1, 0, 1).normalized(), Vector3(-1, 0, 1).normalized()]:
 		var hits := 0
@@ -1505,7 +1942,7 @@ func _overlap(a: MeshInstance3D, b: MeshInstance3D, only_a := "", only_b := "") 
 			if not sa[0].begins_with(only_a): continue
 			for v in sa[1]:
 				var p: Vector3 = to * v
-				if box.has_point(p): worst = maxf(worst, _depth(p, sb[2]))
+				if box.has_point(p): worst = maxf(worst, _depth(p, sb))
 	return worst
 
 ## How far hips, belt and buckle stick out through a shirt, above its hem.
@@ -1518,16 +1955,79 @@ func _poke(rig: RiderRig) -> float:
 	for s in _surfaces(rig.parts.Pelvis.mesh):
 		for v in s[1]:
 			var p: Vector3 = to * v
-			if p.y < hem + 0.004 or _depth(p, shirt[2]) > 0.0: continue
+			if p.y < hem + 0.004 or _depth(p, shirt) > 0.0: continue
 			var out := Vector3(p.x, 0, p.z)
 			var h := 0.0
-			for k in range(0, shirt[2].size(), 3):            # cloth between this point and the spine: it is outside by that much
-				var x: Variant = Geometry3D.ray_intersects_triangle(p, -out.normalized(), shirt[2][k], shirt[2][k + 1], shirt[2][k + 2])
+			var near: Array = shirt[3].get(floori(p.y / SLAB), [])
+			for k in range(0, near.size(), 3):                # cloth between this point and the spine: it is outside by that much
+				var x: Variant = Geometry3D.ray_intersects_triangle(p, -out.normalized(), near[k], near[k + 1], near[k + 2])
 				if x != null and p.distance_to(x) < out.length(): h = maxf(h, 0.0001) if h == 0.0 else h; h = p.distance_to(x) if h <= 0.0001 else minf(h, p.distance_to(x))
 			worst = maxf(worst, h)
 	return worst
 
+## Nobody twitches on the bike: every joint glides from one frame to the next, for every body on every pair of bars, in the garage and while steering and tucking in a race.
+func smooth() -> void:
+	for id in Riders.ids():
+		for bars in Game.PARTS.BARS.size():
+			var fit := Game.outfit().merged({"WHO": id, "BARS": bars}, true)
+			var g := GearView.new()
+			add_child(g)
+			g.show_all("WHO", fit)
+			var garage_ := _twitch(g._rig, 600, func(_i: int) -> void: g._pose(1.0 / 60.0))
+			var rig := g._rig
+			var bike := g._bike
+			var race_ := _twitch(rig, 900, func(i: int) -> void:
+				var a := i / 60.0
+				bike.roll(9.0 / 60.0, false)
+				bike.pose(0.30 * sin(a * 1.7), 0.0)
+				rig.ride(bike, 0.5 + 0.5 * sin(a * 0.9), 0.4 * sin(bike.crank_angle), 0.0, 1, 0.0, 0.3 * sin(a), 0.0, smoothstep(0.0, 1.0, 0.5 + 0.7 * sin(a * 1.1))))
+			var swing_ := _twitch(rig, 120, func(i: int) -> void:
+				bike.roll(9.0 / 60.0, false)
+				bike.pose(0.0, 0.0)
+				var k := clampf((i - 30) / 60.0 / Bike.SWING_TIME, 0.0, 1.0)
+				rig.ride(bike, 0.3, 0.0, k if k < 1.0 else 0.0, 1), ["Torso", "Head", "Pelvis"])
+			check(swing_[0] < 0.030, "  and swings a lock without a jolt (%.1f mm, %s)" % [swing_[0] * 1000, swing_[1]])
+			check(garage_[0] < 0.004 and race_[0] < 0.006, "%s on %s: %.1f mm at worst in the garage (%s), %.1f mm in a race (%s)" % [id, Game.PARTS.BARS[bars][0], garage_[0] * 1000, garage_[1], race_[0] * 1000, race_[1]])
+			g.free()
+		_fidgets(id)
+
+## Standing around, and seeing to each piece of gear and back as fast as in the menu. No arm goes up elbow first with the forearm dangling from it.
+func _fidgets(id: String) -> void:
+	var rig := RiderRig.new()
+	add_child(rig)
+	rig.setup(Game.outfit().merged({"WHO": id}, true))
+	for what in ["idle"] + Menu.CATS[Menu.FITS]:
+		var limp := [0.0]
+		var jerk := _twitch(rig, 1080 if what == "idle" else 180, func(i: int) -> void:
+			rig.idle(i / 60.0, {} if what == "idle" else {what: smoothstep(0.0, 1.0, clampf(minf(i, 150 - i) / 60.0 * 2.4, 0.0, 1.0))})
+			for s in ["L", "R"]:
+				var elbow: Transform3D = rig.parts["Forearm" + s].transform
+				var top: float = rig._shoulder(1 if s == "R" else 0).y
+				if (elbow * Vector3(0, -0.3, 0)).y < top: limp[0] = maxf(limp[0], elbow.origin.y - top), ["UpperArmL", "UpperArmR", "ForearmL", "ForearmR", "Head", "Torso"])
+		check(limp[0] < 0.03 and jerk[0] < (0.006 if what == "idle" else 0.015), "%s, %s: elbow at most %.1f cm above the shoulder with the hand hanging, no jerk (%.1f mm, %s)" % [id, what, limp[0] * 100, jerk[0] * 1000, jerk[1]])
+	rig.free()
+
+## How far any part strays from where it was heading, between two frames: [metres, which].
+func _twitch(rig: RiderRig, n: int, step: Callable, only := []) -> Array:
+	var worst := [0.0, ""]
+	var was := {}
+	for i in n:
+		step.call(i)
+		for part in only if only else rig.parts.keys():
+			var at: Transform3D = rig.parts[part].transform if rig.parts[part].get_parent() == rig else rig.parts.Torso.transform * rig.parts[part].transform
+			var p := at * Vector3(0, -0.2, 0)                      # turning counts too
+			var old: Array = was.get(part, [])
+			if old.size() == 2 and i > 2:
+				var off: float = (p - old[1] - (old[1] - old[0])).length()
+				if off > worst[0]: worst = [off, part]
+			was[part] = [old[-1] if old else p, p]
+	return worst
+
+## Clothes, bags and hands on one body: `clip vik`. Whoever is not named is Gus.
 func clip() -> void:
+	var him := {"WHO": Game.args[1] if Game.args.size() > 1 and Game.args[1] in Riders.ids() else Riders.ids()[0]}
+	var arms := 0.0
+	var legs := 0.0
 	var rig := RiderRig.new()
 	add_child(rig)
 	var bike := BikeVisual.new()
@@ -1537,18 +2037,21 @@ func clip() -> void:
 		if d > worst.get(what, [-1.0])[0]: worst[what] = [d, who]
 	var combos := []                                           # clothes that touch: every top with every bag, every top with every bottom
 	for top in Game.PARTS.TOP.size():
-		if top in [1, 2]: continue                             # same tee, other print
-		for bag in [0, 2, 3]: combos.append({"TOP": top, "BAG": bag, "BOTTOM": (top + bag) % 4})
-		for b in Game.PARTS.BOTTOM.size(): combos.append({"TOP": top, "BAG": 0, "BOTTOM": b})
+		if Game.PARTS.TOP[top][1] not in ["tee/shirt", "tank/tank", "jersey/jersey", "wind/wind_grey", "hoodie/hoodie_grey", "surplus/surplus_olive"]: continue      # same cut, other print
+		for bag in [0, 2, 3, 5]: combos.append({"TOP": top, "BAG": bag, "BOTTOM": (top + bag) % 4})
+		for b in Game.kinds("BOTTOM").map(func(k: String) -> int: return Game.variants("BOTTOM", k)[0]): combos.append({"TOP": top, "BAG": 0, "BOTTOM": b})
+		combos.append({"TOP": top, "BAG": Game.variants("BAG", "none")[0], "BOTTOM": combos.size() % 4})      # no bag: the lock is in the back pocket
 	for build in combos:
-		rig.setup(build)
+		rig.setup(build.merged(him))
 		bike.setup(build)
 		var who := "%s, %s, %s" % [Game.option("TOP", build)[0], Game.option("BOTTOM", build)[0], Game.option("BAG", build)[0]]
-		for sh in _surfaces(rig.parts.Bag.mesh):               # strap lies on the shirt, not in it
+		var bare: bool = not rig.parts.has("Bag")
+		for sh in [] if bare else _surfaces(rig.parts.Bag.mesh):               # strap lies on the shirt, not in it
 			if sh[0].begins_with("strap") or sh[0].begins_with("buckle"):
 				for v in sh[1]:
 					if v.z < 0.0:
-						for t in _surfaces(rig.parts.Torso.mesh): note.call("strap in the chest", _depth(v, t[2]), who)
+						for t in _surfaces(rig.parts.Torso.mesh):
+							if t[0] != "hoodie_grey_arm": note.call("strap in the chest", _depth(v, t), who)      # it does run under a hood
 		var modes := {"idle": {}}
 		for a in Menu.CATS[Menu.FITS]:
 			modes[a] = {a: 1.0}
@@ -1559,8 +2062,10 @@ func clip() -> void:
 			for f in (30 if mode == "idle" else (6 if mode in Menu.CATS[Menu.FITS] else 2)):
 				rig.idle(f * (0.3 if mode == "idle" else 0.37), modes[mode])
 				for s in ["L", "R"]:
-					for part in ["Pelvis", "Torso", "ThighL", "ThighR", "Head", "Bag"]:
+					for part in ["Pelvis", "Torso", "ThighL", "ThighR", "Head"] + ([] if bare else ["Bag"]):
 						note.call("%s: hand %s in %s" % [mode, s, part], _overlap(rig.parts["Forearm" + s], rig.parts[part], "", "buckle" if part == "Bag" else ""), who)
+					if bare: note.call("%s: hand %s in the lock" % [mode, s], _overlap(rig.parts["Forearm" + s], rig.lock_bag), who)
+				if bare: note.call(mode + ": lock in the back", _overlap(rig.lock_bag, rig.parts.Torso), who)
 				note.call(mode + ": hips through the shirt", _poke(rig), who)
 		for f in 4:
 			bike.crank_angle = f * 1.6
@@ -1571,16 +2076,30 @@ func clip() -> void:
 				rig.ride(bike, 0.2, 0.0, 0.0, 1, 0.0, 0.0, 0.0, tuck)
 				var how := "tucked" if tuck > 0.0 else "riding"
 				note.call(how + ": hips through the shirt", _poke(rig), who)
+				if bare: note.call(how + ": lock in the back", _overlap(rig.lock_bag, rig.parts.Torso), who)
 				for s in ["L", "R"]:
 					note.call("%s: knee %s in the chest" % [how, s], _overlap(rig.parts["Shin" + s], rig.parts.Torso), who)
 					for part in ["Torso", "ThighL", "ThighR", "Head"]: note.call("%s: arm %s in %s" % [how, s, part], _overlap(rig.parts["Forearm" + s], rig.parts[part]), who)
 	for hat in Game.PARTS.HEADWEAR.size():
-		rig.setup({"HEADWEAR": hat})
+		rig.setup({"HEADWEAR": hat}.merged(him))
 		for f in 40:
 			rig.idle(f * 0.3, {"HEADWEAR": 1.0} if f < 8 else {})
 			for s in ["L", "R"]: note.call("hand %s in the %s, %s" % [s, Game.PARTS.HEADWEAR[hat][0], "adjusting" if f < 8 else "idle"], _overlap(rig.parts["Forearm" + s], rig.hat_node)  , str(f))
 	for what in worst:
-		if worst[what][0] > 0.002: check(worst[what][0] < 0.006, "%s: %.1f cm (%s)" % [what, worst[what][0] * 100, worst[what][1]])
+		if worst[what][0] > 0.002: check(worst[what][0] < (0.02 if " in the NONE" in what else 0.006),       # fingers do go into hair
+			 "%s: %.1f cm (%s)" % [what, worst[what][0] * 100, worst[what][1]])
+	rig.setup(him)
+	for bars in Game.PARTS.BARS.size():                          # everybody reaches everything on every bike
+		bike.setup({"BARS": bars})
+		for f in 24:
+			for tuck in [0.0, 0.5, 1.0]:
+				bike.crank_angle = f * TAU / 24
+				rig.ride(bike, f % 2, 0.0, 0.0, 1, 0.0, 0.0, 0.0, tuck)
+				for i in 2:
+					arms = maxf(arms, rig._shoulder(i).distance_to(bike.grip(i)) / ((RiderRig.UPPER + RiderRig.FORE) * rig.body.arm))
+					var hip: Vector3 = rig.parts.Pelvis.position + Vector3((1 if i else -1) * rig.body.hip, -0.03, 0.0)
+					legs = maxf(legs, hip.distance_to(bike.pedal(i) + Vector3(0, 0.115, 0.09)) / ((RiderRig.THIGH + RiderRig.SHIN) * rig.body.leg))
+	check(arms < 1.0 and legs < 1.0, "%s reaches the bars (%.0f%% of the arm) and the pedals (%.0f%% of the leg)" % [Riders.of(him.WHO).name, arms * 100, legs * 100])
 	check(worst.size() > 40, "%d kinds of contact measured on %d outfits" % [worst.size(), combos.size()])
 
 

@@ -6,7 +6,7 @@
 	"ann_2": {"voice": "ann", "lines": ["SECOND PLACE! GO GET 'EM!|Second place! Go get them!", "ONE MORE TO GO! PEDAL! PEDAL!", "SECOND! I CAN SMELL FIRST!", "SO CLOSE! REEL 'EM IN!|So close! Reel them in!"]},
 	"ann_3": {"voice": "ann", "lines": ["THIRD PLACE! HERE WE GO!", "TOP THREE, BABY!", "YOU'RE ON THE PODIUM! KEEP PUSHING!", "THIRD! AND FLYING!"]},
 	"ann_takedown": {"voice": "ann", "lines": ["WIPEOUT! WHAT A WIPEOUT!|Wipe out! What a wipe out!", "OHHH! WHAT A HIT!|Oh! What a hit!", "LOCKED! AND! DROPPED!", "SPECIAL DELIVERY!", "SIGN HERE, PLEASE!", "TOTAL KNOCKOUT!", "THAT'S GONNA LEAVE A MARK!", "SOMEBODY CALL THEIR MOTHER!"]},
-	"ann_crash": {"voice": "ann", "lines": ["OH NO! CRASH!", "OUCH! RIGHT IN THE TOP TUBE!", "THAT HAD TO HURT!", "GET UP! GET UP! GET UP!", "PAVEMENT, ONE! YOU, ZERO!", "MAN DOWN! BIKE DOWN! PRIDE DOWN!", "WHO NEEDS SKIN, ANYWAY?"]},
+	"ann_crash": {"voice": "ann", "lines": ["OH NO! CRASH!", "OUCH! RIGHT IN THE TOP TUBE!", "THAT HAD TO HURT!", "GET UP! GET UP! GET UP!", "PAVEMENT, ONE! YOU, ZERO!", "RIDER DOWN! BIKE DOWN! PRIDE DOWN!", "WHO NEEDS SKIN, ANYWAY?"]},
 	"ann_total": {"voice": "ann", "lines": ["TOTALED! IT'S ALL OVER!|Totaled! It's all over!", "GAME OVER, MAN! GAME OVER!", "THAT BIKE IS HISTORY!", "NOOO! NOT THE BIKE!|No! Not the bike!"]},
 	"ann_win": {"voice": "ann", "lines": ["YOU WIN! YOU WIN! INCREDIBLE!", "CHAMPION OF THE STREETS!", "WINNER! WINNER! WHAT A RIDE!"]},
 	"ann_finish": {"voice": "ann", "lines": ["FINISH! WHAT A RACE!", "THAT'S THE FINISH LINE! AMAZING!", "DELIVERED! BETTER LUCK NEXT TIME!"]},

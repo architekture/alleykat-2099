@@ -3,7 +3,30 @@
 [Semantic versioning](https://semver.org), before 1.0: the middle number is for milestones that change what the game is (0.2.0 was pedestrians). Everything else, features, cities and fixes alike, bumps the last.
 The number also lives in `project.godot` (`config/version`), and each version from 0.2.9 on has a git tag. Earlier ones were counted afterwards from the request history and have no save point.
 
+## 2026-12-25
+- **0.3.20** SKIP SONG on the pause menu, which also names the song that is on
+- **0.3.19** The laptop opens on SOUND, GAME and CONTROLS, each a window of its own. SOUND has the volumes, the subtitles and a new sound test that plays every song in the game. GAME has the difficulty and the blood. The race button on RACES keeps its text and its controller button inside the pink
+- **0.3.18** Twelve new songs, twenty in all: three pop punk, four emo, two screamo and three dance punk, with singers and a screamer. Songs are dealt like cards, all twenty before any repeats. RESET on BIKE and FITS puts back what the game gave you. The whole menu works with a mouse, with a pointer of its own, and so do pause and results. With a controller plugged in, prompts show its buttons instead of naming them, in the key list too. At the finish, a car can no longer push two parked riders into the same spot
+- **0.3.17** 37 new things to wear. RACE HELMETS are a type of their own, 14 of them with holes you can see the liner through: vented road ones in white and two colors, four in candy colors, three folded ones, two aero ones, and two time trial fishbowls with a visor down to the nose. Three high-tops (red, blue, white tiger), twelve low-tops (foam runners, indoor soccer shoes, driving shoes) and a new type, SLIP-ONS: four with a skate sole and four with a rope one. A few drops of blood when somebody goes down or takes a U-lock, which stay on the road; BLOOD in the options turns it off
+- **0.3.16** Mac build for Apple Silicon: `tools/build_mac.sh`
+- **0.3.15** Riders scratch their neck like people: hand up in front, then over the shoulder, instead of elbow first with the forearm dangling. No more snapping elbows when they see to their clothes, and without a hat they touch their hair, not the air beside it. Walker's bald spot is wider and runs further down the back. In the opening film, nobody rides into an oncoming bus and bounces off it
+- **0.3.14** Walker's hair: parted a little to one side and out of his eyes, longer, falling outward, dark auburn brown. He is only bald at the crown now
+
 ## 2026-12-24
+- **0.3.13** Two more people to ride as: Odarka, who used to race track, and Walker, who used to have hair. Six in all, and everything on the rack fits them. Sol and Mina have a little more bust again
+- **0.3.12** Sol and Mina have a slightly fuller bust, with every top cut to it. The rolltops' chest strap sits higher on Vik, Sol and Mina
+- **0.3.11** The rider in the RIDER pop-up pedals. Riders no longer twitch on the bars, there or in a race, nor jerk when a lock swing starts: they lean in just as far as it takes to reach, instead of in steps
+- **0.3.10** V (Y on a controller) on BIKE, RIDER and FITS opens it all in the middle of the screen, turning as slowly as the clothes on the rack: the bare bike, the rider on it, or the rider standing around in the outfit. Sol and Mina have a chin, a jawline and a better nose. The announcer yells RIDER DOWN
+- **0.3.9** Vik, Sol and Mina have bodies of their own instead of Gus's at another size: shoulders, chest, waist, hips, back, thighs and calves measured one by one, every piece of clothing cut to them, and their own way of standing. Heights from 5'5" to 5'11", on the RIDER screen. What you can hit and what can hit you is the same size for everybody
+- **0.3.8** Four people to ride as: Gus, who was always there, and Vik, Sol and Mina, each with their own build, face, hair and tattoos. New section RIDER between BIKE and FITS. Everything on the rack fits everybody, and changing rider does not change your clothes. Nobody is faster than anybody else
+- **0.3.7** 29 new hats, 35 in all: a cap for each of the five team jerseys and five more, beanies (two with a pom), bucket hats, cones, helmets and a leather hairnet. NONE is headwear too: under it is a short fro, and some of it shows under every hat
+- **0.3.6** NONE is a bag: the U-lock goes in the right back pocket, which bulges round it. The FITS menu names the type of everything you wear, not just tops. Bottoms come round as cutoffs, cargo shorts, work pants, running shorts, cycling shorts
+- **0.3.5** The FITS menu names the type of top (JUST A TEE, GRAPHIC TEE, VINTAGE TEE, TANK TOP, ZIP-UP HOODIE, SURPLUS JACKET, CYCLING JERSEY, CYCLING WINDBREAKER), in that order. The rack still has every piece by its own name
+- **0.3.4** 29 new bottoms, 33 in all: cutoffs, cargo shorts, bike shorts (four pairs match a jersey), work pants, and a new type, running shorts. Rips are real holes, left and right leg have their own pattern
+- **0.3.3** 43 new tops, 47 in all, in eight types. New: windbreakers, zip hoodies, surplus jackets with rolled sleeves, plain and striped tees, Little League shirts, city and bike polo tees, more tanks and jerseys. SKID PATCH has a new print, CHAIN WITCH is gone, every top has its own sleeves. Long lists on the rack scroll. Jerseys no longer show skin at the shoulders, the sling's strap reaches the bag
+- **0.3.2** The model on the clothes rack turns slower: once round in thirteen seconds, was nine
+- **0.3.1** The clothes rack: Enter or A on a piece of clothing opens a popup with every variant, a slowly turning model and its story. Browsing changes nothing until you put it on
+- **0.3.0** Clothes come in types and variants. Nine new bags: three messenger bags, three slings, three rolltops. Yellow piping on RUSH 99, no wheel on DAILY GRIND, no odd handle on either
 - **0.2.14** `tools/record.sh` makes videos of the intro, a demo race or the whole attract mode
 - **0.2.13** Controller: eat on D-pad up, look back on D-pad down, aero tuck on A. Paused: B resumes, restart is the first choice
 - **0.2.12** Fullscreen with F11. Windows build

@@ -252,10 +252,16 @@ func _cut(cut: Array) -> void:
 
 
 ## Take away the cars that would end up between us and the riders, or on top of us: our side of the road, and the side streets we are about to cross.
-## On a cut nobody sees them go. Oncoming traffic stays.
+## And whatever is about to run into one of them:
+## the star cannot fall, and would bounce off a bus. On a cut nobody sees them go. The rest of the oncoming traffic stays.
 func _clear_road(behind: float, ahead: float) -> void:
+	var paths := race.bikes.filter(func(o: Bike) -> bool: return o.state == Bike.S.RIDE).map(_path)
 	for c in race.traffic.cars.duplicate():
 		if shot.begins_with("pose") and c.pos.distance_to(who.pos) < 130.0:      # nobody drives through the last picture, from any side: it stays up for 5 seconds, behind the logo
+			race.traffic.cars.erase(c)
+			c.queue_free()
+			continue
+		if paths.any(_hits.bind(c)):
 			race.traffic.cars.erase(c)
 			c.queue_free()
 			continue
@@ -270,6 +276,24 @@ func _clear_road(behind: float, ahead: float) -> void:
 				c.queue_free()
 				break
 	race.traffic._rebucket()
+
+
+## Where a rider will be until the next cut, every tenth of a second, if they follow the route.
+func _path(b: Bike) -> Array:
+	var s := CityMap.near_s(b.pos)
+	var here := _rail(s)
+	var lat: float = here[1].cross(b.pos - here[0])
+	return range(int((_long * BAR + 0.4) * 10.0) + 1).map(func(i: int) -> Vector2:
+		var p := _rail(s + b.speed() * i * 0.1)
+		return p[0] + Vector2(-p[1].y, p[1].x) * lat)
+
+
+## Will this car be where they are, at any point?
+func _hits(path: Array, c: Traffic.Car) -> bool:
+	for i in path.size():
+		var d: Vector2 = path[i] - c.pos - c.velocity * i * 0.1
+		if absf(d.dot(c.facing)) < c.hl + 2.0 and absf(d.cross(c.facing)) < c.hw + 1.0: return true
+	return false
 
 
 ## Where somebody is right now, between one physics step and the next.

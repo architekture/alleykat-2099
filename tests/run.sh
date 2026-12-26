@@ -52,13 +52,18 @@ voices hard
 stall
 wreck hard
 ulock hard
+blood
 garage
+smooth
 flow
 binds
 options
 attract
 fonts
 crisp
+mouse
+reset
+glyphs
 film 0
 film 1
 film 2
@@ -99,7 +104,12 @@ finish 1 cdmx
 finish 1 paris
 finish 1 nyc
 finish 1 warsaw
-clip
+clip gus
+clip vik
+clip sol
+clip mina
+clip odarka
+clip walker
 aero
 unboost
 impacts

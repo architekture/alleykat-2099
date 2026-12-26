@@ -1,0 +1,137 @@
+class_name GearView extends SubViewport
+## A shop window: something turning slowly in a small world of its own. One piece of clothing on a dummy, or all of the bike, the rider on it, or the outfit.
+
+const PIXELS := Vector2i(352, 340)        # twice as fine as the garage, so the print on things can be read
+const WIDE := Vector2i(584, 340)          # the same, for all of it
+const FIRST := {"BIKE": 1.5 * PI, "WHO": 1.5 * PI + 0.75, "FITS": -0.35}      # what you see of it first: the chain side, that with a face, the front
+const PACE := 7.0                          # metres a second on the bike: 70 turns of the pedals a minute
+const TURN := 0.49                         # radians a second: once round in thirteen seconds
+const DUMMY := Color("57506e")
+const SHOW := {"HEADWEAR": ["Head"], "TOP": ["Torso", "UpperArmL", "UpperArmR"], "BOTTOM": ["Pelvis", "ThighL", "ThighR"], "SHOES": ["FootL", "FootR"], "BAG": ["Bag"]}
+const FACING := {"HEADWEAR": 0.5, "TOP": 0.0, "BOTTOM": 0.4, "SHOES": 1.0, "BAG": PI - 0.3}      # what you see first
+
+var turn := 0.0
+var _table := Node3D.new()
+var _cam := Camera3D.new()
+var _shown := []
+var _t := 0.0
+var _rig: RiderRig                      # somebody alive, to keep moving
+var _bike: BikeVisual
+
+
+func _init(pixels := PIXELS) -> void:
+	size = pixels
+	scaling_3d_scale = 1.0                 # not the quarter that the world gets
+	own_world_3d = true
+	transparent_bg = true
+	render_target_update_mode = SubViewport.UPDATE_DISABLED
+	var e := Environment.new()
+	e.background_mode = Environment.BG_CLEAR_COLOR
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	e.ambient_light_color = Color(0.66, 0.64, 0.70)
+	_cam.environment = e
+	_cam.fov = 24
+	add_child(_cam)
+	var sun := DirectionalLight3D.new()
+	sun.light_energy = 0.6
+	sun.rotation = Vector3(-0.6, 0.5, 0)
+	add_child(sun)
+	add_child(_table)
+
+
+## Put this on the table. Turning carries on where it was, so you can compare two of a kind.
+func show_gear(cat: String, i: int) -> void:
+	if _shown == [cat, i, Game.rider]: return
+	if _shown.is_empty() or _shown[0] != cat: turn = FACING[cat]
+	_shown = [cat, i, Game.rider]
+	_clear()
+	var rig := RiderRig.new()
+	_table.add_child(rig)
+	rig.setup({cat: i, "WHO": Game.rider})
+	rig.stand(0.0, 0.0, 0.0)
+	var keep: Array = SHOW[cat].duplicate()
+	if cat == "BOTTOM" and Game.kind(cat, i) == "work": keep += ["ShinL", "ShinR"]
+	if cat == "TOP" and Game.kind(cat, i) in RiderRig.LONG: keep += ["ForearmL", "ForearmR"]
+	var box := AABB()
+	for n in keep:
+		var p: MeshInstance3D = rig.parts[n]
+		var at: Transform3D = p.transform if p.get_parent() == rig else rig.parts.Torso.transform * p.transform
+		p.reparent(_table, false)
+		p.transform = at
+		for m in p.find_children("*", "MeshInstance3D", true, false) + [p]:
+			if (n == "Torso" and m != p) or m.name.begins_with("Hair"): m.visible = false      # the head and the bag hang on it. The dummy is bald
+			else: _undress(m)
+		var b: AABB = at * p.get_aabb()
+		if n == "Head": b = b.merge(at * rig.hat_node.transform * rig.hat_node.get_aabb())
+		box = b if box.size == Vector3.ZERO else box.merge(b)
+	rig.free()
+	for c in _table.get_children(): c.position -= box.get_center()
+	var wide := Vector2(box.size.x, box.size.z).length()                   # corner to corner, so it stays in the window all the way round
+	_cam.position = Vector3(0, 0.22, 1).normalized() * maxf(box.size.y * 1.1, wide * PIXELS.y / PIXELS.x) * 0.56 / tan(deg_to_rad(_cam.fov / 2))
+	_cam.look_at_from_position(_cam.position, Vector3.ZERO)
+	_table.rotation.y = PI - turn
+
+
+func _clear() -> void:
+	for c in _table.get_children(): c.free()
+	_rig = null
+	_bike = null
+
+
+## The whole thing. BIKE: only the bike, to look at the details. WHO: `fit` riding it. FITS: `fit` on foot, passing the time.
+func show_all(what: String, fit: Dictionary) -> void:
+	_clear()
+	_shown = [what, -1, fit.WHO]
+	turn = FIRST[what]
+	_t = 0.0
+	if what != "FITS":
+		_bike = BikeVisual.new()
+		_table.add_child(_bike)
+		_bike.setup(fit)
+		_bike.roll(PI / 2 * BikeVisual.GEAR * 0.34, false)           # cranks level
+		_bike.pose(0.0, 0.0)
+	if what != "BIKE":
+		_rig = RiderRig.new()
+		_table.add_child(_rig)
+		_rig.setup(fit)
+	_pose(0.0)
+	_table.transform = Transform3D.IDENTITY
+	var box := AABB()
+	for m: MeshInstance3D in _table.find_children("*", "MeshInstance3D", true, false):
+		if not m.is_visible_in_tree(): continue
+		var b := m.global_transform * m.get_aabb()
+		box = b if box.size == Vector3.ZERO else box.merge(b)
+	var shade := Psx.blob(Vector2(0.9, 0.8) if what == "FITS" else Vector2(1.0, 2.2), 0.5)
+	_table.add_child(shade)
+	var mid := Vector3(0, box.get_center().y, 0.0 if what == "FITS" else box.get_center().z)      # on foot they turn on the spot
+	for c in _table.get_children(): c.position -= mid
+	var round_ := maxf(box.end.z - mid.z, mid.z - box.position.z)
+	var lens := tan(deg_to_rad(_cam.fov / 2))
+	_cam.look_at_from_position(Vector3(0, 0.12, 1).normalized() * maxf(box.size.y * 0.54 / lens + round_ * 0.5, round_ * 1.05 / (lens * size.x / size.y) + round_ * 0.4), Vector3.ZERO)
+	_table.rotation.y = PI - turn
+
+
+## On the bike: riding along, as in a race. On foot: whatever people do while they wait.
+func _pose(dt: float) -> void:
+	_t += dt
+	if _rig and _bike:
+		_bike.roll(PACE * dt, false)
+		var sway := 0.20 * sin(_bike.crank_angle)
+		_bike.pose(0.05 * sin(_t * 0.8), 0.0)
+		_bike.basis = Basis(Vector3.BACK, -sway * 0.09)
+		_rig.basis = _bike.basis
+		_rig.ride(_bike, 0.35, sway, 0.0, 1, 0.0, 0.30 * sin(_t * 0.5))
+	elif _rig: _rig.idle(_t, {})
+
+
+## Whoever wears it is a shop dummy.
+func _undress(m: MeshInstance3D) -> void:
+	for k in m.mesh.get_surface_count():
+		if m.mesh.surface_get_material(k).resource_name in ["skin", "face", "arm", "noise#26262a"]: m.set_surface_override_material(k, Psx.mat("noise", DUMMY))
+
+
+func _process(dt: float) -> void:
+	if render_target_update_mode == SubViewport.UPDATE_DISABLED: return
+	_pose(dt)
+	turn = fposmod(turn + dt * TURN, TAU)
+	_table.rotation.y = PI - turn

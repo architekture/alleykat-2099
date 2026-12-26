@@ -14,6 +14,7 @@ var bikes: Array[Bike] = []
 var player: Bike
 var hud: Hud
 var voices := Voices.new(self)
+var blood := Blood.new(self)
 var time := 0.0
 var age := 0.0                 # seconds since the wheels started turning on this screen; time may start later in the race
 var countdown := 3.99
@@ -51,7 +52,7 @@ func _ready() -> void:
 	add_child(Psx.sun(CityMap.level.MOOD))
 	add_child(city)
 	city.build()
-	if mode == PLAY: player = _add_bike("YOU", Game.loadout)
+	if mode == PLAY: player = _add_bike("YOU", Game.outfit())
 	else:
 		var s: Array = Rival.ROSTER[star]
 		player = _add_bike(s[0], s[1], s[2], s[3])
@@ -87,6 +88,7 @@ func _ready() -> void:
 		sky = Psx.weather(CityMap.level.WEATHER)
 		add_child(sky)
 	add_child(voices)
+	add_child(blood)
 	hud = Hud.new()
 	hud.race = self
 	add_child(hud)
@@ -111,9 +113,13 @@ func _ready() -> void:
 		hud.visible = false
 		voices.hush = true
 	else:
-		var s := Game.race_music()
-		hud.now_playing = "%s - %s" % [s[2], s[1]]
+		next_song()
 	_camera(1.0, true)
+
+
+func next_song() -> void:
+	var s := Game.race_music()
+	hud.now_playing = "%s - %s" % [s[2], s[1]]
 
 
 ## Everybody already rolling, somewhere along the route.
@@ -225,6 +231,7 @@ func _process(dt: float) -> void:
 func _on_event(kind: String, data: Dictionary, b: Bike) -> void:
 	var dist := b.pos.distance_to(player.pos)
 	var vol := -dist * 0.45
+	blood.on_event(kind, data, b)
 	match kind:
 		"crash", "wrecked":
 			if dist < 60.0: Game.sfx("crash", vol, randf_range(0.9, 1.1))
