@@ -879,6 +879,7 @@ func film() -> void:
 func attract() -> void:
 	var main: Node = load("res://scenes/main.tscn").instantiate()
 	add_child(main)
+	main.screen.finished.emit()                              # past the credits
 	var f: Film = main.screen
 	print("FILM ", f.picks)
 	var slow := []
@@ -1710,3 +1711,31 @@ func bagrace(k: int) -> void:                                # bagrace_<city>: t
 		await snap("race-%d" % bag)
 		r.queue_free()
 		await frames(3)
+
+
+## The two cards before the film, eight pictures a second, all through.
+func credits() -> void:
+	var c := Credits.new()
+	add_child(c)
+	var was := 0
+	for k in int((Credits.LENGTH[0] + Credits.LENGTH[1]) * 8) + 1:
+		await snap("credits_%d_%03d" % [c.card, int(c.t * 100)])
+		var next := c.t + 0.125
+		was = c.card
+		while c.card == was and c.t < next and c.is_processing(): await get_tree().process_frame
+
+
+## The way into each city, or only the ones named: eight pictures.
+func flyover() -> void:
+	post()
+	for level in CityMap.LEVELS.size():
+		if not _wanted(level): continue
+		Game.level = level
+		var r := Race.new(false, true)
+		add_child(r)
+		var k := 0
+		for at in [0.45, 1.25, 1.8, 2.6, 3.0, 3.5, 3.9, 4.45]:
+			while r.fly and r.fly.t < at: await get_tree().process_frame
+			await snap("fly_%s_%d" % [CityMap.LEVELS[level], k])
+			k += 1
+		r.free()

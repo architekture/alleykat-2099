@@ -4,6 +4,7 @@
 The number also lives in `project.godot` (`config/version`), and each version from 0.2.9 on has a git tag. Earlier ones were counted afterwards from the request history and have no save point.
 
 ## 2026-12-25
+- **0.4.0** Two cards when the game starts. CRITERIUM GAMES: one of the riders, in random clothes, skids past the name, and a new voice shouts it. Made with Claude: a team of couriers delivers the logo in pieces. A race from the garage opens with two sights of the city and a swoop down to the start, while the announcer calls the name. Any button skips a card or the flyover
 - **0.3.20** SKIP SONG on the pause menu, which also names the song that is on
 - **0.3.19** The laptop opens on SOUND, GAME and CONTROLS, each a window of its own. SOUND has the volumes, the subtitles and a new sound test that plays every song in the game. GAME has the difficulty and the blood. The race button on RACES keeps its text and its controller button inside the pink
 - **0.3.18** Twelve new songs, twenty in all: three pop punk, four emo, two screamo and three dance punk, with singers and a screamer. Songs are dealt like cards, all twenty before any repeats. RESET on BIKE and FITS puts back what the game gave you. The whole menu works with a mouse, with a pointer of its own, and so do pause and results. With a controller plugged in, prompts show its buttons instead of naming them, in the key list too. At the finish, a car can no longer push two parked riders into the same spot

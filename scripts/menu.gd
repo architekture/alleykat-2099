@@ -1085,13 +1085,7 @@ func enter() -> void:
 
 ## "ALLEYKAT! TWENTY! NINETY-NINE!"
 func _welcome() -> void:
-	if Voices.lines.is_empty(): Voices.lines = (load("res://assets/voice/lines.json") as JSON).data
-	var path := Voices.path("ann_title", 0)
-	if not ResourceLoader.exists(path): return
-	_shout.stream = load(path)
-	_shout.bus = "ANNOUNCER"
-	_shout.volume_db = 2.0
-	_shout.play()
+	Voices.shout(_shout, "ann_title")
 
 
 ## Pick a city: the globe turns the short way round, just far enough to face it.

@@ -41,7 +41,11 @@ A PS1-style messenger race through condensed, near-future cities. Godot 4.8 + Bl
 
 **RESET**, under the parts on BIKE and FITS, goes back to what the game gave you. It asks once. BIKE leaves your clothes alone, and FITS leaves your bike and rider alone.
 
+**Into a race** from the garage: two sights of the city, then down to the start. Any button skips it. RESTART and RACE AGAIN go straight to the start. `scripts/flyover.gd` has the sights.
+
 **Paused:** restart the race, skip the song or go to the garage. Skipping plays the next song right away and stays paused, so you can skip again. Restart is already picked, so Start then A (Esc then Enter) starts over. Esc (B or Start) resumes. Backspace is a shortcut to the garage.
+
+**Switched on**, the game shows two cards: Criterium Games, with a rider from the game in random clothes skidding past the name, and one for Claude. Any button goes on to the next. They are in `scripts/credits.gd`.
 
 **Left alone** it runs like an arcade cabinet: film, title, demo race, title, demo race, title, film. Any button skips the film or a demo. The title waits 30 seconds, or 15 once the loop is running (top of `scripts/main.gd`).
 
@@ -80,7 +84,7 @@ These are the defaults. Remap them in the game under **Options > Controls** in t
 
 **Add a character:** an entry in `assets/characters.json` with their body in metres (`tools/people_models.py` explains the rows), a face in `tools/people_tex.py`, a head and a haircut in `PEOPLE` in `tools/people_models.py`. Run `tools/make_textures.py`, then `blender -b -P tools/build_models.py -- riders`: that also cuts the whole wardrobe to their size. The menu picks it up. Add `clip <id>` to `tests/run.sh`: it checks clothes, hands and reach on the new body.
 
-**Add a city:** copy the nearest `scripts/level_*.gd`, add its name to `LEVELS` in `scripts/city_map.gd`, add a rival to `ROSTER` in `scripts/rival.gd` and a stretch of road to `DEMOS` in `scripts/film.gd`, write its models as a function in `tools/cities2_models.py` (add it to `CITIES`) and its facades, shops and signs in `tools/cities2_tex.py` (earlier cities are in `cities_models.py` and `cities_tex.py`). Set `LEFT` for left-hand traffic, `CARS` for local vehicles, `MOOD` for sky and weather (`MOODS` in `scripts/psx.gd`). The menu and globe pick it up. To rebuild one model set: `blender -b -P tools/build_models.py -- tokyo`. Check it with `levels 1 <city>` and `crowd 1 <city>` as in `tests/run.sh`.
+**Add a city:** copy the nearest `scripts/level_*.gd`, add its name to `LEVELS` in `scripts/city_map.gd`, add a rival to `ROSTER` in `scripts/rival.gd` and a stretch of road to `DEMOS` in `scripts/film.gd`, two landmarks to `SIGHTS` in `scripts/flyover.gd`, the name for the announcer as `ann_<city>` in `assets/voice/lines.json`, write its models as a function in `tools/cities2_models.py` (add it to `CITIES`) and its facades, shops and signs in `tools/cities2_tex.py` (earlier cities are in `cities_models.py` and `cities_tex.py`). Set `LEFT` for left-hand traffic, `CARS` for local vehicles, `MOOD` for sky and weather (`MOODS` in `scripts/psx.gd`). The menu and globe pick it up. To rebuild one model set: `blender -b -P tools/build_models.py -- tokyo`. Check it with `levels 1 <city>` and `crowd 1 <city>` as in `tests/run.sh`.
 
 | Tune | Where |
 |---|---|

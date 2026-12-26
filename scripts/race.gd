@@ -28,6 +28,8 @@ var level := Game.level
 var star := -1               # who the camera follows when it is not you: a number in Rival.ROSTER
 var spot := {}               # start rolling instead of on the grid: at (metres along the route), speed, rows [[metres ahead of that, metres right of the centre line] for each rider, star first]
 var riders := Rival.FIELD
+var fly: Flyover              # the way in, while it lasts: nothing starts before it lands
+var landed := -1              # the frame it did
 var rules: Dictionary = Game.DIFFICULTY[Game.difficulty][1]
 var cam := Camera3D.new()
 var sky: CPUParticles3D       # rain or snow, kept round the camera
@@ -42,8 +44,9 @@ var _trails := {}             # bike -> strip of rubber: [point, half width] or 
 var _best := {}
 
 
-func _init(p_autopilot := false) -> void:
+func _init(p_autopilot := false, flyover := false) -> void:
 	autopilot = p_autopilot
+	if flyover: fly = Flyover.new(self)
 
 
 func _ready() -> void:
@@ -122,6 +125,13 @@ func next_song() -> void:
 	hud.now_playing = "%s - %s" % [s[2], s[1]]
 
 
+## Onto the grid, whether the flyover is done or somebody has seen enough of it.
+func land() -> void:
+	fly = null
+	landed = Engine.get_process_frames()
+	_camera(1.0, true)
+
+
 ## Everybody already rolling, somewhere along the route.
 func launch() -> void:
 	var at: float = spot.at
@@ -196,7 +206,8 @@ func _passing() -> void:
 
 
 func _physics_process(dt: float) -> void:
-	if countdown > 0.0:
+	if fly: pass
+	elif countdown > 0.0:
 		var n := int(countdown)
 		countdown -= dt
 		if int(countdown) != n or countdown <= 0.0:
@@ -221,7 +232,8 @@ func _physics_process(dt: float) -> void:
 
 
 func _process(dt: float) -> void:
-	if mode != FILM: _camera(dt)
+	if mode != FILM: _camera(dt, fly != null)
+	if fly and fly.shoot(dt): land()
 	if sky: sky.position = cam.position - cam.basis.z * (5.0 + player.speed() * (0.9 if CityMap.level.WEATHER == "snow" else 0.35)) + Vector3.UP * (4.5 if CityMap.level.WEATHER == "snow" else 6.0)
 	if mode == PLAY and over and over_time > results_at() + 0.4:
 		if Input.is_action_just_pressed("accept"): done.emit("retry")

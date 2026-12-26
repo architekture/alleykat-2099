@@ -1,6 +1,6 @@
 extends Node
 ## Plays the game to Godot's movie writer and says when it is done. Run it with tools/record.sh, which makes the MP4.
-## film | demo <city> | attract (film, title, demo, title, demo, title, film, title)
+## film (with the credits) | demo <city> | attract (credits, film, title, demo, title, demo, title, film, title)
 const TITLE := 4                              # seconds of the last title screen in attract
 
 var what: String = Game.args[0]
@@ -18,7 +18,7 @@ func _ready() -> void:
 	process_priority = 1000                   # look after everything else has moved
 	main = load("res://scenes/main.tscn").instantiate()
 	if what == "demo":
-		main.show = 1                         # past the film
+		main.show = 1                         # past the credits and the film
 		main._deck = [Game.args[1]]
 	add_child(main)
 	main.set_process_input(false)             # a stray key must not skip anything
@@ -32,7 +32,7 @@ func _process(_dt: float) -> void:
 	if s != was:
 		was = s
 		if s is Film: films += 1
-		print("REC %6.2f  %s" % [frame / 60.0, "film" if s is Film else "title" if s is Menu else "demo " + CityMap.city])
+		print("REC %6.2f  %s" % [frame / 60.0, "credits" if s is Credits else "film" if s is Film else "title" if s is Menu else "demo " + CityMap.city])
 		if s is Menu and what != "attract": stop = frame
 		elif s is Menu and films == 2: stop = frame + 60 * TITLE
 	if s is Film and s.shot != shot:

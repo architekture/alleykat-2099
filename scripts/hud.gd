@@ -32,6 +32,9 @@ class Panel_ extends PixelUI:
 		var p := r.player
 		var W := size.x
 		var H := size.y
+		if r.fly:
+			_way_in(r.fly, W, H)
+			return
 		if r.rush > 0.02 and not r.over: _speed_lines(r.rush, Color("ffd890") if p.fuel > 0.0 else Color("d8f4ff"), W, H)
 		if hurt > 0.0: draw_rect(Rect2(0, 0, W, H), Color(0.9, 0.1, 0.1, hurt * 0.25))
 		if r.over:
@@ -126,6 +129,17 @@ class Panel_ extends PixelUI:
 		if hud.paused:
 			ask("PAUSED", Hud.PAUSE, hud.row, hud.picked.emit, "{B} RESUME" if Game.has_pad() else "ESC RESUME")
 			txt(hud.now_playing, W / 2, 108, PixelUI.CYAN, 1, 1)
+
+	## Over the flyover: where we are, on a banner that comes in fast and leaves faster.
+	func _way_in(f: Flyover, W: float, H: float) -> void:
+		for y in [0.0, H - 22]: draw_rect(Rect2(0, y, W, 22), Color.BLACK)
+		var gone := maxf(0.0, f.t - Flyover.EACH * 2.0) * 5.0
+		var x := -W * pow(maxf(0.0, 1.0 - f.t * 5.0), 2.0) + W * gone * gone
+		if x < W:
+			draw_colored_polygon(PackedVector2Array([Vector2(x - 40, 196), Vector2(x + W, 182), Vector2(x + W, 230), Vector2(x - 40, 244)]), PixelUI.HOT)
+			txt(CityMap.level.NAME, W / 2 - x * 0.35, 187, PixelUI.YEL, 6, 1)
+			txt(CityMap.level.FACTS, W / 2 + x * 0.5, 7, PixelUI.INK, 1, 1)
+		if fmod(f.t, 1.0) < 0.6: txt("ANY BUTTON: STRAIGHT TO THE START", W / 2, H - 14, PixelUI.DIM, 1, 1)
 
 	## Streaks flying out from the vanishing point, leaving the middle of the screen clear.
 	func _speed_lines(k: float, col: Color, W: float, H: float) -> void:

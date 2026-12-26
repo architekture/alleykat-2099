@@ -59,6 +59,8 @@ flow
 binds
 options
 attract
+credits
+flyover
 fonts
 crisp
 mouse

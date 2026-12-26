@@ -561,6 +561,78 @@ func key(action: String) -> void:
 		Input.parse_input_event(e)
 		await ticks(2)
 
+## The game as it starts, but past the credits.
+func _switch_on() -> Node:
+	var main: Node = load("res://scenes/main.tscn").instantiate()
+	add_child(main)
+	main.screen.finished.emit()
+	return main
+
+## The two cards before the film: on their own, and skipped one at a time.
+func credits() -> void:
+	var main: Node = load("res://scenes/main.tscn").instantiate()
+	add_child(main)
+	var c: Credits = main.screen
+	var heard := {}
+	check(c._cells.all(func(q: Array) -> bool: return q[2] + Credits.FLIGHT < Credits.LEAN), "every piece of the logo is there before the last stroke leans on it")
+	check(Array(Credits.WORDS.split("")).all(func(l: String) -> bool: return Credits.LETTERS.has(l)), "a letter for everything it says")
+	var at := [-INF, INF]
+	while main.screen == c:
+		if c.card == 0:
+			if c._tyre.playing and c._tyre.volume_db > -20.0: heard.skid = true
+			if c._voice.playing: heard[c._voice.stream.resource_path.get_file()] = c._voice.bus
+			at = [maxf(at[0], -c._bike.position.z), minf(at[1], -c._bike.position.z)]
+		await ticks(1)
+	check(heard.size() == 2 and heard.has("skid") and heard.get("ann_logo_0.wav") == &"ANNOUNCER", "a skid, and the announcer: %s" % heard)
+	check(at[1] < -Credits.TALL * 0.9 and at[0] > Credits.TALL * 0.9, "the rider comes from off the picture and leaves it (%.1f to %.1f m)" % [at[1], at[0]])
+	check(main.screen is Film, "then the film")
+	main.free()
+	main = load("res://scenes/main.tscn").instantiate()
+	add_child(main)
+	await ticks(20)
+	await press(KEY_F11)
+	check(main.screen is Credits and main.screen.card == 0, "F11 is no reason to leave")
+	await press(KEY_SPACE)
+	check(main.screen is Credits and main.screen.card == 1, "a button: the next card")
+	await key("accept")
+	check(main.screen is Film, "another: the film")
+
+## Into each city from the garage.
+func flyover() -> void:
+	for i in CityMap.LEVELS.size():
+		Game.level = i
+		r = Race.new(false, true)
+		add_child(r)
+		var city: String = CityMap.LEVELS[i]
+		var bad := {}
+		var seen := [0, 0, 0]
+		var was := r.cam.global_transform
+		var jolt := 0.0
+		var said: String = r.voices._out.ann.stream.resource_path if r.voices._out.ann.stream else ""
+		while r.fly and seen[2] < 300:
+			await get_tree().process_frame
+			if not r.fly: break
+			if r.fly.shot < 0: continue
+			var shot: int = r.fly.shot
+			var c := r.cam.global_position
+			var at := Vector2(c.x, c.z)
+			seen[shot] += 1
+			if said == "" and r.voices._out.ann.stream: said = r.voices._out.ann.stream.resource_path
+			if c.y < CityMap.height(at) + 1.5: bad.underground = c
+			if shot == 2:
+				if c.y - CityMap.height(at) < 12.0 and r.city.map.blocked(at): bad["in a wall"] = c
+				if seen[2] > 1: jolt = maxf(jolt, c.distance_to(was.origin))
+				for k in r.traffic.near(at, 0.0):
+					var roof: float = (k.get_child(0) as MeshInstance3D).get_aabb().end.y
+					if absf((at - k.pos).dot(k.facing)) < k.hl and absf((at - k.pos).cross(k.facing)) < k.hw and c.y - CityMap.height(at) < roof + 0.1: bad["in a car"] = [k.kind, c]
+			was = r.cam.global_transform
+		check(said.get_file() == "ann_%s_0.wav" % city and seen.min() > 50 and bad.is_empty(), "%s: two sights and the way down (%s frames) %s" % [city, seen, bad])
+		check(r.countdown > 3.9 and r.time == 0.0 and r.bikes.all(func(b: Bike) -> bool: return b.state == Bike.S.GRID), "  nobody has started")
+		check(was.origin.distance_to(r.cam.global_position) < 0.6 and jolt < 3.0, "  no jump into the race (%.2f m, fastest %.1f m a frame)" % [was.origin.distance_to(r.cam.global_position), jolt])
+		await ticks(30)
+		check(r.countdown < 3.6, "  and the count begins")
+		r.free()
+
 func flow() -> void:
 	var picked := Game.level
 	for i in CityMap.LEVELS.size():                             # the workshop, opened with each city picked
@@ -576,8 +648,7 @@ func flow() -> void:
 		check(not floor_.is_empty() and absf(floor_.min()) < 0.01 and absf(floor_.max()) < 0.01, "%s: the workshop floor is level, under your feet (%s to %s m)" % [CityMap.LEVELS[i], floor_.min(), floor_.max()])
 		m.free()
 	Game.level = picked
-	var main: Node = load("res://scenes/main.tscn").instantiate()
-	add_child(main)
+	var main := _switch_on()
 	await ticks(20)
 	check(main.screen is Film, "boots to the film")
 	await press(KEY_F11)
@@ -619,6 +690,9 @@ func flow() -> void:
 	await ticks(20)
 	check(main.screen is Race, "R / Start starts the race")
 	r = main.screen
+	check(r.fly != null and r.countdown > 3.9, "with a look at the city first")
+	await key("pause")
+	check(r.fly == null and not get_tree().paused and not r.hud.paused, "a button skips that, even the pause button, which does nothing else")
 	check(r.rules == Game.DIFFICULTY[0][1] and r.traffic.target == Game.DIFFICULTY[0][1].traffic, "race uses the chosen difficulty")
 	check(r.player.build.FRAME == Game.loadout.FRAME, "race uses the garage bike")
 	await until(func() -> bool: return r.countdown == 0.0)
@@ -636,7 +710,7 @@ func flow() -> void:
 	check(r.over, "totaled bike shows results")
 	await key("accept")
 	await ticks(20)
-	check(main.screen is Race and main.screen != r, "race again reloads a fresh race")
+	check(main.screen is Race and main.screen != r and main.screen.fly == null, "race again reloads a fresh race, straight to the start")
 	await until(func() -> bool: return main.screen.countdown == 0.0)
 	await ticks(60)
 	r = main.screen
@@ -734,8 +808,7 @@ func tab(i: int) -> Vector2:
 
 ## Everything in the menu can be clicked, and nothing else happens when you do.
 func mouse() -> void:
-	var main: Node = load("res://scenes/main.tscn").instantiate()
-	add_child(main)
+	var main := _switch_on()
 	await ticks(20)
 	await click(Vector2(240, 135))
 	await ticks(20)
@@ -846,7 +919,9 @@ func mouse() -> void:
 	check(m.leave < 0 and m.page == "garage", "STAY")
 	await click(Vector2(384, 216))
 	await until(func() -> bool: return main.screen is Race, 60)
-	check(main.screen is Race, "and the big button starts the race")
+	check(main.screen is Race and main.screen.fly != null, "and the big button starts the race")
+	await click(Vector2(240, 135))
+	check(main.screen.fly == null, "a click skips the way in")
 	await ticks(30)
 	await press(KEY_ESCAPE)
 	check(get_tree().paused and main.screen.hud.paused, "paused")
@@ -948,8 +1023,7 @@ func fonts() -> void:
 		for k in [7, 9]: if PixelUI.width("ALLEYKAT", k, "logo") > 456: wide.append("logo at %d" % k)
 		check(wide.is_empty(), "%s fits everywhere %s" % [PixelUI.LOOKS[i][0], wide])
 	PixelUI.wear(0)
-	var main: Node = load("res://scenes/main.tscn").instantiate()
-	add_child(main)
+	var main := _switch_on()
 	await ticks(20)
 	for i in PixelUI.LOOKS.size():
 		await press(KEY_TAB)
@@ -966,8 +1040,7 @@ func press(k: Key) -> void:
 func binds() -> void:
 	check(Game.name_of(Game.binds.attack.key[0]) == "E" and Game.binds.attack.key.size() == 1, "U-lock defaults to E")
 	check(Game.name_of(Game.binds.pause.key[0]) == "ESC" and Game.binds.pause.key.size() == 1, "pause defaults to ESC")
-	var main: Node = load("res://scenes/main.tscn").instantiate()
-	add_child(main)
+	var main := _switch_on()
 	await ticks(20)
 	await press(KEY_ENTER)
 	await ticks(20)                                          # a new menu is deaf for a moment
@@ -1051,8 +1124,7 @@ func attract() -> void:
 	Game.level = 3
 	Game.difficulty = 2
 	var mine := str([Game.level, Game.difficulty, Game.loadout, Game.binds, Game.volumes])
-	var main: Node = load("res://scenes/main.tscn").instantiate()
-	add_child(main)
+	var main := _switch_on()
 	main.screen.sync = false                                  # faster than the music
 	var rooms := []
 	var built := func(n: Node) -> void: if n is Menu: rooms.append(get_tree().physics_interpolation)
@@ -1186,8 +1258,7 @@ func demo() -> void:
 	check(rode / r.age / 60.0 > 0.55, "and is mostly on the bike")
 
 func options() -> void:
-	var main: Node = load("res://scenes/main.tscn").instantiate()
-	add_child(main)
+	var main := _switch_on()
 	await ticks(20)
 	await press(KEY_ENTER)
 	await ticks(20)                                          # a new menu is deaf for a moment

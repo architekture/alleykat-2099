@@ -390,6 +390,17 @@ def villain_beat():     # late-night cartoon: warped lounge strings, a loop that
     s.press("race_8", 5600)
 
 
+# ---- the credits. Neither touches R, so everything else comes out as it always did
+x = np.zeros(int(SR * 2.6)); q = np.random.default_rng(12)          # the company name: one big chord, held, with a cymbal and a drop under it
+for n in (40, 47, 52): c = chord(n, 2.4, False, n % 2); x[:len(c)] += c * .5
+t = t_(2.6); x += env(hp(q.uniform(-1, 1, len(x)), 3200), 3.2) * .5 + 1.4 * np.sin(2 * np.pi * (46 * t + 6 * (1 - np.exp(-t * 9)))) * np.exp(-t * 3.2)
+save("sting", x * np.minimum(1, (2.6 - t) * 1.6), .75)
+x = np.zeros(int(SR * 2.4))                                         # the other one: an electric piano that is pleased with itself
+for d, n in ((0, 53), (0, 60), (.09, 65), (.18, 69), (.27, 72), (.36, 76), (.52, 79)):
+    i = int(d * SR); c = rhodes(n, 1.8)[:len(x) - i]; x[i:i + len(c)] += c * (.8 if n < 70 else .6)
+save("chime", x, .6)
+
+
 import multiprocessing as mp                    # each song renders on its own core
 _jobs = [mp.get_context("fork").Process(target=f) for f in (race_song, intro_song, skate_song, school_song, college_song, couch_song, fury_beat, porch_beat, villain_beat, menu_song)]
 for j in _jobs: j.start()

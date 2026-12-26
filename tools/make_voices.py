@@ -13,6 +13,7 @@ SR = 24000; TAKES = 3; WORKERS = ("mps", "cpu", "cpu")
 # sample: Kokoro voices blended, speed, pitch | performance: exaggeration, cfg weight, temperature | finish: pitch, output rate, bits, drive, echo
 VOICES = {
     "ann": ("am_fenrir,am_puck", 1.15, 1.02, 1.15, .35, .8, .93, 16000, 8, 3.0, .30),
+    "logo": ("am_fenrir,am_onyx", 1.0, .92, 1.3, .35, .85, .86, 16000, 8, 3.4, .45),                       # the announcer's big brother, for the company name
     "driver_a": ("am_onyx,am_santa", 1.05, 1.00, 1.3, .35, .85, .98, 11025, 7, 3.6, 0), "driver_b": ("af_bella,af_kore", 1.1, 1.04, 1.3, .35, .85, 1.02, 11025, 7, 3.4, 0), "driver_c": ("am_adam,am_eric", 1.1, 1.06, 1.3, .35, .85, 1.02, 11025, 7, 3.6, 0),
     "r0": ("am_michael", 1.05, .98, .95, .4, .8, 1.0, 11025, 8, 3.0, 0), "r1": ("af_heart,af_nova", 1.1, 1.0, .95, .4, .8, 1.0, 11025, 8, 3.0, 0), "r2": ("bm_george,am_onyx", 1.0, .90, 1.05, .35, .85, .95, 11025, 8, 3.4, 0),
     "r3": ("am_liam,am_puck", 1.15, 1.12, 1.05, .4, .85, 1.06, 11025, 8, 3.0, 0), "r4": ("bf_emma", 1.05, .98, .9, .4, .8, 1.0, 11025, 8, 3.0, 0),
