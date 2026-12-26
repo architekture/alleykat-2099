@@ -254,6 +254,7 @@ const SONGS := [["race_1", "RED LIGHT ROMANCE", "DEAD SPOKES"], ["race_2", "NO R
 
 var level := 0
 var song := -1
+var tune := ""                 # the file that is on, whatever it is
 var _deck := []                # songs still to come
 var difficulty := 1
 var loadout := {"FRAME": 0, "BARS": 0, "RIMS": 0, "CRANKS": 0, "TIRES": 0, "HEADWEAR": 0, "TOP": 0, "BOTTOM": 0, "SHOES": 0, "BAG": 0}
@@ -594,6 +595,7 @@ func duck(db: float) -> void:
 
 
 func music(id: String, loop := true) -> void:
+	tune = id
 	_music.stream = stream(id, loop)
 	_music.volume_db = MUSIC_DB
 	_music.play()

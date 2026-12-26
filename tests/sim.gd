@@ -608,7 +608,9 @@ func flow() -> void:
 		await key("menu_down")
 	check(main.screen.row == 0, "the list goes round")
 	await key("menu_left")
-	check(main.screen.section == Menu.OPTIONS and Menu.SETTINGS[main.screen.row] == "DIFFICULTY", "left goes round to the options")
+	check(main.screen.section == Menu.OPTIONS and main.screen.settings()[main.screen.row] == "SOUND", "left goes round to the options")
+	await key("menu_down")
+	await key("accept")
 	var dif := Game.difficulty
 	await key("opt_next")
 	check(Game.difficulty == (dif + 1) % 3, "difficulty row changes the difficulty")
@@ -779,10 +781,12 @@ func mouse() -> void:
 		var px := Vector2(m._glass.size)
 		return m.cam.unproject_position(m.screen() * Vector3((p_.x / px.x - 0.5) * Menu.SCREEN.x, (0.5 - p_.y / px.y) * Menu.SCREEN.y, 0)) / PixelUI.FINE
 	var y := func(id: String) -> float:
-		var i := Menu.SETTINGS.find(id)
-		return 24.0 + i * 14 + (4 if i > 0 else 0) + (4 if i > 5 else 0)
+		var i := m.settings().find(id)
+		return 28.0 + i * 14 + 4 * maxi(i - 4, 0) if m.folder == "SOUND" else 28.0 + i * 18
+	await click(glass.call(Vector2(100, 40)))
+	check(m.folder == "SOUND" and m.page == "garage", "OPTIONS: a click opens SOUND, on the laptop")
 	await click(glass.call(Vector2(142 + 8 * 3 + 3, y.call("MUSIC"))), MOUSE_BUTTON_LEFT, false)
-	check(Menu.SETTINGS[m.row] == "MUSIC" and Game.volumes.MUSIC == 4, "OPTIONS: a click on the slider (%d)" % Game.volumes.MUSIC)
+	check(m.settings()[m.row] == "MUSIC" and Game.volumes.MUSIC == 4, "  a click on the slider (%d)" % Game.volumes.MUSIC)
 	for to: Array in [[6, 7], [-4, 0], [9.5, 10]]:
 		var e := InputEventMouseMotion.new()
 		e.position = get_viewport().get_final_transform() * (glass.call(Vector2(142 + 8 * to[0] + 3, y.call("MUSIC") + 9)) * PixelUI.FINE)
@@ -790,13 +794,25 @@ func mouse() -> void:
 		Input.parse_input_event(e)
 		await ticks(3)
 		check(Game.volumes.MUSIC == to[1], "  dragged to %d (%d)" % [to[1], Game.volumes.MUSIC])
+	await click(glass.call(Vector2(200, y.call("SOUND TEST"))))
+	check(m.testing and Game.tune == "race_1", "  a click plays the first song")
+	await click(glass.call(Vector2(233, y.call("SOUND TEST"))))
+	check(m.testing and Game.tune == "race_2", "  the arrow, the next")
+	await click(glass.call(Vector2(200, y.call("SOUND TEST"))))
+	check(not m.testing and Game.tune == "menu", "  another click stops it")
+	await click(glass.call(Vector2(60, y.call("BACK"))))
+	check(m.folder == "" and m.row == 0, "  back to the desktop")
+	await click(glass.call(Vector2(100, 40 + 44)))
+	check(m.folder == "GAME", "  and GAME")
 	await click(glass.call(Vector2(220, y.call("DIFFICULTY"))))
 	var hard := Game.difficulty
 	await click(glass.call(Vector2(170, y.call("DIFFICULTY"))))
 	check(posmod(hard - Game.difficulty, Game.DIFFICULTY.size()) == 1, "  difficulty up and down")
 	await click(glass.call(Vector2(200, y.call("BLOOD"))))
 	check(not Game.blood, "  blood off")
-	await click(glass.call(Vector2(60, y.call("CONTROLS"))))
+	await click(glass.call(Vector2(Menu.DESKTOP.x - 9, 6)))
+	check(m.folder == "", "  the X closes it")
+	await click(glass.call(Vector2(100, 40 + 88)))
 	check(m.page == "controls", "  the key list")
 	for i in 200: await get_tree().process_frame
 	await click(glass.call(Vector2(60, 34 + 14 * 4)))
@@ -808,6 +824,9 @@ func mouse() -> void:
 	await ticks(20)
 	await click(glass.call(Vector2(60, 34 + 14 * (Game.ACTIONS.size() + 1))))
 	check(m.page == "garage" and m.section == Menu.OPTIONS, "  back to the options")
+	await click(tab(Menu.RACES))
+	await click(Vector2(60, 215))
+	check(m.section == Menu.OPTIONS and m.folder == "GAME" and m.settings()[m.row] == "DIFFICULTY", "the difficulty on RACES leads to its setting")
 	await click(tab(Menu.RACES))
 	check(PixelUI.mouse.x >= 0.0, "the pointer is out")
 	await press(KEY_ESCAPE)
@@ -1167,8 +1186,13 @@ func options() -> void:
 	var db := func(b: String) -> float: return AudioServer.get_bus_volume_db(AudioServer.get_bus_index(b))
 	var mute := func(b: String) -> bool: return AudioServer.is_bus_mute(AudioServer.get_bus_index(b))
 	for b in Game.BUSES: check(Game.volumes[b] == Game.LOUDEST and db.call(b) == 0.0 and not mute.call(b), "%s starts at full volume" % b)
-	for i in Menu.SETTINGS.size():
-		var id: String = Menu.SETTINGS[i]
+	check(m.folder == "" and m.settings() == ["SOUND", "GAME", "CONTROLS"], "the laptop opens on three things")
+	await press(KEY_D)
+	check(m.folder == "", "  sideways does nothing")
+	await press(KEY_ENTER)
+	check(m.folder == "SOUND" and m.page == "garage", "Enter opens SOUND")
+	for i in m.settings().size():
+		var id: String = m.settings()[i]
 		check(m.row == i, "row %d is %s" % [i, id])
 		if id in Game.BUSES:
 			var before := Game.BUSES.map(db)
@@ -1189,12 +1213,43 @@ func options() -> void:
 			check(Game.subtitles, "subtitles are on to begin with")
 			await press(KEY_D)
 			check(not Game.subtitles, "  and can be turned off")
-		elif id == "BLOOD":
-			check(Game.blood, "blood is on to begin with")
-			await press(KEY_D)
-			check(not Game.blood, "  and can be turned off")
+		elif id == "SOUND TEST":
+			var heard := {}
+			for k in Game.SONGS.size():
+				await press(KEY_D)
+				if m.testing and Game._music.playing: heard[Game.tune] = true
+			check(heard.size() == Game.SONGS.size() and Game.SONGS.all(func(s: Array) -> bool: return heard.has(s[0])) and m.track == 0, "D plays them all, %d songs, and goes round" % heard.size())
+			await press(KEY_A)
+			check(m.track == Game.SONGS.size() - 1 and Game.tune == Game.SONGS[-1][0], "A goes the other way")
+			await press(KEY_ENTER)
+			check(not m.testing and Game.tune == "menu", "Enter stops it, and the garage has its own music back")
+			await press(KEY_ENTER)
+			check(m.testing and Game.tune == Game.SONGS[-1][0], "  and plays it again")
 		await press(KEY_DOWN)
-	check(m.row == 0, "the rows go round")
+	check(m.row == 0 and m.testing, "the rows go round, with the song still on")
+	await press(KEY_ESCAPE)
+	check(m.folder == "" and m.row == 0 and m.leave < 0 and not m.testing and Game.tune == "menu", "Esc closes the window, and only it, and stops the song")
+	await press(KEY_ENTER)
+	m.row = 6
+	await press(KEY_ENTER)
+	await press(KEY_E)
+	check(m.section == Menu.RACES and not m.testing and Game.tune == "menu", "so does walking off")
+	await press(KEY_Q)
+	check(m.folder == "", "  and you come back to the desktop")
+	await press(KEY_DOWN)
+	await press(KEY_ENTER)
+	check(m.folder == "GAME" and m.settings() == ["DIFFICULTY", "BLOOD", "BACK"], "GAME has the difficulty and the blood")
+	var hard := Game.difficulty
+	await press(KEY_D)
+	check(Game.difficulty != hard, "  D changes the difficulty")
+	await press(KEY_A)
+	await press(KEY_DOWN)
+	check(Game.blood, "blood is on to begin with")
+	await press(KEY_D)
+	check(not Game.blood, "  and can be turned off")
+	await press(KEY_DOWN)
+	await press(KEY_ENTER)
+	check(m.folder == "" and m.row == 1, "BACK goes back")
 	var at := m.screen()
 	for i in 200: await get_tree().process_frame
 	var wide := m.ui.size.y / (2.0 * tan(deg_to_rad(m.cam.fov) / 2.0)) / (m.cam.global_position - at.origin).dot(at.basis.z) * Menu.SCREEN.x

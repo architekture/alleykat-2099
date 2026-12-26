@@ -48,7 +48,11 @@ A PS1-style messenger race through condensed, near-future cities. Godot 4.8 + Bl
 - **The film** is not a video. It puts the game's own riders on real streets, picks five places at random each time, and cuts on the bar to `intro.wav` (`intro_song` in `tools/make_audio.py`). In `scripts/film.gd`, `SCENES` is the edit, `CARDS` the text, `RACES` / `CRUISES` / `FINISHES` the places, and `_shoot` the cameras.
 - **Demo races** start on a good stretch of a random city (`DEMOS`, one per city) and last 45 seconds. They never touch your bike, city, difficulty or save.
 
-**Options:** the laptop on the bed. Difficulty, remapping, subtitles, blood on or off, and five volumes: announcer, opponents, drivers (and people on the sidewalk), ambient (every sound effect) and music. Hold left / right to run a slider. Voices play a line at the new volume. All of it is saved.
+**Options:** the laptop on the bed. It opens on three windows, and Esc (B) closes the one you are in. All of it is saved.
+
+- **Sound:** five volumes (announcer, opponents, drivers and people on the sidewalk, ambient for every sound effect, music) and subtitles. Hold left / right to run a slider. Voices play a line at the new volume. **Sound test:** left / right plays the next song, Enter (A) stops and starts it. It keeps playing while you move the other sliders, until you leave Sound.
+- **Game:** difficulty, and blood on or off.
+- **Controls:** remapping.
 
 - **The finish:** everybody skids to a stop sideways past the line, each to a spot of their own. Steer as you cross to choose which way you come round.
 - **Draft:** sit within 2 m of the wheel ahead for up to 12% more speed, for as long as you stay there.

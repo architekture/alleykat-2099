@@ -159,11 +159,15 @@ func options() -> void:
 	for i in 5:
 		await frames([14, 14, 14, 20, 90][i])
 		await snap("options_in%d" % i)
-	for k in [["ANNOUNCER", 3], ["OPPONENTS", 5], ["MUSIC", 10], ["SUBTITLES", 0], ["BLOOD", 0], ["CONTROLS", 0]]:
-		m.row = Menu.SETTINGS.find(k[0])
-		for i in k[1]: m._swap(-1)
+	for k in [["SOUND", "ANNOUNCER", 3], ["SOUND", "OPPONENTS", 5], ["SOUND", "SUBTITLES", 0], ["SOUND", "SOUND TEST", 11], ["GAME", "DIFFICULTY", 1], ["GAME", "BLOOD", 0], ["GAME", "BACK", 0]]:
+		if m.folder != k[0]:
+			if m.folder != "": m._close()
+			m._open(k[0])
+		m.row = m.settings().find(k[1])
+		for i in k[2]: m._swap(-1)
 		await frames(20)
-		await snap("options_" + k[0].to_lower())
+		await snap("options_" + k[1].to_lower().replace(" ", "_"))
+	m._close()
 	m.page = "controls"
 	m.crow = 1
 	await frames(120)
@@ -184,6 +188,7 @@ func prompts() -> void:
 	var m := _menu()
 	await frames(100)
 	PixelUI.mouse = Vector2(120, 34 + 12 * 3) * PixelUI.FINE
+	m.t = 100.1                                             # when the race button is lit
 	await frames(3)
 	await snap("prompts_races")
 	for section in [Menu.BIKE, Menu.WHO, Menu.FITS]:
@@ -217,6 +222,17 @@ func prompts() -> void:
 	PixelUI.mouse = Vector2(260, 100) * PixelUI.FINE
 	await frames(3)
 	await snap("prompts_options")
+	m._open("SOUND")
+	m.row = 6
+	m._swap(-1)
+	PixelUI.mouse = Vector2(330, 118) * PixelUI.FINE
+	await frames(10)
+	await snap("prompts_sound")
+	m._close()
+	m._open("GAME")
+	await frames(3)
+	await snap("prompts_game")
+	m._close()
 	m.page = "controls"
 	m.crow = 1
 	await frames(160)
