@@ -705,6 +705,201 @@ func crisp() -> void:
 	for c in range(32, 96): same = same and PixelUI.font_fine.get_string_size(char(c), 0, -1, 16) == PixelUI.font.get_string_size(char(c), 0, -1, 8) * 2.0
 	check(same, "the fine letters take the same room as the old ones")
 
+## A click where it says so on the 480 x 270 grid, or the wheel.
+func click(at: Vector2, button := MOUSE_BUTTON_LEFT, let_go := true) -> void:
+	for step in [0, 1, 2] if let_go else [0, 1]:
+		var e: InputEventMouse = InputEventMouseMotion.new() if step == 0 else InputEventMouseButton.new()
+		e.position = get_viewport().get_final_transform() * (at * PixelUI.FINE)
+		if step > 0:
+			e.button_index = button
+			e.pressed = step == 1
+		Input.parse_input_event(e)
+		await ticks(3)
+
+## Where a tab of the menu is.
+func tab(i: int) -> Vector2:
+	var before := "".join(Menu.TABS.slice(0, i)).length() * 12.0 + i * 24
+	return Vector2(240 - ("".join(Menu.TABS).length() * 12.0 + 24 * (Menu.TABS.size() - 1)) / 2 + before + 12, 10)
+
+## Everything in the menu can be clicked, and nothing else happens when you do.
+func mouse() -> void:
+	var main: Node = load("res://scenes/main.tscn").instantiate()
+	add_child(main)
+	await ticks(20)
+	await click(Vector2(240, 135))
+	await ticks(20)
+	check(main.screen is Menu and main.screen.page == "title", "a click ends the film")
+	await click(Vector2(240, 135))
+	var m: Menu = main.screen
+	check(m.page == "garage" and m.section == Menu.RACES and Game.level == 0, "a click opens the garage, and that is all it does")
+	await click(Vector2(40, 34 + 12 * 2 + 3))
+	check(Game.level == 2 and m.row == 2, "a city")
+	await click(Vector2(40, 34 + 12 * 2 + 3))
+	check(main.screen == m, "  the same one again: no race by accident")
+	await click(Vector2(120, 34 + 3))
+	check(Game.level == ceili(CityMap.LEVELS.size() / 2.0), "  one in the other column")
+	for i in [Menu.WHO, Menu.BIKE, Menu.OPTIONS, Menu.FITS]:
+		await click(tab(i))
+		check(m.section == i, "tab %s" % Menu.TABS[i])
+	await click(Vector2(60, 37 + 14 * 3))
+	check(m.row == 3 and Game.loadout.SHOES == 0 and m.pick < 0, "FITS: a click picks SHOES")
+	await click(Vector2(60, 37 + 14 * 3))
+	check(m.pick == 0, "  another opens the variants")
+	for i in 40: await get_tree().process_frame
+	await click(Vector2(60, 53 + 21 * 2 + 6))
+	check(m.pick == 2 and Game.loadout.SHOES == 0, "  one of them: only looking")
+	await click(Vector2(60, 53 + 21 * 4 + 6), MOUSE_BUTTON_WHEEL_DOWN)
+	check(m.pick == 3, "  the wheel goes through them")
+	var seen: int = m.rack[m.pick]
+	await click(Vector2(380, 212))
+	check(m.pick < 0 and Game.loadout.SHOES == seen, "  WEAR IT")
+	await click(Vector2(60, 37 + 14 * 3))
+	for i in 40: await get_tree().process_frame
+	await click(Vector2(60, 53 + 6))
+	await click(Vector2(60, 53 + 6))
+	check(m.pick < 0 and Game.loadout.SHOES == m.rack[0], "  or click it twice")
+	await click(Vector2(60, 37 + 14 * 3))
+	for i in 40: await get_tree().process_frame
+	await click(Vector2(475, 120))
+	check(m.pick < 0 and m.section == Menu.FITS, "  beside it closes it")
+	for i in 20: await get_tree().process_frame
+	var type := Game.kind("SHOES", Game.loadout.SHOES)
+	await click(Vector2(184, 37 + 14 * 3))
+	check(Game.kind("SHOES", Game.loadout.SHOES) != type, "the arrow: the next type")
+	await click(tab(Menu.BIKE))
+	await click(Vector2(60, 37 + 14))
+	await click(Vector2(60, 37 + 14))
+	check(m.row == 1 and Game.loadout.BARS == 1, "BIKE: a click picks BARS, another changes them")
+	await click(tab(Menu.WHO))
+	await click(Vector2(60, 37 + 14 * 2))
+	check(Game.rider == Riders.all[2].id, "RIDER: a click picks %s" % Riders.all[2].name)
+	await click(tab(Menu.OPTIONS))
+	for i in 260: await get_tree().process_frame
+	var glass := func(p_: Vector2) -> Vector2:                 # a place on the laptop, on the way through the camera
+		var px := Vector2(m._glass.size)
+		return m.cam.unproject_position(m.screen() * Vector3((p_.x / px.x - 0.5) * Menu.SCREEN.x, (0.5 - p_.y / px.y) * Menu.SCREEN.y, 0)) / PixelUI.FINE
+	var y := func(id: String) -> float:
+		var i := Menu.SETTINGS.find(id)
+		return 24.0 + i * 14 + (4 if i > 0 else 0) + (4 if i > 5 else 0)
+	await click(glass.call(Vector2(142 + 8 * 3 + 3, y.call("MUSIC"))), MOUSE_BUTTON_LEFT, false)
+	check(Menu.SETTINGS[m.row] == "MUSIC" and Game.volumes.MUSIC == 4, "OPTIONS: a click on the slider (%d)" % Game.volumes.MUSIC)
+	for to: Array in [[6, 7], [-4, 0], [9.5, 10]]:
+		var e := InputEventMouseMotion.new()
+		e.position = get_viewport().get_final_transform() * (glass.call(Vector2(142 + 8 * to[0] + 3, y.call("MUSIC") + 9)) * PixelUI.FINE)
+		e.button_mask = MOUSE_BUTTON_MASK_LEFT
+		Input.parse_input_event(e)
+		await ticks(3)
+		check(Game.volumes.MUSIC == to[1], "  dragged to %d (%d)" % [to[1], Game.volumes.MUSIC])
+	await click(glass.call(Vector2(220, y.call("DIFFICULTY"))))
+	var hard := Game.difficulty
+	await click(glass.call(Vector2(170, y.call("DIFFICULTY"))))
+	check(posmod(hard - Game.difficulty, Game.DIFFICULTY.size()) == 1, "  difficulty up and down")
+	await click(glass.call(Vector2(200, y.call("BLOOD"))))
+	check(not Game.blood, "  blood off")
+	await click(glass.call(Vector2(60, y.call("CONTROLS"))))
+	check(m.page == "controls", "  the key list")
+	for i in 200: await get_tree().process_frame
+	await click(glass.call(Vector2(60, 34 + 14 * 4)))
+	check(m.crow == 4 and m.waiting == 0.0, "  a click picks the U-lock")
+	await click(glass.call(Vector2(60, 34 + 14 * 4)))
+	check(m.waiting > 0.0, "  another waits for a key")
+	await click(glass.call(Vector2(60, 34)))
+	check(m.waiting == 0.0 and m.crow == 4 and Game.binds.attack.key == ["k:%d" % KEY_E], "  and a click is not one")
+	await ticks(20)
+	await click(glass.call(Vector2(60, 34 + 14 * (Game.ACTIONS.size() + 1))))
+	check(m.page == "garage" and m.section == Menu.OPTIONS, "  back to the options")
+	await click(tab(Menu.RACES))
+	check(PixelUI.mouse.x >= 0.0, "the pointer is out")
+	await press(KEY_ESCAPE)
+	check(m.leave == 0 and PixelUI.mouse.x < 0.0, "a key puts it away")
+	await click(tab(Menu.BIKE))
+	check(m.section == Menu.RACES and m.leave == 0, "behind the question nothing can be clicked")
+	await click(Vector2(240, 133))
+	check(m.leave < 0 and m.page == "garage", "STAY")
+	await click(Vector2(384, 216))
+	await until(func() -> bool: return main.screen is Race, 60)
+	check(main.screen is Race, "and the big button starts the race")
+	await ticks(30)
+	await press(KEY_ESCAPE)
+	check(get_tree().paused and main.screen.hud.paused, "paused")
+	await click(Vector2(240, 204))
+	check(not get_tree().paused, "  a click goes on")
+	await press(KEY_ESCAPE)
+	await click(Vector2(240, 133 + 24))
+	check(main.screen is Menu and not get_tree().paused, "  another to the garage")
+	for ends: Array in [[-50, "RACE AGAIN"], [55, "GARAGE"]]:
+		main.race()
+		await until(func() -> bool: return main.screen is Race and not main._busy, 120)
+		var race: Race = main.screen
+		await ticks(20)
+		race.player.place = 1
+		race.over = true
+		race.over_time = race.results_at() + 1.0
+		await ticks(5)
+		await click(Vector2((124.0 if race.player.stop_turn > 0.0 else 480.0 - 124.0) + ends[0], 208))
+		await until(func() -> bool: return main.screen != race and not main._busy, 120)
+		check(main.screen != race and (main.screen is Race) == (ends[1] == "RACE AGAIN"), "results: %s" % ends[1])
+
+## RESET, under the parts of the bike and the clothes: asks once, and leaves the other section alone.
+func reset() -> void:
+	var m := Menu.new()
+	add_child(m)
+	m.page = "garage"
+	m.hold = 0.0
+	for c in Game.loadout: Game.loadout[c] = 1
+	Game.rider = "vik"
+	for section in [Menu.BIKE, Menu.FITS]:
+		var other: int = Menu.FITS if section == Menu.BIKE else Menu.BIKE
+		var rest := str(Menu.CATS[other].map(func(c: String) -> int: return Game.loadout[c]))
+		var look := _look(m)
+		m._pan(section - m.section)
+		m.row = 0
+		await press(KEY_UP)
+		check(m.cat() == "RESET", "%s: one up from the first row is RESET" % Menu.TABS[section])
+		await press(KEY_D)
+		check(not m.stock() and not m.sure, "  sideways does nothing")
+		await press(KEY_ENTER)
+		check(not m.stock() and m.sure, "  Enter asks")
+		await press(KEY_UP)
+		await press(KEY_DOWN)
+		check(m.cat() == "RESET" and not m.sure, "  moving away means no")
+		await press(KEY_ENTER)
+		await press(KEY_ENTER)
+		check(Menu.CATS[section].all(func(c: String) -> bool: return Game.loadout[c] == 0) and _look(m) != look, "  Enter twice: back to the defaults, and you see it")
+		check(rest == str(Menu.CATS[other].map(func(c: String) -> int: return Game.loadout[c])) and Game.rider == "vik", "  and nothing else")
+		await press(KEY_ENTER)
+		check(m.stock() and not m.sure, "  nothing left to reset")
+		for i in 60: await get_tree().process_frame
+
+## Controller buttons are drawn, not spelled: every one the game can name has its picture, and takes the room it is given.
+func glyphs() -> void:
+	var wide := (load("res://assets/fonts/pads.png") as Texture2D).get_size()
+	check(wide == Vector2(PixelUI.CELL.x * PixelUI.PADS.size(), PixelUI.CELL.y) and (load("res://assets/fonts/pads2.png") as Texture2D).get_size() == wide * 2.0, "%d pictures, in two sizes" % PixelUI.PADS.size())
+	var ids := Game.PAD_NAMES.keys().map(func(b: int) -> String: return "b:%d" % b) + ["a:%d:1" % JOY_AXIS_TRIGGER_LEFT, "a:%d:1" % JOY_AXIS_TRIGGER_RIGHT]
+	for a in [JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y, JOY_AXIS_RIGHT_X, JOY_AXIS_RIGHT_Y]: ids += ["a:%d:1" % a, "a:%d:-1" % a]
+	check(ids.all(func(id: String) -> bool: return Game.sign_of(id).length() == 1), "one for every button, trigger and stick")
+	check(Game.sign_of("b:17") == "BUTTON 17" and Game.sign_of("k:%d" % KEY_X) == "X", "a paddle and a key are still words")
+	check(PixelUI.width(PixelUI.buttons("{A} RACE")) == PixelUI.width("AA RACE") and PixelUI.width(PixelUI.buttons("{LT}")) == PixelUI.width("LTT"), "they are as wide as the letters they stand for")
+	var bad := []
+	for file in ["menu", "hud", "pixel_ui", "game"]:
+		for m: RegExMatch in RegEx.create_from_string("\\{([A-Z][A-Z0-9 /-]*)\\}").search_all(FileAccess.get_file_as_string("res://scripts/%s.gd" % file)):
+			if m.get_string(1) not in PixelUI.PADS + ["NAME"]: bad.append(m.get_string(1))
+	check(bad.is_empty(), "no prompt asks for a picture there is not %s" % [bad])
+	var m := Menu.new()
+	add_child(m)
+	m.page = "garage"
+	for i in Menu.TABS.size():
+		for row in 6:
+			m.row = row
+			for pad in [true, false]:
+				var room := 0.0
+				var all: Array = m.ui._hints(pad) if m.section != Menu.OPTIONS else []
+				for it in all: room += PixelUI.width(PixelUI.buttons(it[0]))
+				if room + 6 * all.size() > 470: check(false, "%s row %d: prompts are too wide (%d)" % [Menu.TABS[m.section], row, room])
+		m.row = 0
+		m._pan(1)
+	check(true, "the prompts fit in every section")
+
 ## Every look has its fonts, no text comes out wider than the room our own letters take, and Tab flips through them without skipping the film.
 func fonts() -> void:
 	for i in PixelUI.LOOKS.size():
@@ -1375,8 +1570,9 @@ func levels() -> void:                                     # all of them, or the
 	var heard := {}
 	var last := ""
 	var repeat := false
-	for i in 40:
+	for i in Game.SONGS.size() * 3:
 		var s: String = Game.race_music()[0]
+		if i == Game.SONGS.size() - 1: check(heard.size() == i, "every song once before any comes back")
 		repeat = repeat or s == last
 		last = s
 		heard[s] = true

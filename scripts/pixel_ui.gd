@@ -23,6 +23,17 @@ const DETAIL := {"small": 2, "number": 2, "loud": 2, "card": 4, "name": 4, "logo
 var fine := FINE                     # 1 for a screen inside the world: the laptop
 static var font: Font                # our own letters
 static var font_fine: Font           # the same, twice as fine
+## Controller buttons, as they stand in assets/fonts/pads*.png (tools/pads_tex.py). In a string each is one character, see `buttons`. Named like Game.name_of.
+const PADS := ["A", "B", "X", "Y", "LB", "RB", "LT", "RT", "BACK", "START", "GUIDE", "L3", "R3", "D-PAD UP", "D-PAD DOWN", "D-PAD LEFT", "D-PAD RIGHT", "D-PAD", "D-PAD UP/DOWN", "D-PAD LEFT/RIGHT",
+	"L-STICK", "L-STICK UP", "L-STICK DOWN", "L-STICK LEFT", "L-STICK RIGHT", "R-STICK", "R-STICK UP", "R-STICK DOWN", "R-STICK LEFT", "R-STICK RIGHT"]
+const PADS_AT := 0xE000              # where their characters start: nothing else lives there
+const CELL := Vector2(18, 12)
+const POINTER := ["X", "XX", "XoX", "XooX", "XoooX", "XooooX", "XoooooX", "XooooooX", "XoooXXXXX", "XoXooX", "XX XooX", "X  XooX", "    XX"]
+static var mouse := Vector2(-1, -1)  # the pointer on the canvas. Off it: put away until the mouse moves
+var aim := Vector2(-1, -1)           # the same in our own units
+var spots := []                      # everything you can click, as last drawn: [where, what it does]
+var live := true                     # what is drawn now can be clicked: not so behind a popup
+static var _sheets := []              # both sizes, kept: what is drawn must still be there when the frame is
 static var _files := {}              # path -> [font, height of a capital per point]
 static var _fits := {}               # what _fit worked out before
 
@@ -33,6 +44,29 @@ func _init(p_fine := FINE) -> void:
 	anchor_bottom = 1.0 / fine
 	scale = Vector2.ONE * fine
 	mouse_filter = MOUSE_FILTER_IGNORE
+
+
+## "PRESS {A}" with the button in it instead of its name.
+static func buttons(s: String) -> String:
+	if not s.contains("{"): return s
+	for i in PADS.size(): s = s.replace("{%s}" % PADS[i], char(PADS_AT + i))
+	return s
+
+
+static func _is_pad(c: int) -> bool:
+	return c >= PADS_AT and c < PADS_AT + PADS.size()
+
+
+## How many letters wide a button is.
+static func _span(c: int) -> int:
+	var id: String = PADS[c - PADS_AT]
+	return 3 if id in ["LB", "RB", "LT", "RT", "L3", "R3"] or id.contains("STICK ") else 2
+
+
+static func _letters(s: String) -> int:
+	var n := s.length()
+	for i in s.length(): if _is_pad(s.unicode_at(i)): n += _span(s.unicode_at(i)) - 1
+	return n
 
 
 static func _role(s: String, scale_: int) -> String:
@@ -47,7 +81,7 @@ static func _fit(s: String, scale_: int, role: String) -> Array:
 		if font == null:
 			font = load("res://assets/fonts/alley.fnt")
 			font_fine = load("res://assets/fonts/alley2.fnt")
-		return [null, 8, s.length() * 6 * scale_ - scale_]
+		return [null, 8, _letters(s) * 6 * scale_ - scale_]
 	if not _files.has(f[0]):
 		var file: FontFile = load("res://assets/fonts/%s.ttf" % f[0])
 		file.antialiasing = TextServer.FONT_ANTIALIASING_NONE       # hard pixels, like everything else on this screen
@@ -105,11 +139,85 @@ func txt(s: String, x: float, y: float, col := INK, scale_ := 1, align := 0, rol
 		var at := Vector2(ox, oy) + (Vector2.ONE * _drop(scale_, d) if pass_ == 0 else Vector2.ZERO)
 		if f[0] == null:
 			draw_set_transform(at, 0, Vector2.ONE * scale_ / d)
-			draw_string(font if d == 1 else font_fine, Vector2(0, 8 * d), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 8 * d, ink)
+			_letter(s, d, ink, pass_ == 0)
 		else:
 			draw_set_transform(at + Vector2(0, 8 * scale_), 0, Vector2.ONE / d)
 			draw_string(f[0], Vector2.ZERO, s, HORIZONTAL_ALIGNMENT_LEFT, -1, f[1], ink)
 	draw_set_transform(Vector2.ZERO)
+
+
+## Our own letters, and buttons between them. d: 1 or 2, how fine.
+func _letter(s: String, d: int, ink: Color, shadow: bool) -> void:
+	if _sheets.is_empty(): _sheets = [load("res://assets/fonts/pads.png"), load("res://assets/fonts/pads2.png")]
+	var x := 0
+	var from := 0
+	for i in s.length() + 1:
+		var c := s.unicode_at(i) if i < s.length() else PADS_AT
+		if not _is_pad(c): continue
+		var words := s.substr(from, i - from)
+		if words != "": draw_string(font if d == 1 else font_fine, Vector2(x * d, 8 * d), words, HORIZONTAL_ALIGNMENT_LEFT, -1, 8 * d, ink)
+		x += words.length() * 6
+		from = i + 1
+		if i == s.length(): return
+		var size_ := CELL * d
+		draw_texture_rect_region(_sheets[d - 1], Rect2(Vector2(x, -1) * d, size_), Rect2(Vector2((c - PADS_AT) * size_.x, 0), size_), ink if shadow else Color(1, 1, 1, ink.a))
+		x += _span(c) * 6
+
+
+## Something to click. Lights up under the pointer: call it before drawing what is on it.
+func spot(r: Rect2, what: Callable, glow := true) -> void:
+	if not live: return
+	spots.append([r, what])
+	if glow and r.has_point(aim): draw_rect(r, Color(1, 1, 1, 0.13))
+
+
+## Do what is under the pointer, if there is anything. The last thing drawn is on top.
+func click() -> bool:
+	aim = _aimed()
+	for i in range(spots.size() - 1, -1, -1):
+		if spots[i][0].has_point(aim):
+			spots[i][1].call()
+			return true
+	return false
+
+
+func _aimed() -> Vector2:
+	return mouse / scale
+
+
+## The mouse moves the pointer, anything else puts it away.
+static func watch(e: InputEvent) -> void:
+	if e is InputEventMouse: mouse = e.position
+	elif Game.from_event(e) != "": mouse = Vector2(-1, -1)
+
+
+## At the start of every _draw that has spots.
+func fresh() -> void:
+	spots.clear()
+	live = true
+	aim = _aimed()
+
+
+## At the end of it: the arrow.
+func pointer() -> void:
+	if mouse.x < 0.0: return
+	for y in POINTER.size():
+		for x in POINTER[y].length():
+			if POINTER[y][x] != " ": draw_rect(Rect2(aim.floor() + Vector2(x, y), Vector2.ONE), Color("120a1c") if POINTER[y][x] == "X" else INK)
+
+
+## A row of prompts in the middle, each of them [text, what it does or null].
+func prompts(items: Array, y: float, col := INK, mid := size.x / 2) -> void:
+	var said := items.map(func(it: Array) -> String: return buttons(it[0]))
+	var wide := 0.0
+	for s in said: wide += width(s)
+	var gap := clampf((size.x - 16.0 - wide) / maxi(items.size() - 1, 1), 6.0, 16.0)
+	var x := mid - (wide + gap * (items.size() - 1)) / 2
+	for i in items.size():
+		var w := width(said[i])
+		if items[i][1] != null: spot(Rect2(x - 4, y - 3, w + 8, 14), items[i][1])
+		txt(said[i], x, y, col)
+		x += w + gap
 
 
 func panel(r: Rect2, fill := Color(0.05, 0.02, 0.10, 0.78), edge := HOT) -> void:
@@ -129,15 +237,17 @@ func meter(r: Rect2, v: float, col: Color, cells := 0) -> void:
 		draw_rect(Rect2(r.position, Vector2(roundf(r.size.x * clampf(v, 0, 1)), r.size.y)), col)
 
 
-## A question over everything else: a title and a short list, up and down to pick.
-func ask(title: String, items: Array, row: int, back := "") -> void:
+## A question over everything else: a title and a short list, up and down to pick. `choose` gets the number of the one that is clicked, or -1 for back.
+func ask(title: String, items: Array, row: int, choose: Callable, back := "") -> void:
 	var mid := size.x / 2
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.03, 0.01, 0.06, 0.7))
 	txt(title, mid, 70, YEL, 4, 1)
 	for i in items.size():
 		if i == row: draw_rect(Rect2(mid - 88, 122 + i * 24, 176, 22), HOT)
+		spot(Rect2(mid - 88, 122 + i * 24, 176, 22), choose.bind(i))
 		txt(items[i], mid, 125 + i * 24, YEL if i == row else INK, 2, 1)
-	txt(("UP/DOWN PICK    A CHOOSE" if Game.has_pad() else "W/S PICK    ENTER CHOOSE") + ("    " + back if back != "" else ""), mid, 136 + items.size() * 24, CYAN, 1, 1)
+	prompts([["{D-PAD UP/DOWN} PICK", null], ["{A} CHOOSE", choose.bind(row)]] if Game.has_pad() else [["W/S PICK", null], ["ENTER CHOOSE", choose.bind(row)]], 136 + items.size() * 24, CYAN)
+	if back != "": prompts([[back, choose.bind(-1)]], 152 + items.size() * 24, CYAN)
 
 
 static func clock(t: float) -> String:

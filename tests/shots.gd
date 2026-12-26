@@ -179,6 +179,70 @@ func options() -> void:
 		await frames(9)
 		await snap("options_out%d" % i)
 
+## Every screen with something to press or click on it. With --pad: the controller's buttons.
+func prompts() -> void:
+	var m := _menu()
+	await frames(100)
+	PixelUI.mouse = Vector2(120, 34 + 12 * 3) * PixelUI.FINE
+	await frames(3)
+	await snap("prompts_races")
+	for section in [Menu.BIKE, Menu.WHO, Menu.FITS]:
+		m._pan(section - m.section)
+		m._move(-m.row)
+		PixelUI.mouse = Vector2(100, 37 + 14 * 2) * PixelUI.FINE
+		await frames(110)
+		await snap("prompts_" + Menu.TABS[section].to_lower())
+		if section == Menu.WHO: continue
+		for k in 2:
+			m._swap(1)
+			m._move(1)
+		m._move(5 - m.row)
+		m._reset()
+		PixelUI.mouse = Vector2(100, 37 + 14 * 6) * PixelUI.FINE
+		await frames(60)
+		await snap("prompts_%s_reset" % Menu.TABS[section].to_lower())
+		m.sure = false
+	m._move(1)
+	m._open_rack()
+	PixelUI.mouse = Vector2(100, 53 + 21 * 2 + 9) * PixelUI.FINE
+	await frames(60)
+	await snap("prompts_rack")
+	m._close()
+	m._look_round()
+	await frames(60)
+	await snap("prompts_spin")
+	m._close()
+	m._pan(1)
+	await frames(200)
+	PixelUI.mouse = Vector2(260, 100) * PixelUI.FINE
+	await frames(3)
+	await snap("prompts_options")
+	m.page = "controls"
+	m.crow = 1
+	await frames(160)
+	await snap("prompts_keys")
+	m.page = "garage"
+	m._pan(1)
+	m._ask_leave()
+	await frames(120)
+	await snap("prompts_leave")
+	m.free()
+	var r := Race.new()
+	add_child(r)
+	await frames(60)
+	await snap("prompts_start")
+	r.countdown = 0.0
+	r.player.bars = 2
+	r.hud.now_playing = "THE ARCHDUKES - MEET ME AT THE VELODROME"
+	r.player.balance = 50.0
+	r.age = 1.0
+	await frames(30)
+	await snap("prompts_song")
+	r.hud.paused = true
+	PixelUI.mouse = Vector2(240, 158) * PixelUI.FINE
+	await frames(3)
+	await snap("prompts_pause")
+
 ## Everybody in front of the height chart, in a few outfits, then the walk over to the rail and back.
 func riders() -> void:
 	var m := _menu(Menu.WHO)

@@ -4,7 +4,7 @@ import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 from texlib import Tex, text_mask, glyph
-import bags_tex, cities_tex, cities2_tex, tops_tex, bottoms_tex, hats_tex, shoes_tex, people_tex
+import bags_tex, cities_tex, cities2_tex, tops_tex, bottoms_tex, hats_tex, shoes_tex, people_tex, pads_tex
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets")
 GLOW = 40
@@ -44,6 +44,8 @@ def font(name="alley", k=1):
 def fonts():
     font()
     font("alley2", 2)
+    pads_tex.sheet(1, lambda g: g).save(os.path.join(ROOT, "fonts", "pads.png"))
+    pads_tex.sheet(2, fine).save(os.path.join(ROOT, "fonts", "pads2.png"))
 
 # ---------------------------------------------------------------- rider
 def rider():

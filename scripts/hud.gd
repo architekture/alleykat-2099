@@ -1,5 +1,7 @@
 class_name Hud extends CanvasLayer
 
+signal picked(i: int)           # a click on the pause menu, -1 to go on
+
 var race: Race
 const PAUSE := ["RESTART", "GARAGE"]      # restarting is one press away: pause, choose
 var paused := false
@@ -21,6 +23,11 @@ class Panel_ extends PixelUI:
 		queue_redraw()
 
 	func _draw() -> void:
+		fresh()
+		_page()
+		if hud.paused or hud.race.over and hud.race.mode == Race.PLAY: pointer()
+
+	func _page() -> void:
 		var r := hud.race
 		var p := r.player
 		var W := size.x
@@ -100,7 +107,7 @@ class Panel_ extends PixelUI:
 			var sc := 3 if msg.length() < 18 else 2
 			txt(msg, W / 2, H * 0.27, msg_col, sc, 1)
 		if p.state in [Bike.S.DOWN, Bike.S.GETUP, Bike.S.RUN, Bike.S.LIFT] and int(r.time * 8.0) % 2 == 0:
-			txt("MASH %s!" % ("A" if Game.has_pad() else Game.label("attack")), W / 2, H * 0.68, PixelUI.YEL, 2, 1)
+			txt(buttons("MASH {A}!") if Game.has_pad() else "MASH %s!" % Game.label("attack"), W / 2, H * 0.68, PixelUI.YEL, 2, 1)
 		for who in (r.voices.captions if Game.subtitles else {}):      # crushed speech needs them
 			var c: Array = r.voices.captions[who]
 			txt(c[0], W / 2, H - (68 if who == "ann" else 57), c[1], 1, 1)
@@ -117,7 +124,7 @@ class Panel_ extends PixelUI:
 				"DRAFT A RIDER FOR FREE SPEED", "%s: AERO TUCK. FAST, CAN'T TURN" % Game.label("aero"), "%s: LOOK BACK. CARS ARE FASTER" % Game.label("look_back")]
 			txt(tips[int(r.age / 5.0) % tips.size()], 278, H - 14, PixelUI.CYAN, 1, 1)
 		if hud.paused:
-			ask("PAUSED", Hud.PAUSE, hud.row, "B RESUME" if Game.has_pad() else "ESC RESUME")
+			ask("PAUSED", Hud.PAUSE, hud.row, hud.picked.emit, "{B} RESUME" if Game.has_pad() else "ESC RESUME")
 
 	## Streaks flying out from the vanishing point, leaving the middle of the screen clear.
 	func _speed_lines(k: float, col: Color, W: float, H: float) -> void:
@@ -174,7 +181,8 @@ class Panel_ extends PixelUI:
 		if r.mode == Race.DEMO:
 			txt("PRESS ANY BUTTON", X, 204, PixelUI.YEL if fmod(r.over_time, 0.8) < 0.5 else PixelUI.DIM, 1, 1)
 			return
-		txt("A  RACE AGAIN      B  GARAGE" if Game.has_pad() else "ENTER  RACE AGAIN     ESC  GARAGE", X, 204, PixelUI.CYAN, 1, 1)
+		var pad := Game.has_pad()
+		prompts([["{A} RACE AGAIN" if pad else "ENTER RACE AGAIN", r.done.emit.bind("retry")], ["{B} GARAGE" if pad else "ESC GARAGE", r.done.emit.bind("garage")]], 204, PixelUI.CYAN, X)
 
 
 func _init() -> void:

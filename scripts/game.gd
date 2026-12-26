@@ -246,10 +246,15 @@ const DIFFICULTY := [
 const SONGS := [["race_1", "RED LIGHT ROMANCE", "DEAD SPOKES"], ["race_2", "NO REFUNDS, NO REGRETS", "SKID PATCH"],
 	["race_3", "DETENTION BICYCLE CLUB", "THE FLAT TIRES"], ["race_4", "LAST BUS OUT OF TOWN", "CHAIN WITCH"],
 	["race_5", "YOUR COUCH, MY PROBLEM", "TWO DOLLAR TUBES"], ["race_6", "32 SPOKES OF FURY", "U-LOCK CLAN"],
-	["race_7", "PORCH LIGHT SUNDAY", "CORNER STORE CREW"], ["race_8", "VILLAIN IN THE BIKE LANE", "IRON HELMET"]]
+	["race_7", "PORCH LIGHT SUNDAY", "CORNER STORE CREW"], ["race_8", "VILLAIN IN THE BIKE LANE", "IRON HELMET"],
+	["race_9", "HALF A TANK TO NEW HAVEN", "THE PARTS BIN"], ["race_10", "CHAIN GREASE SUMMER", "LATE FOR PRACTICE"], ["race_11", "LAST RITES, RED LIGHT", "THE PALLBEARINGS"],
+	["race_12", "HEADWIND FOR AUGUST", "MESA AVENUE"], ["race_13", "TIRE PATCH KISSES", "MILWAUKEE MITTENS"], ["race_14", "PAVEMENT AND PENNIES", "PRETTY STITCHES"], ["race_15", "YOU WIN, I CRASH", "GENTLY USED"],
+	["race_16", "DISPATCH THE AVALANCHE", "TWICE REMOVED"], ["race_17", "FIVE FLIGHTS UP", "WEDNESDAY VIGIL"],
+	["race_18", "LOADING DOCK, LOADING DOCK", "FIBBERS"], ["race_19", "MEET ME AT THE VELODROME", "THE ARCHDUKES"], ["race_20", "ELEVATOR ETIQUETTE", "WARM WARM WEATHER"]]
 
 var level := 0
 var song := -1
+var _deck := []                # songs still to come
 var difficulty := 1
 var loadout := {"FRAME": 0, "BARS": 0, "RIMS": 0, "CRANKS": 0, "TIRES": 0, "HEADWEAR": 0, "TOP": 0, "BOTTOM": 0, "SHOES": 0, "BAG": 0}
 var rider := "gus"            # who you are: an id in assets/characters.json. The outfit is the same for everybody
@@ -360,6 +365,7 @@ func save_settings() -> void:
 ## When the game opens.
 func open_window() -> void:
 	if "--test" in args or DisplayServer.get_name() == "headless": return
+	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN              # the menus draw their own pointer, see PixelUI
 	var room := DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen()).size
 	var need := DisplayServer.window_get_size_with_decorations()
 	if fullscreen == 1 or fullscreen == -1 and (need.x > room.x or need.y > room.y): _fill(true)
@@ -375,8 +381,7 @@ func toggle_fullscreen() -> void:
 
 func _fill(on: bool) -> void:                               # exclusive: the other kind leaves a line of pixels round the edge on Windows
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN if on else DisplayServer.WINDOW_MODE_WINDOWED)
-	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN if on else Input.MOUSE_MODE_VISIBLE
-
+	
 
 # ---------------------------------------------------------------- controls
 # A binding is a short string: "k:<physical keycode>", "b:<pad button>" or "a:<pad axis>:<sign>".
@@ -483,15 +488,29 @@ static func name_of(id: String) -> String:
 			return ("L" if n < JOY_AXIS_RIGHT_X else "R") + "-STICK " + dir
 
 
+## The same, for PixelUI to draw: the button itself where there is a picture of it.
+static func sign_of(id: String) -> String:
+	var called := name_of(id)
+	return PixelUI.buttons("{%s}" % called) if is_pad(id) and called in PixelUI.PADS else called
+
+
 ## Main binding for prompts, for whichever device is in use.
 func label(action: String) -> String:
-	return name_of(binds[action]["pad" if has_pad() else "key"][0])
+	return sign_of(binds[action]["pad" if has_pad() else "key"][0])
 
 
 func steer_label() -> String:
-	var l := label("left")
-	var r := label("right")
-	return "L-STICK" if l == "L-STICK LEFT" and r == "L-STICK RIGHT" else l + "/" + r
+	var dev := "pad" if has_pad() else "key"
+	var l := name_of(binds.left[dev][0])
+	var r := name_of(binds.right[dev][0])
+	if l.ends_with(" LEFT") and r == l.trim_suffix("LEFT") + "RIGHT":      # one thing, both ways
+		return PixelUI.buttons("{D-PAD LEFT/RIGHT}" if l == "D-PAD LEFT" else "{%s}" % l.trim_suffix(" LEFT"))
+	return label("left") + ("" if has_pad() else "/") + label("right")
+
+
+## What the game gives you to start with, for some of the categories.
+func reset_parts(cats: Array) -> void:
+	for cat in cats: loadout[cat] = 0
 
 
 ## You: what you wear and ride, and who is in it.
@@ -539,7 +558,7 @@ func stats(build: Dictionary) -> Array:
 
 
 func has_pad() -> bool:
-	return not Input.get_connected_joypads().is_empty()
+	return "--pad" in args or not Input.get_connected_joypads().is_empty()      # --pad: for pictures
 
 
 func stream(id: String, loop := false) -> AudioStreamWAV:
@@ -591,8 +610,12 @@ static func any_press(e: InputEvent) -> bool:
 	return from_event(e) != "" or (e is InputEventMouseButton or e is InputEventAction) and e.pressed
 
 
-## Random race track, never the same one twice in a row. Returns [file, title, band].
+## The next race track off a shuffled deck: all of them before any comes round again, and never the same one twice in a row. Returns [file, title, band].
 func race_music() -> Array:
-	song = randi() % SONGS.size() if song < 0 else (song + 1 + randi() % (SONGS.size() - 1)) % SONGS.size()
+	if _deck.is_empty():
+		_deck = range(SONGS.size())
+		_deck.shuffle()
+		if _deck.back() == song: _deck.reverse()
+	song = _deck.pop_back()
 	music(SONGS[song][0])
 	return SONGS[song]

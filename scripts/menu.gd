@@ -1,6 +1,6 @@
 class_name Menu extends Node3D
 ## One long room with five stations: the globe (races), the repair stand (bike), the height chart (rider), the clothes rail (fits) and the laptop on the bed (options).
-## menu_left/right (Q/E) pans the camera between them, up/down picks a row, opt_prev/opt_next (A/D) changes it.
+## menu_left/right (Q/E) pans the camera between them, up/down picks a row, opt_prev/opt_next (A/D) changes it. Or click on it.
 ## The bike on the stand and the rider by the rail are the same BikeVisual and RiderRig you race.
 
 signal start
@@ -26,7 +26,7 @@ const CLOSE_UP := Vector2i(416, 234)
 const GLOBE_R := 0.28
 # camera per row: look-at point relative to the station, yaw around it, height above it, distance
 const SIDE_ON := [Vector3(0.0, 0.92, 0), 0.0, 0.0, 2.2]       # the bike gets one fixed camera, square to the frame
-const SHOTS := {"WHO": [Vector3(0, 0.90, 0), 0.0, 0.12, 2.35], "HEADWEAR": [Vector3(0, 1.62, 0), 0.15, 0.0, 1.25], "TOP": [Vector3(0, 1.24, 0), -0.1, 0.10, 1.75], "BOTTOM": [Vector3(0, 0.88, 0), 0.1, 0.20, 2.1],
+const SHOTS := {"WHO": [Vector3(0, 0.90, 0), 0.0, 0.12, 2.35], "RESET": [Vector3(0, 0.90, 0), 0.0, 0.12, 2.35], "HEADWEAR": [Vector3(0, 1.62, 0), 0.15, 0.0, 1.25], "TOP": [Vector3(0, 1.24, 0), -0.1, 0.10, 1.75], "BOTTOM": [Vector3(0, 0.88, 0), 0.1, 0.20, 2.1],
 	"SHOES": [Vector3(0, 0.80, 0), -0.15, 0.35, 2.25], "BAG": [Vector3(0, 1.22, 0), 0.1, 0.15, 1.95]}
 const INSPECT := 2.8        # seconds the rider spends checking out a piece of gear
 
@@ -39,6 +39,9 @@ var leave := -1            # selected row of LEAVE, or -1: nobody is asking
 var waiting := 0.0         # seconds left to press a new binding
 var hold := 0.2            # ignore input briefly: after a capture, and when arriving from another screen
 var note := ""
+var sure := false          # RESET was pressed once
+var _held := ""            # the volume being dragged
+var _scroll := 0.0         # seconds until the wheel counts again: a trackpad sends dozens
 var bike := BikeVisual.new()
 var rig := RiderRig.new()
 var cam := Camera3D.new()
@@ -68,6 +71,7 @@ var _heading := PI
 var shade: Node3D
 var _spin := 0.0            # whoever was just picked turns to face you
 var rack := []              # what is on the rack: places in Game.PARTS, all of one type
+var rack_row := 0           # the row it folded out of
 var pick := -1             # which of them you are looking at, or -1: the rack is closed
 var open_t := 0.0          # how far open it is
 var window := GearView.new()
@@ -88,6 +92,11 @@ class Panel_ extends PixelUI:
 		queue_redraw()
 
 	func _draw() -> void:
+		fresh()
+		_page()
+		pointer()
+
+	func _page() -> void:
 		var W := size.x
 		var H := size.y
 		var pad := Game.has_pad()
@@ -100,40 +109,54 @@ class Panel_ extends PixelUI:
 			return
 		if menu.page == "controls": return                     # that is on the laptop
 		if menu.leave >= 0:
-			ask("LEAVING?", Menu.LEAVE, menu.leave)
+			ask("LEAVING?", Menu.LEAVE, menu.leave, menu._answer, "{B} STAY" if pad else "ESC STAY")
 			return
+		live = menu.pick < 0 and not menu.showing
 		_tabs(W, pad)
 		if menu.section == Menu.OPTIONS:
 			draw_rect(Rect2(0, H - 16, W, 16), Color(0.05, 0.02, 0.10, 0.85))
-			txt("LB/RB SECTION   UP/DOWN PICK   LEFT/RIGHT CHANGE   START RACE   B EXIT" if pad else "Q/E SECTION    W/S PICK    A/D CHANGE    R RACE    ESC EXIT", W / 2, H - 11, PixelUI.INK, 1, 1)
+			prompts([["{LB}{RB} SECTION", null], ["{D-PAD UP/DOWN} PICK", null], ["{D-PAD LEFT/RIGHT} CHANGE", null], ["{START} RACE", menu._race], ["{B} EXIT", menu._ask_leave]] if pad
+				else [["Q/E SECTION", null], ["W/S PICK", null], ["A/D CHANGE", null], ["R RACE", menu._race], ["ESC EXIT", menu._ask_leave]], H - 11)
 			return
 		if menu.section == Menu.RACES: _races(pad)
 		elif menu.section == Menu.WHO: _riders()
 		else: _parts(W)
 		if menu.open_t > 0.0: _rack(W, H)
 		if menu.show_t > 0.0: _show(W, H)
+		live = true
 		panel(Rect2(0, H - 38, W, 38), Color(0.05, 0.02, 0.10, 0.85), PixelUI.DIM)
-		txt(("LB/RB SECTION    D-PAD PICK    A RACE    B EXIT" if pad else "Q/E SECTION    W/A/S/D PICK    ENTER RACE    ESC EXIT") if menu.section == Menu.RACES else _hint(pad), W / 2, H - 32, PixelUI.INK, 1, 1)
-		var use := "%s PEDAL  %s SKID  %s STEER  %s LOCK  %s EAT  %s AERO  %s LOOK" if pad else "%s PEDAL  %s SKID  %s STEER  %s SWING LOCK  %s EAT  %s AERO  %s LOOK BACK"      # buttons have longer names than keys
-		txt(use % [Game.label("throttle"), Game.label("skid"), Game.steer_label().replace("L-STICK", "STICK"), Game.label("attack"), Game.label("eat"), Game.label("aero"), Game.label("look_back")], W / 2, H - 18, PixelUI.DIM, 1, 1)
+		prompts(_hints(pad), H - 32)
+		var use := "%s PEDAL  %s SKID  %s STEER  %s LOCK  %s EAT  %s AERO  %s LOOK" if pad else "%s PEDAL  %s SKID  %s STEER  %s SWING LOCK  %s EAT  %s AERO  %s LOOK BACK"
+		txt(use % [Game.label("throttle"), Game.label("skid"), Game.steer_label(), Game.label("attack"), Game.label("eat"), Game.label("aero"), Game.label("look_back")], W / 2, H - 18, PixelUI.DIM, 1, 1)
 
-	func _hint(pad: bool) -> String:
-		if menu.showing: return "Y OR B CLOSE" if pad else "V OR ESC CLOSE"
-		if menu.pick >= 0: return "D-PAD BROWSE      A WEAR IT      B BACK" if pad else "W/A/S/D BROWSE      ENTER WEAR IT      ESC BACK"
-		if menu.section == Menu.WHO: return "LB/RB SECTION  UP/DOWN PICK  A GET DRESSED  Y SPIN  START RACE  B EXIT" if pad else "Q/E SECTION   W/S PICK   ENTER GET DRESSED   V SPIN   R RACE   ESC EXIT"
-		if menu.section == Menu.FITS and Game.on_row(Menu.CATS[Menu.FITS][menu.row]) != "NONE": return "LB/RB SECTION  D-PAD PICK  A VARIANTS  Y SPIN  START RACE  B EXIT" if pad else "Q/E SECTION  W/S PICK  A/D TYPE  ENTER VARIANTS  V SPIN  R RACE  ESC EXIT"
-		return "LB/RB SECTION  UP/DOWN PICK  LEFT/RIGHT CHANGE  Y SPIN  START RACE  B EXIT" if pad else "Q/E SECTION   W/S PICK   A/D CHANGE   V SPIN   R RACE   ESC EXIT"
+	## What you can press here, and click.
+	func _hints(pad: bool) -> Array:
+		var k := func(button: String, key: String, says: String, does: Variant = null) -> Array: return [(button if pad else key) + " " + says, does]
+		if menu.showing: return [k.call("{Y} OR {B}", "V OR ESC", "CLOSE", menu._close)]
+		if menu.pick >= 0: return [k.call("{D-PAD}", "W/A/S/D", "BROWSE"), k.call("{A}", "ENTER", "WEAR IT", menu._take), k.call("{B}", "ESC", "BACK", menu._close)]
+		var all := [k.call("{LB}{RB}", "Q/E", "SECTION")]
+		if menu.section == Menu.RACES: return all + [k.call("{D-PAD}", "W/A/S/D", "PICK"), k.call("{A}", "ENTER", "RACE", menu._race), k.call("{B}", "ESC", "EXIT", menu._ask_leave)]
+		all.append(k.call("{D-PAD UP/DOWN}", "W/S", "PICK"))
+		if menu.section == Menu.WHO: all.append(k.call("{A}", "ENTER", "GET DRESSED", menu._accept))
+		elif menu.cat() == "RESET": all.append(k.call("{A}", "ENTER", "RESET", menu._accept))
+		else:
+			all.append(k.call("{D-PAD LEFT/RIGHT}", "A/D", "CHANGE" if menu.section == Menu.BIKE else "TYPE"))
+			if menu.section == Menu.FITS and Game.on_row(menu.cat()) != "NONE": all.append(k.call("{A}", "ENTER", "VARIANTS", menu._accept))
+		return all + [k.call("{Y}", "V", "SPIN", menu._look_round), k.call("{START}", "R", "RACE", menu._race), k.call("{B}", "ESC", "EXIT", menu._ask_leave)]
 
 	## The clothes rack: every variant of one type, the one you are looking at turning in the middle, what there is to say about it on the right.
 	func _rack(W: float, H: float) -> void:
-		var cat: String = Menu.CATS[Menu.FITS][menu.row]
+		var cat: String = Menu.CATS[Menu.FITS][menu.rack_row]
 		var grow := smoothstep(0.0, 0.65, menu.open_t)
 		var slide := smoothstep(0.55, 1.0, menu.open_t)
 		draw_rect(Rect2(0, 24, W, H - 62), Color(0.03, 0.01, 0.06, 0.72 * grow))
-		var from := Rect2(8, 33 + menu.row * 14, 176, 14)                 # it unfolds out of the row it belongs to
+		var from := Rect2(8, 33 + menu.rack_row * 14, 176, 14)                 # it unfolds out of the row it belongs to
 		var box := Rect2(from.position.lerp(Vector2(10, 32), grow).round(), from.size.lerp(Vector2(312, 192), grow).round())
 		panel(box, Color(0.07, 0.03, 0.14, 0.97))
 		if grow < 1.0: return
+		live = menu.pick >= 0
+		spot(Rect2(0, 0, W, H), menu._close, false)                       # beside it: away with it
+		spot(Rect2(10, 32, 460, 192), func() -> void: pass, false)
 		var same: Array = menu.rack
 		var i: int = same[maxi(menu.pick, 0)]
 		var item: Array = Game.PARTS[cat][i]
@@ -148,6 +171,7 @@ class Panel_ extends PixelUI:
 			var y := 53 + (k - top) * 21
 			var on: bool = k == menu.pick
 			if on: draw_rect(Rect2(14, y - 2, 128, 20), Color(1.0, 0.23, 0.6, 0.40))
+			spot(Rect2(14, y - 2, 128, 20), menu._see.bind(k))
 			var r := Rect2(17, y, 24, 16)
 			draw_rect(r.grow(1), PixelUI.YEL if on else Color(0.35, 0.28, 0.45))
 			_scrap(cat, same[k], r)
@@ -164,7 +188,8 @@ class Panel_ extends PixelUI:
 		draw_rect(Rect2(332, 53, 130, 1), PixelUI.DIM)
 		var lines: Array = fold(item[3], 21)
 		for k in lines.size(): txt(lines[k], 332, 61 + k * 12)
-		txt("WEARING IT" if i == Game.loadout[cat] else "%s  WEAR IT" % ("A" if Game.has_pad() else "ENTER"), 332, 208, PixelUI.CYAN if i == Game.loadout[cat] else PixelUI.INK)
+		spot(Rect2(326, 203, 142, 17), menu._take)
+		txt("WEARING IT" if i == Game.loadout[cat] else buttons("{A} WEAR IT" if Game.has_pad() else "ENTER  WEAR IT"), 332, 208, PixelUI.CYAN if i == Game.loadout[cat] else PixelUI.INK)
 
 	## All of it, turning in the middle of the screen.
 	func _show(W: float, H: float) -> void:
@@ -174,8 +199,10 @@ class Panel_ extends PixelUI:
 		var box := Rect2(Vector2(W, H) / 2 - half, half * 2)
 		panel(box, Color(0.07, 0.03, 0.14, 0.97))
 		if grow < 1.0: return
+		live = menu.showing
+		spot(Rect2(0, 0, W, H), menu._close, false)
 		draw_rect(Rect2(box.position + Vector2(0, 1), Vector2(box.size.x, 13)), Color(1.0, 0.23, 0.6, 0.35))
-		txt({Menu.BIKE: "THE BIKE", Menu.WHO: Riders.of(Game.rider).name, Menu.FITS: "THE FIT"}[menu.section], W / 2, box.position.y + 4, PixelUI.INK, 1, 1)
+		txt({Menu.BIKE: "THE BIKE", Menu.WHO: Riders.of(Game.rider).name, Menu.FITS: "THE FIT"}.get(menu.section, ""), W / 2, box.position.y + 4, PixelUI.INK, 1, 1)
 		var glass := Rect2(box.position + Vector2(4, 16), Vector2(GearView.WIDE) / 2)
 		draw_rect(glass, Color(0.13, 0.08, 0.22))
 		for k in 5: draw_rect(Rect2(glass.position.x, glass.end.y - 40 + k * 8, glass.size.x, 8), Color(1.0, 0.23, 0.6, 0.03 + k * 0.03))
@@ -202,19 +229,26 @@ class Panel_ extends PixelUI:
 		for i in Menu.TABS.size():
 			var on: bool = i == menu.section
 			var wide: float = 12.0 * Menu.TABS[i].length()
+			if not on: spot(Rect2(x - 8, 0, wide + 16, 24), menu._pan.bind(i - menu.section))
 			txt(Menu.TABS[i], x + wide / 2, 5, PixelUI.YEL if on else PixelUI.DIM, 2, 1)
 			if on: draw_rect(Rect2(x - 5, 21, wide + 10, 3), PixelUI.HOT)
 			x += wide + 24
 		var nudge := 1.0 if fmod(menu.t, 0.8) < 0.4 else 0.0
-		txt("LB" if pad else "Q", 20 - nudge, 5, PixelUI.CYAN, 2, 1)
-		txt("RB" if pad else "E", W - 20 + nudge, 5, PixelUI.CYAN, 2, 1)
+		spot(Rect2(2, 0, 36, 24), menu._pan.bind(-1))
+		spot(Rect2(W - 38, 0, 36, 24), menu._pan.bind(1))
+		txt(buttons("{LB}") if pad else "Q", 20 - nudge, 5, PixelUI.CYAN, 2, 1)
+		txt(buttons("{RB}") if pad else "E", W - 20 + nudge, 5, PixelUI.CYAN, 2, 1)
 
-	func _row(y: float, name_: String, value: String, on: bool) -> void:
+	func _row(i: int, y: float, name_: String, value: String, turns := true) -> void:
+		var on: bool = i == menu.row
 		if on: draw_rect(Rect2(8, y - 4, 176, 14), Color(1.0, 0.23, 0.6, 0.40))
+		spot(Rect2(8, y - 4, 176, 14), menu._touch.bind(i))
 		txt(name_, 14, y, PixelUI.YEL if on else PixelUI.DIM)
 		txt(value, 178, y, PixelUI.YEL if on else PixelUI.INK, 1, 2)
-		if on:
+		if on and turns:
 			var nudge := 1.0 if fmod(menu.t, 0.8) < 0.4 else 0.0
+			spot(Rect2(158 - value.length() * 6, y - 4, 16, 14), menu._swap.bind(-1))
+			spot(Rect2(179, y - 4, 13, 14), menu._swap.bind(1))
 			txt("<", 170 - value.length() * 6 - nudge, y, PixelUI.CYAN, 1, 2)
 			txt(">", 183 + nudge, y, PixelUI.CYAN)
 
@@ -230,7 +264,9 @@ class Panel_ extends PixelUI:
 		for i in CityMap.LEVELS.size():
 			var x := 8 + (i / tall) * 91
 			var y := 34 + (i % tall) * 12
-			if i == menu.row: draw_rect(Rect2(x, y - 3, 91 if i < tall else 85, 12), Color(1.0, 0.23, 0.6, 0.40))
+			var bar := Rect2(x, y - 3, 91 if i < tall else 85, 12)
+			if i == menu.row: draw_rect(bar, Color(1.0, 0.23, 0.6, 0.40))
+			else: spot(bar, menu._touch.bind(i))
 			txt(CityMap.info(i).NAME, x + 13, y, PixelUI.YEL if i == Game.level else PixelUI.INK)
 			if i == Game.level: _star(Vector2(x + 7, y + 3), 4.5)
 		panel(Rect2(8, 134, 176, 61), Color(0.05, 0.02, 0.10, 0.78), PixelUI.CYAN)
@@ -238,8 +274,10 @@ class Panel_ extends PixelUI:
 		for i in info.FLAVOR.size(): txt(info.FLAVOR[i], 14, 146 + i * 9)
 		txt(info.FACTS, 14, 183, PixelUI.YEL)
 		draw_rect(Rect2(296, 205, 176, 24), PixelUI.HOT)
-		if fmod(menu.t, 1.0) < 0.7: txt("PRESS A TO RACE" if pad else "ENTER TO RACE", 384, 210, PixelUI.YEL, 2 if not pad else 1, 1)
+		spot(Rect2(296, 205, 176, 24), menu._race)
+		if fmod(menu.t, 1.0) < 0.7: txt(buttons("{A} TO RACE") if pad else "ENTER TO RACE", 384, 210, PixelUI.YEL, 2, 1)
 		panel(Rect2(8, 198, 176, 31))
+		spot(Rect2(8, 198, 176, 31), menu._to_difficulty)
 		txt("DIFFICULTY", 14, 204, PixelUI.DIM)
 		txt(Game.DIFFICULTY[Game.difficulty][0], 178, 204, PixelUI.YEL, 1, 2)
 		txt("CHANGE IT IN OPTIONS", 14, 217, PixelUI.DIM)
@@ -254,6 +292,7 @@ class Panel_ extends PixelUI:
 			var y := 37 + (k - top) * 14
 			var on: bool = k == menu.row
 			if on: draw_rect(Rect2(8, y - 4, 176, 14), Color(1.0, 0.23, 0.6, 0.40))
+			spot(Rect2(8, y - 4, 176, 14), menu._touch.bind(k))
 			txt(Riders.all[k].name, 14, y, PixelUI.YEL if on else PixelUI.INK)
 		if n > show:
 			draw_rect(Rect2(180, 33, 2, show * 14), Color(0.35, 0.28, 0.45, 0.5))
@@ -278,34 +317,46 @@ class Panel_ extends PixelUI:
 
 	func _parts(W: float) -> void:
 		var cats: Array = Menu.CATS[menu.section]
-		panel(Rect2(8, 30, 176, cats.size() * 14 + 18))
-		for i in cats.size(): _row(37 + i * 14, cats[i], Game.on_row(cats[i]), i == menu.row)
-		var cat: String = cats[menu.row]
-		var kinds := Game.kinds(cat)
-		var at := kinds.find(Game.kind(cat, Game.loadout[cat]))
-		for i in kinds.size(): draw_rect(Rect2(14 + i * 12, 111, 9, 4), PixelUI.YEL if i == at else Color(0.35, 0.28, 0.45))
-		txt("%d/%d" % [at + 1, kinds.size()], 178, 109, PixelUI.DIM, 1, 2)
+		var end := 37 + cats.size() * 14                                # of the parts: under them the types there are, then RESET
+		panel(Rect2(8, 30, 176, cats.size() * 14 + 32))
+		for i in cats.size(): _row(i, 37 + i * 14, cats[i], Game.on_row(cats[i]))
+		draw_rect(Rect2(14, end + 9, 164, 1), Color(0.35, 0.28, 0.45))
+		_row(cats.size(), end + 14, "RESET", "ALL ORIGINAL" if menu.stock() else ("SURE?" if menu.sure else "TO DEFAULT"), false)
+		var cat: String = menu.cat()
+		if cat != "RESET":
+			var kinds := Game.kinds(cat)
+			var at := kinds.find(Game.kind(cat, Game.loadout[cat]))
+			for i in kinds.size():
+				spot(Rect2(13 + i * 12, end - 3, 11, 10), menu._swap.bind(i - at))
+				draw_rect(Rect2(14 + i * 12, end, 9, 4), PixelUI.YEL if i == at else Color(0.35, 0.28, 0.45))
+			txt("%d/%d" % [at + 1, kinds.size()], 178, end - 2, PixelUI.DIM, 1, 2)
 		if menu.section == Menu.BIKE:
 			var s: Array = Game.stats(Game.loadout)
-			panel(Rect2(8, 124, 176, 58), Color(0.05, 0.02, 0.10, 0.78), PixelUI.CYAN)
+			panel(Rect2(8, 138, 176, 58), Color(0.05, 0.02, 0.10, 0.78), PixelUI.CYAN)
 			for i in 4:
-				txt(Game.STATS[i], 14, 130 + i * 13)
-				meter(Rect2(84, 132 + i * 13, 94, 5), s[i] / 12.0, PixelUI.CYAN, 12)
+				txt(Game.STATS[i], 14, 144 + i * 13)
+				meter(Rect2(84, 146 + i * 13, 94, 5), s[i] / 12.0, PixelUI.CYAN, 12)
 		draw_rect(Rect2(0, 209, W, 14), Color(0.05, 0.02, 0.10, 0.6))
-		txt(Game.option(cat, Game.loadout)[3], 12, 213, PixelUI.INK)
+		txt(Game.option(cat, Game.loadout)[3] if cat != "RESET" else ("THE BIKE YOU STARTED WITH, PART FOR PART." if menu.section == Menu.BIKE else "THE CLOTHES YOU CAME IN. WHO YOU ARE STAYS."), 12, 213, PixelUI.INK)
 
 
 ## What is on the laptop: the settings, or the key list. Drawn at its own resolution and shown on the lid.
 class Laptop_ extends PixelUI:
 	const LABELS := {"ANNOUNCER": "ANNOUNCER VOICE", "OPPONENTS": "OPPONENT VOICES", "DRIVERS": "DRIVER VOICES", "AMBIENT": "AMBIENT SOUNDS", "SUBTITLES": "SUBTITLES", "BLOOD": "BLOOD", "CONTROLS": "CONTROLS", "MUSIC": "MUSIC", "DIFFICULTY": "DIFFICULTY"}
 	const NOTES := {"ANNOUNCER": "THE GUY WHO THINKS THIS IS AN ARCADE.", "OPPONENTS": "NINE PEOPLE WITH OPINIONS ABOUT YOU.", "DRIVERS": "DRIVERS, AND ANYONE ON THE SIDEWALK.",
-		"AMBIENT": "TRAFFIC, TIRES, WIND, U-LOCKS, BEEPS.", "MUSIC": "EIGHT SONGS. NO REFUNDS.", "SUBTITLES": "WHAT EVERYBODY JUST YELLED, IN WRITING.", "BLOOD": "A FEW DROPS WHEN SOMEBODY EATS IT.", "CONTROLS": "REMAP THE KEYBOARD OR CONTROLLER."}
+		"AMBIENT": "TRAFFIC, TIRES, WIND, U-LOCKS, BEEPS.", "MUSIC": "TWENTY SONGS. NO REFUNDS.", "SUBTITLES": "WHAT EVERYBODY JUST YELLED, IN WRITING.", "BLOOD": "A FEW DROPS WHEN SOMEBODY EATS IT.", "CONTROLS": "REMAP THE KEYBOARD OR CONTROLLER."}
+	const SLIDER := 142                                       # where the bars begin
 	var menu: Menu
 
 	func _process(_dt: float) -> void:
 		if menu.section == Menu.OPTIONS or menu.t < 0.5: queue_redraw()      # nobody is looking
 
+	func _aimed() -> Vector2:
+		return menu.on_glass(size)
+
 	func _draw() -> void:
+		fresh()
+		live = menu.leave < 0
 		var W := size.x
 		var H := size.y
 		var pad := Game.has_pad()
@@ -316,6 +367,7 @@ class Laptop_ extends PixelUI:
 		txt("CONTROLS.EXE" if remap else "OPTIONS.EXE", 5, 3, PixelUI.INK)
 		for i in 3: draw_rect(Rect2(W - 12 - i * 10, 3, 7, 7), Color("1c1030"))
 		txt("X", W - 11, 3, PixelUI.INK)
+		if remap: spot(Rect2(W - 14, 1, 11, 11), menu._close)
 		if remap: _controls(W, H, pad)
 		else: _options(W, H, pad)
 		var crack := Color(0.75, 0.80, 0.95, 0.55)                                                                    # dropped once, in the corner
@@ -339,11 +391,13 @@ class Laptop_ extends PixelUI:
 			var on: bool = i == row
 			var y := 20 + i * 14 + (4 if i > 0 else 0) + (4 if i > 5 else 0)
 			if on: draw_rect(Rect2(6, y - 4, W - 44, 14), Color(1.0, 0.23, 0.6, 0.45))
+			spot(Rect2(6, y - 4, W - 44, 14), menu._touch.bind(i))
 			var c := PixelUI.YEL if on else PixelUI.INK
 			txt(LABELS[id], 12, y, c)
 			var value := ""
 			if id in Game.BUSES:
-				_slider(142, y, Game.volumes[id], on)
+				spot(Rect2(SLIDER - 8, y - 4, Game.LOUDEST * 8 + 14, 14), menu._grab.bind(i), false)
+				_slider(SLIDER, y, Game.volumes[id], on)
 				value = "OFF" if Game.volumes[id] == 0 else "%d%%" % (Game.volumes[id] * 100 / Game.LOUDEST)
 				txt(value, 262, y, c, 1, 2)
 				continue
@@ -353,6 +407,9 @@ class Laptop_ extends PixelUI:
 				"BLOOD": value = "ON" if Game.blood else "OFF"
 				"CONTROLS": value = "REMAP..."
 			txt(value, 202, y, c, 1, 1)
+			if id != "CONTROLS":
+				spot(Rect2(146, y - 4, 55, 14), menu._turn.bind(i, -1))
+				spot(Rect2(201, y - 4, 55, 14), menu._turn.bind(i, 1))
 			if on and id != "CONTROLS":
 				var nudge := 1.0 if fmod(menu.t, 0.8) < 0.4 else 0.0
 				txt("<", 152 - nudge, y, PixelUI.CYAN)
@@ -361,7 +418,7 @@ class Laptop_ extends PixelUI:
 		var id: String = Menu.SETTINGS[row]
 		if menu._heard_t > 0.0 and Game.subtitles: txt(menu._heard, W / 2, H - 21, PixelUI.YEL, 1, 1)
 		else: txt(Game.DIFFICULTY[Game.difficulty][2] if id == "DIFFICULTY" else NOTES[id], W / 2, H - 21, PixelUI.INK, 1, 1)
-		txt(("A OPENS IT" if pad else "ENTER OPENS IT") if id == "CONTROLS" else ("LEFT/RIGHT CHANGES IT" if pad else "A/D CHANGES IT"), W / 2, H - 10, PixelUI.DIM, 1, 1)
+		txt(buttons("{A} OPENS IT" if pad else "ENTER OPENS IT") if id == "CONTROLS" else buttons("{D-PAD LEFT/RIGHT} CHANGES IT" if pad else "A/D CHANGES IT"), W / 2, H - 10, PixelUI.DIM, 1, 1)
 
 	func _controls(W: float, H: float, pad: bool) -> void:
 		txt("KEYBOARD", 119, 18, PixelUI.CYAN)
@@ -371,6 +428,7 @@ class Laptop_ extends PixelUI:
 			var on: bool = i == menu.crow
 			var y := 31 + i * 14
 			if on: draw_rect(Rect2(4, y - 4, W - 40, 14), Color(1.0, 0.23, 0.6, 0.45))
+			spot(Rect2(4, y - 4, W - 40, 14), menu._key_row.bind(i))
 			var c := PixelUI.YEL if on else PixelUI.INK
 			if i >= names.size():
 				txt("RESET TO DEFAULTS" if i == names.size() else "BACK TO OPTIONS", 8, y, c)
@@ -383,16 +441,17 @@ class Laptop_ extends PixelUI:
 				var x := 119 if dev == "key" else 222
 				var room := 17 if dev == "key" else 27                     # letters
 				var ids: Array = Game.binds[names[i]][dev]
-				var first: String = Game.name_of(ids[0]).left(room)
+				var first: String = Game.sign_of(ids[0]).left(room)
 				txt(first, x, y, c)
 				var spare := ""
 				for id in ids.slice(1):
-					var more := " / " + Game.name_of(id)
-					if first.length() + spare.length() + more.length() <= room: spare += more
-				if spare != "": txt(spare.substr(1), x + first.length() * 6 + 6, y, PixelUI.DIM)
+					var more := " / " + Game.sign_of(id)
+					if width(first + spare + more) <= room * 6: spare += more
+				if spare != "": txt(spare.substr(1), x + width(first) + 7, y, PixelUI.DIM)
 		if menu.note != "": txt(menu.note, W / 2, H - 27, PixelUI.CYAN, 1, 1)
 		var esc := "" if menu.waiting <= 0.0 or names[menu.crow] == "pause" else "ESC CANCELS"
-		txt(("A CHANGE    B BACK" if pad else "ENTER CHANGE    ESC BACK") if menu.waiting <= 0.0 else esc, W / 2, H - 12, PixelUI.DIM, 1, 1)
+		if menu.waiting > 0.0: txt(esc, W / 2, H - 12, PixelUI.DIM, 1, 1)
+		else: prompts([["{A} CHANGE" if pad else "ENTER CHANGE", menu._accept_key], ["{B} BACK" if pad else "ESC BACK", menu._close]], H - 12, PixelUI.DIM)
 
 
 func _ready() -> void:
@@ -547,6 +606,7 @@ func _facing(level: int) -> float:
 func _process(dt: float) -> void:
 	t += dt
 	hold = maxf(0.0, hold - dt)
+	_scroll = maxf(0.0, _scroll - dt)
 	if waiting > 0.0: waiting = maxf(0.0, waiting - dt)
 	elif hold <= 0.0: _navigate()
 	open_t = move_toward(open_t, 1.0 if pick >= 0 else 0.0, dt * (3.2 if pick >= 0 else 6.0))
@@ -620,7 +680,7 @@ func _aim(dt: float) -> void:
 		var shot: Array = [Vector3.ZERO, 0.12, 0.22, 1.25]
 		var base := GLOBE
 		if section != RACES:
-			shot = SIDE_ON if section == BIKE else SHOTS["WHO" if section == WHO else CATS[section][row]]
+			shot = SIDE_ON if section == BIKE else SHOTS["WHO" if section == WHO else cat()]
 			base = {BIKE: STAND, WHO: CHART, FITS: RIDER}[section]
 		var a: float = shot[1] + (0.0 if section == BIKE else sin(t * 0.5) * 0.07)
 		look = base + shot[0]
@@ -665,6 +725,13 @@ func _listen(dt: float) -> void:
 
 
 func _input(e: InputEvent) -> void:
+	if e is InputEventMouse and page != "title":
+		PixelUI.watch(e)
+		if e is InputEventMouseMotion:
+			if _held != "" and e.button_mask & MOUSE_BUTTON_MASK_LEFT: _slide()
+		elif e.pressed: _click(e.button_index)
+		else: _held = ""
+		return
 	if waiting <= 0.0:
 		return
 	var id := Game.from_event(e)
@@ -690,33 +757,17 @@ func _navigate() -> void:
 		if on.call("menu_up") or on.call("menu_down"):
 			leave = posmod(leave + (-1 if on.call("menu_up") else 1), LEAVE.size())
 			Game.sfx("blip", -8.0)
-		elif on.call("back"):
-			leave = -1
-			Game.sfx("blip", -8.0)
-		elif on.call("accept"):
-			Game.sfx("select", -6.0)
-			var what: String = LEAVE[leave]
-			leave = -1
-			if what == "TITLE SCREEN":
-				page = "title"
-				_welcome()
-			elif what == "EXIT GAME": exit.emit()
+		elif on.call("back"): _answer(-1)
+		elif on.call("accept"): _answer(leave)
 		return
 	if pick >= 0:
 		if on.call("menu_up") or on.call("opt_prev"): _browse(-1)
 		elif on.call("menu_down") or on.call("opt_next"): _browse(1)
-		elif on.call("back"):
-			pick = -1
-			Game.sfx("blip", -8.0)
-		elif on.call("accept"):
-			Game.sfx("select", -6.0)
-			_wear(CATS[FITS][row], rack[pick])
-			pick = -1
+		elif on.call("back"): _close()
+		elif on.call("accept"): _take()
 		return
 	if showing:
-		if on.call("spin") or on.call("back"):
-			showing = false
-			Game.sfx("blip", -8.0)
+		if on.call("spin") or on.call("back"): _close()
 		return
 	if page == "controls":
 		var n := Game.ACTIONS.size()
@@ -724,19 +775,8 @@ func _navigate() -> void:
 			crow = posmod(crow + (-1 if on.call("menu_up") else 1), n + 2)
 			note = ""
 			Game.sfx("blip", -8.0)
-		elif on.call("back") or (on.call("accept") and crow == n + 1):
-			page = "garage"
-			row = SETTINGS.find("CONTROLS")
-			Game.sfx("blip", -8.0)
-		elif on.call("accept"):
-			Game.sfx("select", -6.0)
-			if crow == n:
-				Game.reset_binds()
-				Game.save_settings()
-				note = "DEFAULTS RESTORED"
-			else:
-				waiting = 5.0
-				note = ""
+		elif on.call("back"): _close()
+		elif on.call("accept"): _accept_key()
 	elif on.call("menu_left"): _pan(-1)
 	elif on.call("menu_right"): _pan(1)
 	elif on.call("menu_up"): _move(-1)
@@ -746,28 +786,176 @@ func _navigate() -> void:
 	elif section == OPTIONS and SETTINGS[row] in Game.BUSES and (Input.is_action_pressed("opt_prev") or Input.is_action_pressed("opt_next")):
 		_repeat -= get_process_delta_time()                  # held down: keep going, but stop at the ends
 		if _repeat <= 0.0: _swap(-1 if Input.is_action_pressed("opt_prev") else 1, 0.08)
-	elif on.call("spin") and section in [BIKE, WHO, FITS]:
-		showing = true
-		turntable.show_all({BIKE: "BIKE", WHO: "WHO", FITS: "FITS"}[section], _outfit())
-		Game.sfx("select", -10.0, 1.3)
+	elif on.call("spin") and section in [BIKE, WHO, FITS]: _look_round()
 	elif on.call("go"): _race()
-	elif on.call("accept"):
-		if section == RACES: _race()
-		elif section == OPTIONS and SETTINGS[row] == "CONTROLS":
-			page = "controls"
-			crow = 0
-			note = ""
-			Game.sfx("select", -6.0)
-		elif section == FITS: _open_rack()
-		elif section == WHO: _pan(1)
-		else: _swap(1)
-	elif on.call("back"):
+	elif on.call("accept"): _accept()
+	elif on.call("back"): _ask_leave()
+
+
+## Enter, A, or a click on what is picked already.
+func _accept() -> void:
+	if section == RACES: _race()
+	elif section == OPTIONS and SETTINGS[row] == "CONTROLS":
+		page = "controls"
+		crow = 0
+		note = ""
+		Game.sfx("select", -6.0)
+	elif section in [BIKE, FITS] and cat() == "RESET": _reset()
+	elif section == FITS: _open_rack()
+	elif section == WHO: _pan(1)
+	else: _swap(1)
+
+
+func _accept_key() -> void:
+	if crow == Game.ACTIONS.size() + 1:
+		_close()
+		return
+	Game.sfx("select", -6.0)
+	if crow == Game.ACTIONS.size():
+		Game.reset_binds()
 		Game.save_settings()
-		leave = 0
-		_voice.stop()
-		_heard_t = 0.0
-		_sample = 0.0
+		note = "DEFAULTS RESTORED"
+	else:
+		waiting = 5.0
+		note = ""
+
+
+## Out of whatever is open: the rack, the turntable or the key list.
+func _close() -> void:
+	if pick >= 0: pick = -1
+	elif showing: showing = false
+	elif page == "controls":
+		page = "garage"
+		row = SETTINGS.find("CONTROLS")
+	Game.sfx("blip", -8.0)
+
+
+func _look_round() -> void:
+	showing = true
+	turntable.show_all({BIKE: "BIKE", WHO: "WHO", FITS: "FITS"}[section], _outfit())
+	Game.sfx("select", -10.0, 1.3)
+
+
+func _ask_leave() -> void:
+	Game.save_settings()
+	leave = 0
+	_voice.stop()
+	_heard_t = 0.0
+	_sample = 0.0
+	Game.sfx("blip", -8.0)
+
+
+func _answer(i: int) -> void:
+	Game.sfx("blip" if i < 0 else "select", -8.0 if i < 0 else -6.0)
+	leave = -1
+	if i < 0: return
+	if LEAVE[i] == "TITLE SCREEN":
+		page = "title"
+		_welcome()
+	elif LEAVE[i] == "EXIT GAME": exit.emit()
+
+
+# ---------------------------------------------------------------- mouse
+func _click(button: int) -> void:
+	if hold > 0.0 or Engine.get_process_frames() <= _entered: return
+	if button == MOUSE_BUTTON_LEFT:
+		if waiting > 0.0:                                     # not a key: never mind
+			waiting = 0.0
+			hold = 0.25
+		elif not ui.click() and section == OPTIONS: laptop.click()
+	elif button in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and _scroll <= 0.0 and leave < 0 and not showing and waiting <= 0.0:
+		_scroll = 0.08
+		var d := -1 if button == MOUSE_BUTTON_WHEEL_UP else 1
+		if pick >= 0: _browse(d)
+		elif page == "controls": crow = posmod(crow + d, Game.ACTIONS.size() + 2)
+		else: _move(d)
+
+
+## Where the pointer is on the laptop, in pixels of its screen.
+func on_glass(px: Vector2) -> Vector2:
+	if PixelUI.mouse.x < 0.0 or section != OPTIONS: return Vector2(-1, -1)
+	var at := screen()
+	var hit: Variant = Plane(at.basis.z.normalized(), at.origin).intersects_ray(cam.project_ray_origin(PixelUI.mouse), cam.project_ray_normal(PixelUI.mouse))
+	if hit == null: return Vector2(-1, -1)
+	var p: Vector3 = at.affine_inverse() * hit
+	return Vector2(p.x / SCREEN.x + 0.5, 0.5 - p.y / SCREEN.y) * px
+
+
+## A row: the first click picks it, the next one is Enter. Settings answer at once.
+func _touch(i: int) -> void:
+	if i == row and not (section == OPTIONS and SETTINGS[i] != "CONTROLS"): _accept()
+	elif i != row:
+		_move(i - row)
+		if section == OPTIONS and SETTINGS[i] == "CONTROLS": _accept()
+
+
+func _key_row(i: int) -> void:
+	if i == crow or i >= Game.ACTIONS.size():
+		crow = i
+		_accept_key()
+		return
+	crow = i
+	note = ""
+	Game.sfx("blip", -8.0)
+
+
+func _turn(i: int, d: int) -> void:
+	if i != row: _move(i - row)
+	_set_option(SETTINGS[i], d)
+
+
+func _grab(i: int) -> void:
+	if i != row: _move(i - row)
+	_held = SETTINGS[i]
+	_slide()
+
+
+func _slide() -> void:
+	_set_option(_held, clampi(ceili((laptop._aimed().x - Laptop_.SLIDER) / 8.0), 0, Game.LOUDEST) - Game.volumes[_held])
+
+
+## On the rack: look at it, and the second time put it on.
+func _see(k: int) -> void:
+	if k == pick: _take()
+	else: _browse(k - pick)
+
+
+func _take() -> void:
+	Game.sfx("select", -6.0)
+	_wear(cat(), rack[pick])
+	pick = -1
+
+
+func _to_difficulty() -> void:
+	_rows[OPTIONS] = SETTINGS.find("DIFFICULTY")
+	_pan(OPTIONS - section)
+
+
+## What the picked row is about, on BIKE and FITS. The one under the parts is RESET.
+func cat() -> String:
+	return CATS[section][row] if row < CATS[section].size() else "RESET"
+
+
+## Is everything in this section as the game gave it to you?
+func stock() -> bool:
+	return CATS[section].all(func(c: String) -> bool: return Game.loadout[c] == 0)
+
+
+## Back to that. Asks once.
+func _reset() -> void:
+	if stock() or not sure:
+		sure = not stock()
 		Game.sfx("blip", -8.0)
+		return
+	sure = false
+	Game.reset_parts(CATS[section])
+	_worn.clear()
+	if section == BIKE:
+		Game.sfx("clang", -16.0, 1.4)
+		bike.setup(Game.loadout)
+	else:
+		Game.sfx("select", -6.0)
+		_dress()
 
 
 func _race() -> void:
@@ -778,6 +966,7 @@ func _race() -> void:
 
 func _pan(d: int) -> void:
 	_rows[section] = row
+	sure = false
 	var was := section
 	section = posmod(section + d, TABS.size())              # goes round: right from OPTIONS is RACES
 	row = _rows[section]
@@ -791,7 +980,8 @@ func _pan(d: int) -> void:
 
 
 func _move(d: int) -> void:
-	row = posmod(row + d, {RACES: CityMap.LEVELS.size(), WHO: Riders.all.size(), OPTIONS: SETTINGS.size()}.get(section, CATS.get(section, []).size()))
+	row = posmod(row + d, {RACES: CityMap.LEVELS.size(), WHO: Riders.all.size(), OPTIONS: SETTINGS.size()}.get(section, CATS.get(section, []).size() + 1))
+	sure = false
 	Game.sfx("blip", -8.0)
 	_sample = 0.0
 	_heard_t = 0.0
@@ -847,7 +1037,7 @@ func _be(id: String) -> void:
 func _inspect() -> void:
 	if section != FITS:
 		return
-	looking = CATS[FITS][row]
+	looking = cat()
 	look_t = INSPECT
 
 
@@ -863,33 +1053,35 @@ func _swap(d: int, again := 0.35) -> void:
 	if section == OPTIONS:
 		_set_option(SETTINGS[row], d)
 		return
-	var cat: String = CATS[section][row]
-	var kinds := Game.kinds(cat)
-	var now := Game.kind(cat, Game.loadout[cat])
-	_worn[cat + now] = Game.loadout[cat]                    # hats and bags both have a "none"
+	var what := cat()
+	if what == "RESET": return
+	var kinds := Game.kinds(what)
+	var now := Game.kind(what, Game.loadout[what])
+	_worn[what + now] = Game.loadout[what]                  # hats and bags both have a "none"
 	now = kinds[posmod(kinds.find(now) + d, kinds.size())]
-	_wear(cat, _worn.get(cat + now, Game.variants(cat, now)[0]))
+	_wear(what, _worn.get(what + now, Game.variants(what, now)[0]))
 
 
 ## Everything of the type you have on, to look at from all sides. Nothing changes until you say so.
 func _open_rack() -> void:
-	var cat: String = CATS[FITS][row]
-	if Game.kind(cat, Game.loadout[cat]) == "none": return      # nothing comes in one version
-	rack = Game.variants(cat, Game.kind(cat, Game.loadout[cat]))
-	pick = rack.find(Game.loadout[cat])
-	window.show_gear(cat, rack[pick])
+	var what := cat()
+	if Game.kind(what, Game.loadout[what]) == "none": return    # nothing comes in one version
+	rack = Game.variants(what, Game.kind(what, Game.loadout[what]))
+	pick = rack.find(Game.loadout[what])
+	rack_row = row
+	window.show_gear(what, rack[pick])
 	Game.sfx("select", -10.0, 1.3)
 
 
 func _browse(d: int) -> void:
 	if rack.size() < 2: return
 	pick = posmod(pick + d, rack.size())
-	window.show_gear(CATS[FITS][row], rack[pick])
+	window.show_gear(cat(), rack[pick])
 	Game.sfx("blip", -8.0)
 
 
-func _wear(cat: String, i: int) -> void:
-	Game.loadout[cat] = i
+func _wear(what: String, i: int) -> void:
+	Game.loadout[what] = i
 	if section == BIKE:
 		Game.sfx("clang", -16.0, 1.4)
 		bike.setup(Game.loadout)

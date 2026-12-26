@@ -455,7 +455,12 @@ func _skid_stop(dt: float) -> void:
 	skidding = t < 0.97
 	var at := pos
 	_collide(dt)
-	_stop_push += pos - at                                  # a car leaning on you moves you along
+	if t >= 1.0 and (_stop_push != Vector2.ZERO or pos != at):                 # a car leaning on you moves you along, but not into somebody else
+		for o in race.bikes:
+			if o == self or o.state != S.DONE: continue
+			var gap := pos.distance_to(o.pos)
+			if gap < 1.3: pos += (o.pos.direction_to(pos) if gap > 0.01 else Vector2.from_angle(place)) * (1.3 - gap) * 0.5
+	_stop_push += pos - at
 	vel = (pos - was) / dt if skidding else Vector2.ZERO
 
 

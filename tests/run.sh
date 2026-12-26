@@ -61,6 +61,9 @@ options
 attract
 fonts
 crisp
+mouse
+reset
+glyphs
 film 0
 film 1
 film 2
