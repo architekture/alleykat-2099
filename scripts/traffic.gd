@@ -190,7 +190,7 @@ func _make(kind: String) -> Car:
 	c.rude = randf() < get_parent().rules.rude
 	c.spd = c.cruise
 	var local: Dictionary = CityMap.opt("CARS", {})          # the city's own version of a vehicle, about the same size
-	c.add_child(Psx.part(CityMap.city if local.has(kind) else "vehicles", local.get(kind, kind), CityMap.level.BUS, {"carpaint": Color(PAINT[randi() % PAINT.size()])}))
+	c.add_child(Psx.neon(Psx.part(CityMap.city if local.has(kind) else "vehicles", local.get(kind, kind), CityMap.level.BUS, {"carpaint": Color(PAINT[randi() % PAINT.size()])})))
 	c.add_child(Psx.blob(Vector2(c.hw * 2.6, c.hl * 2.4)))
 	c.physics_interpolation_mode = PHYSICS_INTERPOLATION_MODE_ON
 	add_child(c)
