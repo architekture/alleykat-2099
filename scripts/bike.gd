@@ -23,6 +23,7 @@ const CLIMB := 0.09           # and what that is, as a share of top speed
 const HOP_TIME := 0.50        # seconds in the air
 const HOP_HIGH := 0.50
 const HOP_COST := 30.0        # balance
+const LAND_TIME := 0.45
 const FRESH := 0.35           # seconds before a bike or a person that has just gone down is in anybody's way
 const STOP_SPOTS := 1.7        # metres either side of a parked bike that the next finisher keeps clear of
 const DURATION := {S.DOWN: 1.15, S.GETUP: 0.45, S.RUN: 0.55, S.LIFT: 0.75}
@@ -63,6 +64,8 @@ var invuln := 0.0
 var skidding := false
 var slide := 0.0          # seconds in the current powerslide
 var hop := 0.0            # 0 on the ground, else 0..1 through the jump
+var _off_seat := 0.0      # 0 sitting, 1 up on the pedals
+var _landed := 1.0        # 0..1 through taking the landing
 var boost := 0.0
 var drafting: Bike = null   # whose slipstream we are in
 var draft := 0.0          # 0..1, how much of it we feel: builds fast, fades over about half a second
@@ -746,7 +749,11 @@ func _pose(dt: float) -> void:
 	_level = clampf(move_toward(_level, ground, maxf(dt, 0.02) * 2.5), ground - KERB, ground + KERB)
 	position = Vector3(pos.x, _level + air(), pos.y)
 	_tilt = lerpf(_tilt, atan(_slope), 1.0 - exp(-8.0 * dt))
-	var pitch := 0.24 * sin(hop * TAU)                   # front wheel up first, and down first
+	var pitch := 0.10 * smoothstep(0.0, 0.18, hop) * (1.0 - smoothstep(0.18, 0.55, hop))      # front wheel up a touch first, level from the top on, so both land together
+	_landed = 0.0 if hop > 0.0 else move_toward(_landed, 1.0, dt / LAND_TIME)
+	if hop > 0.0: _off_seat = move_toward(_off_seat, 1.0, dt / 0.14)
+	else: _off_seat = 1.0 - 0.9 * smoothstep(0.0, 0.3, _landed) + 0.35 * smoothstep(0.3, 0.6, _landed) - 0.45 * smoothstep(0.6, 1.0, _landed)      # the legs give, push back, then sit
+	var bow := pitch + (0.16 * sin(PI * minf(_landed / 0.6, 1.0)) if hop <= 0.0 else 0.0)      # and the elbows with them
 	rotation = Vector3(_tilt + pitch, heading, 0)
 	var v := vel.dot(forward())
 	var up := state in [S.GRID, S.RIDE, S.DONE]
@@ -779,7 +786,7 @@ func _pose(dt: float) -> void:
 		visual.transform = Transform3D(Basis(Vector3.BACK, _lean - sway * 0.09 + sin(_anim * 40.0) * flinch * 0.08), Vector3.ZERO)
 		rig.global_transform = global_transform * visual.transform
 		var effort := clampf(throttle * (1.25 - v / top), 0.0, 1.0)
-		rig.ride(visual, effort, sway, swing, swing_side, flinch, -steer * 0.35, eating, smoothstep(0.0, 1.0, tuck), sin(hop * PI))
+		rig.ride(visual, effort, sway, swing, swing_side, flinch, -steer * 0.35, eating, smoothstep(0.0, 1.0, tuck), smoothstep(0.0, 1.0, _off_seat), bow)
 		return
 	var fall := 1.0
 	if state == S.LIFT: fall = 1.0 - smoothstep(0.15, 0.85, stage)

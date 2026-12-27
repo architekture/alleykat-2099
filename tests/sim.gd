@@ -2759,12 +2759,14 @@ func hops() -> void:
 		put(Vector2(0, -600), Vector2.DOWN, 3, 12.0)
 		p.balance = 100.0
 		if k: p.jump()
-		var out := {"high": 0.0, "long": 0, "h": p.heading, "shadow": 0.0}
+		var out := {"high": 0.0, "long": 0, "h": p.heading, "shadow": 0.0, "nose": 0.0, "level": 0.0}
 		for i in 40:
 			await get_tree().physics_frame
 			out.high = maxf(out.high, p.position.y - CityMap.height(p.pos))
 			out.shadow = maxf(out.shadow, absf((p.transform * p._shadow.transform.origin).y - p._level - p._shadow_up) + absf((p.transform.basis * p._shadow.basis).y.y - 1.0))
 			out.long += int(p.hop > 0.0)
+			out.nose = maxf(out.nose, absf(p.basis.z.y))
+			if p.hop > 0.6: out.level = maxf(out.level, absf(p.basis.z.y))
 		return out
 	for k in 3:
 		Game.difficulty = k
@@ -2777,7 +2779,17 @@ func hops() -> void:
 			o.place_at(Vector2(200, -600), 0.0)
 			var one: Dictionary = await wave.call(1)
 			check(absf(one.high - Bike.HOP_HIGH) < 0.06 and one.long in range(28, 33) and one.shadow < 0.01, "a hop is %.2f m high and takes %.2f s, and the shadow stays down" % [one.high, one.long / 60.0])
+			check(one.nose > 0.03 and one.nose < 0.12 and one.level < 0.005, "  the front wheel leads by %.0f degrees at most, and both land together" % rad_to_deg(asin(one.nose)))
 			check(p.balance < 80.0 and p.balance > 60.0 and p.speed() > 9.0, "  it costs balance (%d left)" % p.balance)
+			var low := INF
+			var back := 0.0
+			for i in 40:
+				await get_tree().physics_frame
+				var y: float = p.rig._shoulder(1).y
+				if y < low: back = 0.0
+				low = minf(low, y)
+				back = maxf(back, y - low)
+			check(back > 0.03 and back < 0.12, "  the legs take the landing, and push back up %.0f cm" % (back * 100.0))
 		var ride := func(v: float, early: float, across: bool, them := 0) -> Dictionary:      # early: seconds before we get there that we jump, or -1. them: 0 a bike, 1 a person
 			var at := Vector2(0, -560)
 			o.state = Bike.S.DOWN if them == 0 else Bike.S.GRID
