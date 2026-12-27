@@ -20,10 +20,12 @@ const AERO_GRIP := 0.12
 const KERB := 0.15
 const STEEP := 0.12           # a slope that gives the gearing its full effect
 const CLIMB := 0.09           # and what that is, as a share of top speed
-const HOP_TIME := 0.50        # seconds in the air
-const HOP_HIGH := 0.50
+const HOP_HIGH := Vector2(0.60, 0.80)      # metres, for a tap and for a long press. In between, it follows how long you hold on
+const HOP_TIME := Vector2(0.45, 0.60)      # seconds in the air
+const HOP_HOLD := Vector2(0.08, 0.25)      # seconds on the button: up to here it is a tap, and from here on there is no more to get
+const HOP_EARLY := 0.15                    # a press this long before touchdown still counts
 const HOP_COST := 30.0        # balance
-const LAND_TIME := 0.45
+const LAND_TIME := 0.50
 const FRESH := 0.35           # seconds before a bike or a person that has just gone down is in anybody's way
 const STOP_SPOTS := 1.7        # metres either side of a parked bike that the next finisher keeps clear of
 const DURATION := {S.DOWN: 1.15, S.GETUP: 0.45, S.RUN: 0.55, S.LIFT: 0.75}
@@ -64,7 +66,14 @@ var invuln := 0.0
 var skidding := false
 var slide := 0.0          # seconds in the current powerslide
 var hop := 0.0            # 0 on the ground, else 0..1 through the jump
-var _off_seat := 0.0      # 0 sitting, 1 up on the pedals
+var _hop_t := 0.0         # seconds since take-off
+var _held := 0.0          # and how many of them the button was down for
+var _hold_for := 0.0      # the same for a rival, who decides on take-off
+var _top := 0.0           # when it stopped rising, 0 until then
+var _up := 0.0            # metres off the ground
+var _rise := 0.0          # and m/s upwards
+var _hop_due := 0.0       # pressed in the air: seconds it still counts for
+var _off_seat := 0.0      # 0 sitting, 1 up on the pedals, -1 crouched behind the saddle
 var _landed := 1.0        # 0..1 through taking the landing
 var boost := 0.0
 var drafting: Bike = null   # whose slipstream we are in
@@ -196,11 +205,8 @@ func _physics_process(dt: float) -> void:
 	flinch = move_toward(flinch, 0.0, dt * 2.5)
 	swing_cd = maxf(0.0, swing_cd - dt)
 	balance = minf(100.0, balance + 9.0 * dt)
-	if hop > 0.0:
-		hop += dt / HOP_TIME
-		if hop >= 1.0:
-			hop = 0.0
-			event.emit("land", {})
+	_hop_due = maxf(0.0, _hop_due - dt)
+	if hop > 0.0: _hopping(dt)
 	match state:
 		S.GRID:
 			_read_input(dt)
@@ -231,7 +237,8 @@ func _read_input(dt: float) -> void:
 		elif Input.is_action_just_pressed("aero"): aero = not aero
 		if Input.is_action_just_pressed("attack"): attack()
 		if Input.is_action_just_pressed("eat"): eat()
-		if Input.is_action_just_pressed("hop"): jump()
+		if Input.is_action_just_pressed("hop"): _hop_due = HOP_EARLY
+		if _hop_due > 0.0: jump()
 		if Input.is_action_just_pressed("reset_bike") and state == S.RIDE: respawn()
 
 
@@ -389,17 +396,47 @@ func _collide(dt: float) -> void:
 				o.vel += n * rel * 0.55
 
 
-## Up and over, any time you like. It costs balance, so the next U-lock finds you wobbling.
-func jump() -> void:
+## Up and over, any time you like, and further the longer you hold on. It costs balance, so the next U-lock finds you wobbling.
+func jump(hold := 0.0) -> void:
 	if hop > 0.0 or state != S.RIDE: return
 	hop = 0.001
+	_hop_t = 0.0
+	_held = 0.0
+	_hold_for = hold
+	_hop_due = 0.0
+	_top = 0.0
+	_up = 0.0
+	_rise = 4.0 * HOP_HIGH.x / HOP_TIME.x
 	balance = maxf(1.0, balance - HOP_COST)
 	event.emit("hop", {})
 
 
+## Every hop starts out as a long one. Letting go of the button brings the top of it down to what you held on for.
+func _hopping(dt: float) -> void:
+	var on := _held == _hop_t and (Input.is_action_pressed("hop") if is_player and not ai else _hop_t < _hold_for)
+	_hop_t += dt
+	if on: _held = _hop_t
+	var far := 1.0 if on else clampf(inverse_lerp(HOP_HOLD.x, HOP_HOLD.y, _held), 0.0, 1.0)
+	var high := lerpf(HOP_HIGH.x, HOP_HIGH.y, far)
+	var long := lerpf(HOP_TIME.x, HOP_TIME.y, far)
+	if _top == 0.0:
+		var pull := _rise * _rise / (2.0 * maxf(0.001, high - _up))      # what stops it exactly there
+		if _rise > pull * dt:
+			_up += (_rise - pull * dt * 0.5) * dt
+			_rise -= pull * dt
+		else:
+			_up = high
+			_top = _hop_t
+	else: _up = high * (1.0 - pow((_hop_t - _top) / (long - _top), 2.0))
+	hop = _hop_t / long
+	if hop >= 1.0:
+		hop = 0.0
+		event.emit("land", {})
+
+
 ## How far off the ground.
 func air() -> float:
-	return HOP_HIGH * 4.0 * hop * (1.0 - hop)
+	return _up if hop > 0.0 else 0.0
 
 
 ## In the road, for others to get over or round, until it is picked up.
@@ -749,11 +786,11 @@ func _pose(dt: float) -> void:
 	_level = clampf(move_toward(_level, ground, maxf(dt, 0.02) * 2.5), ground - KERB, ground + KERB)
 	position = Vector3(pos.x, _level + air(), pos.y)
 	_tilt = lerpf(_tilt, atan(_slope), 1.0 - exp(-8.0 * dt))
-	var pitch := 0.10 * smoothstep(0.0, 0.18, hop) * (1.0 - smoothstep(0.18, 0.55, hop))      # front wheel up a touch first, level from the top on, so both land together
+	var pitch := 0.10 * smoothstep(0.0, 0.09, _hop_t) * (1.0 - smoothstep(0.09, 0.26, _hop_t)) if hop > 0.0 else 0.0      # front wheel up a touch first, level from the top on, so both land together
 	_landed = 0.0 if hop > 0.0 else move_toward(_landed, 1.0, dt / LAND_TIME)
 	if hop > 0.0: _off_seat = move_toward(_off_seat, 1.0, dt / 0.14)
-	else: _off_seat = 1.0 - 0.9 * smoothstep(0.0, 0.3, _landed) + 0.35 * smoothstep(0.3, 0.6, _landed) - 0.45 * smoothstep(0.6, 1.0, _landed)      # the legs give, push back, then sit
-	var bow := pitch + (0.16 * sin(PI * minf(_landed / 0.6, 1.0)) if hop <= 0.0 else 0.0)      # and the elbows with them
+	else: _off_seat = 1.0 - 2.0 * smoothstep(0.0, 0.28, _landed) + 1.5 * smoothstep(0.28, 0.65, _landed) - 0.5 * smoothstep(0.65, 1.0, _landed)      # the legs give, push back, then sit
+	var bow := pitch + 0.45 * maxf(0.0, -_off_seat)       # and the elbows with them
 	rotation = Vector3(_tilt + pitch, heading, 0)
 	var v := vel.dot(forward())
 	var up := state in [S.GRID, S.RIDE, S.DONE]
@@ -786,7 +823,7 @@ func _pose(dt: float) -> void:
 		visual.transform = Transform3D(Basis(Vector3.BACK, _lean - sway * 0.09 + sin(_anim * 40.0) * flinch * 0.08), Vector3.ZERO)
 		rig.global_transform = global_transform * visual.transform
 		var effort := clampf(throttle * (1.25 - v / top), 0.0, 1.0)
-		rig.ride(visual, effort, sway, swing, swing_side, flinch, -steer * 0.35, eating, smoothstep(0.0, 1.0, tuck), smoothstep(0.0, 1.0, _off_seat), bow)
+		rig.ride(visual, effort, sway, swing, swing_side, flinch, -steer * 0.35, eating, smoothstep(0.0, 1.0, tuck), _off_seat, bow)
 		return
 	var fall := 1.0
 	if state == S.LIFT: fall = 1.0 - smoothstep(0.15, 0.85, stage)

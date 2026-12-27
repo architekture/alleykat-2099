@@ -27,7 +27,7 @@ A PS1-style messenger race through condensed, near-future cities. Godot 4.8 + Bl
 |---|---|---|
 | Pedal | RT (analog) | W / Up |
 | Skid stop, powerslide | LT (analog) | S / Down |
-| Hop | B | Space |
+| Hop (hold for a higher one) | B | Space |
 | Steer | Left stick | A D / arrows |
 | Swing U-lock | X or RB | E |
 | Eat nutrition bar | D-pad up | F |

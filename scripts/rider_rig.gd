@@ -183,13 +183,13 @@ func _lean_in(bike: BikeVisual, hip: Vector3, side_on: Basis, lean: float, off: 
 	return 0.03 * log(1.0 + exp(hi / 0.03))                  # eases in
 
 
-## swing: 0 = both hands on the bars, 0..1 = progress of an attack to `side` (-1 left, 1 right). eat: 0..1 = left hand to the mouth and back. tuck: 0..1 = down into the aero position. hop: 0..1 = up off the saddle. bow: radians further forward.
+## swing: 0 = both hands on the bars, 0..1 = progress of an attack to `side` (-1 left, 1 right). eat: 0..1 = left hand to the mouth and back. tuck: 0..1 = down into the aero position. hop: 0..1 = up off the saddle, 0..-1 = down behind it. bow: radians further forward.
 func ride(bike: BikeVisual, effort: float, sway: float, swing := 0.0, side := 1, flinch := 0.0, look := 0.0, eat := 0.0, tuck := 0.0, hop := 0.0, bow := 0.0) -> void:
 	var standing := effort * 0.10 * (1.0 - tuck)
 	var bob := sin(bike.crank_angle * 2.0) * 0.012 * effort
-	var hip := Vector3(sway * 0.05 + sin(bike.crank_angle) * 0.02 * effort, 1.0 + standing * 0.6 + bob, 0.24 - standing * 0.9) + Vector3(0, 0.09, -0.05) * hop      # off the saddle in the air
+	var hip := Vector3(sway * 0.05 + sin(bike.crank_angle) * 0.02 * effort, 1.0 + standing * 0.6 + bob, 0.24 - standing * 0.9) + (Vector3(0, 0.09, -0.05) if hop > 0.0 else Vector3(0, 0.10, -0.18)) * hop
 	var lean: float = BikeVisual.LEAN[bike.bars] + flinch * 0.4
-	lean = lerpf(lean, 1.34, tuck) + 0.16 * hop + bow
+	lean = lerpf(lean, 1.34, tuck) + 0.16 * maxf(0.0, hop) + bow
 	var twist := 0.0
 	var bite := smoothstep(0.0, 0.22, eat) * (1.0 - smoothstep(0.80, 1.0, eat)) if swing <= 0.0 else 0.0
 	if swing > 0.0:

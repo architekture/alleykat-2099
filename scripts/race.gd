@@ -283,6 +283,7 @@ func _on_event(kind: String, data: Dictionary, b: Bike) -> void:
 			if dist < 25.0: Game.sfx("whoosh", vol - 11.0, randf_range(1.35, 1.5))
 		"land":
 			if dist < 25.0: Game.sfx("clang", vol - 19.0, randf_range(0.42, 0.5))
+			if b == player and Game.has_pad() and mode == PLAY: Input.start_joy_vibration(Input.get_connected_joypads()[0], 0.2, 0.35, 0.10)
 		"bump":
 			if dist < 40.0: Game.sfx("clang", vol - 8.0, randf_range(0.5, 0.6))
 			if b == player: shake = maxf(shake, 0.6)
