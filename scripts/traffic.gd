@@ -8,6 +8,8 @@ const PAINT := ["d84a3a", "3a6ad8", "e8e4dc", "38383e", "7a9a5a", "c8a03a", "8a4
 const GREEN := 15.0         # for the axis the player is riding; the cross street gets GREEN_CROSS
 const GREEN_CROSS := 5.0
 const CLEAR := 1.8
+const OUT := 160.0          # metres: cars going away further off than this make room for new ones
+const POP := 225.0          # metres from the camera at which a car is too small for anyone to see it come or go
 const WARNING := 1.2        # seconds of horn before a rude driver will hit you
 
 class Car extends Node3D:
@@ -142,6 +144,7 @@ func _spawn(rmin: float, rmax: float) -> void:
 		if absf(o[1] - t) < o[4] + 9.0: return
 	for c in cars:
 		if c.pos.distance_to(p) < 16.0: return
+	if _in_sight(p, (Vector2(0, dir) if ns else Vector2(dir, 0)) * KINDS[kind][1]): return
 	var c := _make(kind)
 	c.ns = ns
 	c.street = i
@@ -158,6 +161,23 @@ func _spawn(rmin: float, rmax: float) -> void:
 ## Which side of the player a point is on: positive ahead, negative behind.
 func _ahead(p: Vector2) -> float:
 	return (p - focus).dot(CityMap.leg_dir(get_parent().player.gate))
+
+
+## Would somebody see a car appear or vanish here? Not behind the camera, behind a building or far down the road.
+## nose: from its middle to its front bumper.
+func _in_sight(p: Vector2, nose: Vector2) -> bool:
+	return [p, p + nose, p - nose].any(_seen)
+
+
+func _seen(p: Vector2) -> bool:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null: return false
+	var eye := Vector2(cam.global_position.x, cam.global_position.z)
+	var d := eye.distance_to(p)
+	if d > POP or not cam.is_position_in_frustum(Vector3(p.x, CityMap.height(p) + 1.0, p.y)): return false
+	for k in range(1, int(d / 3.0)):
+		if city.map.blocked(eye.move_toward(p, k * 3.0)): return false
+	return true
 
 
 func _make(kind: String) -> Car:
@@ -198,6 +218,7 @@ func _spawn_rail(rmin: float, rmax: float) -> bool:
 	var p := _rail_pos(s, dir, lane)
 	for c in cars:
 		if c.pos.distance_to(p) < 14.0: return true
+	if _in_sight(p, CityMap.line_point(s)[1] * KINDS[kind][1]): return true
 	var c := _make(kind)
 	c.rail = true
 	c.s = s
@@ -272,16 +293,22 @@ func _physics_process(dt: float) -> void:
 	if city:
 		for g in [[city.lamp_ns, _green(true)], [city.lamp_ew, _green(false)]]:
 			g[0].set_shader_parameter("tint", Color("30ff70") if g[1] else Color("ff3020"))
+	var about := 0                                             # not counting those on their way out, still in sight
 	for i in range(cars.size() - 1, -1, -1):
 		var c := cars[i]
 		var away := c.pos - focus
-		if away.length() > (185.0 if away.dot(c.velocity) > 0.0 else 270.0) or c.gone or (c.next.is_empty() and c.curve.is_empty() and not c.rail):
+		var leaving := away.length() > OUT and away.dot(c.velocity) > 0.0
+		if away.length() > 270.0 or (leaving and not _in_sight(c.pos, c.facing * c.hl)) or c.gone or (c.next.is_empty() and c.curve.is_empty() and not c.rail):
 			cars.remove_at(i)
 			c.queue_free()
 			continue
+		if not leaving: about += 1
 		_drive(c, dt)
 	for i in 6:
-		if cars.size() < target: _spawn(130.0, 250.0)
+		if about < target:
+			var had := cars.size()
+			_spawn(130.0, 250.0)
+			about += cars.size() - had
 
 
 func _drive(c: Car, dt: float) -> void:

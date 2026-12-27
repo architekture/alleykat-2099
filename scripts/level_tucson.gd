@@ -69,7 +69,7 @@ static func dress(c: City) -> void:
 	var f := CityMap.leg_dir(CityMap.FINISH)
 	var end: Vector2 = CityMap.ROUTE[CityMap.FINISH] + f * 14.0 + Vector2(-f.y, f.x) * 17.0
 	c._landmark("Ramada", Vector3(end.x, CityMap.rail_height(CityMap.gate_line_s) - 0.6, end.y), Vector2.ZERO, 1.0, 0.1)
-	for r in [Rect2(-780, -520, 1100, 6), Rect2(488, -460, 10, 260), Rect2(300, -520, 10, 75), Rect2(300, -245, 200, 10), Rect2(306, -245, 10, 470), Rect2(-640, 205, 960, 10), Rect2(-640, -372, 10, 590), Rect2(-762, -374, 200, 6)]:
+	for r in [Rect2(-780, -520, 1100, 6), Rect2(488, -460, 10, 260), Rect2(300, -520, 10, 75), Rect2(300, -245, 200, 10), Rect2(306, -245, 10, 470), Rect2(-640, 205, 960, 10), Rect2(-640, -372, 10, 590), Rect2(-762, -374, 194, 6)]:
 		c.map.add_rect(r)
 
 
