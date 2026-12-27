@@ -2281,7 +2281,10 @@ func streets() -> void:
 	boot()
 	var gates: Array = {"austin": [3, 5, 6], "tucson": [2, 3, 5], "sf": [1, 4]}.get(CityMap.LEVELS[Game.level], [1, 3, 6])
 	var quick := "quick" in Game.args                      # the check in run.sh: one street a city
-	if quick: gates = [1, 1, 1] if Game.level > 1 else [3, 3, 3]          # three goes, one is down to luck
+	if quick:
+		var g := 1 if Game.level > 1 else 3
+		gates.resize(clampi(ceili(1800.0 / CityMap.ROUTE[g].distance_to(CityMap.ROUTE[g - 1])), 3, 6))      # more goes on a short street, where one bad stretch of traffic decides
+		gates.fill(g)
 	var pace := {}
 	for style in (["road", "walk"] if quick else ["road", "walk", "hug"]):
 		for crowd in ([r.rules.crowd] if style == "road" else [0, r.rules.crowd]):
