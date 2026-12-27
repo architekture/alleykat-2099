@@ -4,6 +4,7 @@
 The number also lives in `project.godot` (`config/version`), and each version from 0.2.9 on has a git tag. Earlier ones were counted afterwards from the request history and have no save point.
 
 ## 2026-12-27
+- **0.4.10** Bag straps lie flat on the chest on every rider, with no daylight behind them, and the strap of a sling reaches the bag at the shoulder. Jackets no longer poke through. Tank tops have straps over the shoulders instead of bare skin
 - **0.4.9** Five more frames: two carbon (one wide-forked with half its steering out front, one cut round the front wheel and lit from inside), two keirin (a speckled one with painted lugs, one with wavy stays) and a beater with a milk crate. Tires have variants too, eleven in all: whitewalls, raised letters, real tan walls, tie-dye, and a pink and aqua pair in the colors of the logo. The frog green frame is mostly white now, and the deep-Vs that do not match are crimson and mustard
 
 ## 2026-12-26

@@ -2184,7 +2184,7 @@ func clip() -> void:
 		var who := "%s, %s, %s" % [Game.option("TOP", build)[0], Game.option("BOTTOM", build)[0], Game.option("BAG", build)[0]]
 		var bare: bool = not rig.parts.has("Bag")
 		for sh in [] if bare else _surfaces(rig.parts.Bag.mesh):               # strap lies on the shirt, not in it
-			if sh[0].begins_with("strap") or sh[0].begins_with("buckle"):
+			if sh[0] == "strap" or sh[0].begins_with("buckle"):      # "strap#..." is its edges, which go down into the cloth
 				for v in sh[1]:
 					if v.z < 0.0:
 						for t in _surfaces(rig.parts.Torso.mesh):

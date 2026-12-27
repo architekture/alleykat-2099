@@ -466,6 +466,7 @@ def fits():
     for cx in (32, 96): t.circle(cx, 6, 14, "#c2271f", alpha=255); t.circle(cx, 6, 12.6, "#e9e4d6", alpha=0)
     t.circle(64, -1, 15, "#c2271f", alpha=255); t.circle(64, -1, 13.6, "#e9e4d6", alpha=0)
     t.circle(0, -3, 12, "#e9e4d6", alpha=0); t.circle(128, -3, 12, "#e9e4d6", alpha=0); out(t, "tank")
+    t = Tex(16, 16, "#e9e4d6", seed=140).noise(5); [t.rect(0, y, 16, 1, "#cfc8b6") for y in (5, 8, 11)]; [t.rect(0, y, 16, 3, "#c2271f") for y in (0, 13)]; out(t, "tank_arm")      # over the shoulder, lengthwise
     P = ["#ff2a8a", "#18c8c0", "#ffd21e", "#7a2ae0", "#ff7a1e"]                    # '90s team kit: every colour, all at once
     t = Tex(128, 64, "#18c8c0", seed=141)
     for k in range(-2, 9): t.line(k * 18, 64, k * 18 + 30, 0, P[k % 5], 9)

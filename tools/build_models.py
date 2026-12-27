@@ -25,7 +25,6 @@ def rider(also=True):
     neck = lambda m: m.loft([(.48, .052, .055), (.57, .048, .052, 0, .012)], "skin", 8, caps=(False, False))
     m = Mesh(); m.loft(tee, "shirt", 12, power=.85); neck(m); m.build("Torso_tee")
     bare = [(z, x - .007, y - .007) for z, x, y in tee]
-    m = Mesh(); m.loft(bare, "skin", 12, power=.85); neck(m); m.loft(tee[:-1] + [(.488, .100, .076)], "tank", 12, caps=(False, False), power=.85); m.build("Torso_tank")
     m = Mesh(); m.loft(bare[:-2] + [(.445, .150, .080), (.475, .060, .050)], "skin", 12, power=.85); neck(m); m.loft([(-.01, .178, .132)] + tee[1:-1] + [(.492, .070, .066), (.53, .063, .066, 0, .004)], "jersey", 12, caps=(False, False), power=.85); m.build("Torso_jersey")
     # jackets. The cloth stays under 1 cm from the T-shirt's between hem and shoulder, so the bag straps still lie on top
     m = Mesh(); m.loft([(-.030, .188, .139), (-.012, .200, .148), (.08, .167, .121), (.20, .175, .123), (.32, .197, .132), (.41, .207, .125), (.46, .170, .100), (.495, .080, .070), (.545, .068, .070, 0, .004)], "wind_grey", 12, caps=(True, False), power=.85); neck(m); m.build("Torso_wind")
@@ -40,16 +39,21 @@ def rider(also=True):
     m.build("Torso_surplus")
     body = Mesh(); body.loft([(-.01, .178, .132)] + tee, "x", 12, power=.85); body = BVHTree.FromPolygons([Vector(v) for v in body.v], body.f)
     def lie(p, gap): at, n, *_ = body.find_nearest(Vector(p)); return at + n * gap, n                  # nearest point on the shirt, just off the cloth
-    def belt(m, path, half, gap=.012, n=4):                                     # webbing that follows the shirt. Returns points along the middle
-        if Mesh.bend: n *= 2; gap += .003                                                     # over somebody with more of a shape
+    def belt(m, path, half, gap=.015, n=8, mat="strap", edge="strap#c8c8c8"):                         # webbing that follows the shirt, its edges turned down to the skin so no light gets under. half: half its width, or that at every place on the path. Returns points along the middle
         q = [Vector(a).lerp(Vector(b), k / n) for a, b in zip(path, path[1:]) for k in range(n)] + [Vector(path[-1])]; mid = [lie(p, gap) for p in q]; rows = []
+        wide = np.interp(np.arange(len(q)) / n, range(len(path)), half if isinstance(half, list) else [half] * len(path))
         for i, (c, nrm) in enumerate(mid):
-            along = (mid[min(i + 1, len(mid) - 1)][0] - mid[max(i - 1, 0)][0]).normalized(); side = nrm.cross(along).normalized() * half; rows.append((lie(c - side, gap)[0], lie(c + side, gap)[0]))
-        for (a, b), (d, e) in zip(rows, rows[1:]): m.quad(a, d, e, b, "strap", (0, 0, 1, 1), double=True)
+            along = (mid[min(i + 1, len(mid) - 1)][0] - mid[max(i - 1, 0)][0]).normalized(); side = nrm.cross(along).normalized() * wide[i]; rows.append([lie(c + o, g)[0] for o in (-side, side) for g in (gap, -.008)])
+        for (a, a0, b, b0), (d, d0, e, e0) in zip(rows, rows[1:]): m.quad(a, d, e, b, mat, double=True); m.quad(a0, d0, d, a, edge, (0, 0, 1, .12)); m.quad(e0, b0, b, e, edge, (0, 0, 1, .12))
         return mid
+
+    m = Mesh(); m.loft(bare, "skin", 12, power=.85); neck(m); m.loft(tee[:-1] + [(.488, .094, .072)], "tank", 12, (0, 0, 1, .996), (False, False), .85)
+    def ring(u, z): a = tau * u - pi / 2; return [copysign(abs(f(a)) ** .85, f(a)) * float(np.interp(z, [.46, .488], w)) for f, w in ((cos, (.165, .094)), (sin, (.095, .072)))] + [z]      # where column u of the texture is
+    for s in (-1, 1): belt(m, [(s * x, y, z) for x, y, z in (ring(.374, .458), ring(.371, .470), ring(.366, .486), (.085, 0, .492), ring(.121, .486), ring(.112, .466))], [.0145, .0130, .0115, .0145, .0195, .0230], .003, 4, "tank_arm", "tank_arm")      # over the shoulders, from the front of the neckline to the back
+    m.build("Torso_tank")
     def sling(m, buckle="buckle", end=()):                                              # strap across the chest, seat-belt style buckle lying flat on it
-        mid = belt(m, [(.13, -.10, .42), (.150, -.02, .487), (.125, .080, .458), (.06, .140, .36), (-.02, .152, .27), (-.10, .142, .185), (-.170, .072, .115), (-.186, -.04, .085), (-.15, -.11, .08), *end], .024)
-        d = 2 if Mesh.bend else 1; k = 13 * d; c, nrm = mid[k]; t = (mid[k + d][0] - mid[k - d][0]).normalized(); t = (t - nrm * t.dot(nrm)).normalized(); m.box(c + nrm * .004, (.070, .016, .054), buckle, rot=Matrix((t, nrm, t.cross(nrm))).transposed())
+        mid = belt(m, [(.112, -.12, .365), (.13, -.10, .42), (.150, -.02, .487), (.125, .080, .458), (.06, .140, .36), (-.02, .152, .27), (-.10, .142, .185), (-.170, .072, .115), (-.186, -.04, .085), (-.15, -.11, .08), *end], .024)
+        d = 2; k = 34; c, nrm = mid[k]; t = (mid[k + d][0] - mid[k - d][0]).normalized(); t = (t - nrm * t.dot(nrm)).normalized(); m.box(c + nrm * .004, (.070, .016, .054), buckle, rot=Matrix((t, nrm, t.cross(nrm))).transposed())
 
     # messenger bag, slung diagonally on the back: with two straps down the front, or a plain flap with room for a picture
     rot = Matrix.Rotation(radians(-16), 3, "Y"); c = Vector((.0, -.215, .27))
@@ -70,7 +74,7 @@ def rider(also=True):
         for (z0, _, w0), (z1, _, w1) in zip(prof, prof[1:]): m.quad(P(w0 - .02, .095, z0), P(-w0 + .02, .095, z0), P(-w1 + .02, .095, z1), P(w1 - .02, .095, z1), BACK)
         m.build("Bag_messenger" + look)
     rot = Matrix.Rotation(radians(-30), 3, "Y"); c = Vector((.015, -.185, .25))                          # small sling pack, worn tight and steep
-    m = Mesh(); sling(m, "buckle#8090a0", [(-.10, -.125, .13)])
+    m = Mesh(); sling(m, "buckle#8090a0", [(-.10, -.125, .13), (-.07, -.125, .15)])
     def Q(x, y, z): return c + rot @ Vector((x, y, z))
     prof2 = [(-.115, -.035, .15), (-.075, -.085, .185), (.05, -.092, .19), (.11, -.05, .165)]
     for i in range(3):
@@ -89,7 +93,7 @@ def rider(also=True):
         m.box((0, -.262, .40), (.030, .066, .19), "strap"); m.box((0, -.298, .36), (.046, .012, .040), "buckle#8090a0")
         for s in (-1, 1):
             belt(m, [(s * .11, -.10, .44), (s * .115, -.03, .478), (s * .118, .045, .452), (s * .122, .118, .385), (s * .128, .126, .28), (s * .150, .098, .16), (s * .176, .0, .09), (s * .15, -.10, .07)], .022)
-        z = .382 if Mesh.bend else .335; belt(m, [(-.118, .139, z), (0, .15, z), (.118, .139, z)], .009, .006 if Mesh.bend else .016)      # above the chest, where there is one
+        z = .382 if Mesh.bend else .335; belt(m, [(-.118, .139, z), (0, .15, z), (.118, .139, z)], .009, .009 if Mesh.bend else .019)      # above the chest, where there is one
         m.build("Bag_rolltop" + look)
 
     m = Mesh()                                                                  # head + cap with brim flipped up
