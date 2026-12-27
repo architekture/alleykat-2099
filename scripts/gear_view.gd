@@ -8,7 +8,7 @@ const PACE := 7.0                          # metres a second on the bike: 70 tur
 const TURN := 0.49                         # radians a second: once round in thirteen seconds
 const DUMMY := Color("57506e")
 const SHOW := {"HEADWEAR": ["Head"], "TOP": ["Torso", "UpperArmL", "UpperArmR"], "BOTTOM": ["Pelvis", "ThighL", "ThighR"], "SHOES": ["FootL", "FootR"], "BAG": ["Bag"]}
-const FACING := {"HEADWEAR": 0.5, "TOP": 0.0, "BOTTOM": 0.4, "SHOES": 1.0, "BAG": PI - 0.3, "FRAME": 1.5 * PI, "RIMS": 1.5 * PI, "CRANKS": 1.5 * PI + 0.35}      # what you see first
+const FACING := {"HEADWEAR": 0.5, "TOP": 0.0, "BOTTOM": 0.4, "SHOES": 1.0, "BAG": PI - 0.3, "FRAME": 1.5 * PI, "RIMS": 1.5 * PI, "TIRES": 1.5 * PI, "CRANKS": 1.5 * PI + 0.35}      # what you see first
 
 var turn := 0.0
 var _table := Node3D.new()
@@ -41,9 +41,10 @@ func _init(pixels := PIXELS) -> void:
 
 ## Put this on the table. Turning carries on where it was, so you can compare two of a kind.
 func show_gear(cat: String, i: int) -> void:
-	if _shown == [cat, i, Game.rider, Game.loadout.TIRES]: return
+	var now := [cat, i, Game.rider, Game.loadout.TIRES, Game.loadout.RIMS]
+	if _shown == now: return
 	if _shown.is_empty() or _shown[0] != cat: turn = FACING[cat]
-	_shown = [cat, i, Game.rider, Game.loadout.TIRES]
+	_shown = now
 	_clear()
 	var box := _part(cat, i) if cat in Menu.CATS[Menu.BIKE] else _worn(cat, i)
 	for c in _table.get_children(): c.position -= box.get_center()
@@ -88,7 +89,7 @@ func _part(cat: String, i: int) -> AABB:
 	b.wheel_f.position += Vector3(0, 0, 0.17)
 	b.wheel_r.position -= Vector3(0, 0, 0.17)
 	var box := AABB()
-	for p: MeshInstance3D in {"FRAME": [b.frame, b.fork], "RIMS": [b.wheel_f, b.wheel_r], "CRANKS": [b.crank] + b.pedals}[cat]:
+	for p: MeshInstance3D in {"FRAME": [b.frame, b.fork], "RIMS": [b.wheel_f, b.wheel_r], "TIRES": [b.wheel_f, b.wheel_r], "CRANKS": [b.crank] + b.pedals}[cat]:
 		var at := (b.steer_node.transform if p.get_parent() == b.steer_node else Transform3D.IDENTITY) * p.transform
 		p.reparent(_table, false)
 		p.transform = at

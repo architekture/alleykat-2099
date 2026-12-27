@@ -11,6 +11,11 @@ const GEAR := 2.8
 const GRIPS := {"chop": Vector3(0.155, 0.925, -0.405), "bull": Vector3(0.20, 0.945, -0.53), "drop": Vector3(0.20, 0.80, -0.55)}
 const LEAN := {"chop": 0.70, "bull": 0.84, "drop": 1.0}
 
+## Tread and sidewall of each of the TIRES; four of them where the back one is another.
+const TIRES := {"slick": ["tread#202022", "sidewall#202022"], "slick_white": ["tread#202022", "sidewall#f0ece0"], "slick_letters": ["tread#202022", "sidewall_letters"],
+	"gum": ["tread#a87840", "sidewall#a87840"], "gum_skin": ["tread#202022", "sidewall#d8a058"], "gum_red": ["tread#b02a2c", "sidewall#d8a058"], "gum_blue": ["tread#2c5cc0", "sidewall#d8a058"],
+	"pink": ["tread#e83aa8", "sidewall#e83aa8"], "pink_logo": ["tread#ff3a9a", "sidewall#ff3a9a", "tread#38e8ff", "sidewall#38e8ff"], "pink_lime": ["tread#c8f020", "sidewall#c8f020"], "pink_dye": ["tread_dye", "tread_dye"]}
+
 var bars := "chop"
 var frame: Node3D
 var fork: Node3D
@@ -39,11 +44,11 @@ func setup(build: Dictionary) -> void:
 	steer_node.add_child(fork)
 	steer_node.add_child(Psx.part("bike", "Bars_" + bars))
 	var rims: String = "Wheel_" + Game.option("RIMS", build)[1]
-	var tire := {"tread#202022": "tread#" + Game.option("TIRES", build)[1]}
-	wheel_f = Psx.part("bike", rims, tire)
+	var tire: Array = TIRES[Game.option("TIRES", build)[1]]
+	wheel_f = Psx.part("bike", rims, {"tread#202022": tire[0], "sidewall#202022": tire[1]})
 	wheel_f.position = AXLE_F - STEER
 	steer_node.add_child(wheel_f)
-	wheel_r = Psx.part("bike", rims + "_rear" if Psx.has("bike", rims + "_rear") else rims, tire)
+	wheel_r = Psx.part("bike", rims + "_rear" if Psx.has("bike", rims + "_rear") else rims, {"tread#202022": tire[-2], "sidewall#202022": tire[-1]})
 	wheel_r.position = AXLE_R
 	add_child(wheel_r)
 	crank = Psx.part("bike", "Crank_" + Game.option("CRANKS", build)[1])

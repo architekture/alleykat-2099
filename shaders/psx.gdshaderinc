@@ -14,6 +14,9 @@ uniform vec2 scroll = vec2(0.0);
 uniform sampler2D mask : filter_nearest, repeat_enable;       // red: how much of it is hair, green: neither hair nor skin (eyes), blue: light and dark in the hair
 uniform vec4 dye : source_color = vec4(1.0);
 #endif
+#ifdef SHINY
+uniform float polish = 1.0;      // 1 a mirror, 0 plain paint
+#endif
 varying vec3 warped;
 
 void vertex() {
@@ -41,8 +44,8 @@ void fragment() {
 	float high = dot(r, up);
 	float sky = mix(0.48, 1.25, smoothstep(-0.22, 0.10, high)) * mix(1.0, 0.62, smoothstep(0.25, 0.95, high));      // dark street, bright horizon, duller overhead
 	float spark = max(pow(max(dot(r, sun), 0.0), 36.0), 0.7 * pow(max(dot(r, normalize(-sun + up * 1.4)), 0.0), 20.0));      // the sun, and whatever is lit up across the road
-	c *= sky;
-	EMISSION = c * 0.35 + mix(c, vec3(1.0), 0.65) * spark * 1.1;
+	c *= mix(1.0, sky, polish);
+	EMISSION = (c * 0.35 + mix(c, vec3(1.0), 0.65) * spark * 1.1) * polish;
 #endif
 	if (cutout) { if (t.a < 0.45) discard; }
 	else { EMISSION += c * (1.0 - t.a) * glow; }

@@ -43,7 +43,7 @@ const BUSES := ["ANNOUNCER", "OPPONENTS", "DRIVERS", "AMBIENT", "MUSIC"]      # 
 const LOUDEST := 10
 # each option: display name, model/material key, stat deltas, blurb
 const PARTS := {
-	# bike. Key = models named <What>_<key> in bike.blend, a chain's is its material. Every variant of a type rides the same: same numbers.
+	# bike. Key = models named <What>_<key> in bike.blend, a chain's is its material, a tire's is in BikeVisual.TIRES. Every variant of a type rides the same: same numbers.
 	"FRAME": [["RUST BUCKET", "beater", [0, 1, 1, 3], "PULLED FROM A CREEK. WILL OUTLIVE YOU."],
 		["KEIRIN SURPLUS", "keirin", [2, 1, 2, 1], "STAMPED STEEL. TWITCHY AND PROUD."],
 		["LO-PRO 2099", "lopro", [3, 2, 1, -1], "STOLEN AERO. FAST, BRITTLE."],
@@ -55,7 +55,12 @@ const PARTS := {
 		["SHORT TEMPER", "keirin_bend", [2, 1, 2, 1], "THEY BENT THE SEAT TUBE ON PURPOSE."],
 		["KOGARASHI", "lopro_wind", [3, 2, 1, -1], "COLD WIND, FLAT TUBES, DUTCH PRICES."],
 		["LIQUIDATED", "lopro_lime", [3, 2, 1, -1], "FROG GREEN. THE SPONSOR RAN OUT OF GAS."],
-		["BANNED TWICE", "lopro_mono", [3, 2, 1, -1], "NO SEAT STAYS. HALF A FORK. THE RULEBOOK HAS A PICTURE OF IT."]],
+		["BANNED TWICE", "lopro_mono", [3, 2, 1, -1], "NO SEAT STAYS. HALF A FORK. THE RULEBOOK HAS A PICTURE OF IT."],
+		["FUDGE FACTOR", "lopro_fudge", [3, 2, 1, -1], "WIDE FORK, WIDER MARGIN OF ERROR."],
+		["NOBLE GAS", "lopro_gas", [3, 2, 1, -1], "INERT UNTIL THE LIGHT CHANGES."],
+		["JAWBREAKER", "keirin_speckle", [2, 1, 2, 1], "HARD CANDY SHELL. ASK YOUR DENTIST."],
+		["CURLY FRIES", "keirin_curl", [2, 1, 2, 1], "THE STAYS ARE WAVY. NOBODY REMEMBERS WHY."],
+		["MILK RUN", "beater_milk", [0, 1, 1, 3], "THE CRATE IS PROPERTY OF THE DAIRY. SO IS THE BIKE."]],
 	"BARS": [["CHOPPED FLATS", "chop", [0, 0, 2, 0], "HACKSAWED TO FIT BETWEEN MIRRORS."],
 		["BULLHORNS", "bull", [0, 2, 0, 0], "LEVERAGE FOR STANDING STARTS."],
 		["TRACK DROPS", "drop", [2, 0, -1, 0], "LOW, LONG, UNCOMFORTABLE."]],
@@ -90,9 +95,17 @@ const PARTS := {
 		["GREEN", "chain#7ae022", [0, 0, 0, 0], "THAT IS PAINT. PROBABLY."],
 		["BLUE", "chain#2c9cff", [0, 0, 0, 0], "COLD. EXPENSIVE. SKIPS ANYWAY."],
 		["GOLD", "shine_chain#f0b020", [0, 0, 0, 0], "WORTH MORE THAN WHAT IT'S PULLING."]],
-	"TIRES": [["BALD SLICKS", "202022", [0, 0, -1, 0], "LONG, GREASY SKIDS."],
-		["GUMWALLS", "a87840", [0, 0, 1, 0], "GRIPPY. MATCHES NOTHING."],
-		["HOT PINKS", "e83aa8", [0, 0, 2, -1], "SOFT COMPOUND. STICKS TO EVERYTHING."]],
+	"TIRES": [["BALD SLICKS", "slick", [0, 0, -1, 0], "LONG, GREASY SKIDS."],
+		["GUMWALLS", "gum", [0, 0, 1, 0], "GRIPPY. MATCHES NOTHING."],
+		["HOT PINKS", "pink", [0, 0, 2, -1], "SOFT COMPOUND. STICKS TO EVERYTHING."],
+		["WHITEWALLS", "slick_white", [0, 0, -1, 0], "DRESSED FOR CHURCH. LATE FOR CHURCH."],
+		["DRAG NIGHT", "slick_letters", [0, 0, -1, 0], "RAISED WHITE LETTERS. LOWERED EXPECTATIONS."],
+		["TAN LINES", "gum_skin", [0, 0, 1, 0], "THE CLASSIC. EVERYBODY WILL MENTION IT."],
+		["CHERRY COLA", "gum_red", [0, 0, 1, 0], "FLAT BY TOMORROW."],
+		["BLUE COLLAR", "gum_blue", [0, 0, 1, 0], "PUNCHES IN AT NINE. PUNCTURES AT TEN."],
+		["TITLE FIGHT", "pink_logo", [0, 0, 2, -1], "ONE PINK, ONE AQUA. LIKE THE SIGN SAYS."],
+		["SOUR WORMS", "pink_lime", [0, 0, 2, -1], "DO NOT LICK. SOMEBODY LICKED."],
+		["TIE-DIE", "pink_dye", [0, 0, 2, -1], "SWIRLED BY HAND, IN A BATHTUB."]],
 	# clothes. Key = models named <Part>_<key> in rider.blend; "model/texture" where one model wears several textures.
 	# Pieces whose key starts the same (up to the first _ or /) are variants of one type, see `kind`. Saves store the place in the list: add new ones at the end.
 	"TOP": [["DEAD SPOKES TEE", "tee/shirt", [0, 0, 0, 0], "TOUR 2099. YOU WERE THERE."],
@@ -265,14 +278,14 @@ const PARTS := {
 		["SMOOTH BRAIN", "racer_aero/racer_smooth", [0, 0, 0, 0], "NOTHING TO SLOW THE AIR DOWN IN THERE."],
 		["FISHBOWL", "racer_bowl/racer_bowl", [0, 0, 0, 0], "THE WIND TUNNEL LAUGHED FIRST."],
 		["THEY KNOW", "racer_bowl/racer_probe", [0, 0, 0, 0], "THEY TOOK YOU. THEY BROUGHT YOU BACK."]]}
-const KINDS := {"beater": "BEATERS", "keirin": "KEIRIN FRAMES", "lopro": "CARBON FRAMES", "box": "BOX RIMS", "deep": "DEEP-V RIMS", "tri": "AERO WHEELS", "steel": "STEEL CRANKS, 46T", "alloy": "ALLOY CRANKS, 48T", "disc": "DISC CRANKS, 53T",
+const KINDS := {"beater": "BEATERS", "keirin": "KEIRIN FRAMES", "lopro": "CARBON FRAMES", "box": "BOX RIMS", "deep": "DEEP-V RIMS", "tri": "AERO WHEELS", "steel": "STEEL CRANKS, 46T", "alloy": "ALLOY CRANKS, 48T", "disc": "DISC CRANKS, 53T", "slick": "SLICKS", "gum": "GUMWALLS", "pink": "SOFT COMPOUND",
 	"cap": "RACING CAPS", "beanie": "BEANIES", "bucket": "BUCKET HATS", "cone": "TRAFFIC CONES", "helmet": "HELMETS", "racer": "RACE HELMETS", "plain": "PLAIN TEES", "tee": "T-SHIRTS", "league": "LITTLE LEAGUE", "tank": "TANK TOPS", "hoodie": "HOODIES", "surplus": "SURPLUS JACKETS", "jersey": "JERSEYS", "wind": "WINDBREAKERS",
 	"cutoffs": "CUTOFFS", "cargo": "CARGO SHORTS", "work": "WORK PANTS", "runner": "RUNNING SHORTS", "lycra": "BIKE SHORTS", "hitop": "HIGH-TOPS", "lowtop": "LOW-TOPS", "slipon": "SLIP-ONS", "road": "ROAD SHOES",
 	"messenger": "MESSENGER BAGS", "sling": "SLINGS", "rolltop": "ROLLTOPS", "none": "NONE"}      # what each type is called on the rack, in the order they come round
-const ON_ROW := {"beater": "BEATER", "keirin": "KEIRIN", "lopro": "CARBON", "box": "BOX RIMS", "deep": "DEEP-V RIMS", "tri": "AERO WHEELS", "steel": "STEEL 46T", "alloy": "ALLOY 48T", "disc": "DISC 53T",
+const ON_ROW := {"beater": "BEATER", "keirin": "KEIRIN", "lopro": "CARBON", "box": "BOX RIMS", "deep": "DEEP-V RIMS", "tri": "AERO WHEELS", "steel": "STEEL 46T", "alloy": "ALLOY 48T", "disc": "DISC 53T", "slick": "SLICKS", "gum": "GUMWALLS", "pink": "SOFT COMPOUND",
 	"plain": "JUST A TEE", "tee": "GRAPHIC TEE", "league": "VINTAGE TEE", "tank": "TANK TOP", "hoodie": "ZIP-UP HOODIE", "surplus": "SURPLUS JACKET", "jersey": "CYCLING JERSEY", "wind": "CYCLING WINDBREAKER",
 	"cap": "CYCLING CAP", "beanie": "BEANIE", "bucket": "BUCKET HAT", "cone": "TRAFFIC CONE", "helmet": "HELMET", "racer": "RACE HELMET", "cutoffs": "CUTOFFS", "cargo": "CARGO SHORTS", "work": "WORK PANTS", "runner": "RUNNING SHORTS", "lycra": "CYCLING SHORTS",
-	"hitop": "HIGH-TOPS", "lowtop": "LOW-TOPS", "slipon": "SLIP-ONS", "road": "CYCLING SHOES", "messenger": "MESSENGER BAG", "sling": "SLING BAG", "rolltop": "ROLLTOP PACK", "none": "NONE"}      # what the main menu calls a type. Bars, chains and tires go by their own names
+	"hitop": "HIGH-TOPS", "lowtop": "LOW-TOPS", "slipon": "SLIP-ONS", "road": "CYCLING SHOES", "messenger": "MESSENGER BAG", "sling": "SLING BAG", "rolltop": "ROLLTOP PACK", "none": "NONE"}      # what the main menu calls a type. Bars and chains go by their own names
 const RENAMED := {"TOP": "TEE", "HEADWEAR": "HAT"}      # what older save files call them
 
 # damage: bike damage taken. stall: time spent off the bike. grace: seconds of protection after remounting.
@@ -587,7 +600,7 @@ static func kinds(cat: String) -> Array:
 	var all := []
 	for i in PARTS[cat].size(): if not kind(cat, i) in all: all.append(kind(cat, i))
 	var sorted := KINDS.keys().filter(func(k: String) -> bool: return k in all)
-	return sorted if sorted.size() == all.size() else all      # bars, chains and tires have no types
+	return sorted if sorted.size() == all.size() else all      # bars and chains have no types
 
 
 ## Everything of one type, as places in PARTS[cat].

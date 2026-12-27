@@ -70,13 +70,57 @@ def wind():
     word(t, "KOGARASHI", 98, "#f0f0ee"); out(t, "frame_lopro_wind")
 
 def lime():
-    """Frog green with a blue belly and white between them."""
-    G, B, W = "#7fd01c", "#1c4cb4", "#f6f8f4"; t = sheet(G, 507, 3); yy, xx = np.mgrid[0:64, 0:256]
-    under = np.abs(yy - 31.5)                                                     # 0 on top of the tube, 32 underneath
+    """White first, frog green at the ends, a blue line wherever they meet."""
+    G, B, W = "#7fd01c", "#1c4cb4", "#f6f8f4"; t = sheet(W, 507, 3); yy, xx = np.mgrid[0:64, 0:256]; side = np.abs(np.abs(yy - 31.5) - 16)      # 0 on the middle of either side
+    def cut(top, green, line): t.a[top:top + 64][green, :3] = rgb(G); t.a[top:top + 64][line, :3] = rgb(B)
+    back, front = 34 - side * 1.1, 172 + side * 1.6; cut(0, (xx < back) | (xx > front + 9), ((xx > back + 4) & (xx < back + 8)) | ((xx > front) & (xx < front + 5)))
+    front = 158 + side * 1.4; cut(64, xx > front + 12, (xx > front) & (xx < front + 7))
+    word(t, "LIQUIDATO", 106, B); t.noise(2); out(t, "frame_lopro_lime")
+
+def fudge():
+    """Brushed silver fading out of black."""
+    t = sheet("#b8c4d0", 509, 3); x = np.linspace(0, 1, 256); f = np.clip((x - .60) / .28, 0, 1)
     for top in (0, 64):
-        edge = (27 - 18 * np.clip((xx - 150) / 90, 0, 1) ** 1.3 - 14 * np.clip((40 - xx) / 40, 0, 1)) if top == 0 else (30 - 24 * np.clip((xx - 190) / 40, 0, 1))
-        for grow, c in ((0, W), (6, B)): t.a[top:top + 64][under > edge + grow, :3] = rgb(c)
-    [t.rect(36, y, 112, 20, W) for y in (6, 38)]; word(t, "LIQUIDATO", 92, B); t.noise(2); out(t, "frame_lopro_lime")
+        t.a[top:top + 64, :, :3] = rgb("#c4d0dc") * (1 - f)[None, :, None] + rgb("#16181e") * f[None, :, None]
+        for y in range(0, 64, 2): t.rect(0, top + y, 256, 1, "#8c98a8", mix=.18)
+    for y in range(64): t.rect(150 + abs(y - 32) * .6, y, 4, 1, "#e8203c")
+    word(t, "FUDGE", 92, "#16181e"); t.noise(3); out(t, "satin_fudge")
+
+def gas():
+    """Black glass with the light on inside: argon glows lilac."""
+    t = sheet("#141026", 510, 3)
+    for top in (0, 64):
+        for y in (4, 28, 36, 60): t.rect(0, top + y, 256, 1, "#5a34b8")
+        for y in (5, 58): t.rect(0, top + y, 256, 2, "#c8a4ff", 40)
+        t.rect(0, top + 31, 256, 2, "#8c5cf0", 60)
+    m = text_mask("NOBLE", 2); h, w = m.shape
+    for flip, y in ((False, 48), (True, 16)): t.mask(m[::-1, ::-1] if flip else m, 124 - w // 2, y - h // 2, "#e4d0ff", 30)
+    out(t, "frame_lopro_gas")
+    half = Tex(192, 224, "#141026", seed=515).noise(3); at = lambda y, z: ((y + .14) / .56 * 192, (.90 - z) / .68 * 224)      # its down tube, laid out like the slab in mono()
+    for off, c, glow in ((.386, "#5a34b8", 255), (.392, "#c8a4ff", 40), (.420, "#8c5cf0", 60)):
+        p = [at(.505 + off * np.cos(a), .34 + off * np.sin(a)) for a in np.radians(np.linspace(192, 112, 40))]; [half.line(*a, *b, c, 2, glow) for a, b in zip(p, p[1:])]
+    t = Tex(192, 448, "#141026"); t.a[:224], t.a[224:] = half.a, half.a[:, ::-1]; t.text("18%", 46, 148, "#e4d0ff", 2, 30).text("18%", 192 - 46 - 34, 224 + 148, "#e4d0ff", 2, 30); out(t, "gas_plate")
+
+def speckle():
+    """A jawbreaker, four licks in."""
+    t = sheet("#f4efe4", 511, 3); C = ("#ff3a7a", "#18b8d8", "#ffc21c", "#6a3ad0", "#3cc85a", "#ff7a1c", "#2450c8")
+    for k in range(1150):
+        x, y, r = t.r.integers(0, 256), t.r.integers(0, 128), (.8, 1.4, 1.9, 2.4, 3.0, 3.6)[t.r.integers(6)]; t.circle(x, y, r, C[t.r.integers(7)])
+    [t.rect(76, y, 104, 20, "#f4efe4") for y in (6, 38)]; word(t, "JAWBREAK", 128, "#16808a"); out(t, "satin_speckle")
+
+def curl():
+    G, C = "#12452f", "#f0e4c4"; t = sheet(G, 512, 4)
+    for top in (0, 64): [t.rect(x, top, w, 64, c) for x, w, c in ((58, 2, "#d8b050"), (62, 132, C), (196, 2, "#d8b050"))]
+    word(t, "PATATE", 128, "#a02418"); out(t, "frame_keirin_curl")
+
+def milk():
+    O, B, C = "#d87a1c", "#5a2c14", "#f0dcb0"; t = sheet(O, 513, 6)                 # the seventies, in three stripes
+    for top in (0, 64): [t.rect(x, top, 7, 64, c) for x, c in ((26, B), (35, C), (44, B), (206, B), (215, C), (224, B))]
+    word(t, "DAIRY KING", 124, C, 1); t.scratches(34, ["#7a3c1c", "#a8a49c", "#8a4a14"], 6); out(t, "frame_beater_milk")
+    t = Tex(48, 32, "#2458b8", 0, seed=514); t.rect(0, 0, 48, 32, "#2458b8", 255)      # a milk crate, mostly holes
+    for x in range(4, 44, 8):
+        for y in (18, 24): t.rect(x, y, 5, 4, "#000000", 0)
+    t.rect(0, 0, 48, 3, "#3a70d0").rect(0, 29, 48, 3, "#1c4694").rect(4, 5, 40, 10, "#f0f0ea").text("MOO CO", 7, 7, "#2458b8"); t.noise(4); out(t, "cover_crate")
 
 def mono():
     """Not a sheet for tubes: the right side of the frame above, the left side below, each 256 x 160 seen from its own side."""
@@ -157,6 +201,13 @@ def rings():
         t.circle(c, c, 11 * k, "#d8401c", 9.5 * k)
     out(ring("disc_saw", "#b4bac2", "#c8ced6", 128, 8, slots), "ring_disc_saw")
 
+def tires():
+    """One stretch in six of the way round. The lettering is painted backward: that is how it goes on."""
+    t = Tex(16, 8, "#d8d8d8", seed=540).noise(10); out(t, "sidewall")
+    t = Tex(128, 9, "#202022", seed=541).noise(4); m = text_mask("SKID ROW"); t.mask(m[:, ::-1], 12, 1, "#f0ece0"); m = text_mask("28C"); t.mask(m[:, ::-1], 92, 1, "#ffc81e"); out(t, "sidewall_letters")
+    t = Tex(128, 32, "#ffffff", seed=542); yy, xx = np.mgrid[0:32, 0:128]; k = xx / 128 + .09 * np.sin(yy / 32 * 2 * np.pi) + .03 * np.sin(yy * .8 + xx * 2 * np.pi * 3 / 128)
+    C = np.array([rgb(c) for c in ("#ff3a9a", "#ff9a1c", "#ffe63a", "#38e08c", "#38c8ff", "#9a4cf0")]); t.a[..., :3] = C[(np.floor(k * 12) % 6).astype(int)]; t.noise(8); out(t, "tread_dye")
+
 def links(name, noise, inner, gap):
     """One of each kind of link: the wide outer plates, then the inner ones with the rollers showing."""
     t = Tex(16, 8, "#ffffff", seed=530); t.rect(8, 0, 8, 8, inner).rect(8, 0, 8, 1, gap).rect(8, 7, 8, 1, gap).rect(10, 3, 4, 2, gap); t.rect(0, 0, 1, 8, gap)
@@ -175,12 +226,14 @@ def icons():
     bike("keirin_lugs", plain, "#1c4fa0", "#1c4fa0", "#e8eef4"); bike("beater_mixte", [(B, H), ((.35, .82), A), (S, B), (S, A), (B, A), (H, F)], "#8fc8ae", "#f4ecd4")
     bike("beater_klunk", [((-.18, .62), (.38, .72)), (B, (.2, .5)), ((.2, .5), H), (S, (.05, .86)), ((.05, .86), H), (S, B), ((-.18, .62), A), (B, A), (H, F)], "#c22a20", "#f2e6c8")
     bike("keirin_bend", [(B, H), (S, H), (B, (-.07, .55)), ((-.07, .55), S), (S, A), (B, A), (H, F)], "#7a28c0", "#18b8b0")
-    slab = [(B, H), ((-.03, .33), (.34, .72)), (S, H), (S, B), ((-.16, .58), A), (B, A), (H, F)]; bike("lopro_wind", slab, "#4a4c56", "#ff6a14"); bike("lopro_lime", slab, "#7fd01c", "#1c4cb4")
+    slab = [(B, H), ((-.03, .33), (.34, .72)), (S, H), (S, B), ((-.16, .58), A), (B, A), (H, F)]; bike("lopro_wind", slab, "#4a4c56", "#ff6a14"); bike("lopro_lime", slab, "#f6f8f4", "#7fd01c")
+    bike("lopro_fudge", [(B, (.12, .46)), ((.12, .46), H), (S, H), (S, B), ((-.16, .62), A), (B, A), (H, F)], "#c4d0dc", "#e8203c"); bike("lopro_gas", [(B, (.10, .42)), ((.10, .42), H), ((-.03, .33), (.30, .72)), (S, H), (S, B), ((-.16, .54), A), (B, A), (H, F)], "#7a50d8", "#c8a4ff")
+    bike("keirin_speckle", plain, "#f4efe4", "#ff3a7a", "#18b8b0"); bike("keirin_curl", plain[:3] + [(S, (-.27, .62)), ((-.27, .62), (-.38, .52)), ((-.38, .52), A), (B, A), (H, F)], "#1c6a48", "#f0e4c4", "#d8b050"); bike("beater_milk", plain + [((-.68, .74), (-.42, .74)), ((-.68, .80), (-.42, .80)), ((-.68, .86), (-.42, .86))], "#d87a1c", "#f0dcb0")
     bike("lopro_mono", [(B, H), ((-.05, .36), H), (S, (-.06, .5)), (B, (-.06, .5)), (B, A), (H, F)], "#f2f2f0", "#ff2f7a")
     for key, c in (("alloy_spider", "#8a2ce0"), ("alloy_gold", "#f0b830")):      # every other crank shows the picture of its ring
         t = Tex(64, 64, "#ffffff", 0); t.circle(32, 32, 31, c, 21, 255); [t.line(32, 32, 32 + np.cos(a) * 26, 32 + np.sin(a) * 26, "#dfe4ea", 4, 255) for a in np.arange(5) * 2 * np.pi / 5 - np.pi / 2]; out(t, "ring_" + key)
     M, D = "#9aa2aa", "#4a4e58"
-    for key, a, b, wide, spoke in (("box", M, M, 1.6, M), ("box_polish", "#eef2f6", "#eef2f6", 1.6, D), ("box_snow", "#f0f0ee", "#f0f0ee", 1.6, "#d8283c"), ("box_polo", M, M, 1.6, M), ("deep", "#c43a8a", "#c43a8a", 4, D), ("deep_gold", "#f0b830", "#f0b830", 4, M), ("deep_odd", "#2466d8", "#ff7a1c", 4, M), ("deep_pair", "#3a3c46", "#3a3c46", 5, M),
+    for key, a, b, wide, spoke in (("box", M, M, 1.6, M), ("box_polish", "#eef2f6", "#eef2f6", 1.6, D), ("box_snow", "#f0f0ee", "#f0f0ee", 1.6, "#d8283c"), ("box_polo", M, M, 1.6, M), ("deep", "#c43a8a", "#c43a8a", 4, D), ("deep_gold", "#f0b830", "#f0b830", 4, M), ("deep_odd", "#b0122e", "#e0a010", 4, M), ("deep_pair", "#3a3c46", "#3a3c46", 5, M),
                                    ("tri", "#d8dce2", "#d8dce2", 2.5, ""), ("tri_night", "#3a3e4c", "#3a3e4c", 2.5, ""), ("tri_five", "#f0b41c", "#f0b41c", 2.5, ""), ("tri_disc", "#d8dce2", "#d8dce2", 2.5, "")):
         t = Tex(48, 32, "#0d0518")
         for cx, c in ((12, a), (36, b)):                                         # the back one, the front one
@@ -193,8 +246,16 @@ def icons():
         out(t, "icon_" + key)
 
 
+    Bk, T = "#3a3a42", "#c89858"
+    for key, back, front in (("slick", (Bk, Bk), 0), ("slick_white", (Bk, "#e8e4d8"), 0), ("slick_letters", (Bk, "#a8a49c"), 0), ("gum", ("#a87840", "#a87840"), 0), ("gum_skin", (Bk, T), 0), ("gum_red", ("#b8282c", T), 0), ("gum_blue", ("#2c5cc0", T), 0),
+                             ("pink", ("#e83aa8", "#e83aa8"), 0), ("pink_logo", ("#38e8ff", "#38e8ff"), ("#ff3a9a", "#ff3a9a")), ("pink_lime", ("#c8f020", "#c8f020"), 0), ("pink_dye", ("#ff9a1c", "#38c8ff"), ("#ff3a9a", "#ffe63a"))):
+        t = Tex(48, 32, "#0d0518")
+        for cx, (tread, wall) in ((12, back), (36, front or back)): t.circle(cx, 16, 12, tread, 9.5).circle(cx, 16, 9.5, wall, 7).circle(cx, 16, 7, "#7a828a", 6)
+        out(t, "icon_" + key)
+
+
 def build():
-    for fn in (small, mixte, klunk, lugs, bend, wind, lime, mono, cards, covers, rings, icons): fn()
+    for fn in (small, mixte, klunk, lugs, bend, wind, lime, fudge, gas, speckle, curl, milk, mono, cards, covers, rings, tires, icons): fn()
     spokes("spokes", [(16, "#d4dae0", 0)], 128, width=2); spokes("spokes_dark", [(10, "#4a4e58", 0)], 128, width=2)
     spokes("spokes_snow", [(9, "#d8283c", 0)], 128, "#d8283c", .30, .45); spokes("spokes_pair", [(8, "#d4dae0", 0), (8, "#d4dae0", .17)], 128, twist=.0)
-    links("chain", 8, "#b0b0b0", "#606060"); links("shine_chain", 3, "#e0e0e0", "#909090"); out(Tex(16, 16, "#ffffff", seed=531).noise(5), "shine")
+    links("chain", 8, "#b0b0b0", "#606060"); links("shine_chain", 3, "#e0e0e0", "#909090"); [out(Tex(16, 16, "#ffffff", seed=531).noise(5), name) for name in ("shine", "satin")]

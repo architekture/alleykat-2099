@@ -1376,7 +1376,7 @@ func wardrobe() -> void:                                    # or `wardrobe bag` 
 	var wanted: String = "" if Game.args.size() < 3 or Game.args[2].begins_with("--") else Game.args[2]
 	var only: String = "" if Game.args.size() < 4 or Game.args[3].begins_with("--") else Game.args[3]
 	const VIEWS := {"HEADWEAR": [1.73, 0.92, 0.5], "TOP": [1.20, 1.15, 0.0], "BOTTOM": [0.62, 1.45, 0.4], "SHOES": [0.10, 0.62, 0.9], "BAG": [1.22, 1.15, 0.0],
-		"FRAME": [0.47, 1.30, 1.5 * PI + 0.12], "RIMS": [0.47, 1.30, 1.5 * PI + 0.12], "CRANKS": [0.30, 0.50, 1.5 * PI + 0.25], "CHAIN": [0.42, 0.80, 1.5 * PI + 0.12]}      # height, how much fits in, turn
+		"FRAME": [0.47, 1.30, 1.5 * PI + 0.12], "RIMS": [0.47, 1.30, 1.5 * PI + 0.12], "CRANKS": [0.30, 0.50, 1.5 * PI + 0.25], "TIRES": [0.47, 1.30, 1.5 * PI + 0.12], "CHAIN": [0.42, 0.80, 1.5 * PI + 0.12]}      # height, how much fits in, turn
 	get_viewport().scaling_3d_scale = 1.0
 	var root := Node3D.new()
 	add_child(root)
@@ -1627,7 +1627,7 @@ func parts() -> void:
 	var m := _menu(Menu.BIKE)
 	await frames(60)
 	await snap("parts-menu")
-	for cat in ["FRAME", "RIMS", "CRANKS"]:
+	for cat in ["FRAME", "RIMS", "CRANKS", "TIRES"]:
 		m.row = Menu.CATS[Menu.BIKE].find(cat)
 		for k in Game.kinds(cat):
 			var some := Game.variants(cat, k)

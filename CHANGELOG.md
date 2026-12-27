@@ -3,6 +3,9 @@
 [Semantic versioning](https://semver.org), before 1.0: the middle number is for milestones that change what the game is (0.2.0 was pedestrians). Everything else, features, cities and fixes alike, bumps the last.
 The number also lives in `project.godot` (`config/version`), and each version from 0.2.9 on has a git tag. Earlier ones were counted afterwards from the request history and have no save point.
 
+## 2026-12-27
+- **0.4.9** Five more frames: two carbon (one wide-forked with half its steering out front, one cut round the front wheel and lit from inside), two keirin (a speckled one with painted lugs, one with wavy stays) and a beater with a milk crate. Tires have variants too, eleven in all: whitewalls, raised letters, real tan walls, tie-dye, and a pink and aqua pair in the colors of the logo. The frog green frame is mostly white now, and the deep-Vs that do not match are crimson and mustard
+
 ## 2026-12-26
 - **0.4.8** The bike gets a wardrobe. BIKE works like FITS: left and right pick the type, Enter opens the rack with every variant of it. Four frames to each type (beater, keirin, carbon), among them a mixte with fenders, a paper boy's cruiser, chrome lugs, a bent seat tube, deep-tubed carbon in black and orange or in frog green, and a one-piece slab with half a fork. Four sets of each kind of rims: shiny gold deep-Vs, a pair that does not match, a hypno disc, and box rims with a spoke card each. Eleven cranksets, from a BMX one-piece to a saw blade. Chains are a part of their own, in eight colors, one of them gold. Variants are for looks: each rides exactly like the first of its type. The opponents have picked from the new parts too
 - **0.4.7** In the opening film, no more oncoming cars driving through the camera as it swings round a rider

@@ -13,7 +13,9 @@ static func mat(id: String, tint := Color.WHITE) -> ShaderMaterial:
 		return _mats[key]
 	var parts := id.split("#")
 	var m := ShaderMaterial.new()
-	m.shader = load("res://shaders/%s.gdshader" % ("shine" if parts[0].begins_with("shine") else "psx"))
+	var satin := parts[0].begins_with("satin")
+	m.shader = load("res://shaders/%s.gdshader" % ("shine" if satin or parts[0].begins_with("shine") else "psx"))
+	if satin: m.set_shader_parameter("polish", 0.5)
 	var tex: Texture2D = load("res://assets/textures/%s.png" % parts[0])
 	m.set_shader_parameter("tex", tex)
 	m.set_shader_parameter("tex_far", tex)

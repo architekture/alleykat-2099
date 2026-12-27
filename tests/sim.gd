@@ -85,6 +85,9 @@ func wheels() -> void:
 	add_child(odd)
 	odd.setup({"RIMS": Game.PARTS.RIMS.find_custom(func(o: Array) -> bool: return o[1] == "deep_odd")})
 	check(odd.wheel_f.mesh != odd.wheel_r.mesh, "the mismatched set has two different wheels")
+	odd.setup({"TIRES": Game.PARTS.TIRES.find_custom(func(o: Array) -> bool: return o[1] == "pink_logo")})
+	var tread := func(w: MeshInstance3D) -> Material: return w.get_surface_override_material(0)
+	check(tread.call(odd.wheel_f) == Psx.mat("tread#ff3a9a") and tread.call(odd.wheel_r) == Psx.mat("tread#38e8ff"), "and those tires are pink in front, aqua behind")
 	odd.free()
 	for i in Game.PARTS.CRANKS.size(): if not Game.GEAR.has(Game.kind("CRANKS", i)): check(false, "%s has no gear" % Game.PARTS.CRANKS[i][0])
 	boot(false, true)                                      # and in a race, on every bike
@@ -490,7 +493,7 @@ func garage() -> void:
 		m._swap(1)
 		m._wear("TOP", Game.variants("TOP", Game.kind("TOP", Game.loadout.TOP))[-1])      # any variant goes by the name of its type
 		names.append(Game.on_row("TOP"))
-	for cat in Menu.CATS[Menu.FITS] + ["FRAME", "RIMS", "CRANKS"]: check(Game.kinds(cat).all(func(k: String) -> bool: return Game.ON_ROW.has(k) and Game.KINDS.has(k)), cat + " goes by the name of its type")
+	for cat in Menu.CATS[Menu.FITS] + ["FRAME", "RIMS", "CRANKS", "TIRES"]: check(Game.kinds(cat).all(func(k: String) -> bool: return Game.ON_ROW.has(k) and Game.KINDS.has(k)), cat + " goes by the name of its type")
 	check(Game.kinds("BOTTOM") == ["cutoffs", "cargo", "work", "runner", "lycra"], "bottoms come round in order")
 	check(names == ["JUST A TEE", "GRAPHIC TEE", "VINTAGE TEE", "TANK TOP", "ZIP-UP HOODIE", "SURPLUS JACKET", "CYCLING JERSEY", "CYCLING WINDBREAKER"], "tops come round by type: " + ", ".join(names))
 	m.row = 4

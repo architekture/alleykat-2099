@@ -18,17 +18,24 @@ def bow(a, b, c, n=6):
     a, b, c = Vector(a), Vector(b), Vector(c); return [a.lerp(b, k / n).lerp(b.lerp(c, k / n), k / n) for k in range(n + 1)]
 
 def bent(m, pts, r, tex, uv, r1=None, n=6, flat=1.0):
-    """A tube through these points, with one stretch of paint from end to end."""
-    N = len(pts) - 1; r1 = r if r1 is None else r1
-    for k in range(N): m.tube(pts[k], pts[k + 1], r + (r1 - r) * k / N, tex, r + (r1 - r) * (k + 1) / N, n, (uv[0], uv[1] + (uv[3] - uv[1]) * k / N, uv[2], uv[1] + (uv[3] - uv[1]) * (k + 1) / N), flat=flat)
+    """A tube through these points, mitered where it bends, with one stretch of paint from end to end."""
+    N = len(pts) - 1; r1 = r if r1 is None else r1; pts = [Vector(p) for p in pts]; rings = []
+    for k, p in enumerate(pts):
+        d = (pts[min(k + 1, N)] - pts[max(k - 1, 0)]).normalized(); s = d.cross(Vector((1, 0, 0))).normalized(); t = d.cross(s); q = r + (r1 - r) * k / N
+        rings.append([p + s * cos(tau * i / n) * q + t * sin(tau * i / n) * q * flat for i in range(n)])
+    for k in range(N):
+        va, vb = (uv[1] + (uv[3] - uv[1]) * (k + j) / N for j in (0, 1))
+        for i in range(n):
+            j = (i + 1) % n; ua, ub = (uv[0] + (uv[2] - uv[0]) * h / n for h in (i, i + 1)); m.face([rings[k][i], rings[k][j], rings[k + 1][j], rings[k + 1][i]], [(va, ua), (va, ub), (vb, ub), (vb, ua)], tex, True)
 
-def finish(m, top, saddle="2a2a2e", aero=False):
+def finish(m, top, saddle="2a2a2e", aero=False, post=True):
     """What every frame has: dropouts, bottom bracket, headset, seatpost, saddle and the cog."""
     for s in (-1, 1):
         m.box((s * .06, AX_R[1] - .012, AX_R[2]), (.008, .06, .03), "metal"); m.tube((s * .05, AX_R[1], AX_R[2]), (s * .078, AX_R[1], AX_R[2]), .013, "metal", n=6, caps=True)
     m.tube((-.036, BB[1], BB[2]), (.036, BB[1], BB[2]), .024, "metal", n=8, caps=True)
     m.tube((0, .392, .675), HB, .024, "metal", n=8); m.tube(HT, (0, .342, .858), .024, "metal", n=8)
-    if aero: m.tube(top, (0, -.262, .93), .027, "noise#1c1e24", .023, 8, flat=.42)
+    if not post: pass
+    elif aero: m.tube(top, (0, -.262, .93), .027, "noise#1c1e24", .023, 8, flat=.42)
     else: m.tube(top, (0, -.262, .925), .0135, "metal")
     m.box((0, -.262, .932), (.03, .09, .02), "metal")
     m.loft([(-.385, .062, .018, 0, .965), (-.33, .070, .022, 0, .958), (-.24, .038, .020, 0, .952), (-.13, .018, .015, 0, .950), (-.105, .010, .010, 0, .946)], "noise#" + saddle, 8, axis="y")
@@ -51,11 +58,11 @@ def fork(name, tex, r, uv=ALL, flat=1.0, tips=None, extra=None):
     if extra: extra(f)
     f.build("Fork_" + name, STEER)
 
-def straight(key, r, flat=1.0, top=SEAT, uv=ALL, rest=ALL, saddle="2a2a2e", extra=None, tips=None, chrome=False):
+def straight(key, r, flat=1.0, top=SEAT, uv=ALL, rest=ALL, saddle="2a2a2e", extra=None, tips=None, chrome=False, tex=None, back=stays):
     """Two triangles, as frames have been since 1890."""
-    tex = "frame_" + key; m = Mesh()
+    tex = tex or "frame_" + key; m = Mesh()
     m.tube(top, HT, r, tex, uv=rest, flat=flat); m.tube(BB, HB, r * 1.25, tex, uv=uv, flat=flat); m.tube(BB, top, r * 1.05, tex, uv=rest, flat=flat); m.tube(HB, HT, .021, tex, n=8, uv=rest)
-    stays(m, top, r, tex, rest, chrome); finish(m, top, saddle)
+    back(m, top, r, tex, rest, chrome); finish(m, top, saddle)
     if extra: extra(m, tex)
     m.build("Frame_" + key); fork(key, tex, r, rest, flat, tips)
 
@@ -88,12 +95,29 @@ def frames():
     straight("keirin", .0155, top=P, saddle="a86a3a"); straight("keirin_photo", .0155, top=P, saddle="e8e6e0")
     straight("lopro", .026, .55, (0, -.222, .76), extra=gusset)
 
-    def lugs(m, tex):                                                             # a chrome sleeve on every joint, drawn out to a point
+    def lugs(m, tex, metal=CHROME):                                               # a sleeve on every joint, drawn out to a point
         r = .0155
         for a, b, k in ((HT, P, 1), (HB, BB, 1.25), (P, HT, 1), (BB, HB, 1.25), (P, BB, 1.05), (BB, P, 1.05)):
-            a, b = Vector(a), Vector(b); d = (b - a).normalized(); m.tube(a, a + d * .052, r * k * 1.30, CHROME, r * k * 1.16, 8); m.tube(a + d * .052, a + d * .088, r * k * 1.16, CHROME, r * k * .98, 8)
-        for a, b in ((HB, HT), (HT, HB)): a, b = Vector(a), Vector(b); m.tube(a, a.lerp(b, .24), .0245, CHROME, .0235, 8)
+            a, b = Vector(a), Vector(b); d = (b - a).normalized(); m.tube(a, a + d * .052, r * k * 1.30, metal, r * k * 1.16, 8); m.tube(a + d * .052, a + d * .088, r * k * 1.16, metal, r * k * .98, 8)
+        for a, b in ((HB, HT), (HT, HB)): a, b = Vector(a), Vector(b); m.tube(a, a.lerp(b, .24), .0245, metal, .0235, 8)
     straight("keirin_lugs", .0155, top=P, uv=DOWN, rest=REST, saddle="8a4a26", extra=lugs, tips=CHROME, chrome=True)
+
+    candy = "satin#18b0b0"
+    straight("keirin_speckle", .0160, top=P, uv=DOWN, rest=REST, saddle="ff5a7a", extra=lambda m, tex: lugs(m, tex, candy), tips=candy, tex="satin_speckle")
+    def curly(m, top, r, tex, uv, chrome):                                        # stays with a wave in them: older than anyone who can explain why
+        for s in (-1, 1):
+            for a, b, w, size in (((s * .015, top[1], top[2] - .01), (s * .058, AX_R[1], AX_R[2]), .026, r * .5), ((s * .022, BB[1] - .03, BB[2]), (s * .058, AX_R[1], AX_R[2]), .013, r * .62)):
+                a, b = Vector(a), Vector(b); d = (b - a).normalized(); n = Vector((0, -d.z, d.y)); bent(m, [a.lerp(b, k / 14) + n * w * sin(tau * k / 14) * sin(pi * k / 14) for k in range(15)], size, tex, uv, size * .85, 5)
+    brass = "shine#d8b050"; straight("keirin_curl", .0155, top=P, uv=DOWN, rest=REST, saddle="a86a3a", extra=lambda m, tex: lugs(m, tex, brass), tips=brass, back=curly)
+
+    def crate(m, tex):                                                            # a rack, and a crate that belongs to somebody
+        for s in (-1, 1): m.tube((s * .060, AX_R[1] - .01, AX_R[2] + .02), (s * .055, -.55, .712), .006, "metal", n=5); m.tube((s * .055, -.30, .712), (s * .055, -.70, .712), .006, "metal", n=5)
+        for y in (-.40, -.55, -.69): m.tube((-.055, y, .712), (.055, y, .712), .005, "metal", n=5)
+        x, y0, y1, z0, z1 = .125, -.70, -.415, .722, .900; p = [(x, y0), (x, y1), (-x, y1), (-x, y0)]
+        for (ax, ay), (bx, by) in zip(p, p[1:] + p[:1]): m.quad((ax, ay, z0), (bx, by, z0), (bx, by, z1), (ax, ay, z1), "cover_crate"); m.quad((bx * .96, by, z0), (ax * .96, ay, z0), (ax * .96, ay, z1), (bx * .96, by, z1), "cover_crate")
+        m.quad((-x, y0, z0), (x, y0, z0), (x, y1, z0), (-x, y1, z0), "noise#1c4694", double=True)
+        for k, (cx, cy) in enumerate(((-.06, -.62), (.05, -.63), (-.05, -.50), (.06, -.49))): m.tube((cx, cy, z0), (cx, cy, z0 + .15), .036, "noise#f4f2ea", n=8); m.tube((cx, cy, z0 + .15), (cx, cy, z0 + .20), .036, "noise#f4f2ea", .018, 8); m.tube((cx, cy, z0 + .20), (cx, cy, z0 + .215), .021, "noise#" + ("d8302c", "2a9a4a")[k % 2], n=8, caps=True)
+    straight("beater_milk", .0170, uv=DOWN, rest=REST, saddle="f0dcb0", extra=crate)
 
     key = "keirin_bend"; tex = "frame_" + key; m = Mesh(); top = (0, -.237, .80)  # the seat tube makes room for the wheel
     m.tube(top, HT, .0165, tex, uv=REST); m.tube(BB, HB, .024, tex, uv=DOWN, n=8); bent(m, bow(BB, (0, -.015, .60), top, 8), .0175, tex, REST, n=8); m.tube(HB, HT, .022, tex, n=8, uv=REST)
@@ -126,6 +150,29 @@ def frames():
             f.tube((s * .012, .398, .682), (s * .054, .404, .655), .026, tex, .027, 6, REST, caps=True); f.tube((s * .054, .404, .655), (s * .054, .505, .335), .030, tex, .018, 8, REST, caps=True, flat=.34); f.tube((s * .05, .505, .34), (s * .068, .505, .34), .012, "metal", n=6, caps=True)
         f.build("Fork_" + key, STEER)
 
+    key = "lopro_fudge"; tex = "satin_fudge"; m = Mesh()                          # everything set wide of the wheels, and half of the steering out in front
+    bent(m, bow((0, -.050, .318), (0, .125, .435), (0, .362, .735), 7), .050, tex, DOWN, .036, 10, .42); m.tube((0, -.190, .775), (0, .345, .826), .024, tex, .027, 8, REST, flat=.55); m.tube(BB, (0, -.198, .785), .046, tex, .032, 8, REST, caps=True, flat=.38)
+    m.tube((0, .382, .690), (0, .338, .862), .029, tex, .029, 8, REST, caps=True, flat=.75); bent(m, bow((0, -.196, .770), (0, -.212, .875), (0, -.268, .932), 5), .029, "noise#16181e", ALL, .024, 8, .42)
+    for s in (-1, 1):
+        m.tube((s * .018, BB[1] - .01, BB[2] + .006), (s * .060, AX_R[1], AX_R[2]), .040, tex, .020, 8, REST, caps=True, flat=.45); m.tube((s * .006, -.150, .618), (s * .068, -.200, .604), .020, tex, .016, 6, REST, caps=True, flat=1.0)
+        m.tube((s * .068, -.192, .612), (s * .062, AX_R[1] - .004, AX_R[2] - .004), .021, tex, .014, 6, REST, caps=True, flat=.38)
+    finish(m, None, "141418", post=False); m.build("Frame_" + key)
+    f = Mesh(); f.tube((0, .428, .672), (0, .384, .868), .021, "noise#16181e", .017, 8, caps=True, flat=.8)
+    for s in (-1, 1):
+        f.tube((0, .416, .690), (s * .074, .410, .668), .027, tex, .027, 6, REST, caps=True, flat=.8); f.tube((s * .074, .402, .690), (s * .070, .505, .330), .031, tex, .020, 8, REST, caps=True, flat=.32); f.tube((s * .04, .505, .34), (s * .080, .505, .34), .012, "metal", n=6, caps=True)
+    f.build("Fork_" + key, STEER)
+
+    key = "lopro_gas"; tex = "frame_" + key; m = Mesh()                           # the opposite: a down tube cut round the front wheel, and a fork that nearly rubs it
+    hug = [(AX_F[1] + .366 * cos(radians(a)), AX_F[2] + .366 * sin(radians(a))) for a in (184, 170, 156, 142, 128, 113)]
+    out = [(-.118, .262), (-.05, .240), (.05, .262)] + hug + [(.388, .690), (.366, .868), (.300, .868), (.276, .770), (.190, .640), (.090, .505), (-.010, .415), (-.092, .390)]
+    plate(m, out, .020, .012, "gas_plate", (-.14, .22, .42, .90)); m.tube((0, -.208, .792), (0, .325, .838), .027, tex, .027, 8, REST, flat=.5); m.tube(BB, (0, -.226, .800), .047, tex, .034, 8, REST, caps=True, flat=.36)
+    for s in (-1, 1):
+        m.tube((s * .018, BB[1] - .01, BB[2] + .008), (s * .058, AX_R[1], AX_R[2]), .033, tex, .016, 8, REST, caps=True, flat=.38); m.tube((s * .012, -.140, .548), (s * .034, -.235, .492), .016, tex, .015, 6, REST, flat=.45); m.tube((s * .034, -.235, .492), (s * .058, AX_R[1], AX_R[2]), .015, tex, .012, 6, REST, flat=.45)
+    finish(m, (0, -.226, .800), "141418", True); m.build("Frame_" + key)
+    f = Mesh(); f.tube((0, .418, .676), (0, .386, .866), .026, tex, .020, 8, REST, caps=True, flat=.62)
+    for s in (-1, 1): f.tube((s * .024, .404, .712), (s * .030, .505, .328), .038, tex, .025, 8, REST, caps=True, flat=.24); f.tube((s * .02, .505, .34), (s * .056, .505, .34), .012, "metal", n=6, caps=True)
+    f.build("Fork_" + key, STEER)
+
     key = "lopro_mono"; tex = "frame_" + key; m = Mesh()                          # one slab, half a fork
     hug = [(AX_R[1] + .362 * cos(radians(a)), AX_R[2] + .362 * sin(radians(a))) for a in (-10, 5, 20, 35, 48, 58)]
     out = [(-.125, .250), (-.03, .238), (.09, .315), (.24, .47), (.37, .625), (.408, .672), (.372, .866), (.312, .866), (.262, .790), (.16, .655), (.05, .565), (-.05, .570), (-.115, .660), (-.190, .812), (-.262, .812), (-.335, .690)] + hug[::-1]
@@ -154,7 +201,8 @@ def bars():
 
 # ------------------------------------------------------------ wheels. "Wheel_<key>_rear" where the back one is another; origin on the axle
 def tyre(m):
-    m.wheel_ring([(.0105, .322), (.0135, .331), (.007, .3395), (-.007, .3395), (-.0135, .331), (-.0105, .322)], "tread#202022", 20)
+    m.wheel_ring([(.0135, .331), (.007, .3395), (-.007, .3395), (-.0135, .331)], "tread#202022", 20)
+    m.wheel_ring([(.0105, .322), (.0135, .331)], "sidewall#202022", 20); m.wheel_ring([(-.0135, .331), (-.0105, .322)], "sidewall#202022", 20)
     m.tube((-.042, 0, 0), (.042, 0, 0), .016, "metal", n=8, caps=True)
 
 def rim(m, tex, deep, tip=.011):
@@ -197,7 +245,7 @@ def wheels():
     q = [Vector((0, y * .285, z * .285)) for y, z in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; sign = lambda m: readable(m, .0125, *q, "cover_sale")
     wheel("box_polo", box("metal"), lace("spokes"), sign); wheel("box_polo_rear", box("metal"), lace("spokes"), stuck("box_polo"), stuck("box", 200))
     wheel("deep", vee("noise#c43a8a"), lace("spokes_dark", .272, .005)); wheel("deep_gold", vee("shine#eaa81c"), lace("spokes", .272, .005))
-    wheel("deep_odd", vee("noise#ff7a1c"), lace("spokes_dark", .272, .005)); wheel("deep_odd_rear", vee("noise#2466d8"), lace("spokes", .272, .005))
+    wheel("deep_odd", vee("noise#e0a010"), lace("spokes_dark", .272, .005)); wheel("deep_odd_rear", vee("noise#b0122e"), lace("spokes", .272, .005))
     wheel("deep_pair", vee("rim_pair", .238), lace("spokes_pair", .242, .005))
     wheel("tri", box("noise#d8dce2"), lambda m: blades(m, 3, "noise#d8dce2", "noise#d8dce2", (.045, .045), (.075, .035)))
     wheel("tri_night", box("noise#1a1c24"), lambda m: blades(m, 3, "blade_night", "noise#1a1c24", (.045, .045), (.075, .035)))
