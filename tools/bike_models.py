@@ -28,15 +28,12 @@ def bent(m, pts, r, tex, uv, r1=None, n=6, flat=1.0):
         for i in range(n):
             j = (i + 1) % n; ua, ub = (uv[0] + (uv[2] - uv[0]) * h / n for h in (i, i + 1)); m.face([rings[k][i], rings[k][j], rings[k + 1][j], rings[k + 1][i]], [(va, ua), (va, ub), (vb, ub), (vb, ua)], tex, True)
 
-def finish(m, top, saddle="2a2a2e", aero=False, post=True):
-    """What every frame has: dropouts, bottom bracket, headset, seatpost, saddle and the cog."""
+def finish(m, top, saddle="2a2a2e", aero=False, whole=True):
+    """What every frame has: dropouts, bottom bracket, headset, seatpost, saddle and the cog. whole: False without the headset and the seatpost."""
     for s in (-1, 1):
         m.box((s * .06, AX_R[1] - .012, AX_R[2]), (.008, .06, .03), "metal"); m.tube((s * .05, AX_R[1], AX_R[2]), (s * .078, AX_R[1], AX_R[2]), .013, "metal", n=6, caps=True)
     m.tube((-.036, BB[1], BB[2]), (.036, BB[1], BB[2]), .024, "metal", n=8, caps=True)
-    m.tube((0, .392, .675), HB, .024, "metal", n=8); m.tube(HT, (0, .342, .858), .024, "metal", n=8)
-    if not post: pass
-    elif aero: m.tube(top, (0, -.262, .93), .027, "noise#1c1e24", .023, 8, flat=.42)
-    else: m.tube(top, (0, -.262, .925), .0135, "metal")
+    if whole: m.tube((0, .392, .675), HB, .024, "metal", n=8); m.tube(HT, (0, .342, .858), .024, "metal", n=8); m.tube(top, (0, -.262, .93), .027, "noise#1c1e24", .023, 8, flat=.42) if aero else m.tube(top, (0, -.262, .925), .0135, "metal")
     m.box((0, -.262, .932), (.03, .09, .02), "metal")
     m.loft([(-.385, .062, .018, 0, .965), (-.33, .070, .022, 0, .958), (-.24, .038, .020, 0, .952), (-.13, .018, .015, 0, .950), (-.105, .010, .010, 0, .946)], "noise#" + saddle, 8, axis="y")
     m.tube((.040, AX_R[1], AX_R[2]), (.052, AX_R[1], AX_R[2]), COG + .002, "metal", n=10, caps=True)
@@ -84,6 +81,23 @@ def plate(m, outline, w, bevel, tex, box):
             j = (i + 1) % N; q = [(s * w * .45, *P[i]), (s * w * .45, *P[j]), (s * w, *inner[j]), (s * w, *inner[i])]; t = [uv(P[i], s), uv(P[j], s), uv(inner[j], s), uv(inner[i], s)]; m.face(q[::s], t[::s], tex)
     for i in range(N):
         j = (i + 1) % N; k = w * .45; m.face([(-k, *P[i]), (-k, *P[j]), (k, *P[j]), (k, *P[i])], [uv(P[i], 1), uv(P[j], 1), uv(P[j], 1), uv(P[i], 1)], tex)
+
+def blade(m, st, tex, box, nose=0, ends=(True, True)):
+    """An aero tube: a drop in section, blunt in front, cut off behind. st: (edge, other edge, half width[, x]) from end to end, the edges as (y, z).
+    nose: which of the two is the front. box: the u0, v0, u1, v1 of its paint, v from the top of the sheet: the left side in the upper half, the right one below, first edge in the middle.
+    ends: which ones are closed."""
+    drop = [(0, .35), (.12, .82), (.38, 1), (1, .5)]; drop = [(1 - k, w) for k, w in drop[::-1]] if nose else drop
+    st = [(Vector(a), Vector(b), w, (x or [0])[0]) for a, b, w, *x in st]; mid = [(a + b) / 2 for a, b, *_ in st]; run = [0]; u0, v0, u1, v1 = box
+    for p, q in zip(mid, mid[1:]): run.append(run[-1] + (q - p).length)
+    d, e = mid[1] - mid[0], st[0][1] - st[0][0]; turn = 1 if d.x * e.y - d.y * e.x < 0 else -1; rings = []
+    for (a, b, w, x), r in zip(st, run):
+        side = lambda s: [((x + s * w * t, *a.lerp(b, k)), (u0 + (u1 - u0) * r / run[-1], 1 - v0 - (v1 - v0) * (.5 + s * k * .49))) for k, t in drop]; rings.append((side(1), side(-1)))
+    def skin(*c): m.face(*zip(*c[::turn]), tex, True)
+    for (r0, l0), (r1, l1) in zip(rings, rings[1:]):
+        for i in range(3): skin(r0[i], r0[i + 1], r1[i + 1], r1[i]); skin(l0[i + 1], l0[i], l1[i], l1[i + 1])
+        skin(l0[0], r0[0], r1[0], l1[0]); skin(r0[3], (l0[3][0], r0[3][1]), (l1[3][0], r1[3][1]), r1[3])      # one line of paint across the far edge
+    for (r, l), way, shut in ((rings[0], -1, ends[0]), (rings[-1], 1, ends[1])):
+        if shut: m.face(*zip(*(r + l[::-1])[::way * turn]), tex)
 
 def frames():
     def taped(m, tex):
@@ -150,16 +164,20 @@ def frames():
             f.tube((s * .012, .398, .682), (s * .054, .404, .655), .026, tex, .027, 6, REST, caps=True); f.tube((s * .054, .404, .655), (s * .054, .505, .335), .030, tex, .018, 8, REST, caps=True, flat=.34); f.tube((s * .05, .505, .34), (s * .068, .505, .34), .012, "metal", n=6, caps=True)
         f.build("Fork_" + key, STEER)
 
-    key = "lopro_fudge"; tex = "satin_fudge"; m = Mesh()                          # everything set wide of the wheels, and half of the steering out in front
-    m.tube((0, -.070, .318), (0, .360, .745), .046, tex, .036, 10, DOWN, caps=True, flat=.42); m.tube((0, -.190, .775), (0, .345, .826), .024, tex, .027, 8, REST, flat=.55); m.tube(BB, (0, -.198, .785), .046, tex, .032, 8, REST, caps=True, flat=.38)
-    m.tube((0, .382, .690), (0, .338, .862), .029, tex, .029, 8, REST, caps=True, flat=.75); bent(m, bow((0, -.196, .770), (0, -.212, .875), (0, -.268, .932), 5), .029, "noise#16181e", ALL, .024, 8, .42)
+    key = "lopro_fudge"; tex = "satin_fudge"; m = Mesh()                          # one drop of carbon after another, webbed at the joints, tight round both wheels
+    blade(m, [((-.100, .424), (-.066, .262), .029), ((-.040, .424), (-.012, .345), .027), ((-.004, .434), (.038, .391), .023), ((.135, .575), (.185, .525), .022), ((.275, .717), (.330, .657), .023)], tex, (0, 0, 1, .25), nose=1, ends=(True, False))
+    blade(m, [((-.262, .818), (-.232, .668), .018), ((-.195, .820), (-.162, .692), .019), ((-.098, .826), (-.088, .794), .017), ((.232, .845), (.230, .811), .017), ((.284, .851), (.272, .774), .015), ((.330, .857), (.322, .770), .010)], tex, (0, .25, 1, .5))
+    blade(m, [((.275, .717), (.330, .657), .023), ((.267, .748), (.406, .694), .027), ((.270, .790), (.390, .764), .027), ((.284, .852), (.366, .864), .025)], tex, (.4, .25, .7, .5), nose=1, ends=(False, True))
+    dark = (0, .5, 1, .625)
+    blade(m, [((-.050, .300), (-.130, .345), .026), ((-.100, .430), (-.141, .437), .020), ((-.122, .500), (-.169, .510), .017), ((-.148, .575), (-.207, .580), .016), ((-.162, .640), (-.227, .628), .016), ((-.170, .690), (-.235, .674), .006)], tex, dark)
+    blade(m, [((-.186, .780), (-.254, .780), .013), ((-.212, .880), (-.280, .880), .012), ((-.218, .908), (-.290, .908), .012), ((-.212, .926), (-.312, .926), .012)], tex, dark)
     for s in (-1, 1):
-        m.tube((s * .018, BB[1] - .01, BB[2] + .006), (s * .060, AX_R[1], AX_R[2]), .040, tex, .020, 8, REST, caps=True, flat=.45); m.tube((s * .006, -.150, .618), (s * .068, -.200, .604), .020, tex, .016, 6, REST, caps=True, flat=1.0)
-        m.tube((s * .068, -.192, .612), (s * .062, AX_R[1] - .004, AX_R[2] - .004), .021, tex, .014, 6, REST, caps=True, flat=.38)
-    finish(m, None, "141418", post=False); m.build("Frame_" + key)
-    f = Mesh(); f.tube((0, .428, .672), (0, .384, .868), .021, "noise#16181e", .017, 8, caps=True, flat=.8)
+        blade(m, [((-.532, .380), (-.532, .312), .007, s * .060), ((-.400, .356), (-.400, .306), .008, s * .054), ((-.190, .340), (-.190, .284), .009, s * .034), ((-.085, .335), (-.085, .258), .012, s * .020)], tex, (0, .625, 1, .75))
+        blade(m, [((-.186, .672), (-.176, .600), .012, s * .007), ((-.245, .664), (-.220, .592), .012, s * .020), ((-.300, .612), (-.262, .556), .010, s * .033), ((-.530, .382), (-.474, .360), .007, s * .060)], tex, dark)
+    finish(m, None, "141418", whole=False); m.build("Frame_" + key)
+    f = Mesh()
     for s in (-1, 1):
-        f.tube((0, .416, .690), (s * .074, .410, .668), .027, tex, .027, 6, REST, caps=True, flat=.8); f.tube((s * .074, .402, .690), (s * .070, .505, .330), .031, tex, .020, 8, REST, caps=True, flat=.32); f.tube((s * .04, .505, .34), (s * .080, .505, .34), .012, "metal", n=6, caps=True)
+        blade(f, [((.408, .691), (.329, .653), .015, s * .011), ((.422, .660), (.345, .630), .012, s * .033), ((.470, .505), (.410, .490), .010, s * .040), ((.527, .348), (.480, .338), .008, s * .047), ((.516, .322), (.492, .320), .007, s * .047)], tex, (0, .75, 1, 1)); f.tube((s * .04, .505, .34), (s * .058, .505, .34), .012, "metal", n=6, caps=True)
     f.build("Fork_" + key, STEER)
 
     key = "lopro_gas"; tex = "frame_" + key; m = Mesh()                           # the opposite: a down tube cut round the front wheel, and a fork that nearly rubs it

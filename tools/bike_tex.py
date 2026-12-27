@@ -77,14 +77,25 @@ def lime():
     front = 158 + side * 1.4; cut(64, xx > front + 12, (xx > front) & (xx < front + 7))
     word(t, "LIQUIDATO", 106, B); t.noise(2); out(t, "frame_lopro_lime")
 
+FAT = {"F": "######## ######## ###..... ######.. ######.. ###..... ###.....", "U": "###..### ###..### ###..### ###..### ###..### ######## .######.", "D": "######.. ###.###. ###..### ###..### ###..### ###.###. ######..",
+    "G": ".####### ######## ###..... ###.#### ###..### ######## .#######", "E": "######## ######## ###..... ######.. ###..... ######## ########"}
+def fat_mask(s): return np.array([[c == "#" for c in ".".join(FAT[g].split()[r] for g in s)] for r in range(7)])
+
+def oil(w, h):
+    """What a drop of oil does on a puddle."""
+    C = np.array([rgb(c) for c in ("#ffb070", "#ff8898", "#c888f0", "#60a8ff", "#50e0c0", "#c8e868", "#ffc858")]); yy, xx = np.mgrid[0:h, 0:w]; k = (xx * .05 + yy * .09 + .9 * np.sin(xx * .045)) % len(C); i = k.astype(int); return C[i] * (1 - k % 1)[..., None] + C[(i + 1) % len(C)] * (k % 1)[..., None]
+
 def fudge():
-    """Brushed silver fading out of black."""
-    t = sheet("#b8c4d0", 509, 3); x = np.linspace(0, 1, 256); f = np.clip((x - .60) / .28, 0, 1)
-    for top in (0, 64):
-        t.a[top:top + 64, :, :3] = rgb("#c4d0dc") * (1 - f)[None, :, None] + rgb("#16181e") * f[None, :, None]
-        for y in range(0, 64, 2): t.rect(0, top + y, 256, 1, "#8c98a8", mix=.18)
-    for y in range(64): t.rect(150 + abs(y - 32) * .6, y, 4, 1, "#e8203c")
-    word(t, "FUDGE", 92, "#16181e"); t.noise(3); out(t, "satin_fudge")
+    """Deep teal over black, lettered in oil. 256 x 512, laid out for blade(): down tube, top tube, plain black, chain stays, fork."""
+    t = Tex(256, 512, "#125a72", seed=509); K = "#1c2028"
+    for y in range(64): glow = .55 * np.exp(-((y - 13) / 9) ** 2); [t.rect(0, q, 256, 1, "#58b8d0", mix=glow) for q in (64 + y, 63 - y, 192 + y, 191 - y)]      # light along the shoulder of a tube
+    def sign(m, x, y, side, sx, sy, lean=0, color=None):                          # y: the first edge of the tube, side: how deep the tube is. On both sides, the right way up on each
+        m = np.pad(m.repeat(sy, 0).repeat(sx, 1), ((0, 0), (0, lean))); h, w = m.shape; m = np.array([np.roll(r, round(lean * (1 - j / h))) for j, r in enumerate(m)]); c = oil(w, h) if color is None else np.broadcast_to(rgb(color), (h, w, 3))
+        for q, p, top in ((m, c, y + (side - h) // 2), (m[::-1, ::-1], c[::-1, ::-1], y - side + (side - h) // 2)): at = t.a[top:top + h, x:x + w]; at[q, :3] = p[q]
+    t.rect(0, 0, 38, 128, K); sign(fat_mask("FUDGE"), 50, 64, 64, 4, 7, 12); sign(text_mask("L8"), 5, 192, 52, 2, 3)
+    t.rect(0, 256, 256, 128, K); sign(text_mask("+/-3%"), 76, 352, 32, 3, 3, 5)
+    x = np.linspace(0, 1, 256)[None, :, None]; t.a[384:512, :, :3] = rgb("#40a2c2") * (1 - x) + rgb("#1c6c88") * x; sign(fat_mask("FUDGE"), 74, 448, 64, 2, 4, 6, "#0c3444")
+    t.noise(3); out(t, "satin_fudge")
 
 def gas():
     """Black glass with the light on inside: argon glows lilac."""
@@ -227,7 +238,7 @@ def icons():
     bike("beater_klunk", [((-.18, .62), (.38, .72)), (B, (.2, .5)), ((.2, .5), H), (S, (.05, .86)), ((.05, .86), H), (S, B), ((-.18, .62), A), (B, A), (H, F)], "#c22a20", "#f2e6c8")
     bike("keirin_bend", [(B, H), (S, H), (B, (-.07, .55)), ((-.07, .55), S), (S, A), (B, A), (H, F)], "#7a28c0", "#18b8b0")
     slab = [(B, H), ((-.03, .33), (.34, .72)), (S, H), (S, B), ((-.16, .58), A), (B, A), (H, F)]; bike("lopro_wind", slab, "#4a4c56", "#ff6a14"); bike("lopro_lime", slab, "#f6f8f4", "#7fd01c")
-    bike("lopro_fudge", [(B, H), (S, H), (S, B), ((-.16, .62), A), (B, A), (H, F)], "#c4d0dc", "#e8203c"); bike("lopro_gas", [(B, (.10, .42)), ((.10, .42), H), ((-.03, .33), (.30, .72)), (S, H), (S, B), ((-.16, .54), A), (B, A), (H, F)], "#7a50d8", "#c8a4ff")
+    bike("lopro_fudge", [(B, H), (S, H), (S, B), ((-.16, .62), A), (B, A), (H, F)], "#2484a4", "#ffc0a8"); bike("lopro_gas", [(B, (.10, .42)), ((.10, .42), H), ((-.03, .33), (.30, .72)), (S, H), (S, B), ((-.16, .54), A), (B, A), (H, F)], "#7a50d8", "#c8a4ff")
     bike("keirin_speckle", plain, "#f4efe4", "#ff3a7a", "#18b8b0"); bike("keirin_curl", plain[:3] + [(S, (-.27, .62)), ((-.27, .62), (-.38, .52)), ((-.38, .52), A), (B, A), (H, F)], "#1c6a48", "#f0e4c4", "#d8b050"); bike("beater_milk", plain + [((-.68, .74), (-.42, .74)), ((-.68, .80), (-.42, .80)), ((-.68, .86), (-.42, .86))], "#d87a1c", "#f0dcb0")
     bike("lopro_mono", [(B, H), ((-.05, .36), H), (S, (-.06, .5)), (B, (-.06, .5)), (B, A), (H, F)], "#f2f2f0", "#ff2f7a")
     for key, c in (("alloy_spider", "#8a2ce0"), ("alloy_gold", "#f0b830")):      # every other crank shows the picture of its ring

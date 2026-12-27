@@ -56,7 +56,7 @@ const PARTS := {
 		["KOGARASHI", "lopro_wind", [3, 2, 1, -1], "COLD WIND, FLAT TUBES, DUTCH PRICES."],
 		["LIQUIDATED", "lopro_lime", [3, 2, 1, -1], "FROG GREEN. THE SPONSOR RAN OUT OF GAS."],
 		["BANNED TWICE", "lopro_mono", [3, 2, 1, -1], "NO SEAT STAYS. HALF A FORK. THE RULEBOOK HAS A PICTURE OF IT."],
-		["FUDGE FACTOR", "lopro_fudge", [3, 2, 1, -1], "WIDE FORK, WIDER MARGIN OF ERROR."],
+		["FUDGE FACTOR", "lopro_fudge", [3, 2, 1, -1], "MARGIN OF ERROR: ABOUT ONE CAR DOOR."],
 		["NOBLE GAS", "lopro_gas", [3, 2, 1, -1], "INERT UNTIL THE LIGHT CHANGES."],
 		["JAWBREAKER", "keirin_speckle", [2, 1, 2, 1], "HARD CANDY SHELL. ASK YOUR DENTIST."],
 		["CURLY FRIES", "keirin_curl", [2, 1, 2, 1], "THE STAYS ARE WAVY. NOBODY REMEMBERS WHY."],
