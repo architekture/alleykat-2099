@@ -75,6 +75,7 @@ const EASE_TO := 130.0
 const KEEN := 0.6              # how far the field raises its game to match a faster bike than its own
 
 const CROWDED := 5.0 / (FIELD - 1)      # of nine rivals, only as many come looking for a fight as when there were five
+const HOPS := 0.8              # how often they get over something lying in the road that they could not get round
 const LUCK := {"bump": 1.9, "stall": 0.45, "damage": 0.5}      # out of sight behind you: harder to knock off, back up sooner
 
 var skill := 1.0
@@ -87,6 +88,7 @@ var _lane_timer := 0.0
 var _swing_wait := 1.0
 var _stuck := 0.0
 var _brake := 0.0
+var _judged := {}         # what is lying ahead and has been jumped, or not
 
 
 func _init(p_skill: float, p_temper: float, p_lane: float) -> void:
@@ -242,6 +244,20 @@ func _avoid(b: Bike, v: float) -> void:
 			if absf(lines[i] - lane - d.dot(r)) < 0.8:
 				cost[i] += 2.4 - 1.4 * ttc
 				if i == 1: threat = true
+	var lying: Array = b.race.bikes.filter(func(o: Bike) -> bool: return o != b and o.lying() and o.pos.distance_to(b.pos) < 24.0)
+	lying += b.race.crowd.near(b.pos + f * 6.0, 9.0).filter(func(q: Crowd.Ped) -> bool: return q.state == Crowd.P.DOWN)
+	if lying.is_empty(): _judged.clear()
+	for o in lying:
+		var d: Vector2 = (o.middle() if o is Bike else o.pos) - b.pos
+		var fwd := d.dot(f)
+		if fwd < 0.0 or fwd > v * 1.6: continue
+		for i in lines.size():
+			if absf(lines[i] - lane - d.dot(r)) < 1.1:
+				cost[i] += 2.6
+				if i == 1: threat = true
+		if absf(d.dot(r)) < 1.0 and fwd < 1.3 + v * 0.15 and not o in _judged:      # too late to go round
+			_judged[o] = true
+			if randf() < HOPS: b.jump(randf() * Bike.HOP_TIME * 0.5)
 	if threat or cost[0] > 2.0:
 		var best := 0
 		for i in lines.size():

@@ -1050,15 +1050,15 @@ func binds() -> void:
 	await press(KEY_ENTER)
 	var m: Menu = main.screen
 	check(m.page == "controls" and m.section == Menu.OPTIONS, "the laptop opens the controls page")
-	for i in 4: await press(KEY_DOWN)                        # to the U-lock row
+	for i in 5: await press(KEY_DOWN)                        # to the U-lock row
 	await press(KEY_ENTER)
 	check(m.waiting > 0.0, "enter waits for a new input")
 	await press(KEY_G)
-	check(Game.binds.attack.key == ["k:%d" % KEY_G] and m.crow == 4, "keyboard: U-lock moved to G")
+	check(Game.binds.attack.key == ["k:%d" % KEY_G] and m.crow == 5, "keyboard: U-lock moved to G")
 	await ticks(20)
 	await press(KEY_ENTER)
 	await press(KEY_DOWN)                                    # an arrow is also skid's spare key and a menu key
-	check(Game.binds.attack.key[0] == "k:%d" % KEY_DOWN and "k:%d" % KEY_DOWN not in Game.binds.skid.key and m.crow == 4, "taking a spare key removes it from the other action")
+	check(Game.binds.attack.key[0] == "k:%d" % KEY_DOWN and "k:%d" % KEY_DOWN not in Game.binds.skid.key and m.crow == 5, "taking a spare key removes it from the other action")
 	await ticks(20)
 	await press(KEY_ENTER)
 	await press(KEY_Q)
@@ -1104,19 +1104,23 @@ func binds() -> void:
 	for c_ in [["old defaults move", {}, ["D-PAD UP"], ["A"], ["D-PAD DOWN"], ["X", "RB"]], ["what you chose stays", {"eat": [JOY_BUTTON_B], "aero": [JOY_BUTTON_Y]}, ["B"], ["Y"], ["D-PAD DOWN"], ["X", "RB"]],
 			["a button you gave to something else is left alone", {"attack": [JOY_BUTTON_A]}, ["D-PAD UP"], ["Y"], ["D-PAD DOWN"], ["A"]]]:
 		cfg = ConfigFile.new()
-		for a in Game.ACTIONS: cfg.set_value("controls", a + "_pad", Game.MOVED.get(a, Game.ACTIONS[a][2]))
+		for a in Game.ACTIONS:
+			if a != "hop": cfg.set_value("controls", a + "_pad", Game.MOVED[a][2] if a in Game.MOVED and Game.MOVED[a][1] == "pad" else Game.ACTIONS[a][2])
+		cfg.set_value("controls", "skid_key", Game.MOVED.skid[2])
 		for a in c_[1]: cfg.set_value("controls", a + "_pad", c_[1][a].map(func(n: int) -> String: return "b:%d" % n))
 		cfg.save(Game.save_path)
 		Game.reset_binds()
 		Game.load_settings()
 		check([pad.call("eat"), pad.call("aero"), pad.call("look_back"), pad.call("attack")] == c_.slice(2), "older saves: %s" % c_[0])
+		check(Game.binds.hop.key == ["k:%d" % KEY_SPACE] and Game.binds.skid.key == Game.ACTIONS.skid[1], "  and Space goes from the skid to the hop")
+		check(pad.call("hop").size() == 1 and not pad.call("hop")[0] in pad.call("eat") + pad.call("aero") + pad.call("attack"), "  which gets a button of its own: %s" % pad.call("hop")[0])
 	Game.reset_binds()
 	Game.rebind("eat", "b:%d" % JOY_BUTTON_A)                 # an old default, but chosen today
 	Game.reset_binds()
 	Game.load_settings()
 	check(pad.call("eat") == ["A"] and pad.call("aero") == ["D-PAD UP"], "and today's choices are not mistaken for old ones")
 	Game.reset_binds()
-	check(Game.name_of(Game.binds.attack.key[0]) == "E" and Game.binds.skid.key.size() == 3, "reset restores defaults")
+	check(Game.name_of(Game.binds.attack.key[0]) == "E" and Game.binds.skid.key.size() == 2, "reset restores defaults")
 
 ## The laptop: every slider moves its own sounds and nothing else, subtitles go off and on, and it is all remembered.
 ## Left alone it goes round like an arcade cabinet, any button gets you out, and none of it touches your things.
@@ -1567,15 +1571,20 @@ func drivers() -> void:
 	axis(JOY_AXIS_TRIGGER_RIGHT, 0.0)
 
 ## The first seven seconds of a race, up to the first corner, eight times over: nobody should meet a car before they have got going.
+## A start on a car-free street is full of people, and about 3% of riders run into one. That takes more starts to measure, and has a limit of its own.
 func grid() -> void:
 	var hits := []
 	var folk := []
 	var wrong := 0
 	var solid := 0
 	var riders := 0
-	for k in 8:
+	var busy := false
+	var k := -1
+	while k < (23 if busy else 7):
+		k += 1
 		seed(int(Game.args[1]) * 100 + k)
 		boot(false, true)
+		busy = range(r.crowd._malls, r.crowd._blocks.size()).any(func(b: int) -> bool: return r.crowd._blocks[b].has_point(CityMap.ROUTE[0]))
 		var names := {}
 		for b in r.bikes: names[b.racer] = true
 		var local: Array = Rival.ROSTER.filter(func(o: Array) -> bool: return o[5] == CityMap.LEVELS[Game.level])
@@ -1595,7 +1604,7 @@ func grid() -> void:
 	print("  GRID %s: %d riders, %d over the line, %d hit by traffic: %s" % [CityMap.LEVELS[Game.level], riders, wrong, hits.size(), hits.slice(0, 8)])
 	check(wrong == 0 and solid == 0, "everyone lines up on their own side of the road, clear of walls and each other")
 	check(hits.size() <= riders * 0.02, "the start is clear of traffic (%d of %d riders hit in seven seconds)" % [hits.size(), riders])
-	check(folk.size() <= riders * 0.04, "and of people (%d of %d ran into one) %s" % [folk.size(), riders, folk.slice(0, 6)])
+	check(folk.size() <= riders * (0.06 if busy else 0.04), "and of people (%d of %d ran into one) %s" % [folk.size(), riders, folk.slice(0, 6)])
 
 ## Everybody over the line at once, a few times over: sideways, clear of each other, and nobody in front of the camera.
 func finish() -> void:
@@ -2627,6 +2636,33 @@ func edges() -> void:
 		c.free()
 
 
+## Every junction in every city: turning late, wide or tight is not the wrong way, turning back is, and no way round a corner misses the gate.
+func signs() -> void:
+	for i in CityMap.LEVELS.size():
+		CityMap.load_level(i)
+		var bad := []
+		for off in [-8.0, 0.0, 8.0]:                                # along the whole route
+			var g := 1
+			var s := 2.0
+			while s < CityMap.gate_line_s - 2.0:
+				var at: Array = CityMap.line_point(s)
+				var p: Vector2 = at[0] + Vector2(-at[1].y, at[1].x) * off
+				while g < CityMap.FINISH and CityMap.past_gate(p, g): g += 1
+				if CityMap.wrong_way(p, at[1], g): bad.append("%d m along, %+d m to the side" % [s, off])
+				s += 2.0
+			if g != CityMap.FINISH: bad.append("%d gates of %d" % [g - 1, CityMap.FINISH - 1])
+		for g in range(1, CityMap.FINISH):
+			var c: Vector2 = CityMap.ROUTE[g]
+			var a := CityMap.leg_dir(g)
+			var b := CityMap.leg_dir(g + 1)
+			for w in range(-25, 31): if CityMap.wrong_way(c + a * w, a, g + 1): bad.append("gate %d, %d m past the turn" % [g, w])
+			for w in [30.0, 45.0]: if not CityMap.past_gate(c + b * w + a * 7.0, g): bad.append("gate %d, cut to %d m after it" % [g, w])
+			if CityMap.past_gate(c - a * 40.0, g): bad.append("gate %d counts too soon" % g)
+			var half: Vector2 = CityMap.ROUTE[g].lerp(CityMap.ROUTE[g + 1], 0.5)
+			if c.distance_to(half) > 46.0 and not CityMap.on_rail(half) and not CityMap.wrong_way(half, -b, g + 1): bad.append("gate %d, turning back after it" % g)
+		check(bad.is_empty(), "%s: %d gates, none can be missed, and WRONG WAY only when it is %s" % [CityMap.LEVELS[i], CityMap.FINISH - 1, bad.slice(0, 6)])
+
+
 ## Put anywhere, by a reset or anything else, a bike is on the road and not under or over it.
 func grounded() -> void:
 	for city in ["sf", "bogota", "montreal", "tucson", "seattle"]:
@@ -2747,6 +2783,143 @@ func gears() -> void:
 	check(ratio.call("flat") < 0.97 and ratio.call("down") < 0.95, "and is slower on the flat (%.2f) and downhill (%.2f)" % [ratio.call("flat"), ratio.call("down")])
 	check(v[[1, "up"]] < v[[0, "up"]] and v[[1, "up"]] > v[[2, "up"]], "48T is in between")
 	axis(JOY_AXIS_TRIGGER_RIGHT, 0.0)
+
+
+## Whatever is lying in the road has to be hopped over: bikes, and people.
+func hops() -> void:
+	var wave := func(hold: int) -> Dictionary:                     # one jump on the flat, with the button down for so many ticks
+		put(Vector2(0, -600), Vector2.DOWN, 3, 12.0)
+		p.balance = 100.0
+		Input.action_press("hop")
+		var out := {"high": 0.0, "long": 0, "h": p.heading, "shadow": 0.0, "nose": 0.0, "level": 0.0, "drop": 0.0}
+		var last := 0.0
+		for i in 40:
+			if i == hold: Input.action_release("hop")
+			await get_tree().physics_frame
+			out.high = maxf(out.high, p.position.y - CityMap.height(p.pos))
+			out.shadow = maxf(out.shadow, absf((p.transform * p._shadow.transform.origin).y - p._level - p._shadow_up) + absf((p.transform.basis * p._shadow.basis).y.y - 1.0))
+			out.long += int(p.hop)
+			out.drop = maxf(out.drop, last - p.air())
+			last = p.air()
+			if i == 1: out.first = p.air()
+			out.nose = maxf(out.nose, absf(p.basis.z.y))
+			if p.hop and p._top > 0.0 and p._hop_t > 0.2: out.level = maxf(out.level, absf(p.basis.z.y))
+		return out
+	for k in 3:
+		Game.difficulty = k
+		if r: r.free()
+		boot()
+		r.city.map._hash.clear()
+		var id: String = Game.DIFFICULTY[k][0]
+		var o: Bike = r._add_bike("LYING", Game.outfit())
+		if k == 0:
+			o.place_at(Vector2(200, -600), 0.0)
+			var one: Dictionary = await wave.call(4)
+			check(one.high < 0.45 and one.long in range(14, 18) and one.first > 0.05 and one.shadow < 0.01, "a tap leaves the ground at once, is %.2f m high and takes %.2f s, and the shadow stays down" % [one.high, one.long / 60.0])
+			check(one.nose > 0.03 and one.nose < 0.12 and one.level < 0.005, "  the front wheel leads by %.0f degrees at most, and both land together" % rad_to_deg(asin(one.nose)))
+			check(p.balance < 80.0 and p.balance > 60.0 and p.speed() > 9.0, "  it costs balance (%d left)" % p.balance)
+			Input.action_press("hop")
+			await ticks(2)
+			Input.action_release("hop")
+			while p.hop: await get_tree().physics_frame
+			var low := INF
+			var back := 0.0
+			for i in 40:
+				await get_tree().physics_frame
+				var y: float = p.rig._shoulder(1).y
+				if y < low: back = 0.0
+				low = minf(low, y)
+				back = maxf(back, y - low)
+			check(back > 0.12 and back < 0.30, "  the legs take the landing, and push back up %.0f cm" % (back * 100.0))
+			var got := []
+			for t in range(1, 25): got.append(await wave.call(t))
+			var highs := got.map(func(o_: Dictionary) -> float: return snappedf(o_.high, 0.01))
+			var longs := got.map(func(o_: Dictionary) -> int: return o_.long)
+			var rising := range(1, got.size()).all(func(n: int) -> bool: return highs[n] >= highs[n - 1] and longs[n] >= longs[n - 1] - 1)
+			check(rising and highs[-1] == 0.8 and longs[-1] in range(35, 38) and highs[7] < 0.65 and longs[7] < 26 and got.all(func(o_: Dictionary) -> bool: return o_.drop < 0.15), "  the longer you hold on, the higher and longer: %s m, %s ticks" % [highs, longs])
+			put(Vector2(0, -600), Vector2.DOWN, 3, 12.0)
+			Input.action_press("hop")
+			await ticks(2)
+			Input.action_release("hop")
+			while p._top == 0.0 or p._hop_t < p._top + p._fall - 0.05: await get_tree().physics_frame
+			Input.action_press("hop")
+			await ticks(2)
+			Input.action_release("hop")
+			await ticks(8)
+			check(p.hop and p._hop_t < 0.2, "  pressed just before touching down, it goes up again")
+			await ticks(40)
+		var ride := func(v: float, early: float, across: bool, them := 0) -> Dictionary:      # early: seconds before we get there that we jump, or -1. them: 0 a bike, 1 a person
+			var at := Vector2(0, -560)
+			o.state = Bike.S.DOWN if them == 0 else Bike.S.GRID
+			o.place_at(at if them == 0 else Vector2(200, -600), PI / 2 if across else 0.0)
+			o.stage = -100.0
+			o._tumble = 5.0
+			r.crowd.peds.clear()
+			if them == 1:
+				at = r.crowd._blocks[0].get_center()
+				var q := Crowd.Ped.new()
+				q.pos = at
+				q.state = Crowd.P.DOWN
+				q.tip = 1.0
+				q.clock = 1.0
+				q.stay = 100.0
+				r.crowd.peds.append(q)
+			var start := at + Vector2(0, -(v * 1.0 + 1.3))
+			p.state = Bike.S.RIDE
+			p.hp = 100.0
+			p.invuln = 0.0
+			p.balance = 100.0
+			p.crashes = 0
+			p._under.clear()
+			put(start, Vector2.DOWN, 3, v)
+			axis(JOY_AXIS_TRIGGER_RIGHT, clampf(v / p.top, 0.0, 1.0))
+			var slow := v
+			for i in 100:
+				p.vel = Vector2.DOWN * maxf(p.speed(), 0.0) if p.state == Bike.S.RIDE else p.vel
+				if early >= 0.0 and i == int((1.0 - early) * 60.0): Input.action_press("hop")
+				if early >= 0.0 and i == int((1.0 - early) * 60.0) + 6: Input.action_release("hop")      # a tap
+				await get_tree().physics_frame
+				slow = minf(slow, p.speed())
+				if p.pos.y > at.y + 2.5 or p.crashes > 0: break
+			axis(JOY_AXIS_TRIGGER_RIGHT, 0.0)
+			Input.action_release("hop")
+			return {"down": p.crashes > 0, "v": slow}
+		for them in 2:
+			var what := "a person" if them else "a bike"
+			var hit: Dictionary = await ride.call(11.0, -1.0, false, them)
+			if k == 0: check(not hit.down and hit.v < 8.5, "%s: %s in the road costs speed (%.1f of 11 m/s left), and does not put you down" % [id, what, hit.v])
+			else: check(hit.down, "%s: riding into %s puts you down" % [id, what])
+			var over: Dictionary = await ride.call(11.0, 0.12, false, them)
+			check(not over.down and over.v > 9.5, "  a hop clears it")
+			var slow_: Dictionary = await ride.call(3.0, -1.0, false, them)
+			check(not slow_.down, "  and so does walking pace")
+		if k == 1:
+			var good := []
+			for i in 13:
+				var e := i * 0.05
+				var a: Dictionary = await ride.call(12.0, e, true)
+				if not a.down: good.append(e)
+			check(good.size() >= 5, "  with a tap, you can jump anywhere from %.2f to %.2f s before it" % [good[0], good[-1]])
+		p.state = Bike.S.RIDE                                      # and the other way round: somebody rides into yours
+		o.is_player = false
+		o.place_at(Vector2(0, -575), PI)
+		o.state = Bike.S.RIDE
+		o.vel = Vector2.DOWN * 11.0
+		o.gate = 3
+		p.crashes = 0
+		put(Vector2(0, -562), Vector2.DOWN, 3)
+		p.state = Bike.S.DOWN
+		p.stage = -100.0
+		p._tumble = 5.0
+		var had := p.bars
+		await until(func() -> bool: return o.crashes > 0, 150)
+		check(o.crashes > 0 and p.bars - had == int(k == 1), "%s: a rival falls over your bike, %s" % [id, "and that is your takedown" if k == 1 else "for nothing"])
+		o.crashes = 0
+	put(Vector2(0, -600), Vector2.DOWN, 3, 11.0)
+	p.state = Bike.S.RIDE
+	p.pass_over(p, true, true)
+	await ticks(2)
+	check(p.state == Bike.S.RIDE, "what has only just gone down is in nobody's way yet")
 
 
 ## Drawn between physics steps on fast screens, in the first race and after a restart, without anybody streaking in from somewhere else.
