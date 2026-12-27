@@ -400,6 +400,18 @@ func _pick_rider(m: Menu) -> void:
 	check(m.row == first and looks.size() == ids.size(), "the list goes round, and nobody looks like anybody else")
 	check(Game.loadout == fit and not m.rig.combed, "nobody changed clothes, but hats are off for the photo")
 	m.hold = 0.0
+	for i in ids.size():                                          # they strike a pose, facing you, and then stand around
+		m._move(1)
+		var turned := 0.0
+		var posed := 0.0
+		var plain := m.rig._plain
+		for f in ceili(Poses.LENGTH[Game.rider] * 60) + 5:
+			await get_tree().process_frame
+			turned = maxf(turned, absf(angle_difference(m.rig.rotation.y, PI)))
+			if m._picked < Poses.LENGTH[Game.rider]: posed = maxf(posed, Poses.at(Game.rider, m._picked).k)
+		var signs := m.rig._signs.values().filter(func(o: Node3D) -> bool: return o.visible)
+		check(turned < 0.01 and posed == 1.0, "%s strikes a pose without turning round" % Game.rider)
+		check(m._picked >= Poses.LENGTH[Game.rider] and signs.is_empty() and m.rig.parts.Head.get_surface_override_material(m.rig._face()) == plain, "  and goes back to standing around")
 	m._move(1)
 	for i in 120: await get_tree().process_frame
 	check(m.rig.position.distance_to(Menu.CHART) < 0.01, "they stand at the chart")
@@ -2133,15 +2145,15 @@ func _fidgets(id: String) -> void:
 	var rig := RiderRig.new()
 	add_child(rig)
 	rig.setup(Game.outfit().merged({"WHO": id}, true))
-	for what in ["idle"] + Menu.CATS[Menu.FITS]:
+	for what in ["idle", "POSE"] + Menu.CATS[Menu.FITS]:
 		var limp := [0.0]
 		var jerk := _twitch(rig, 1080 if what == "idle" else 180, func(i: int) -> void:
-			rig.idle(i / 60.0, {} if what == "idle" else {what: smoothstep(0.0, 1.0, clampf(minf(i, 150 - i) / 60.0 * 2.4, 0.0, 1.0))})
+			rig.idle(i / 60.0, {} if what == "idle" else {what: i / 60.0} if what == "POSE" else {what: smoothstep(0.0, 1.0, clampf(minf(i, 150 - i) / 60.0 * 2.4, 0.0, 1.0))})
 			for s in ["L", "R"]:
 				var elbow: Transform3D = rig.parts["Forearm" + s].transform
 				var top: float = rig._shoulder(1 if s == "R" else 0).y
 				if (elbow * Vector3(0, -0.3, 0)).y < top: limp[0] = maxf(limp[0], elbow.origin.y - top), ["UpperArmL", "UpperArmR", "ForearmL", "ForearmR", "Head", "Torso"])
-		check(limp[0] < 0.03 and jerk[0] < (0.006 if what == "idle" else 0.015), "%s, %s: elbow at most %.1f cm above the shoulder with the hand hanging, no jerk (%.1f mm, %s)" % [id, what, limp[0] * 100, jerk[0] * 1000, jerk[1]])
+		check(limp[0] < 0.03 and jerk[0] < {"idle": 0.006, "POSE": 0.015}.get(what, 0.015), "%s, %s: elbow at most %.1f cm above the shoulder with the hand hanging, no jerk (%.1f mm, %s)" % [id, what, limp[0] * 100, jerk[0] * 1000, jerk[1]])
 	rig.free()
 
 ## How far any part strays from where it was heading, between two frames: [metres, which].
@@ -2190,18 +2202,24 @@ func clip() -> void:
 						for t in _surfaces(rig.parts.Torso.mesh):
 							if t[0] != "hoodie_grey_arm": note.call("strap in the chest", _depth(v, t), who)      # it does run under a hood
 		var modes := {"idle": {}}
+		for k: float in [0.04, 0.07, 0.10, 0.2, 0.35, 0.5, 0.65, 0.8, 0.85, 0.9, 0.95]: modes["posing %d%%" % (k * 100)] = {"POSE": Poses.LENGTH[him.WHO] * k}
 		for a in Menu.CATS[Menu.FITS]:
 			modes[a] = {a: 1.0}
 			for w in [0.25, 0.5, 0.75]: modes["%s %d%%" % [a, w * 100]] = {a: w}
 			for c in Menu.CATS[Menu.FITS]:
 				if a < c: modes["%s to %s" % [a, c]] = {a: 0.5, c: 0.5}
 		for mode in modes:
-			for f in (30 if mode == "idle" else (6 if mode in Menu.CATS[Menu.FITS] else 2)):
+			for f in (30 if mode == "idle" else 1 if "POSE" in modes[mode] else (6 if mode in Menu.CATS[Menu.FITS] else 2)):
 				rig.idle(f * (0.3 if mode == "idle" else 0.37), modes[mode])
 				for s in ["L", "R"]:
 					for part in ["Pelvis", "Torso", "ThighL", "ThighR", "Head"] + ([] if bare else ["Bag"]):
 						note.call("%s: hand %s in %s" % [mode, s, part], _overlap(rig.parts["Forearm" + s], rig.parts[part], "", "buckle" if part == "Bag" else ""), who)
 					if bare: note.call("%s: hand %s in the lock" % [mode, s], _overlap(rig.parts["Forearm" + s], rig.lock_bag), who)
+				if "POSE" in modes[mode]:                             # hands meet other hands and arms only here
+					for a in rig._signs.values():
+						for part in ["Head", "Torso"]: if a.visible: note.call("%s: fingers in %s" % [mode, part], _overlap(a, rig.parts[part]), who)
+					for part in ["ForearmL", "UpperArmL"]: note.call("%s: right arm in %s" % [mode, part], _overlap(rig.parts.ForearmR, rig.parts[part]), who)
+					note.call(mode + ": left arm in UpperArmR", _overlap(rig.parts.ForearmL, rig.parts.UpperArmR), who)
 				if bare: note.call(mode + ": lock in the back", _overlap(rig.lock_bag, rig.parts.Torso), who)
 				note.call(mode + ": hips through the shirt", _poke(rig), who)
 		for f in 4:

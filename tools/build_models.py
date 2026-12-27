@@ -164,6 +164,9 @@ def rider(also=True):
 
     def hand(m, s):                                                              # glove, thumb, knuckles
         m.box((0, .004, -.30), (.044, .062, .075), "noise#26262a", taper=(.9, .9)); m.box((-s * .03, .028, -.285), (.022, .026, .05), "skin"); m.box((0, .040, -.315), (.042, .022, .045), "skin")
+    for S, s in (("L", -1), ("R", 1)):                                          # fingers to stick on a fist, from the middle of it: the palm is on the inside, x = -s
+        m = Mesh(); [m.tube((-s * .012, y, -.025), (-s * .012, y * 3.3, -.142), .0145, "skin", .0125, 6, caps=True) for y in (-.014, .014)]; m.box((-s * .018, 0, -.012), (.020, .056, .050), "skin"); m.build("Sign_peace" + S)
+        m = Mesh(); m.box((-s * .004, 0, -.075), (.018, .064, .085), "skin", taper=(1, 1.05)); m.tube((-s * .010, .022, -.015), (-s * .018, .058, -.052), .011, "skin", .009, 5, caps=True); m.build("Sign_open" + S)
     for S, s in (("L", -1), ("R", 1)):
         m = Mesh()
         m.loft([(.044, .018, .022), (.032, .040, .045), (0, .066, .070), (-.09, .070, .070), (-.17, .073, .072)], "shirt_arm", 8, (0, .985, 1, .015))

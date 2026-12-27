@@ -26,12 +26,15 @@ var low_brim := false            # it covers the neck: scratch under it
 var lock_hand: MeshInstance3D
 var lock_bag: MeshInstance3D
 var bar: MeshInstance3D
+var _signs := {}                 # what a hand can do besides being a fist, by hand and sign
+var _plain: Material             # their everyday face
 
 
 ## Dress the rider from a loadout. Call again to change clothes. SKIN and HAIR in it are colors for somebody who only borrows this body; cap tints the hat.
 func setup(build := {}, cap := Color.WHITE) -> void:
 	for c in get_children(): c.free()
 	parts.clear()
+	_signs.clear()
 	who = Riders.of(build.get("WHO", "")).id
 	body = Riders.body(who)
 	var skin := Riders.tint(who, build.SKIN) if "SKIN" in build else Color.WHITE
@@ -68,6 +71,7 @@ func setup(build := {}, cap := Color.WHITE) -> void:
 		for m in ["hair_" + who, "hair_" + who + "2"]: swap[m] = "hair_pale"
 		tints["hair_" + who] = dye
 		tints["hair_" + who + "2"] = dye.darkened(0.35)
+	_plain = parts.Head.get_surface_override_material(_face())
 	parts.Head.position = Riders.trunk(body, Vector3(0, 0.545, 0)) + Vector3(0, 0, -0.015)
 	parts.Head.scale = Vector3.ONE * body.head
 	hold = {"racer": Vector3(0.207, 0.147, -0.110) if hat[0] == "racer_bowl" else Vector3(0.142, 0.160, -0.125), "bucket": Vector3(0.180, 0.135, -0.105), "cone": Vector3(0.203, 0.160, -0.09), "none": Vector3(0.166, 0.280, -0.085) if who == Riders.all[0].id else Vector3(0.126, 0.243, -0.084)}.get(hat[0].get_slice("_", 0), Vector3(0.135, 0.155, -0.125))
@@ -100,6 +104,24 @@ func setup(build := {}, cap := Color.WHITE) -> void:
 func _make(object: String, swap := {}, tints := {}) -> MeshInstance3D:
 	var own := "rider_" + who
 	return Psx.part(own if who != Riders.all[0].id and Psx.has(own, object) else "rider", object, swap, tints)
+
+
+## Which surface of the head is the face.
+func _face() -> int:
+	var head: Mesh = parts.Head.mesh
+	return range(head.get_surface_count()).filter(func(i: int) -> bool: return head.surface_get_material(i).resource_name == "face")[0]
+
+
+## Fingers for one hand, "peace" or "open", or "" for a fist.
+func _gesture(i: int, sign_: String) -> void:
+	var key := "%d%s" % [i, sign_]
+	if sign_ != "" and not _signs.has(key):
+		_signs[key] = _make("Sign_" + sign_ + ("R" if i else "L"), {} if who == Riders.all[0].id else {"skin": "skin_" + who})
+		_signs[key].position = Vector3(0, -0.30 * body.arm, 0)
+		_signs[key].scale = Vector3(body.hand, body.arm, body.hand)
+		parts["ForearmR" if i else "ForearmL"].add_child(_signs[key])
+	for k: String in _signs:
+		if k.begins_with(str(i)): _signs[k].visible = k == key
 
 
 ## A place on or near the first rider's torso, on this one's. What was a thumb's width off the skin stays a thumb's width off.
@@ -144,10 +166,10 @@ func _limb(upper: String, lower: String, a: Vector3, target: Vector3, pole: Vect
 	return Transform3D(parts[lower].basis, end)
 
 
-func _body(hip: Vector3, spine: Basis, head_pitch: float, head_yaw := 0.0) -> void:
+func _body(hip: Vector3, spine: Basis, head_pitch: float, head_yaw := 0.0, head_roll := 0.0) -> void:
 	parts.Pelvis.transform = Transform3D(Basis().slerp(spine, 0.8), hip)       # hips follow the back, or they would come out through the shirt
 	parts.Torso.transform = Transform3D(spine, hip)
-	parts.Head.basis = Basis(Vector3.UP, head_yaw) * Basis(Vector3.RIGHT, head_pitch) * Basis.from_scale(Vector3.ONE * body.head)
+	parts.Head.basis = Basis(Vector3.UP, head_yaw) * Basis(Vector3.RIGHT, head_pitch) * Basis(Vector3.BACK, head_roll) * Basis.from_scale(Vector3.ONE * body.head)
 
 
 func _shoulder(i: int) -> Vector3:
@@ -295,15 +317,17 @@ func stand(phase: float, stride: float, crouch: float, grips := [], reach := 0.0
 	_show_lock(false)
 
 
-## Hanging around in the garage. w: how much (0..1) they are checking out each piece of gear, by category.
+## Hanging around in the garage. w: how much (0..1) they are checking out each piece of gear, by category. POSE: seconds since they were picked, see Poses.
 func idle(t: float, w: Dictionary) -> void:
 	var hat: float = w.get("HEADWEAR", 0.0)
 	var top: float = w.get("TOP", 0.0)
 	var pants: float = w.get("BOTTOM", 0.0)
 	var shoes: float = w.get("SHOES", 0.0)
 	var bag: float = w.get("BAG", 0.0)
-	var busy := clampf(hat + top + pants + shoes + bag, 0.0, 1.0)
 	var walk: float = w.get("WALK", 0.0)
+	var act := Poses.at(who, w.POSE) if "POSE" in w else {}
+	var pose: float = act.get("k", 0.0) * (1.0 - walk)
+	var busy := clampf(hat + top + pants + shoes + bag + pose, 0.0, 1.0)
 	var breath := sin(t * 1.7)
 	var sway := clampf(sin(t * 0.8) * 1.5, -1.0, 1.0) * (1.0 - 0.7 * busy) * (1.0 - walk)       # leans on one leg, then the other
 	var look := sin(t * 0.63)
@@ -312,10 +336,12 @@ func idle(t: float, w: Dictionary) -> void:
 	var itch := smoothstep(2.6, 3.6, turn) * (1.0 - smoothstep(5.5, 6.4, turn)) * (1.0 - busy) * (1.0 - walk)
 	var claw := smoothstep(0.9, 1.0, itch) * absf(sin((turn - 3.6) * PI / 0.95))      # two goes at it, with a rest between
 	var tap := smoothstep(6.8, 7.0, turn) * (1.0 - smoothstep(8.5, 8.7, turn)) * (1.0 - busy) * (1.0 - walk) * maxf(0.0, sin(t * 11.0))
-	var hip := Vector3(sway * 0.040 + body.stance.side - 0.055 * shoes, _tall(0.948) - 0.02 * walk + breath * 0.004 - 0.05 * pants - 0.03 * shoes, 0.07 * pants + 0.05 * shoes)
+	var hip: Vector3 = Vector3(sway * 0.040 + body.stance.side - 0.055 * shoes, _tall(0.948) - 0.02 * walk + breath * 0.004 - 0.05 * pants - 0.03 * shoes, 0.07 * pants + 0.05 * shoes) + act.get("hip", Vector3.ZERO) * pose
 	var bend: float = 0.03 + body.stance.lean * (1.0 - busy) + 0.06 * top + 0.44 * pants + 0.30 * shoes - 0.02 * breath
-	_body(hip, Basis(Vector3.UP, sway * 0.06 - 0.12 * bag) * Basis(Vector3.BACK, sway * 0.05 + body.stance.side * 1.6 - 0.05 * itch + 0.05 * shoes) * Basis(Vector3.RIGHT, -bend),
-		0.02 + 0.02 * breath - 0.30 * itch - 0.42 * top - 0.18 * pants - 0.30 * shoes + 0.06 * hat, glance + 0.10 * sin(t * 2.1) * top - 0.22 * shoes + 0.95 * bag)
+	bend = lerpf(bend, act.get("lean", 0.0), pose)
+	_body(hip, Basis(Vector3.UP, sway * 0.06 - 0.12 * bag + act.get("twist", 0.0) * pose) * Basis(Vector3.BACK, sway * 0.05 + body.stance.side * 1.6 - 0.05 * itch + 0.05 * shoes + act.get("roll", 0.0) * pose) * Basis(Vector3.RIGHT, -bend),
+		0.02 + 0.02 * breath - 0.30 * itch - 0.42 * top - 0.18 * pants - 0.30 * shoes + 0.06 * hat + act.get("nod", 0.0) * pose, glance + 0.10 * sin(t * 2.1) * top - 0.22 * shoes + 0.95 * bag + act.get("look", 0.0) * pose, act.get("tilt", 0.0) * pose)
+	parts.Head.set_surface_override_material(_face(), Psx.mat("face_%s_%s" % [who, act.face]) if pose > 0.4 and "face" in act else _plain)
 	if combed: hat_node.basis = Basis(Vector3.UP, 0.10 * sin(t * 5.0) * hat) * Basis(Vector3.RIGHT, 0.05 * sin(t * 5.0 + 1.0) * hat)
 	var clear: float = body.stance.arms + maxf(0.0, (Riders.table(body.trunk, 0.0)[0] + 0.06) - _joint(1).x - 0.02)       # wide hips push the arms out
 	var torso: Transform3D = parts.Torso.transform
@@ -327,8 +353,9 @@ func idle(t: float, w: Dictionary) -> void:
 		ankle = ankle.lerp(Vector3(s * 0.09, 0.10 + maxf(0.0, cos(ph)) * 0.16, -sin(ph) * 0.30), walk)
 		var up := shoes if i else 0.0                                     # hold one foot up and turn it about
 		ankle = ankle.lerp(Vector3(0.12, 0.40, -0.36), up)
+		if "feet" in act: ankle = ankle.lerp(act.feet[i], pose)
 		var e := _limb("ThighR" if i else "ThighL", "ShinR" if i else "ShinL", hip + Vector3(s * body.hip, -0.03, 0.0), ankle, Vector3(s * 0.18, 0.0, -1.0), THIGH * body.leg, SHIN * body.leg, false)
-		_foot(i, e.origin, -0.3 * cos(ph) * walk + up * 0.30 + (0.28 * tap if i == 0 else 0.0), -s * 0.22 + up * 0.55 * sin(t * 2.6))
+		_foot(i, e.origin, -0.3 * cos(ph) * walk + up * 0.30 + (0.28 * (tap + act.get("tap", 0.0) * pose) if i == 0 else 0.0), -s * 0.22 + up * 0.55 * sin(t * 2.6))
 		var shoulder := _shoulder(i)
 		var hand := shoulder + Vector3(s * (0.11 + 0.01 * breath + clear), -0.545 * body.arm, -0.05 + 0.02 * sway * s + 0.22 * sin(ph) * walk)
 		var pole := Vector3(s * 0.5, -0.1, 1.0)
@@ -343,11 +370,21 @@ func idle(t: float, w: Dictionary) -> void:
 				[bag if parts.has("Bag") else 0.0, torso * _on(Vector3(0.135, 0.40 + 0.02 * sin(t * 4.0), -0.175) if i else Vector3(-0.27, 0.06, 0.05)), Vector3(s, -0.6, 0.2)]]:                                       # thumb under the strap
 			hand = hand.lerp(k[1], k[0]) + Vector3(s * 0.20, 0.0, clampf((k[1].z - shoulder.z) / 0.08, -1.0, 1.0) * 0.10) * sin(PI * k[0])      # swing out and round, not through the body
 			pole = pole.lerp(k[2], k[0])
+		var does: Array = act.hands[i] if i < act.get("hands", []).size() else []
+		if does:
+			var goal: Vector3 = {"chest": torso * _on(does[1]), "shoulder": shoulder + does[1], "head": head * does[1]}[does[0]]
+			hand = hand.lerp(goal, pose) + Vector3(s * 0.10, 0.0, -0.08) * sin(PI * pose)
+			pole = pole.lerp(does[2], pose)
 		var far := shoulder.distance_to(hand)
 		var easy: float = (UPPER + FORE) * body.arm * 0.88
 		var spare := easy * 0.12                                    # an arm never quite straightens, or the elbow snaps in and out
 		if far > easy: hand = shoulder + (hand - shoulder) * (easy + spare * (1.0 - exp((easy - far) / spare))) / far
 		_limb("UpperArmR" if i else "UpperArmL", "ForearmR" if i else "ForearmL", shoulder, hand, pole, UPPER * body.arm, FORE * body.arm, true)
+		if does and does[3] != Vector3.ZERO:                          # turn the wrist until the palm, which is on the inside of the hand, faces the right way
+			var arm: MeshInstance3D = parts["ForearmR" if i else "ForearmL"]
+			var inside: Vector3 = -s * (does[3] - arm.basis.y * arm.basis.y.dot(does[3])).normalized()
+			arm.basis = arm.basis.slerp(Basis(inside, arm.basis.y, inside.cross(arm.basis.y)), pose)
+		_gesture(i, does[4] if does and pose > 0.5 else "")
 	_show_lock(false)
 
 

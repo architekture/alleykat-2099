@@ -24,8 +24,9 @@ def hair(name, color, light, seed, tips=None):
     if tips: [t.rect(x, 46 + r.integers(0, 10), 1, 20, tips, mix=.8) for x in range(64)]
     t.noise(5); out(t, name)
 
-def face(who, skin, seed, scalp, hue, brow, eyes, lips, lid="#3a241a", lash=0, brow_w=3, arch=1, shade=.80, extra=None, mouth=91, bones=False):
-    """scalp(t): what grows on it, in the color hue. lash: how much make-up. bones: light on the chin and cheekbones, shadow under them, for a head with a jaw of its own."""
+def face(who, skin, seed, scalp, hue, brow, eyes, lips, lid="#3a241a", lash=0, brow_w=3, arch=1, shade=.80, extra=None, mouth=91, bones=False, mood=""):
+    """scalp(t): what grows on it, in the color hue. lash: how much make-up. bones: light on the chin and cheekbones, shadow under them, for a head with a jaw of its own.
+    mood: a second face for the poses (scripts/poses.gd): "wink" or "doubt". Goes in face_<id>_<mood>."""
     t = Tex(128, 128, skin, seed=seed); D, L = dark(skin, shade), dark(skin, 1.12); t.noise(3).noise(3, 2)
     if bones:
         for s in (-1, 1): [soft(t, 64 + s * (12 + 3 * k), 121 - 3.2 * k, 7, 6, D, .30) for k in range(8)]; soft(t, 64 + s * 20, 76, 9, 5, L, .40)      # along the jaw, up to the ear
@@ -33,20 +34,25 @@ def face(who, skin, seed, scalp, hue, brow, eyes, lips, lid="#3a241a", lash=0, b
     else: soft(t, 64, 114, 26, 12, D, .55)
     soft(t, 64, 34, 30, 14, L, .35); [soft(t, 64 + s * 24, 84, 10, 18, D, .45) for s in (-1, 1)]; [soft(t, 64 + s * 11, 57, 11, 9, D, .55) for s in (-1, 1)]; [soft(t, 64 + s * 15, 73, 9, 7, "#d0604a", .16) for s in (-1, 1)]      # brow, jaw, cheeks, sockets
     bald = t.a[..., :3].copy(); scalp(t); H = rgb(hue) - rgb(skin); grown = np.clip((t.a[..., :3] - bald) @ H / (H @ H), 0, 1); grown[grown < .25] = 0
-    mask(who, grown, [(64 + s * 11 - 7, 56, 15, 7) for s in (-1, 1)], np.where(grown > .95, np.clip(t.a[..., :3].mean(-1) / rgb(hue).mean(), .55, 1.1), 1))
+    if not mood: mask(who, grown, [(64 + s * 11 - 7, 56, 15, 7) for s in (-1, 1)], np.where(grown > .95, np.clip(t.a[..., :3].mean(-1) / rgb(hue).mean(), .55, 1.1), 1))
     for s in (-1, 1):
-        cx = 64 + s * 11
-        for k in range(-7, 8):                                                    # eye: an almond, higher at the outside
+        cx = 64 + s * 11; shut = mood == "wink" and s > 0; lift = {"doubt": -4 if s > 0 else 3, "wink": 1 if s > 0 else -2}.get(mood, 0)
+        if shut: [t.rect(cx + k, round(61.5 - 2.4 * (1 - (k / 7.6) ** 2)), 1, 2, lid) for k in range(-7, 8)]
+        for k in range(-7, 8) if not shut else ():                                                    # eye: an almond, higher at the outside
             h = 3.3 * (1 - (k / 7.6) ** 2) ** .6; y = 59.5 - (.10 + .06 * (lash > 0)) * k * s; t.rect(cx + k, round(y - h), 1, max(1, round(2 * h)), "#f0eae0"); t.rect(cx + k, round(y - h) - 1, 1, 2 if lash else 1, lid)
-        blob(t, cx, 59.5, 3.0, 3.6, eyes); blob(t, cx, 59.5, 1.5, 1.9, "#0c0808"); t.rect(cx - 2, 57, 1, 1, "#ffffff"); t.rect(cx - 6, 56, 13, 1, lid); t.rect(cx - 5, 63, 11, 1, D, mix=.7)
+        if not shut: blob(t, cx, 59.5, 3.0, 3.6, eyes); blob(t, cx, 59.5, 1.5, 1.9, "#0c0808"); t.rect(cx - 2, 57, 1, 1, "#ffffff"); t.rect(cx - 6, 56, 13, 1, lid); t.rect(cx - 5, 63, 11, 1, D, mix=.7)
+        if mood == "doubt": t.rect(cx - 7, 55, 15, 2 if s > 0 else 3, dark(skin, .86)); t.rect(cx - 7, 57 if s > 0 else 58, 15, 1, lid)      # half a lid down
         if lash: [t.rect(cx + s * (6 + k), 57 - k, 1, 2, lid) for k in range(1 + lash)]
-        for k in range(-8, 8): y = 48.5 - arch * (1 - ((k * s - 2) / 8) ** 2) * 1.6 + .10 * abs(k); t.rect(cx + k, round(y), 1, max(1, brow_w - (1 if k * s > 4 else 0)), brow)
+        for k in range(-8, 8): y = 48.5 - arch * (1 - ((k * s - 2) / 8) ** 2) * 1.6 + .10 * abs(k) + lift; t.rect(cx + k, round(y), 1, max(1, brow_w - (1 if k * s > 4 else 0)), brow)
     t.rect(59, 62, 1, 12, D, mix=.35); t.rect(68, 62, 1, 12, D, mix=.35); n = 86 if bones else 78; t.rect(59, n, 10, 2, D); t.rect(60, n, 2, 2, dark(skin, .5)); t.rect(66, n, 2, 2, dark(skin, .5))
     w = 9; top, low = lips
-    for k in range(-w, w + 1): c = 1 - (k / (w + .6)) ** 2; dip = 1 if abs(k) < 2 else 0; t.rect(64 + k, round(mouth - 2.2 * c) + dip, 1, max(1, round(2.2 * c) - dip), top); t.rect(64 + k, mouth + 1, 1, max(1, round(3.2 * c)), low)
-    t.rect(64 - w, mouth, 2 * w + 1, 1, dark(top, .45)); soft(t, 64, mouth + 7, 7, 2.5, D, .6)
+    curl = {"wink": lambda k: -round(4.5 * (k / w) ** 2), "doubt": lambda k: round(-4 * k / w)}.get(mood, lambda k: 0)      # a grin, or a mouth to one side
+    for k in range(-w, w + 1): c = 1 - (k / (w + .6)) ** 2; dip = 1 if abs(k) < 2 else 0; y = mouth + curl(k); t.rect(64 + k, round(y - 2.2 * c) + dip, 1, max(1, round(2.2 * c) - dip), top); t.rect(64 + k, y + 1, 1, max(1, round(3.2 * c)), low)
+    for k in range(-w, w + 1): t.rect(64 + k, mouth + curl(k), 1, 1, dark(top, .45))
+    soft(t, 64, mouth + 7, 7, 2.5, D, .6)
     if extra: extra(t)
-    out(t, "face_" + who)
+    out(t, "face_" + who + ("_" + mood if mood else ""))
+    if mood: return
     out(Tex(32, 32, skin, seed=seed + 1).noise(5).shade_v(1.05, .90), "skin_" + who)
 
 def mask(who, hair, eyes, shade=1.0):
@@ -103,7 +109,7 @@ def mina():
             for x in range(128):
                 edge = 34 if 39 < x < 89 else (52 if 28 < x < 100 else 72)
                 if y < edge: t.a[y, x, :3] = (rgb(S) * .36 + rgb("#2a2426") * .64) * (.84 + .24 * r.random())                                    # a number two, skin showing through
-    face("mina", S, 820, scalp, "#2a2426", "#241c1e", "#2e1c14", ("#a03440", "#bc4a50"), lid="#120e12", lash=3, brow_w=2, arch=.9, extra=lambda t: t.rect(72, 91, 1, 2, "#5a3a2a"), mouth=97, bones=True)      # eyeliner like a stage light, a mole over the lip
+    for mood in ("", "wink"): face("mina", S, 820, scalp, "#2a2426", "#241c1e", "#2e1c14", ("#a03440", "#bc4a50"), lid="#120e12", lash=3, brow_w=2, arch=.9, extra=lambda t: t.rect(72, 91, 1, 2, "#5a3a2a"), mouth=97, bones=True, mood=mood)      # eyeliner like a stage light, a mole over the lip
     def ink(t):
         I = "#2a2c36"; [t.rect(x * 4, y * 4 + 40, 4, 4, I) for x in range(16) for y in range(3) if (x + y) % 2]; t.rect(0, 38, 64, 1, I); t.rect(0, 53, 64, 1, I)                 # two-tone, all the way round
         say(t, "1040", 32, 10, I, 1, 2); t.line(16, 30, 30, 26, I); t.line(48, 30, 34, 26, I); t.circle(16, 30, 1.6, I); t.circle(48, 30, 1.6, I)               # the tax form, over crossed drumsticks
@@ -119,7 +125,7 @@ def odarka():
     S, H = "#efc6a4", "#cda55c"
     def scalp(t): t.rect(0, 0, 128, 33, dark(H, .97)); [t.rect(x, 24, 1, 8 + x * 5 % 4, dark(H, .84 + .05 * (x * 3 % 5)), mix=.7) for x in range(30, 98)]; t.rect(0, 33, 27, 31, dark(H, .80)); t.rect(101, 33, 27, 31, dark(H, .80)); t.rect(0, 64, 14, 22, dark(H, .66)); t.rect(114, 64, 14, 22, dark(H, .66))
     def sun(t): [t.rect(x, 71 + (x * 7 % 4), 1, 1, dark(S, .80)) for x in (47, 50, 53, 56, 72, 75, 79, 82)]; [soft(t, 64 + s * 17, 75, 9, 6, "#e0705c", .22) for s in (-1, 1)]      # freckles, and pink from the wind
-    face("odarka", S, 830, scalp, H, "#94703c", "#4686c4", ("#b25a58", "#d07c74"), lid="#5a3c2c", lash=1, brow_w=2, arch=1.4, extra=sun, mouth=97, bones=True)
+    for mood in ("", "doubt"): face("odarka", S, 830, scalp, H, "#4a2f14" if mood else "#94703c", "#4686c4", ("#b25a58", "#d07c74"), lid="#5a3c2c", lash=1, brow_w=5 if mood else 2, arch=1.4, extra=sun, mouth=97, bones=True, mood=mood)
     def ink(t):
         I, R = "#2a2c38", "#b82c34"
         for x in range(0, 64, 8):                                                 # a cross-stitched band

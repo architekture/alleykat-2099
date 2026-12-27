@@ -4,6 +4,7 @@
 The number also lives in `project.godot` (`config/version`), and each version from 0.2.9 on has a git tag. Earlier ones were counted afterwards from the request history and have no save point.
 
 ## 2026-12-27
+- **0.4.14** Riders no longer whirl round when you switch between them. Each one strikes a pose instead, then goes back to standing around: Gus comes up with empty pockets, Vik plays the bass, Sol cracks a fist into her palm, Mina throws a peace sign, Odarka crosses her arms and does not believe you, Walker checks the time and waves it off
 - **0.4.13** Two more carbon frames: Fudge Factor in matte hi-viz yellow with black claw marks, and Noble Gas in pearl white with flakes that glitter as it turns. The black Noble Gas gets a glossy clear coat that changes color with the angle, like oil on water
 - **0.4.12** Fudge Factor rebuilt after a real track bike: a deep drop-shaped head tube, webbed joints where the tubes meet, a fork and stays that sit close to the wheels, and new paint, deep teal over black with lettering the colors of an oil slick
 - **0.4.11** Fudge Factor's down tube is straight, with daylight between it and the front tire

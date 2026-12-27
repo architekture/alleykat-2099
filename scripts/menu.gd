@@ -73,7 +73,8 @@ var _walk := 0.0            # how much the rider is walking, 0..1, and how far t
 var _step := 0.0
 var _heading := PI
 var shade: Node3D
-var _spin := 0.0            # whoever was just picked turns to face you
+var _picked := INF          # seconds since somebody else was picked: first they strike a pose
+var _idle := 0.0            # when whoever is there started standing around
 var rack := []              # what is on the rack: places in Game.PARTS, all of one type
 var rack_row := 0           # the row it folded out of
 var pick := -1             # which of them you are looking at, or -1: the rack is closed
@@ -697,8 +698,10 @@ func _process(dt: float) -> void:
 	for cat in fuss: w[cat] = smoothstep(0.0, 1.0, fuss[cat])
 	_stroll(dt, w)
 	for cat in fuss: w[cat] *= 1.0 - _walk                  # get there first, then see to the hat
-	rig.rotation.y += 2.3 * w.BAG - 2.4 * _spin * _spin
-	rig.idle(t, w)
+	rig.rotation.y += 2.3 * w.BAG
+	_picked = INF if _walk == 1.0 else _picked + dt           # no time to pose on the way to the clothes
+	if _picked < Poses.LENGTH[Game.rider]: w.POSE = _picked
+	rig.idle(t - _idle, w)
 
 
 ## Between the chart and the rail they walk, so there is only ever one of them in the room.
@@ -709,7 +712,6 @@ func _stroll(dt: float, w: Dictionary) -> void:
 	var go := minf(minf(3.4, 0.5 + far * 6.0) * dt, far)
 	if far > 0.0: rig.position += way / far * go
 	_step += go * 4.2
-	_spin = move_toward(_spin, 0.0, dt * 1.8)
 	if far > 0.25: _heading = lerp_angle(_heading, atan2(-way.x, -way.z), 1.0 - exp(-14.0 * dt))
 	else: _heading = lerp_angle(_heading, PI, 1.0 - exp(-8.0 * dt))
 	rig.rotation.y = _heading
@@ -1118,7 +1120,8 @@ func _be(id: String) -> void:
 	if id == Game.rider: return
 	Game.rider = id
 	_dress()
-	_spin = 1.0
+	_picked = 0.0
+	_idle = t + Poses.LENGTH[id]
 
 
 func _inspect() -> void:
