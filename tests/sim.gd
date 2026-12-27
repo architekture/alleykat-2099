@@ -2786,15 +2786,19 @@ func hops() -> void:
 		put(Vector2(0, -600), Vector2.DOWN, 3, 12.0)
 		p.balance = 100.0
 		Input.action_press("hop")
-		var out := {"high": 0.0, "long": 0, "h": p.heading, "shadow": 0.0, "nose": 0.0, "level": 0.0}
+		var out := {"high": 0.0, "long": 0, "h": p.heading, "shadow": 0.0, "nose": 0.0, "level": 0.0, "drop": 0.0}
+		var last := 0.0
 		for i in 40:
 			if i == hold: Input.action_release("hop")
 			await get_tree().physics_frame
 			out.high = maxf(out.high, p.position.y - CityMap.height(p.pos))
 			out.shadow = maxf(out.shadow, absf((p.transform * p._shadow.transform.origin).y - p._level - p._shadow_up) + absf((p.transform.basis * p._shadow.basis).y.y - 1.0))
-			out.long += int(p.hop > 0.0)
+			out.long += int(p.hop)
+			out.drop = maxf(out.drop, last - p.air())
+			last = p.air()
+			if i == 1: out.first = p.air()
 			out.nose = maxf(out.nose, absf(p.basis.z.y))
-			if p.hop > 0.7: out.level = maxf(out.level, absf(p.basis.z.y))
+			if p.hop and p._top > 0.0 and p._hop_t > 0.2: out.level = maxf(out.level, absf(p.basis.z.y))
 		return out
 	for k in 3:
 		Game.difficulty = k
@@ -2805,10 +2809,14 @@ func hops() -> void:
 		var o: Bike = r._add_bike("LYING", Game.outfit())
 		if k == 0:
 			o.place_at(Vector2(200, -600), 0.0)
-			var one: Dictionary = await wave.call(3)
-			check(absf(one.high - 0.6) < 0.02 and one.long in range(26, 29) and one.shadow < 0.01, "a tap is %.2f m high and takes %.2f s, and the shadow stays down" % [one.high, one.long / 60.0])
+			var one: Dictionary = await wave.call(4)
+			check(one.high < 0.45 and one.long in range(14, 18) and one.first > 0.05 and one.shadow < 0.01, "a tap leaves the ground at once, is %.2f m high and takes %.2f s, and the shadow stays down" % [one.high, one.long / 60.0])
 			check(one.nose > 0.03 and one.nose < 0.12 and one.level < 0.005, "  the front wheel leads by %.0f degrees at most, and both land together" % rad_to_deg(asin(one.nose)))
 			check(p.balance < 80.0 and p.balance > 60.0 and p.speed() > 9.0, "  it costs balance (%d left)" % p.balance)
+			Input.action_press("hop")
+			await ticks(2)
+			Input.action_release("hop")
+			while p.hop: await get_tree().physics_frame
 			var low := INF
 			var back := 0.0
 			for i in 40:
@@ -2819,21 +2827,21 @@ func hops() -> void:
 				back = maxf(back, y - low)
 			check(back > 0.12 and back < 0.30, "  the legs take the landing, and push back up %.0f cm" % (back * 100.0))
 			var got := []
-			for t in [1, 5, 8, 10, 13, 16, 30]: got.append(await wave.call(t))
+			for t in range(1, 25): got.append(await wave.call(t))
 			var highs := got.map(func(o_: Dictionary) -> float: return snappedf(o_.high, 0.01))
 			var longs := got.map(func(o_: Dictionary) -> int: return o_.long)
-			var rising := range(1, got.size()).all(func(n: int) -> bool: return highs[n] >= highs[n - 1] and longs[n] >= longs[n - 1])
-			check(rising and highs[0] == 0.6 and highs[-1] == 0.8 and longs[-1] in range(35, 38) and highs[3] > 0.65 and highs[3] < 0.75, "  the longer you hold on, the higher and longer: %s m, %s ticks" % [highs, longs])
+			var rising := range(1, got.size()).all(func(n: int) -> bool: return highs[n] >= highs[n - 1] and longs[n] >= longs[n - 1] - 1)
+			check(rising and highs[-1] == 0.8 and longs[-1] in range(35, 38) and highs[7] < 0.65 and longs[7] < 26 and got.all(func(o_: Dictionary) -> bool: return o_.drop < 0.15), "  the longer you hold on, the higher and longer: %s m, %s ticks" % [highs, longs])
 			put(Vector2(0, -600), Vector2.DOWN, 3, 12.0)
 			Input.action_press("hop")
 			await ticks(2)
 			Input.action_release("hop")
-			while p._hop_t < 0.36: await get_tree().physics_frame
+			while p._top == 0.0 or p._hop_t < p._top + p._fall - 0.05: await get_tree().physics_frame
 			Input.action_press("hop")
 			await ticks(2)
 			Input.action_release("hop")
 			await ticks(8)
-			check(p.hop > 0.0 and p._hop_t < 0.2, "  pressed just before touching down, it goes up again")
+			check(p.hop and p._hop_t < 0.2, "  pressed just before touching down, it goes up again")
 			await ticks(40)
 		var ride := func(v: float, early: float, across: bool, them := 0) -> Dictionary:      # early: seconds before we get there that we jump, or -1. them: 0 a bike, 1 a person
 			var at := Vector2(0, -560)
@@ -2863,11 +2871,13 @@ func hops() -> void:
 			var slow := v
 			for i in 100:
 				p.vel = Vector2.DOWN * maxf(p.speed(), 0.0) if p.state == Bike.S.RIDE else p.vel
-				if early >= 0.0 and i == int((1.0 - early) * 60.0): p.jump()
+				if early >= 0.0 and i == int((1.0 - early) * 60.0): Input.action_press("hop")
+				if early >= 0.0 and i == int((1.0 - early) * 60.0) + 6: Input.action_release("hop")      # a tap
 				await get_tree().physics_frame
 				slow = minf(slow, p.speed())
 				if p.pos.y > at.y + 2.5 or p.crashes > 0: break
 			axis(JOY_AXIS_TRIGGER_RIGHT, 0.0)
+			Input.action_release("hop")
 			return {"down": p.crashes > 0, "v": slow}
 		for them in 2:
 			var what := "a person" if them else "a bike"
@@ -2884,7 +2894,7 @@ func hops() -> void:
 				var e := i * 0.05
 				var a: Dictionary = await ride.call(12.0, e, true)
 				if not a.down: good.append(e)
-			check(good.size() >= 6, "  with a tap, you can jump anywhere from %.2f to %.2f s before it" % [good[0], good[-1]])
+			check(good.size() >= 5, "  with a tap, you can jump anywhere from %.2f to %.2f s before it" % [good[0], good[-1]])
 		p.state = Bike.S.RIDE                                      # and the other way round: somebody rides into yours
 		o.is_player = false
 		o.place_at(Vector2(0, -575), PI)

@@ -257,7 +257,7 @@ func _avoid(b: Bike, v: float) -> void:
 				if i == 1: threat = true
 		if absf(d.dot(r)) < 1.0 and fwd < 1.3 + v * 0.15 and not o in _judged:      # too late to go round
 			_judged[o] = true
-			if randf() < HOPS: b.jump(Bike.HOP_HOLD.y * (randf() if v > 9.0 else 1.0))
+			if randf() < HOPS: b.jump(randf() * Bike.HOP_TIME * 0.5)
 	if threat or cost[0] > 2.0:
 		var best := 0
 		for i in lines.size():

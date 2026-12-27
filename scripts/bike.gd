@@ -20,10 +20,12 @@ const AERO_GRIP := 0.12
 const KERB := 0.15
 const STEEP := 0.12           # a slope that gives the gearing its full effect
 const CLIMB := 0.09           # and what that is, as a share of top speed
-const HOP_HIGH := Vector2(0.60, 0.80)      # metres, for a tap and for a long press. In between, it follows how long you hold on
-const HOP_TIME := Vector2(0.45, 0.60)      # seconds in the air
-const HOP_HOLD := Vector2(0.08, 0.25)      # seconds on the button: up to here it is a tap, and from here on there is no more to get
-const HOP_EARLY := 0.15                    # a press this long before touchdown still counts
+const HOP_HIGH := 0.80        # metres and seconds, holding on all the way up
+const HOP_TIME := 0.60
+const HOP_LEAST := 0.38       # metres, for the shortest tap
+const HOP_CUT := 0.05         # seconds it goes on rising once you let go
+const HOP_DROP := 45.0        # m/s2 coming down from a tap. The longer you held on, the gentler
+const HOP_EARLY := 0.08       # a press this long before touchdown still counts
 const HOP_COST := 30.0        # balance
 const LAND_TIME := 0.50
 const FRESH := 0.35           # seconds before a bike or a person that has just gone down is in anybody's way
@@ -65,11 +67,12 @@ var place := 0
 var invuln := 0.0
 var skidding := false
 var slide := 0.0          # seconds in the current powerslide
-var hop := 0.0            # 0 on the ground, else 0..1 through the jump
+var hop := false
 var _hop_t := 0.0         # seconds since take-off
-var _held := 0.0          # and how many of them the button was down for
-var _hold_for := 0.0      # the same for a rival, who decides on take-off
-var _top := 0.0           # when it stopped rising, 0 until then
+var _hold_for := 0.0      # how many of them a rival holds on for
+var _high := 0.0          # where it will stop rising, 0 while you hold on
+var _top := 0.0           # when it did, 0 until then
+var _fall := 0.0          # and how long the way down takes
 var _up := 0.0            # metres off the ground
 var _rise := 0.0          # and m/s upwards
 var _hop_due := 0.0       # pressed in the air: seconds it still counts for
@@ -206,7 +209,7 @@ func _physics_process(dt: float) -> void:
 	swing_cd = maxf(0.0, swing_cd - dt)
 	balance = minf(100.0, balance + 9.0 * dt)
 	_hop_due = maxf(0.0, _hop_due - dt)
-	if hop > 0.0: _hopping(dt)
+	if hop: _hopping(dt)
 	match state:
 		S.GRID:
 			_read_input(dt)
@@ -284,8 +287,8 @@ func _drive(dt: float) -> void:
 	steer = move_toward(steer, steer_in, dt * (7.0 if absf(steer_in) > 0.05 else 9.0))
 	var f := forward()
 	var v := vel.dot(f)
-	skidding = skid > 0.12 and v > 1.5 and hop <= 0.0
-	var flat := aero and not skidding and hop <= 0.0 and swing <= 0.0 and eating <= 0.0 and v > 4.0      # needs both hands and your weight still
+	skidding = skid > 0.12 and v > 1.5 and not hop
+	var flat := aero and not skidding and not hop and swing <= 0.0 and eating <= 0.0 and v > 4.0      # needs both hands and your weight still
 	tuck = move_toward(tuck, 1.0 if flat else 0.0, dt * (2.6 if flat else 4.5))
 	var worn := lerpf(0.86, 1.0, clampf(hp / 50.0, 0.0, 1.0))
 	var vmax := top * worn * (1.0 + surge) * (1.0 + AERO_TOP * tuck) * (1.0 + maxf(0.06 if boost > 0.0 else 0.0, maxf(_rule("pull", DRAFT_TOP) * draft, fuel_top if fuel > 0.0 else 0.0)))
@@ -295,7 +298,7 @@ func _drive(dt: float) -> void:
 	if skidding:                                         # no brakes: lock the cranks and drag the rear tyre
 		v -= skid * lerpf(10.5, 4.2, absf(steer)) * dt
 		if throttle > 0.1 and absf(steer) > 0.3: v += accel * 0.35 * throttle * dt
-	elif hop > 0.0: pass                                 # nothing to push against
+	elif hop: pass                                 # nothing to push against
 	elif throttle > 0.02 and v < vmax * throttle:
 		v += accel * throttle * push * maxf(0.10, 1.0 - pow(maxf(v, 0.0) / vmax, 1.8)) * dt
 	else:
@@ -304,10 +307,10 @@ func _drive(dt: float) -> void:
 	vmax *= 1.0 + clampf(-_slope * 0.6, 0.0, 0.14)          # spinning out downhill
 	if CityMap.on_rail(pos) and not CityMap.on_road(pos): vmax *= 0.72      # loose dirt off the tarmac
 	if v > vmax: v = move_toward(v, vmax, 7.0 * dt)         # shoves and slides can't leave you above top speed for long
-	if skid > 0.12 and v <= 1.5 and hop <= 0.0: v = move_toward(v, 0.0, 8.0 * dt)
+	if skid > 0.12 and v <= 1.5 and not hop: v = move_toward(v, 0.0, 8.0 * dt)
 	var rate := lerpf(2.5, 1.12, clampf(v / 21.0, 0.0, 1.0)) * turn * (1.0 - AERO_TURN * tuck)
 	if skidding: rate *= 1.0 + 0.95 * skid
-	if hop > 0.0: rate *= 0.3
+	if hop: rate *= 0.3
 	rate *= clampf(v / 3.0, 0.35, 1.0)
 	var side := vel - f * vel.dot(f)
 	vel = f * v + side
@@ -317,7 +320,7 @@ func _drive(dt: float) -> void:
 	var along := vel.dot(f)
 	var lat := vel - f * along
 	var k := grip * (1.0 - AERO_GRIP * tuck) if not skidding else lerpf(grip, 1.5, minf(1.0, skid * 1.3))
-	if hop > 0.0: k = 0.0
+	if hop: k = 0.0
 	var kept := lat * exp(-k * dt)
 	if along < vmax:                                     # grip turns a slide back into speed, but only up to top speed: rubbing along a car must not be a free boost
 		along = minf(vmax, along + (lat.length() - kept.length()) * (0.62 if throttle > 0.1 else 0.3))
@@ -398,45 +401,49 @@ func _collide(dt: float) -> void:
 
 ## Up and over, any time you like, and further the longer you hold on. It costs balance, so the next U-lock finds you wobbling.
 func jump(hold := 0.0) -> void:
-	if hop > 0.0 or state != S.RIDE: return
-	hop = 0.001
+	if hop or state != S.RIDE: return
+	hop = true
 	_hop_t = 0.0
-	_held = 0.0
 	_hold_for = hold
+	_high = 0.0
 	_hop_due = 0.0
 	_top = 0.0
 	_up = 0.0
-	_rise = 4.0 * HOP_HIGH.x / HOP_TIME.x
+	_rise = 4.0 * HOP_HIGH / HOP_TIME
 	balance = maxf(1.0, balance - HOP_COST)
 	event.emit("hop", {})
+	_hopping(get_physics_process_delta_time())           # off the ground in the same step as the press
 
 
-## Every hop starts out as a long one. Letting go of the button brings the top of it down to what you held on for.
+## Every hop starts out as a long one. Letting go on the way up cuts it short there and then, and brings you down faster.
 func _hopping(dt: float) -> void:
-	var on := _held == _hop_t and (Input.is_action_pressed("hop") if is_player and not ai else _hop_t < _hold_for)
-	_hop_t += dt
-	if on: _held = _hop_t
-	var far := 1.0 if on else clampf(inverse_lerp(HOP_HOLD.x, HOP_HOLD.y, _held), 0.0, 1.0)
-	var high := lerpf(HOP_HIGH.x, HOP_HIGH.y, far)
-	var long := lerpf(HOP_TIME.x, HOP_TIME.y, far)
 	if _top == 0.0:
-		var pull := _rise * _rise / (2.0 * maxf(0.001, high - _up))      # what stops it exactly there
-		if _rise > pull * dt:
+		var on := Input.is_action_pressed("hop") if is_player and not ai else _hop_t < _hold_for
+		if not on and _high == 0.0:
+			_high = minf(HOP_HIGH, maxf(HOP_LEAST, _up + _rise * HOP_CUT * 0.5))
+			_fall = sqrt(2.0 * _high / lerpf(HOP_DROP, 8.0 * HOP_HIGH / (HOP_TIME * HOP_TIME), minf(1.0, _hop_t / (HOP_TIME * 0.5))))
+		var to := _high if _high > 0.0 else HOP_HIGH
+		var pull := _rise * _rise / (2.0 * maxf(0.001, to - _up))      # what stops it exactly there
+		_hop_t += dt
+		if _rise > pull * dt and to - _up > 0.002:
 			_up += (_rise - pull * dt * 0.5) * dt
 			_rise -= pull * dt
 		else:
-			_up = high
+			_up = to
 			_top = _hop_t
-	else: _up = high * (1.0 - pow((_hop_t - _top) / (long - _top), 2.0))
-	hop = _hop_t / long
-	if hop >= 1.0:
-		hop = 0.0
+			if _high == 0.0: _fall = HOP_TIME * 0.5
+			_high = to
+	else:
+		_hop_t += dt
+		_up = _high * (1.0 - pow((_hop_t - _top) / _fall, 2.0))
+	if _top > 0.0 and _hop_t >= _top + _fall:
+		hop = false
 		event.emit("land", {})
 
 
 ## How far off the ground.
 func air() -> float:
-	return _up if hop > 0.0 else 0.0
+	return _up if hop else 0.0
 
 
 ## In the road, for others to get over or round, until it is picked up.
@@ -458,7 +465,7 @@ func pass_over(what: Object, here: bool, fresh: bool) -> void:
 	if what in _under: return
 	_under[what] = true
 	var v := speed()
-	if fresh or hop > 0.0 or invuln > 0.0 or state != S.RIDE or v < 2.0: return
+	if fresh or hop or invuln > 0.0 or state != S.RIDE or v < 2.0: return
 	_end_boost()
 	if v > _rule("bump", 4.5) and (race.rules.trip or not is_player):
 		if what is Bike and what.is_player and race.rules.trap:
@@ -614,7 +621,7 @@ func crash(kind: String, n: Vector2, hit: float) -> void:
 	tuck = 0.0
 	aero = false
 	slide = 0.0
-	hop = 0.0
+	hop = false
 	_under.clear()
 	skidding = false
 	_tumble = 0.0
@@ -711,7 +718,7 @@ func respawn() -> void:
 	heading = atan2(-d.x, -d.y)
 	vel = d * 3.0
 	invuln = 2.5
-	hop = 0.0
+	hop = false
 	_moved = true
 
 
@@ -786,9 +793,9 @@ func _pose(dt: float) -> void:
 	_level = clampf(move_toward(_level, ground, maxf(dt, 0.02) * 2.5), ground - KERB, ground + KERB)
 	position = Vector3(pos.x, _level + air(), pos.y)
 	_tilt = lerpf(_tilt, atan(_slope), 1.0 - exp(-8.0 * dt))
-	var pitch := 0.10 * smoothstep(0.0, 0.09, _hop_t) * (1.0 - smoothstep(0.09, 0.26, _hop_t)) if hop > 0.0 else 0.0      # front wheel up a touch first, level from the top on, so both land together
-	_landed = 0.0 if hop > 0.0 else move_toward(_landed, 1.0, dt / LAND_TIME)
-	if hop > 0.0: _off_seat = move_toward(_off_seat, 1.0, dt / 0.14)
+	var pitch := 0.10 * smoothstep(0.0, 0.07, _hop_t) * (1.0 - smoothstep(0.07, 0.20, _hop_t)) if hop else 0.0      # front wheel up a touch first, level from the top on, so both land together
+	_landed = 0.0 if hop else move_toward(_landed, 1.0, dt / LAND_TIME)
+	if hop: _off_seat = move_toward(_off_seat, 1.0, dt / 0.09)
 	else: _off_seat = 1.0 - 2.0 * smoothstep(0.0, 0.28, _landed) + 1.5 * smoothstep(0.28, 0.65, _landed) - 0.5 * smoothstep(0.65, 1.0, _landed)      # the legs give, push back, then sit
 	var bow := pitch + 0.45 * maxf(0.0, -_off_seat)       # and the elbows with them
 	rotation = Vector3(_tilt + pitch, heading, 0)
