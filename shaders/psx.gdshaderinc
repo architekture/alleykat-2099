@@ -16,6 +16,9 @@ uniform vec4 dye : source_color = vec4(1.0);
 #endif
 #ifdef SHINY
 uniform float polish = 1.0;      // 1 a mirror, 0 plain paint
+uniform float film = 0.0;        // a clear coat like oil on water: its color depends on where you stand, and it covers most at a slant
+uniform float flake = 0.0;       // glitter in the paint, a flake every 8 mm, each lit from its own angle
+varying vec3 spot;
 #endif
 varying vec3 warped;
 
@@ -24,6 +27,9 @@ void vertex() {
 	view.xyz *= 1.0 - pull;
 	POSITION = PROJECTION_MATRIX * view;
 	UV += scroll * TIME;
+#ifdef SHINY
+	spot = VERTEX;
+#endif
 	float w = max(-view.z, 0.05);
 	warped = vec3(UV * w, w);
 }
@@ -40,12 +46,19 @@ void fragment() {
 #endif
 #ifdef SHINY
 	vec3 up = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz), sun = normalize((VIEW_MATRIX * vec4(-0.55, 0.62, 0.56, 0.0)).xyz);
-	vec3 r = reflect(-VIEW, normalize(NORMAL));
+	vec3 n = normalize(normalize(NORMAL) + film * 0.12 * sin(spot.yzx * 19.0 + spot.zxy * 11.0));      // clear coat is never quite flat: something for the light to slide over
+	vec3 r = reflect(-VIEW, n);
 	float high = dot(r, up);
 	float sky = mix(0.48, 1.25, smoothstep(-0.22, 0.10, high)) * mix(1.0, 0.62, smoothstep(0.25, 0.95, high));      // dark street, bright horizon, duller overhead
 	float spark = max(pow(max(dot(r, sun), 0.0), 36.0), 0.7 * pow(max(dot(r, normalize(-sun + up * 1.4)), 0.0), 20.0));      // the sun, and whatever is lit up across the road
+	float slant = 1.0 - abs(dot(n, VIEW));
+	vec3 oil = 0.5 + 0.5 * cos(TAU * (slant * 1.3 + high * 0.35 + (spot.y - spot.z) * 0.9 + vec3(0.0, 0.33, 0.67)));
+	float light = dot(c, vec3(0.333));      // over dark paint it glows, over white it only tints
+	c = mix(c, c * mix(0.45, 0.74, light) + oil * mix(0.6, 0.36, light), film * mix(0.36, 1.0, smoothstep(0.0, 0.7, slant)));
+	float lit = fract(fract(sin(dot(floor(spot * 125.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453) + slant * 5.0 + high * 3.0);
+	vec3 glint = mix(oil, vec3(1.0), 0.5) * flake * smoothstep(0.91, 1.0, lit) * (1.0 - smoothstep(1.2, 2.6, length(fwidth(spot)) * 125.0));
 	c *= mix(1.0, sky, polish);
-	EMISSION = (c * 0.35 + mix(c, vec3(1.0), 0.65) * spark * 1.1) * polish;
+	EMISSION = (c * 0.35 + mix(c, vec3(1.0), 0.65) * spark * 1.1) * polish + glint;
 #endif
 	if (cutout) { if (t.a < 0.45) discard; }
 	else { EMISSION += c * (1.0 - t.a) * glow; }

@@ -85,32 +85,50 @@ def oil(w, h):
     """What a drop of oil does on a puddle."""
     C = np.array([rgb(c) for c in ("#ffb070", "#ff8898", "#c888f0", "#60a8ff", "#50e0c0", "#c8e868", "#ffc858")]); yy, xx = np.mgrid[0:h, 0:w]; k = (xx * .05 + yy * .09 + .9 * np.sin(xx * .045)) % len(C); i = k.astype(int); return C[i] * (1 - k % 1)[..., None] + C[(i + 1) % len(C)] * (k % 1)[..., None]
 
+def sign(t, m, x, y, side, sx, sy, lean=0, color=None):
+    """Lettering on both sides of a blade(), the right way up on each. y: the first edge of the tube, side: how deep it is. No color: oil."""
+    m = np.pad(m.repeat(sy, 0).repeat(sx, 1), ((0, 0), (0, lean))); h, w = m.shape; m = np.array([np.roll(r, round(lean * (1 - j / h))) for j, r in enumerate(m)]); c = oil(w, h) if color is None else np.broadcast_to(rgb(color), (h, w, 3))
+    for q, p, top in ((m, c, y + (side - h) // 2), (m[::-1, ::-1], c[::-1, ::-1], y - side + (side - h) // 2)): at = t.a[top:top + h, x:x + w]; at[q, :3] = p[q]
+
+def shard(t, y, side, color, *pts):
+    """A patch with these corners on both sides of a blade(): along the tube, and down from its first edge."""
+    yy, xx = np.mgrid[0:side, 0:t.w] + .5; hit = np.zeros(yy.shape, bool)
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:] + pts[:1]):
+        if y0 != y1: hit ^= ((y0 <= yy) != (y1 <= yy)) & (xx < x0 + (yy - y0) / (y1 - y0) * (x1 - x0))
+    t.a[y:y + side][hit, :3] = rgb(color); t.a[y - side:y][hit[::-1], :3] = rgb(color)
+
 def fudge():
-    """Deep teal over black, lettered in oil. 256 x 512, laid out for blade(): down tube, top tube, plain black, chain stays, fork."""
-    t = Tex(256, 512, "#125a72", seed=509); K = "#1c2028"
-    for y in range(64): glow = .55 * np.exp(-((y - 13) / 9) ** 2); [t.rect(0, q, 256, 1, "#58b8d0", mix=glow) for q in (64 + y, 63 - y, 192 + y, 191 - y)]      # light along the shoulder of a tube
-    def sign(m, x, y, side, sx, sy, lean=0, color=None):                          # y: the first edge of the tube, side: how deep the tube is. On both sides, the right way up on each
-        m = np.pad(m.repeat(sy, 0).repeat(sx, 1), ((0, 0), (0, lean))); h, w = m.shape; m = np.array([np.roll(r, round(lean * (1 - j / h))) for j, r in enumerate(m)]); c = oil(w, h) if color is None else np.broadcast_to(rgb(color), (h, w, 3))
-        for q, p, top in ((m, c, y + (side - h) // 2), (m[::-1, ::-1], c[::-1, ::-1], y - side + (side - h) // 2)): at = t.a[top:top + h, x:x + w]; at[q, :3] = p[q]
-    t.rect(0, 0, 38, 128, K); sign(fat_mask("FUDGE"), 50, 64, 64, 4, 7, 12); sign(text_mask("L8"), 5, 192, 52, 2, 3)
-    t.rect(0, 256, 256, 128, K); sign(text_mask("+/-3%"), 76, 352, 32, 3, 3, 5)
-    x = np.linspace(0, 1, 256)[None, :, None]; t.a[384:512, :, :3] = rgb("#40a2c2") * (1 - x) + rgb("#1c6c88") * x; sign(fat_mask("FUDGE"), 74, 448, 64, 2, 4, 6, "#0c3444")
+    """256 x 640, laid out for blade(), two sides each: down tube, top tube, seat tube with seat stays and post, chain stays, fork, head tube.
+    Deep teal over black, lettered in oil. And what road crews wear, clawed by something."""
+    t = Tex(256, 640, "#125a72", seed=509); K = "#1c2028"
+    for y in range(64): glow = .55 * np.exp(-((y - 13) / 9) ** 2); [t.rect(0, q, 256, 1, "#58b8d0", mix=glow) for m in (64, 192, 576) for q in (m + y, m - 1 - y)]      # light along the shoulder of a tube
+    t.rect(0, 0, 38, 128, K); sign(t, fat_mask("FUDGE"), 50, 64, 64, 4, 7, 12); sign(t, text_mask("L8"), 5, 192, 52, 2, 3)
+    t.rect(0, 256, 256, 128, K); sign(t, text_mask("+/-3%"), 76, 352, 32, 3, 3, 5)
+    x = np.linspace(0, 1, 256)[None, :, None]; t.a[384:512, :, :3] = rgb("#40a2c2") * (1 - x) + rgb("#1c6c88") * x; sign(t, fat_mask("FUDGE"), 74, 448, 64, 2, 4, 6, "#0c3444")
     t.noise(3); out(t, "satin_fudge")
 
+    K = "#121214"; t = Tex(256, 640, "#dcf400", 215, seed=516)                    # alpha: it glows a little, as such colors do
+    shard(t, 64, 64, K, (0, 0), (42, 0), (28, 64), (0, 64)); shard(t, 64, 64, K, (47, 0), (52, 0), (38, 64), (33, 64)); sign(t, fat_mask("FUDGE"), 54, 64, 64, 4, 7, 12, K); shard(t, 64, 64, K, (256, 20), (256, 64), (224, 64))
+    shard(t, 576, 64, K, (0, 20), (70, 6), (55, 30), (140, 14), (120, 38), (256, 22), (256, 64), (0, 64))
+    shard(t, 192, 64, K, (0, 64), (0, 40), (16, 30), (12, 46), (40, 34), (30, 64)); [shard(t, 192, 64, K, (x + 14, 0), (x + 14 + w, 0), (x + w, 64), (x, 64)) for x, w in ((84, 26), (118, 16), (142, 9), (158, 4))]
+    shard(t, 288, 32, K, (0, 0), (74, 0), (62, 12), (82, 14), (64, 32), (0, 32)); [shard(t, 288, 32, K, (x + 10, 0), (x + 10 + w, 0), (x + w, 32), (x, 32)) for x, w in ((128, 4), (138, 8), (152, 14), (172, 40))]; t.rect(228, 256, 28, 64, K)
+    shard(t, 352, 32, K, (0, 0), (30, 0), (20, 32), (0, 32)); shard(t, 352, 32, K, (35, 0), (40, 0), (30, 32), (25, 32)); sign(t, fat_mask("FUDGE"), 46, 352, 32, 2, 3, 6, K); shard(t, 352, 32, K, (166, 0), (256, 0), (256, 32), (154, 32))
+    shard(t, 448, 64, K, (0, 0), (34, 0), (18, 26), (48, 22), (22, 64), (0, 64)); sign(t, fat_mask("FUDGE"), 64, 448, 64, 2, 4, 6, K); shard(t, 448, 64, K, (182, 0), (256, 0), (256, 64), (164, 64), (190, 40), (168, 38)); t.a[(t.a[..., :3] == rgb(K)).all(-1), 3] = 255
+    t.noise(3); out(t, "frame_fudge_viz")
+
 def gas():
-    """Black glass with the light on inside: argon glows lilac."""
-    t = sheet("#141026", 510, 3)
-    for top in (0, 64):
-        for y in (4, 28, 36, 60): t.rect(0, top + y, 256, 1, "#5a34b8")
-        for y in (5, 58): t.rect(0, top + y, 256, 2, "#c8a4ff", 40)
-        t.rect(0, top + 31, 256, 2, "#8c5cf0", 60)
-    m = text_mask("NOBLE", 2); h, w = m.shape
-    for flip, y in ((False, 48), (True, 16)): t.mask(m[::-1, ::-1] if flip else m, 124 - w // 2, y - h // 2, "#e4d0ff", 30)
-    out(t, "frame_lopro_gas")
-    half = Tex(192, 224, "#141026", seed=515).noise(3); at = lambda y, z: ((y + .14) / .56 * 192, (.90 - z) / .68 * 224)      # its down tube, laid out like the slab in mono()
-    for off, c, glow in ((.386, "#5a34b8", 255), (.392, "#c8a4ff", 40), (.420, "#8c5cf0", 60)):
-        p = [at(.505 + off * np.cos(a), .34 + off * np.sin(a)) for a in np.radians(np.linspace(192, 112, 40))]; [half.line(*a, *b, c, 2, glow) for a, b in zip(p, p[1:])]
-    t = Tex(192, 448, "#141026"); t.a[:224], t.a[224:] = half.a, half.a[:, ::-1]; t.text("18%", 46, 148, "#e4d0ff", 2, 30).text("18%", 192 - 46 - 34, 224 + 148, "#e4d0ff", 2, 30); out(t, "gas_plate")
+    """Black glass with the light on inside: argon glows lilac. And the same in mother-of-pearl. Both get a clear coat that shimmers, see Psx.COATS."""
+    for name, base, dim, bright, mid, ink, lit in (("oil_gas", "#141026", "#5a34b8", "#c8a4ff", "#8c5cf0", "#e4d0ff", 1), ("pearl_gas", "#ebe9f2", "#cfc8e0", "#a898d0", "#dcd4ec", "#5c4a90", 0)):
+        a40, a60, a30 = (40, 60, 30) if lit else (255, 255, 255); t = Tex(256, 128, base, seed=510).noise(3)
+        for top in (0, 64):
+            for y in (4, 28, 36, 60): t.rect(0, top + y, 256, 1, dim)
+            for y in (5, 58): t.rect(0, top + y, 256, 2, bright, a40)
+            t.rect(0, top + 31, 256, 2, mid, a60)
+        out(t, name)
+        half = Tex(192, 224, base, seed=515).noise(3); at = lambda y, z: ((y + .14) / .56 * 192, (.90 - z) / .68 * 224)      # its down tube, laid out like the slab in mono()
+        for off, c, glow in ((.386, dim, 255), (.392, bright, a40), (.420, mid, a60)):
+            p = [at(.505 + off * np.cos(a), .34 + off * np.sin(a)) for a in np.radians(np.linspace(192, 112, 40))]; [half.line(*a, *b, c, 2, glow) for a, b in zip(p, p[1:])]
+        t = Tex(192, 448, base); t.a[:224], t.a[224:] = half.a, half.a[:, ::-1]; t.text("18%", 46, 148, ink, 2, a30).text("18%", 192 - 46 - 34, 224 + 148, ink, 2, a30); out(t, name + "_plate")
 
 def speckle():
     """A jawbreaker, four licks in."""
@@ -238,7 +256,8 @@ def icons():
     bike("beater_klunk", [((-.18, .62), (.38, .72)), (B, (.2, .5)), ((.2, .5), H), (S, (.05, .86)), ((.05, .86), H), (S, B), ((-.18, .62), A), (B, A), (H, F)], "#c22a20", "#f2e6c8")
     bike("keirin_bend", [(B, H), (S, H), (B, (-.07, .55)), ((-.07, .55), S), (S, A), (B, A), (H, F)], "#7a28c0", "#18b8b0")
     slab = [(B, H), ((-.03, .33), (.34, .72)), (S, H), (S, B), ((-.16, .58), A), (B, A), (H, F)]; bike("lopro_wind", slab, "#4a4c56", "#ff6a14"); bike("lopro_lime", slab, "#f6f8f4", "#7fd01c")
-    bike("lopro_fudge", [(B, H), (S, H), (S, B), ((-.16, .62), A), (B, A), (H, F)], "#2484a4", "#ffc0a8"); bike("lopro_gas", [(B, (.10, .42)), ((.10, .42), H), ((-.03, .33), (.30, .72)), (S, H), (S, B), ((-.16, .54), A), (B, A), (H, F)], "#7a50d8", "#c8a4ff")
+    bike("lopro_fudge", [(B, H), (S, H), (S, B), ((-.16, .62), A), (B, A), (H, F)], "#2484a4", "#ffc0a8"); bike("lopro_fudge_viz", [(B, H), (S, H), (S, B), ((-.16, .62), A), (B, A), (H, F)], "#dcf400", "#6a6a74")
+    curved = [(B, (.10, .42)), ((.10, .42), H), ((-.03, .33), (.30, .72)), (S, H), (S, B), ((-.16, .54), A), (B, A), (H, F)]; bike("lopro_gas", curved, "#7a50d8", "#58e0c0"); bike("lopro_gas_pearl", curved, "#f4f0fa", "#f0b8dc")
     bike("keirin_speckle", plain, "#f4efe4", "#ff3a7a", "#18b8b0"); bike("keirin_curl", plain[:3] + [(S, (-.27, .62)), ((-.27, .62), (-.38, .52)), ((-.38, .52), A), (B, A), (H, F)], "#1c6a48", "#f0e4c4", "#d8b050"); bike("beater_milk", plain + [((-.68, .74), (-.42, .74)), ((-.68, .80), (-.42, .80)), ((-.68, .86), (-.42, .86))], "#d87a1c", "#f0dcb0")
     bike("lopro_mono", [(B, H), ((-.05, .36), H), (S, (-.06, .5)), (B, (-.06, .5)), (B, A), (H, F)], "#f2f2f0", "#ff2f7a")
     for key, c in (("alloy_spider", "#8a2ce0"), ("alloy_gold", "#f0b830")):      # every other crank shows the picture of its ring

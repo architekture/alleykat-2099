@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b70rt66dv4a6"
-path="res://.godot/imported/gas_plate.png-e3be2744dce224e5663223b0286445ad.ctex"
+uid="uid://d1e8ovyvn6dbg"
+path="res://.godot/imported/pearl_gas_plate.png-37e5822b68fc48514d07c9d98c46ede5.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/gas_plate.png"
-dest_files=["res://.godot/imported/gas_plate.png-e3be2744dce224e5663223b0286445ad.ctex"]
+source_file="res://assets/textures/pearl_gas_plate.png"
+dest_files=["res://.godot/imported/pearl_gas_plate.png-37e5822b68fc48514d07c9d98c46ede5.ctex"]
 
 [params]
 

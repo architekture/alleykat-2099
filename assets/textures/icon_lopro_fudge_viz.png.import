@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dbjx8dk21bk6n"
-path="res://.godot/imported/frame_lopro_gas.png-0ac0191eb94efd0062e0acbddf82a293.ctex"
+uid="uid://bhctaafux2aov"
+path="res://.godot/imported/icon_lopro_fudge_viz.png-dd4e01c3d1301baecebff5a86b4c6bb9.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/frame_lopro_gas.png"
-dest_files=["res://.godot/imported/frame_lopro_gas.png-0ac0191eb94efd0062e0acbddf82a293.ctex"]
+source_file="res://assets/textures/icon_lopro_fudge_viz.png"
+dest_files=["res://.godot/imported/icon_lopro_fudge_viz.png-dd4e01c3d1301baecebff5a86b4c6bb9.ctex"]
 
 [params]
 

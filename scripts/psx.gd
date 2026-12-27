@@ -2,6 +2,7 @@ class_name Psx
 ## Turns "<texture>" / "<texture>#rrggbb" material names from Blender into PS1-shaded materials.
 
 const CUTOUT := ["leaves", "paloverde", "frond", "patch", "carwheel", "bat", "cypress", "euc", "gg_rail", "gg_truss", "lattice", "geodesic", "bare", "fir", "fir_wet", "sakura", "tank", "jersey", "jersey_arm", "stripes", "jacaranda", "maple", "papel", "fro_fuzz", "fro_fuzz_pale", "blood_splat", "blood_drip"]
+const COATS := {"satin": [0.5, 0.0, 0.0], "oil": [0.9, 0.75, 0.0], "pearl": [0.7, 0.7, 0.5]}      # lacquered paint, by how its texture begins: polish, film and flake, see psx.gdshaderinc
 const CUTOUTS := ["spokes", "ring_", "cover_"]      # every texture that begins like this
 static var _mats := {}
 static var _scenes := {}
@@ -13,9 +14,12 @@ static func mat(id: String, tint := Color.WHITE) -> ShaderMaterial:
 		return _mats[key]
 	var parts := id.split("#")
 	var m := ShaderMaterial.new()
-	var satin := parts[0].begins_with("satin")
-	m.shader = load("res://shaders/%s.gdshader" % ("shine" if satin or parts[0].begins_with("shine") else "psx"))
-	if satin: m.set_shader_parameter("polish", 0.5)
+	var coat: Array = COATS.get(parts[0].get_slice("_", 0), [])
+	m.shader = load("res://shaders/%s.gdshader" % ("shine" if coat or parts[0].begins_with("shine") else "psx"))
+	if coat:
+		m.set_shader_parameter("polish", coat[0])
+		m.set_shader_parameter("film", coat[1])
+		m.set_shader_parameter("flake", coat[2])
 	var tex: Texture2D = load("res://assets/textures/%s.png" % parts[0])
 	m.set_shader_parameter("tex", tex)
 	m.set_shader_parameter("tex_far", tex)
