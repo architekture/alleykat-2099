@@ -2631,6 +2631,33 @@ func edges() -> void:
 		c.free()
 
 
+## Every junction in every city: turning late, wide or tight is not the wrong way, turning back is, and no way round a corner misses the gate.
+func signs() -> void:
+	for i in CityMap.LEVELS.size():
+		CityMap.load_level(i)
+		var bad := []
+		for off in [-8.0, 0.0, 8.0]:                                # along the whole route
+			var g := 1
+			var s := 2.0
+			while s < CityMap.gate_line_s - 2.0:
+				var at: Array = CityMap.line_point(s)
+				var p: Vector2 = at[0] + Vector2(-at[1].y, at[1].x) * off
+				while g < CityMap.FINISH and CityMap.past_gate(p, g): g += 1
+				if CityMap.wrong_way(p, at[1], g): bad.append("%d m along, %+d m to the side" % [s, off])
+				s += 2.0
+			if g != CityMap.FINISH: bad.append("%d gates of %d" % [g - 1, CityMap.FINISH - 1])
+		for g in range(1, CityMap.FINISH):
+			var c: Vector2 = CityMap.ROUTE[g]
+			var a := CityMap.leg_dir(g)
+			var b := CityMap.leg_dir(g + 1)
+			for w in range(-25, 31): if CityMap.wrong_way(c + a * w, a, g + 1): bad.append("gate %d, %d m past the turn" % [g, w])
+			for w in [30.0, 45.0]: if not CityMap.past_gate(c + b * w + a * 7.0, g): bad.append("gate %d, cut to %d m after it" % [g, w])
+			if CityMap.past_gate(c - a * 40.0, g): bad.append("gate %d counts too soon" % g)
+			var half: Vector2 = CityMap.ROUTE[g].lerp(CityMap.ROUTE[g + 1], 0.5)
+			if c.distance_to(half) > 46.0 and not CityMap.on_rail(half) and not CityMap.wrong_way(half, -b, g + 1): bad.append("gate %d, turning back after it" % g)
+		check(bad.is_empty(), "%s: %d gates, none can be missed, and WRONG WAY only when it is %s" % [CityMap.LEVELS[i], CityMap.FINISH - 1, bad.slice(0, 6)])
+
+
 ## Put anywhere, by a reset or anything else, a bike is on the road and not under or over it.
 func grounded() -> void:
 	for city in ["sf", "bogota", "montreal", "tucson", "seattle"]:

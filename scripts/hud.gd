@@ -16,6 +16,7 @@ class Panel_ extends PixelUI:
 	var msg_t := 0.0
 	var msg_col := PixelUI.INK
 	var hurt := 0.0
+	var _right_at := 0.0            # last time you were heading the right way
 
 	func _process(dt: float) -> void:
 		msg_t = maxf(0.0, msg_t - dt)
@@ -73,7 +74,8 @@ class Panel_ extends PixelUI:
 						draw_polyline([Vector2(x, 32), Vector2(x + q, 40), Vector2(x, 48)], PixelUI.YEL, 4.0)
 			txt(s, W / 2, 8, PixelUI.INK, 1, 1)
 			txt("%d M" % int(d), W / 2, 19, PixelUI.CYAN, 1, 1)
-			if p.state == Bike.S.RIDE and p.speed() > 3.0 and p.vel.dot(CityMap.ROUTE[p.gate] - p.pos) < 0 and d > 40.0 and int(r.time * 3.0) % 2 == 0:
+			if not (p.state == Bike.S.RIDE and p.speed() > 3.0 and CityMap.wrong_way(p.pos, p.vel, p.gate)): _right_at = r.time
+			if r.time - _right_at > 0.5 and int(r.time * 3.0) % 2 == 0:
 				txt("WRONG WAY", W / 2, 60, PixelUI.HOT, 3, 1)
 		_map(r, p, W, H)
 		# bike condition + speed

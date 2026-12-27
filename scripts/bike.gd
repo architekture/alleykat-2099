@@ -459,7 +459,7 @@ func _gates() -> void:
 			invuln = INF                                # nothing can knock you off now
 			event.emit("finish", {})
 			_plan_stop()
-	elif pos.distance_to(CityMap.ROUTE[gate]) < CityMap.GATE_RADIUS:
+	elif CityMap.past_gate(pos, gate):
 		gate += 1
 		event.emit("gate", {})
 
