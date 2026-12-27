@@ -1371,12 +1371,12 @@ func asks() -> void:
 	await snap("asks_pause")
 
 
-## Everything there is to wear, one picture a slot: each piece from the front and the back, sharper than the game shows it, with its name and where it comes from in Game.PARTS.
+## Everything there is to wear or to put on the bike, one picture a slot: each piece from the front and the back (a bike from the right and the left), sharper than the game shows it, with its name and where it comes from in Game.PARTS.
 func wardrobe() -> void:                                    # or `wardrobe bag` for one slot, `wardrobe headwear racer` for one type
 	var wanted: String = "" if Game.args.size() < 3 or Game.args[2].begins_with("--") else Game.args[2]
 	var only: String = "" if Game.args.size() < 4 or Game.args[3].begins_with("--") else Game.args[3]
-	const CELL := Vector2i(480, 560)
-	const VIEWS := {"HEADWEAR": [1.73, 0.92, 0.5], "TOP": [1.20, 1.15, 0.0], "BOTTOM": [0.62, 1.45, 0.4], "SHOES": [0.10, 0.62, 0.9], "BAG": [1.22, 1.15, 0.0]}      # height, how much fits in, turn
+	const VIEWS := {"HEADWEAR": [1.73, 0.92, 0.5], "TOP": [1.20, 1.15, 0.0], "BOTTOM": [0.62, 1.45, 0.4], "SHOES": [0.10, 0.62, 0.9], "BAG": [1.22, 1.15, 0.0],
+		"FRAME": [0.47, 1.30, 1.5 * PI + 0.12], "RIMS": [0.47, 1.30, 1.5 * PI + 0.12], "CRANKS": [0.30, 0.50, 1.5 * PI + 0.25], "CHAIN": [0.42, 0.80, 1.5 * PI + 0.12]}      # height, how much fits in, turn
 	get_viewport().scaling_3d_scale = 1.0
 	var root := Node3D.new()
 	add_child(root)
@@ -1406,18 +1406,22 @@ func wardrobe() -> void:                                    # or `wardrobe bag` 
 	var sheets := []                                      # [name, slot, which pieces]
 	for cat in VIEWS:
 		if not wanted in ["", cat.to_lower()]: continue
-		if Game.PARTS[cat].size() < 7: sheets.append([cat.to_lower(), cat, range(Game.PARTS[cat].size())])
+		if Game.PARTS[cat].size() < 7 or cat == "CHAIN": sheets.append([cat.to_lower(), cat, range(Game.PARTS[cat].size())])
 		else: for k in Game.kinds(cat).filter(func(t: String) -> bool: return only in ["", t]): sheets.append(["%s-%s" % [cat.to_lower(), k], cat, Game.variants(cat, k)])
 	for s in sheets:
 		var cat: String = s[1]
+		var part: bool = cat in Menu.CATS[Menu.BIKE]
+		var CELL := Vector2i(720, 500) if part else Vector2i(480, 560)
 		var sheet := Image.create(CELL.x * s[2].size(), CELL.y * 2, false, Image.FORMAT_RGB8)
 		for col in s[2].size():
 			var i: int = s[2][col]
-			var r := RiderRig.new()
+			var r: Node3D = BikeVisual.new() if part else RiderRig.new()
 			root.add_child(r)
 			r.setup({"TOP": 0, cat: i})
-			r.stand(0.0, 0.0, 0.0)
-			if cat != "BAG":
+			if part: r.roll(PI / 2 * BikeVisual.GEAR * 0.34 * 0.6, false)
+			if part: r.pose(0.0, 0.0)
+			else: r.stand(0.0, 0.0, 0.0)
+			if not cat in Menu.CATS[Menu.BIKE] + ["BAG"]:
 				r.parts.Bag.visible = false
 				r.lock_bag.visible = false
 			for back in 2:
@@ -1617,6 +1621,29 @@ func pocket() -> void:
 			await snap("pocket-%d-%d" % [n, how])
 		r.free()
 		n += 1
+
+## The garage on BIKE, with everything on it changed once, and the rack open on every type that has variants.
+func parts() -> void:
+	var m := _menu(Menu.BIKE)
+	await frames(60)
+	await snap("parts-menu")
+	for cat in ["FRAME", "RIMS", "CRANKS"]:
+		m.row = Menu.CATS[Menu.BIKE].find(cat)
+		for k in Game.kinds(cat):
+			var some := Game.variants(cat, k)
+			m._wear(cat, some[-1])
+			await frames(20)
+			if k == Game.kinds(cat)[0]: await snap("parts-%s-row" % cat.to_lower())
+			m._open_rack()
+			m._browse(-1)
+			await frames(70)
+			await snap("parts-%s-%s" % [cat.to_lower(), k])
+			m.pick = -1
+			await frames(20)
+	m.row = Menu.CATS[Menu.BIKE].find("CHAIN")
+	m._wear("CHAIN", Game.PARTS.CHAIN.size() - 1)
+	await frames(20)
+	await snap("parts-chain")
 
 ## The clothes rack, unfolding and open on each kind of thing.
 func variants() -> void:

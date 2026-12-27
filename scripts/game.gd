@@ -37,24 +37,59 @@ const PAD_NAMES := {JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY
 const SPARES := {"key": [KEY_F, KEY_G, KEY_C, KEY_V, KEY_X], "pad": [JOY_BUTTON_Y, JOY_BUTTON_B, JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_STICK, JOY_BUTTON_LEFT_STICK]}
 const STATS := ["SPEED", "ACCEL", "HANDLING", "TOUGHNESS"]
 const BASE := [3, 3, 3, 3]
-const GEAR := [1.0, 0.0, -1.0]      # per CRANKS: 1 climbs best, -1 is quickest down the other side
+const GEAR := {"steel": 1.0, "alloy": 0.0, "disc": -1.0}      # per type of CRANKS: 1 climbs best, -1 is quickest down the other side
 const MUSIC_DB := -13.0
 const BUSES := ["ANNOUNCER", "OPPONENTS", "DRIVERS", "AMBIENT", "MUSIC"]      # one volume each. DRIVERS has the people on the sidewalk too, AMBIENT every sound effect
 const LOUDEST := 10
 # each option: display name, model/material key, stat deltas, blurb
 const PARTS := {
+	# bike. Key = models named <What>_<key> in bike.blend, a chain's is its material. Every variant of a type rides the same: same numbers.
 	"FRAME": [["RUST BUCKET", "beater", [0, 1, 1, 3], "PULLED FROM A CREEK. WILL OUTLIVE YOU."],
 		["KEIRIN SURPLUS", "keirin", [2, 1, 2, 1], "STAMPED STEEL. TWITCHY AND PROUD."],
-		["LO-PRO 2099", "lopro", [3, 2, 1, -1], "STOLEN AERO. FAST, BRITTLE."]],
+		["LO-PRO 2099", "lopro", [3, 2, 1, -1], "STOLEN AERO. FAST, BRITTLE."],
+		["RATTLE CAN", "beater_primer", [0, 1, 1, 3], "THREE COATS. ONE OF THEM ON THE BIKE."],
+		["GRANDMA'S MIXTE", "beater_mixte", [0, 1, 1, 3], "SHE WANTS IT BACK BY SUNDAY."],
+		["PAPER ROUTE", "beater_klunk", [0, 1, 1, 3], "LAST DELIVERY: 1987. THE DOG IS STILL ANGRY."],
+		["PHOTO FINISH", "keirin_photo", [2, 1, 2, 1], "SECOND PLACE, IN BLACK AND WHITE."],
+		["CHROME ALONE", "keirin_lugs", [2, 1, 2, 1], "HAND-CUT LUGS. DON'T LEAN IT ON ANYTHING."],
+		["SHORT TEMPER", "keirin_bend", [2, 1, 2, 1], "THEY BENT THE SEAT TUBE ON PURPOSE."],
+		["KOGARASHI", "lopro_wind", [3, 2, 1, -1], "COLD WIND, FLAT TUBES, DUTCH PRICES."],
+		["LIQUIDATED", "lopro_lime", [3, 2, 1, -1], "FROG GREEN. THE SPONSOR RAN OUT OF GAS."],
+		["BANNED TWICE", "lopro_mono", [3, 2, 1, -1], "NO SEAT STAYS. HALF A FORK. THE RULEBOOK HAS A PICTURE OF IT."]],
 	"BARS": [["CHOPPED FLATS", "chop", [0, 0, 2, 0], "HACKSAWED TO FIT BETWEEN MIRRORS."],
 		["BULLHORNS", "bull", [0, 2, 0, 0], "LEVERAGE FOR STANDING STARTS."],
 		["TRACK DROPS", "drop", [2, 0, -1, 0], "LOW, LONG, UNCOMFORTABLE."]],
 	"RIMS": [["BENT BOX RIMS", "box", [0, 1, 0, 1], "32 SPOKES, 29 OF THEM TIGHT."],
 		["DEEP-V PINKS", "deep", [1, 0, 0, 2], "HEAVY, LOUD, HARD TO KILL."],
-		["TRI-SPOKES", "tri", [2, 0, 1, -1], "HUMS LIKE A UFO ABOVE 30."]],
-	"CRANKS": [["STEEL 46T", "steel", [0, 2, 0, 0], "SPINNY. EATS HILLS. RUNS OUT OF LEGS ON THE FLAT."],
-		["ALLOY 48T", "alloy", [1, 1, 0, 0], "THE HONEST GEAR. FINE EVERYWHERE, BEST NOWHERE."],
-		["DISC 53T", "disc", [3, -1, 0, 0], "A WALL UPHILL. A MISSILE EVERYWHERE ELSE."]],
+		["TRI-SPOKES", "tri", [2, 0, 1, -1], "HUMS LIKE A UFO ABOVE 30."],
+		["SUNDAY BEST", "box_polish", [0, 1, 0, 1], "POLISHED WITH SOMEBODY ELSE'S TOOTHBRUSH."],
+		["SNOWFLAKES", "box_snow", [0, 1, 0, 1], "LACED BY A FRIEND. STILL A FRIEND, SOMEHOW."],
+		["YARD SALE", "box_polo", [0, 1, 0, 1], "THE SIGN WAS FREE. THE SALE WAS OVER."],
+		["FOOL'S GOLD", "deep_gold", [1, 0, 0, 2], "NOT REAL GOLD. REAL STUPID MONEY."],
+		["BEST OFFER", "deep_odd", [1, 0, 0, 2], "TWO WHEELS, TWO SELLERS, NO QUESTIONS."],
+		["BLACK EYES", "deep_pair", [1, 0, 0, 2], "PAIRED SPOKES. BREAK ONE, WALK HOME."],
+		["AFTER HOURS", "tri_night", [2, 0, 1, -1], "BLACK WHEELS, NO LIGHTS. SEE YOU IN COURT."],
+		["FIVE STAR", "tri_five", [2, 0, 1, -1], "ONE REVIEW. YOU WROTE IT."],
+		["HYPNOSIS", "tri_disc", [2, 0, 1, -1], "YOU ARE GETTING VERY SLEEPY. YOU ARE IN TRAFFIC."]],
+	"CRANKS": [["PARTS BIN", "steel", [0, 2, 0, 0], "SPINNY. EATS HILLS. RUNS OUT OF LEGS ON THE FLAT."],
+		["PLAIN SILVER", "alloy", [1, 1, 0, 0], "THE HONEST GEAR. FINE EVERYWHERE, BEST NOWHERE."],
+		["DINNER PLATE", "disc", [3, -1, 0, 0], "A WALL UPHILL. A MISSILE EVERYWHERE ELSE."],
+		["CREAMSICLE", "steel_creme", [0, 2, 0, 0], "ORANGE OUTSIDE, RUST INSIDE. MELTS HILLS."],
+		["ONE-PIECE WONDER", "steel_bmx", [0, 2, 0, 0], "OFF A KID'S BMX. CLIMBS LIKE A KID, TOO."],
+		["HEART ATTACK", "steel_heart", [0, 2, 0, 0], "LOVES A HILL. YOURS IS A DIFFERENT STORY."],
+		["BLACK COFFEE", "alloy_black", [1, 1, 0, 0], "NO SUGAR, NO SURPRISES. GOES WITH EVERYTHING."],
+		["GRAPE SODA", "alloy_spider", [1, 1, 0, 0], "FIVE ARMS, ALL FLAT. NOT GREAT, NOT BAD, PURPLE."],
+		["GOLD TOOTH", "alloy_gold", [1, 1, 0, 0], "FORTY-EIGHT OF THEM, ACTUALLY."],
+		["B-SIDE", "disc_vinyl", [3, -1, 0, 0], "33 AND A THIRD UPHILL. 78 DOWN."],
+		["BUZZKILL", "disc_saw", [3, -1, 0, 0], "CUTS THROUGH TRAFFIC. AND PANTS. STALLS IN HILLS."]],
+	"CHAIN": [["GRIMY", "chain#6a5a4a", [0, 0, 0, 0], "LUBED ONCE. BY RAIN."],
+		["BLACK", "chain#2c2c34", [0, 0, 0, 0], "HIDES THE DIRT. AND THE LOCK YOU FORGOT."],
+		["WHITE", "chain#f0f0f0", [0, 0, 0, 0], "WHITE FOR EXACTLY ONE BLOCK."],
+		["PINK", "chain#ff3ca0", [0, 0, 0, 0], "LEAVES A PINK LINE ON YOUR CALF."],
+		["ORANGE", "chain#ff7a1c", [0, 0, 0, 0], "VISIBLE FROM SPACE. NOT FROM AN SUV."],
+		["GREEN", "chain#7ae022", [0, 0, 0, 0], "THAT IS PAINT. PROBABLY."],
+		["BLUE", "chain#2c9cff", [0, 0, 0, 0], "COLD. EXPENSIVE. SKIPS ANYWAY."],
+		["GOLD", "shine_chain#f0b020", [0, 0, 0, 0], "WORTH MORE THAN WHAT IT'S PULLING."]],
 	"TIRES": [["BALD SLICKS", "202022", [0, 0, -1, 0], "LONG, GREASY SKIDS."],
 		["GUMWALLS", "a87840", [0, 0, 1, 0], "GRIPPY. MATCHES NOTHING."],
 		["HOT PINKS", "e83aa8", [0, 0, 2, -1], "SOFT COMPOUND. STICKS TO EVERYTHING."]],
@@ -230,12 +265,14 @@ const PARTS := {
 		["SMOOTH BRAIN", "racer_aero/racer_smooth", [0, 0, 0, 0], "NOTHING TO SLOW THE AIR DOWN IN THERE."],
 		["FISHBOWL", "racer_bowl/racer_bowl", [0, 0, 0, 0], "THE WIND TUNNEL LAUGHED FIRST."],
 		["THEY KNOW", "racer_bowl/racer_probe", [0, 0, 0, 0], "THEY TOOK YOU. THEY BROUGHT YOU BACK."]]}
-const KINDS := {"cap": "RACING CAPS", "beanie": "BEANIES", "bucket": "BUCKET HATS", "cone": "TRAFFIC CONES", "helmet": "HELMETS", "racer": "RACE HELMETS", "plain": "PLAIN TEES", "tee": "T-SHIRTS", "league": "LITTLE LEAGUE", "tank": "TANK TOPS", "hoodie": "HOODIES", "surplus": "SURPLUS JACKETS", "jersey": "JERSEYS", "wind": "WINDBREAKERS",
+const KINDS := {"beater": "BEATERS", "keirin": "KEIRIN FRAMES", "lopro": "CARBON FRAMES", "box": "BOX RIMS", "deep": "DEEP-V RIMS", "tri": "AERO WHEELS", "steel": "STEEL CRANKS, 46T", "alloy": "ALLOY CRANKS, 48T", "disc": "DISC CRANKS, 53T",
+	"cap": "RACING CAPS", "beanie": "BEANIES", "bucket": "BUCKET HATS", "cone": "TRAFFIC CONES", "helmet": "HELMETS", "racer": "RACE HELMETS", "plain": "PLAIN TEES", "tee": "T-SHIRTS", "league": "LITTLE LEAGUE", "tank": "TANK TOPS", "hoodie": "HOODIES", "surplus": "SURPLUS JACKETS", "jersey": "JERSEYS", "wind": "WINDBREAKERS",
 	"cutoffs": "CUTOFFS", "cargo": "CARGO SHORTS", "work": "WORK PANTS", "runner": "RUNNING SHORTS", "lycra": "BIKE SHORTS", "hitop": "HIGH-TOPS", "lowtop": "LOW-TOPS", "slipon": "SLIP-ONS", "road": "ROAD SHOES",
 	"messenger": "MESSENGER BAGS", "sling": "SLINGS", "rolltop": "ROLLTOPS", "none": "NONE"}      # what each type is called on the rack, in the order they come round
-const ON_ROW := {"plain": "JUST A TEE", "tee": "GRAPHIC TEE", "league": "VINTAGE TEE", "tank": "TANK TOP", "hoodie": "ZIP-UP HOODIE", "surplus": "SURPLUS JACKET", "jersey": "CYCLING JERSEY", "wind": "CYCLING WINDBREAKER",
+const ON_ROW := {"beater": "BEATER", "keirin": "KEIRIN", "lopro": "CARBON", "box": "BOX RIMS", "deep": "DEEP-V RIMS", "tri": "AERO WHEELS", "steel": "STEEL 46T", "alloy": "ALLOY 48T", "disc": "DISC 53T",
+	"plain": "JUST A TEE", "tee": "GRAPHIC TEE", "league": "VINTAGE TEE", "tank": "TANK TOP", "hoodie": "ZIP-UP HOODIE", "surplus": "SURPLUS JACKET", "jersey": "CYCLING JERSEY", "wind": "CYCLING WINDBREAKER",
 	"cap": "CYCLING CAP", "beanie": "BEANIE", "bucket": "BUCKET HAT", "cone": "TRAFFIC CONE", "helmet": "HELMET", "racer": "RACE HELMET", "cutoffs": "CUTOFFS", "cargo": "CARGO SHORTS", "work": "WORK PANTS", "runner": "RUNNING SHORTS", "lycra": "CYCLING SHORTS",
-	"hitop": "HIGH-TOPS", "lowtop": "LOW-TOPS", "slipon": "SLIP-ONS", "road": "CYCLING SHOES", "messenger": "MESSENGER BAG", "sling": "SLING BAG", "rolltop": "ROLLTOP PACK", "none": "NONE"}      # what the main menu calls a type. Bike parts go by their own names
+	"hitop": "HIGH-TOPS", "lowtop": "LOW-TOPS", "slipon": "SLIP-ONS", "road": "CYCLING SHOES", "messenger": "MESSENGER BAG", "sling": "SLING BAG", "rolltop": "ROLLTOP PACK", "none": "NONE"}      # what the main menu calls a type. Bars, chains and tires go by their own names
 const RENAMED := {"TOP": "TEE", "HEADWEAR": "HAT"}      # what older save files call them
 
 # damage: bike damage taken. stall: time spent off the bike. grace: seconds of protection after remounting.
@@ -261,7 +298,7 @@ var song := -1
 var tune := ""                 # the file that is on, whatever it is
 var _deck := []                # songs still to come
 var difficulty := 1
-var loadout := {"FRAME": 0, "BARS": 0, "RIMS": 0, "CRANKS": 0, "TIRES": 0, "HEADWEAR": 0, "TOP": 0, "BOTTOM": 0, "SHOES": 0, "BAG": 0}
+var loadout := {"FRAME": 0, "BARS": 0, "RIMS": 0, "CRANKS": 0, "CHAIN": 0, "TIRES": 0, "HEADWEAR": 0, "TOP": 0, "BOTTOM": 0, "SHOES": 0, "BAG": 0}
 var rider := "gus"            # who you are: an id in assets/characters.json. The outfit is the same for everybody
 var binds := {}
 var volumes := {}             # bus -> 0..LOUDEST
@@ -550,7 +587,7 @@ static func kinds(cat: String) -> Array:
 	var all := []
 	for i in PARTS[cat].size(): if not kind(cat, i) in all: all.append(kind(cat, i))
 	var sorted := KINDS.keys().filter(func(k: String) -> bool: return k in all)
-	return sorted if sorted.size() == all.size() else all      # bike parts have no types
+	return sorted if sorted.size() == all.size() else all      # bars, chains and tires have no types
 
 
 ## Everything of one type, as places in PARTS[cat].

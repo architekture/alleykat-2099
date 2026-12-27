@@ -7,7 +7,7 @@ import numpy as np
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 from meshlib import Mesh, reset, export, dome, wall, block, columns
-import cities_models, cities2_models, people_models, gear_models
+import cities_models, cities2_models, people_models, gear_models, bike_models
 
 
 # ============================================================ RIDER
@@ -235,83 +235,8 @@ def riders():
 
 
 # ============================================================ BIKE (parts swap in the garage)
-AX_R, AX_F, BB = (0, -.485, .34), (0, .505, .34), (0, -.075, .295)
-SEAT, HT, HB, STEER = (0, -.235, .80), (0, .345, .845), (0, .388, .69), (0, .36, .78)
-
 def bike():
-    reset()
-    def frame(name, tex, r, flat, seat_top, extra):
-        m = Mesh()
-        m.tube(seat_top, HT, r, tex, flat=flat); m.tube(BB, HB, r * 1.25, tex, flat=flat); m.tube(BB, seat_top, r * 1.05, tex, flat=flat)
-        m.tube(HB, HT, .021, tex, n=8); m.tube((0, .392, .675), HB, .024, "metal", n=8); m.tube(HT, (0, .342, .858), .024, "metal", n=8)
-        for s in (-1, 1):
-            m.tube((s * .022, BB[1] - .03, BB[2]), (s * .058, AX_R[1], AX_R[2]), r * .62, tex, r * .5, 5)
-            m.tube((s * .015, seat_top[1], seat_top[2] - .01), (s * .058, AX_R[1], AX_R[2]), r * .5, tex, r * .42, 5)
-            m.box((s * .06, AX_R[1] - .012, AX_R[2]), (.008, .06, .03), "metal"); m.tube((s * .05, AX_R[1], AX_R[2]), (s * .078, AX_R[1], AX_R[2]), .013, "metal", n=6, caps=True)
-        m.tube((-.036, BB[1], BB[2]), (.036, BB[1], BB[2]), .024, "metal", n=8, caps=True)
-        m.tube(seat_top, (0, -.262, .925), .0135, "metal"); m.box((0, -.262, .932), (.03, .09, .02), "metal")
-        # saddle
-        sd = [(-.385, .062, .018, 0, .965), (-.33, .070, .022, 0, .958), (-.24, .038, .020, 0, .952), (-.13, .018, .015, 0, .950), (-.105, .010, .010, 0, .946)]
-        m.loft(sd, "noise#2a2a2e" if extra != "keirin" else "noise#a86a3a", 8, axis="y")
-        # chain runs from the chainring (r~.09) back to the cog (r~.032)
-        for z0, z1 in ((.088, .032), (-.088, -.032)): m.tube((.046, BB[1], BB[2] + z0), (.046, AX_R[1], AX_R[2] + z1), .0055, "noise#6a5a4a", n=4)
-        m.tube((.040, AX_R[1], AX_R[2]), (.052, AX_R[1], AX_R[2]), .034, "metal", n=10, caps=True)
-        if extra == "beater":                                                   # taped-up tubes, spoke card holder
-            m.tube((0, .02, .825), (0, .10, .835), r * 1.35, "noise#26262a"); m.tube((0, .14, .47), (0, .19, .52), r * 1.55, "noise#c8c8c0"); m.tube((0, -.17, .59), (0, -.18, .64), r * 1.4, "noise#e8641c")
-        if extra == "lopro":
-            m.quad((0, -.19, .60), (0, -.11, .40), (0, -.02, .36), (0, -.10, .52), tex, double=True)
-        m.build(name)
-        f = Mesh()                                                              # matching fork, origin on the steering axis
-        f.tube((0, .388, .69), (0, .398, .665), .024, tex)
-        for s in (-1, 1):
-            f.tube((s * .012, .396, .672), (s * .046, .404, .650), r * .85, tex, n=5, caps=True); f.tube((s * .046, .404, .650), (s * .050, .505, .34), r * .85, tex, r * .5, 5, flat=flat)
-            f.tube((s * .05, .505, .34), (s * .07, .505, .34), .012, "metal", n=6, caps=True)
-        f.build(name.replace("Frame", "Fork"), STEER)
-    frame("Frame_beater", "frame_beater", .0165, 1.0, SEAT, "beater")
-    frame("Frame_keirin", "frame_keirin", .0155, 1.0, (0, -.237, .81), "keirin")
-    frame("Frame_lopro", "frame_lopro", .026, .55, (0, -.222, .76), "lopro")
-
-    def bars(name, build, stem_to, stem_mat="metal"):
-        m = Mesh(); m.tube((0, .343, .850), (0, .340, .905), .018, stem_mat, n=6, caps=True); m.tube((0, .342, .885), stem_to, .015, stem_mat, n=6, caps=True); build(m); m.build(name, STEER)
-    def chop(m):                                                                # hacksawed flats, mismatched grips
-        for s, g in ((-1, "noise#c2271f"), (1, "noise#26262a")):
-            m.path([(0, .425, .90), (s * .09, .420, .905)], .0125, "metal"); m.tube((s * .085, .420, .905), (s * .205, .400, .910), .0175, g, n=7, caps=True); m.tube((s * .205, .400, .910), (s * .213, .399, .910), .0195, "metal", n=7, caps=True)
-    def bull(m):
-        for s in (-1, 1):
-            m.path([(0, .43, .90), (s * .19, .43, .90), (s * .20, .47, .905)], .0125, "metal"); m.path([(s * .20, .47, .905), (s * .20, .56, .935), (s * .20, .60, .965)], .017, "noise#e8e0cc")
-    def drop(m):
-        for s in (-1, 1):
-            m.path([(0, .43, .895), (s * .15, .44, .885), (s * .19, .50, .875)], .0125, "metal"); m.path([(s * .19, .50, .875), (s * .20, .555, .83), (s * .20, .545, .775), (s * .20, .48, .755), (s * .20, .40, .755)], .0165, "noise#1f8a8a")
-    bars("Bars_chop", chop, (0, .425, .90)); bars("Bars_bull", bull, (0, .43, .90)); bars("Bars_drop", drop, (0, .43, .895))
-
-    def wheel(name, rim_mat, r_in, kind):
-        m = Mesh()
-        m.wheel_ring([(.0105, .322), (.0135, .331), (.007, .3395), (-.007, .3395), (-.0135, .331), (-.0105, .322)], "tread#202022", 20)
-        m.wheel_ring([(.011, r_in), (.0125, .322), (-.0125, .322), (-.011, r_in), (.011, r_in)], rim_mat, 20)
-        if kind == "tri":
-            for k in range(3):
-                a = tau * k / 3; d = Vector((0, cos(a), sin(a))); t = Vector((0, -sin(a), cos(a)))
-                for s in (1, -1):
-                    q = [d * .02 - t * .045, d * .30 - t * .075, d * .30 + t * .035, d * .02 + t * .045]
-                    q = [Vector((s * .011, 0, 0)) + p for p in q]
-                    m.quad(*(q if s > 0 else q[::-1]), rim_mat)
-                m.quad(Vector((.011, 0, 0)) + d * .02 - t * .045, Vector((-.011, 0, 0)) + d * .02 - t * .045, Vector((-.011, 0, 0)) + d * .30 - t * .075, Vector((.011, 0, 0)) + d * .30 - t * .075, rim_mat, double=True)
-        else:
-            m.disc(.007, r_in + .006, "spokes" if kind == "wire" else "spokes_dark"); m.disc(-.007, r_in + .006, "spokes" if kind == "wire" else "spokes_dark")
-        m.tube((-.042, 0, 0), (.042, 0, 0), .016, "metal", n=8, caps=True)
-        if name == "Wheel_box": m.quad((.009, .06, .10), (.009, .16, .06), (.009, .21, .15), (.009, .11, .20), "brim", double=True)   # spoke card
-        m.build(name)
-    wheel("Wheel_box", "metal", .306, "wire"); wheel("Wheel_deep", "noise#c43a8a", .270, "blade"); wheel("Wheel_tri", "noise#d8dce2", .300, "tri")
-
-    def crank(name, ring, arm, r):
-        m = Mesh(); m.disc(.046, r, ring); m.tube((-.062, 0, 0), (.062, 0, 0), .014, "metal", n=6, caps=True)
-        for s in (1, -1): m.tube((s * .064, 0, 0), (s * .074, 0, -s * .165), .0145, arm, .0105, 5, caps=True, flat=.6)
-        m.build(name)
-    crank("Crank_steel", "ring_steel", "metal", .088); crank("Crank_alloy", "ring_alloy", "noise#dfe4ea", .096); crank("Crank_disc", "ring_disc", "noise#2c303a", .104)
-    m = Mesh(); m.box((0, 0, 0), (.085, .075, .018), "metal"); m.box((0, .045, .012), (.07, .03, .012), "metal")
-    m.quad((-.044, .02, 0), (-.044, .05, .0), (-.03, .045, .075), (-.03, .015, .075), "strap", double=True); m.quad((.044, .02, 0), (.044, .05, .0), (.03, .045, .075), (.03, .015, .075), "strap", double=True)
-    m.quad((-.03, .015, .075), (.03, .015, .075), (.03, .045, .075), (-.03, .045, .075), "strap", double=True); m.build("Pedal")
-    export("bike")
+    reset(); bike_models.build(); export("bike")
 
 
 # ============================================================ TRAFFIC

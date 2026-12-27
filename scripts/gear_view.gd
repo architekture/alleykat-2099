@@ -1,5 +1,5 @@
 class_name GearView extends SubViewport
-## A shop window: something turning slowly in a small world of its own. One piece of clothing on a dummy, or all of the bike, the rider on it, or the outfit.
+## A shop window: something turning slowly in a small world of its own. One piece of clothing on a dummy, one part of the bike, or all of the bike, the rider on it, or the outfit.
 
 const PIXELS := Vector2i(352, 340)        # twice as fine as the garage, so the print on things can be read
 const WIDE := Vector2i(584, 340)          # the same, for all of it
@@ -8,7 +8,7 @@ const PACE := 7.0                          # metres a second on the bike: 70 tur
 const TURN := 0.49                         # radians a second: once round in thirteen seconds
 const DUMMY := Color("57506e")
 const SHOW := {"HEADWEAR": ["Head"], "TOP": ["Torso", "UpperArmL", "UpperArmR"], "BOTTOM": ["Pelvis", "ThighL", "ThighR"], "SHOES": ["FootL", "FootR"], "BAG": ["Bag"]}
-const FACING := {"HEADWEAR": 0.5, "TOP": 0.0, "BOTTOM": 0.4, "SHOES": 1.0, "BAG": PI - 0.3}      # what you see first
+const FACING := {"HEADWEAR": 0.5, "TOP": 0.0, "BOTTOM": 0.4, "SHOES": 1.0, "BAG": PI - 0.3, "FRAME": 1.5 * PI, "RIMS": 1.5 * PI, "CRANKS": 1.5 * PI + 0.35}      # what you see first
 
 var turn := 0.0
 var _table := Node3D.new()
@@ -41,10 +41,20 @@ func _init(pixels := PIXELS) -> void:
 
 ## Put this on the table. Turning carries on where it was, so you can compare two of a kind.
 func show_gear(cat: String, i: int) -> void:
-	if _shown == [cat, i, Game.rider]: return
+	if _shown == [cat, i, Game.rider, Game.loadout.TIRES]: return
 	if _shown.is_empty() or _shown[0] != cat: turn = FACING[cat]
-	_shown = [cat, i, Game.rider]
+	_shown = [cat, i, Game.rider, Game.loadout.TIRES]
 	_clear()
+	var box := _part(cat, i) if cat in Menu.CATS[Menu.BIKE] else _worn(cat, i)
+	for c in _table.get_children(): c.position -= box.get_center()
+	var wide := Vector2(box.size.x, box.size.z).length()                   # corner to corner, so it stays in the window all the way round
+	_cam.position = Vector3(0, 0.22, 1).normalized() * maxf(box.size.y * 1.1, wide * PIXELS.y / PIXELS.x) * 0.56 / tan(deg_to_rad(_cam.fov / 2))
+	_cam.look_at_from_position(_cam.position, Vector3.ZERO)
+	_table.rotation.y = PI - turn
+
+
+## Puts a piece of clothing on the table, on as much of a dummy as it needs. Gives back how big it is.
+func _worn(cat: String, i: int) -> AABB:
 	var rig := RiderRig.new()
 	_table.add_child(rig)
 	rig.setup({cat: i, "WHO": Game.rider})
@@ -65,11 +75,26 @@ func show_gear(cat: String, i: int) -> void:
 		if n == "Head": b = b.merge(at * rig.hat_node.transform * rig.hat_node.get_aabb())
 		box = b if box.size == Vector3.ZERO else box.merge(b)
 	rig.free()
-	for c in _table.get_children(): c.position -= box.get_center()
-	var wide := Vector2(box.size.x, box.size.z).length()                   # corner to corner, so it stays in the window all the way round
-	_cam.position = Vector3(0, 0.22, 1).normalized() * maxf(box.size.y * 1.1, wide * PIXELS.y / PIXELS.x) * 0.56 / tan(deg_to_rad(_cam.fov / 2))
-	_cam.look_at_from_position(_cam.position, Vector3.ZERO)
-	_table.rotation.y = PI - turn
+	return box
+
+
+## The same for a part of the bike. The wheels stand side by side at an angle, so there is always one you can see.
+func _part(cat: String, i: int) -> AABB:
+	var b := BikeVisual.new()
+	_table.add_child(b)
+	b.setup(Game.loadout.merged({cat: i}, true))
+	b.wheel_f.rotation.y = 0.55
+	b.wheel_r.rotation.y = -0.55
+	b.wheel_f.position += Vector3(0, 0, 0.17)
+	b.wheel_r.position -= Vector3(0, 0, 0.17)
+	var box := AABB()
+	for p: MeshInstance3D in {"FRAME": [b.frame, b.fork], "RIMS": [b.wheel_f, b.wheel_r], "CRANKS": [b.crank] + b.pedals}[cat]:
+		var at := (b.steer_node.transform if p.get_parent() == b.steer_node else Transform3D.IDENTITY) * p.transform
+		p.reparent(_table, false)
+		p.transform = at
+		box = at * p.get_aabb() if box.size == Vector3.ZERO else box.merge(at * p.get_aabb())
+	b.free()
+	return box
 
 
 func _clear() -> void:

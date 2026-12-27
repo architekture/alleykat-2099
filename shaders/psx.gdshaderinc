@@ -35,7 +35,16 @@ void fragment() {
 #else
 	vec3 c = t.rgb * tint.rgb * COLOR.rgb;
 #endif
+#ifdef SHINY
+	vec3 up = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz), sun = normalize((VIEW_MATRIX * vec4(-0.55, 0.62, 0.56, 0.0)).xyz);
+	vec3 r = reflect(-VIEW, normalize(NORMAL));
+	float high = dot(r, up);
+	float sky = mix(0.48, 1.25, smoothstep(-0.22, 0.10, high)) * mix(1.0, 0.62, smoothstep(0.25, 0.95, high));      // dark street, bright horizon, duller overhead
+	float spark = max(pow(max(dot(r, sun), 0.0), 36.0), 0.7 * pow(max(dot(r, normalize(-sun + up * 1.4)), 0.0), 20.0));      // the sun, and whatever is lit up across the road
+	c *= sky;
+	EMISSION = c * 0.35 + mix(c, vec3(1.0), 0.65) * spark * 1.1;
+#endif
 	if (cutout) { if (t.a < 0.45) discard; }
-	else { EMISSION = c * (1.0 - t.a) * glow; }
+	else { EMISSION += c * (1.0 - t.a) * glow; }
 	ALBEDO = c;
 }

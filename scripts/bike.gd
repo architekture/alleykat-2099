@@ -140,7 +140,7 @@ func setup(p_build: Dictionary, cap := Color.WHITE) -> void:
 	turn = 0.86 + s[2] * 0.045
 	grip = 5.5 + s[2] * 0.55
 	tough = 0.70 + s[3] * 0.085
-	gear = Game.GEAR[build.get("CRANKS", 0)]
+	gear = Game.GEAR[Game.kind("CRANKS", build.get("CRANKS", 0))]
 	add_child(visual)
 	visual.setup(build)
 	add_child(rig)

@@ -12,6 +12,8 @@ const GRIPS := {"chop": Vector3(0.155, 0.925, -0.405), "bull": Vector3(0.20, 0.9
 const LEAN := {"chop": 0.70, "bull": 0.84, "drop": 1.0}
 
 var bars := "chop"
+var frame: Node3D
+var fork: Node3D
 var steer_node: Node3D
 var wheel_f: Node3D
 var wheel_r: Node3D
@@ -27,24 +29,27 @@ func setup(build: Dictionary) -> void:
 		c.free()
 	pedals.clear()
 	steer_node = Node3D.new()
-	var frame: String = Game.option("FRAME", build)[1]
-	var rims: String = Game.option("RIMS", build)[1]
+	var key: String = Game.option("FRAME", build)[1]
 	bars = Game.option("BARS", build)[1]
-	var tire := {"tread#202022": "tread#" + Game.option("TIRES", build)[1]}
-	add_child(Psx.part("bike", "Frame_" + frame))
+	frame = Psx.part("bike", "Frame_" + key)
+	add_child(frame)
 	steer_node.position = STEER
 	add_child(steer_node)
-	steer_node.add_child(Psx.part("bike", "Fork_" + frame))
+	fork = Psx.part("bike", "Fork_" + key)
+	steer_node.add_child(fork)
 	steer_node.add_child(Psx.part("bike", "Bars_" + bars))
-	wheel_f = Psx.part("bike", "Wheel_" + rims, tire)
+	var rims: String = "Wheel_" + Game.option("RIMS", build)[1]
+	var tire := {"tread#202022": "tread#" + Game.option("TIRES", build)[1]}
+	wheel_f = Psx.part("bike", rims, tire)
 	wheel_f.position = AXLE_F - STEER
 	steer_node.add_child(wheel_f)
-	wheel_r = Psx.part("bike", "Wheel_" + rims, tire)
+	wheel_r = Psx.part("bike", rims + "_rear" if Psx.has("bike", rims + "_rear") else rims, tire)
 	wheel_r.position = AXLE_R
 	add_child(wheel_r)
 	crank = Psx.part("bike", "Crank_" + Game.option("CRANKS", build)[1])
 	crank.position = BB
 	add_child(crank)
+	add_child(Psx.part("bike", "Chain_" + Game.kind("CRANKS", build.get("CRANKS", 0)), {"chain#6a5a4a": Game.option("CHAIN", build)[1]}))
 	for i in 2:
 		var p := Psx.part("bike", "Pedal")
 		add_child(p)

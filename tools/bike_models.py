@@ -1,0 +1,254 @@
+"""Every bike part the garage has. Called from bike() in build_models.py; the paint is in bike_tex.py.
+A part is named <What>_<key>, with the key it has in Game.PARTS. All frames share their axles, cranks, saddle and steering axis, so everybody fits on every one."""
+from math import sin, cos, pi, tau, radians, asin, hypot, atan2
+from mathutils import Vector
+from meshlib import Mesh
+
+AX_R, AX_F, BB = (0, -.485, .34), (0, .505, .34), (0, -.075, .295)
+SEAT, HT, HB, STEER = (0, -.235, .80), (0, .345, .845), (0, .388, .69), (0, .36, .78)
+CHAIN_X, COG = .046, .032
+CHROME = "shine#c4ccd8"
+DOWN, REST = (1, 0, .5, 1), (.5, 0, 0, 1)                                         # where on its sheet a tube finds its paint
+ALL = (1, 0, 0, 1)                                                                # the small ones have one paint for every tube
+
+
+# ------------------------------------------------------------ frames
+def bow(a, b, c, n=6):
+    """From a to c, pulled toward b on the way."""
+    a, b, c = Vector(a), Vector(b), Vector(c); return [a.lerp(b, k / n).lerp(b.lerp(c, k / n), k / n) for k in range(n + 1)]
+
+def bent(m, pts, r, tex, uv, r1=None, n=6, flat=1.0):
+    """A tube through these points, with one stretch of paint from end to end."""
+    N = len(pts) - 1; r1 = r if r1 is None else r1
+    for k in range(N): m.tube(pts[k], pts[k + 1], r + (r1 - r) * k / N, tex, r + (r1 - r) * (k + 1) / N, n, (uv[0], uv[1] + (uv[3] - uv[1]) * k / N, uv[2], uv[1] + (uv[3] - uv[1]) * (k + 1) / N), flat=flat)
+
+def finish(m, top, saddle="2a2a2e", aero=False):
+    """What every frame has: dropouts, bottom bracket, headset, seatpost, saddle and the cog."""
+    for s in (-1, 1):
+        m.box((s * .06, AX_R[1] - .012, AX_R[2]), (.008, .06, .03), "metal"); m.tube((s * .05, AX_R[1], AX_R[2]), (s * .078, AX_R[1], AX_R[2]), .013, "metal", n=6, caps=True)
+    m.tube((-.036, BB[1], BB[2]), (.036, BB[1], BB[2]), .024, "metal", n=8, caps=True)
+    m.tube((0, .392, .675), HB, .024, "metal", n=8); m.tube(HT, (0, .342, .858), .024, "metal", n=8)
+    if aero: m.tube(top, (0, -.262, .93), .027, "noise#1c1e24", .023, 8, flat=.42)
+    else: m.tube(top, (0, -.262, .925), .0135, "metal")
+    m.box((0, -.262, .932), (.03, .09, .02), "metal")
+    m.loft([(-.385, .062, .018, 0, .965), (-.33, .070, .022, 0, .958), (-.24, .038, .020, 0, .952), (-.13, .018, .015, 0, .950), (-.105, .010, .010, 0, .946)], "noise#" + saddle, 8, axis="y")
+    m.tube((.040, AX_R[1], AX_R[2]), (.052, AX_R[1], AX_R[2]), COG + .002, "metal", n=10, caps=True)
+
+def stays(m, top, r, tex, uv=ALL, chrome=False):
+    for s in (-1, 1):
+        m.tube((s * .022, BB[1] - .03, BB[2]), (s * .058, AX_R[1], AX_R[2]), r * .62, CHROME if chrome and s > 0 else tex, r * .5, 5, uv)
+        if top: m.tube((s * .015, top[1], top[2] - .01), (s * .058, AX_R[1], AX_R[2]), r * .5, tex, r * .42, 5, uv)
+
+def fork(name, tex, r, uv=ALL, flat=1.0, tips=None, extra=None):
+    """tips: another material for the lower half of the legs."""
+    f = Mesh(); f.tube((0, .388, .69), (0, .398, .665), .024, tex, uv=uv)
+    for s in (-1, 1):
+        a, b = Vector((s * .046, .404, .650)), Vector((s * .050, .505, .34)); half = a.lerp(b, .42)
+        f.tube((s * .012, .396, .672), a, r * .85, tex, n=5, uv=uv, caps=True)
+        if tips: f.tube(a, half, r * .85, tex, r * .72, 5, uv, flat=flat); f.tube(half, b, r * .73, tips, r * .5, 5, flat=flat)
+        else: f.tube(a, b, r * .85, tex, r * .5, 5, uv, flat=flat)
+        f.tube((s * .05, .505, .34), (s * .07, .505, .34), .012, "metal", n=6, caps=True)
+    if extra: extra(f)
+    f.build("Fork_" + name, STEER)
+
+def straight(key, r, flat=1.0, top=SEAT, uv=ALL, rest=ALL, saddle="2a2a2e", extra=None, tips=None, chrome=False):
+    """Two triangles, as frames have been since 1890."""
+    tex = "frame_" + key; m = Mesh()
+    m.tube(top, HT, r, tex, uv=rest, flat=flat); m.tube(BB, HB, r * 1.25, tex, uv=uv, flat=flat); m.tube(BB, top, r * 1.05, tex, uv=rest, flat=flat); m.tube(HB, HT, .021, tex, n=8, uv=rest)
+    stays(m, top, r, tex, rest, chrome); finish(m, top, saddle)
+    if extra: extra(m, tex)
+    m.build("Frame_" + key); fork(key, tex, r, rest, flat, tips)
+
+def fender(m, axle, a0, a1, tex, n=9, r=.358, w=.027):
+    for k in range(n):
+        p = [[(x, axle[1] + q * cos(a), axle[2] + q * sin(a)) for x, q in ((-w, r - .010), (-w * .5, r), (w * .5, r), (w, r - .010))] for a in (radians(a0 + (a1 - a0) * (k + i) / n) for i in (0, 1))]
+        for i in range(3): m.quad(p[0][i], p[0][i + 1], p[1][i + 1], p[1][i], tex, (i / 3, 0, (i + 1) / 3, 1), double=True)
+
+def plate(m, outline, w, bevel, tex, box):
+    """A slab with this outline (y, z), counter-clockwise seen from the right, its edges beveled. box: the y0, z0, y1, z1 its paint covers."""
+    N = len(outline); P = [Vector(p) for p in outline]; inner = []
+    for i in range(N):
+        a, b = (P[i] - P[i - 1]).normalized(), (P[(i + 1) % N] - P[i]).normalized(); n = Vector((-(a.y + b.y), a.x + b.x)); inner.append(P[i] + n * bevel / max(n.length_squared / 2, .5))
+    y0, z0, y1, z1 = box
+    def uv(p, s): u, v = (p[0] - y0) / (y1 - y0), (p[1] - z0) / (z1 - z0); return (u, .5 + v / 2) if s > 0 else (1 - u, v / 2)
+    for s in (1, -1):
+        face = [(s * w, *p) for p in inner]; at = [uv(p, s) for p in inner]; m.face(face[::s], at[::s], tex)
+        for i in range(N):
+            j = (i + 1) % N; q = [(s * w * .45, *P[i]), (s * w * .45, *P[j]), (s * w, *inner[j]), (s * w, *inner[i])]; t = [uv(P[i], s), uv(P[j], s), uv(inner[j], s), uv(inner[i], s)]; m.face(q[::s], t[::s], tex)
+    for i in range(N):
+        j = (i + 1) % N; k = w * .45; m.face([(-k, *P[i]), (-k, *P[j]), (k, *P[j]), (k, *P[i])], [uv(P[i], 1), uv(P[j], 1), uv(P[j], 1), uv(P[i], 1)], tex)
+
+def frames():
+    def taped(m, tex):
+        r = .0165; m.tube((0, .02, .825), (0, .10, .835), r * 1.35, "noise#26262a"); m.tube((0, .14, .47), (0, .19, .52), r * 1.55, "noise#c8c8c0"); m.tube((0, -.17, .59), (0, -.18, .64), r * 1.4, "noise#e8641c")
+    def gusset(m, tex): m.quad((0, -.19, .60), (0, -.11, .40), (0, -.02, .36), (0, -.10, .52), tex, double=True)
+    def locked(m, tex): m.tube((0, -.13, .44), (0, -.145, .485), .024, "noise#1c1c20"); m.tube((0, .06, .826), (0, .13, .832), .021, "noise#d8c020")      # a frame lock's leftover bracket, tape
+    P = (0, -.237, .81)
+    straight("beater", .0165, extra=taped); straight("beater_primer", .0165, extra=locked, saddle="6a4a3a")
+    straight("keirin", .0155, top=P, saddle="a86a3a"); straight("keirin_photo", .0155, top=P, saddle="e8e6e0")
+    straight("lopro", .026, .55, (0, -.222, .76), extra=gusset)
+
+    def lugs(m, tex):                                                             # a chrome sleeve on every joint, drawn out to a point
+        r = .0155
+        for a, b, k in ((HT, P, 1), (HB, BB, 1.25), (P, HT, 1), (BB, HB, 1.25), (P, BB, 1.05), (BB, P, 1.05)):
+            a, b = Vector(a), Vector(b); d = (b - a).normalized(); m.tube(a, a + d * .052, r * k * 1.30, CHROME, r * k * 1.16, 8); m.tube(a + d * .052, a + d * .088, r * k * 1.16, CHROME, r * k * .98, 8)
+        for a, b in ((HB, HT), (HT, HB)): a, b = Vector(a), Vector(b); m.tube(a, a.lerp(b, .24), .0245, CHROME, .0235, 8)
+    straight("keirin_lugs", .0155, top=P, uv=DOWN, rest=REST, saddle="8a4a26", extra=lugs, tips=CHROME, chrome=True)
+
+    key = "keirin_bend"; tex = "frame_" + key; m = Mesh(); top = (0, -.237, .80)  # the seat tube makes room for the wheel
+    m.tube(top, HT, .0165, tex, uv=REST); m.tube(BB, HB, .024, tex, uv=DOWN, n=8); bent(m, bow(BB, (0, -.015, .60), top, 8), .0175, tex, REST, n=8); m.tube(HB, HT, .022, tex, n=8, uv=REST)
+    for s in (-1, 1):
+        m.tube((s * .022, BB[1] - .03, BB[2]), (s * .058, AX_R[1], AX_R[2]), .0105, tex, .008, 5, REST); bent(m, bow((s * .015, -.225, .785), (s * .060, -.40, .66), (s * .058, AX_R[1], AX_R[2]), 5), .009, tex, REST, .007, 5)
+    finish(m, top, "f0eef4"); m.build("Frame_" + key); fork(key, tex, .0165, REST)
+
+    key = "beater_mixte"; tex = "frame_" + key; m = Mesh()                        # no top tube: a thin one on either side, all the way to the axle
+    m.tube(BB, HB, .0185, tex, uv=DOWN); m.tube(BB, SEAT, .0165, tex, uv=REST); m.tube(HB, HT, .021, tex, n=8, uv=REST); stays(m, SEAT, .0165, tex, REST)
+    for s in (-1, 1): m.tube((s * .020, .350, .815), (s * .058, AX_R[1], AX_R[2]), .0085, tex, .0075, 5, REST)
+    fender(m, AX_R, 40, 188, "noise#f0e8d0"); finish(m, SEAT, "8a4a26"); m.build("Frame_" + key)
+    fork(key, tex, .0165, REST, extra=lambda f: fender(f, AX_F, 72, 206, "noise#f0e8d0"))
+
+    key = "beater_klunk"; tex = "frame_" + key; m = Mesh(); top = (0, -.228, .775)       # a paper boy's bike: everything is bent, with a tank to hold nothing
+    bent(m, bow(top, (0, .08, .915), (0, .347, .838)), .0175, tex, REST, n=8); bent(m, bow(BB, (0, .24, .36), HB), .0205, tex, DOWN, n=8); m.tube(BB, top, .0175, tex, uv=REST); m.tube(HB, HT, .024, tex, n=8, uv=REST)
+    for s in (-1, 1):
+        bent(m, bow((s * .012, .372, .745), (s * .030, .10, .725), (s * .026, -.17, .625)), .0095, tex, REST); bent(m, bow((s * .026, -.17, .625), (s * .042, -.37, .55), (s * .058, AX_R[1], AX_R[2])), .0095, tex, REST, .008)
+        q = [(s * .019, -.10, .690), (s * .019, .30, .762), (s * .019, .30, .838), (s * .019, -.07, .826)]; m.quad(*(q if s > 0 else [q[1], q[0], q[3], q[2]]), "frame_tank")
+    stays(m, None, .0175, tex, REST); finish(m, top, "3a2418"); m.build("Frame_" + key); fork(key, tex, .0175, REST)
+
+    for key in ("lopro_wind", "lopro_lime"):                                      # wings for tubes: deep and thin, the back wheel tucked into one, the stays joining low
+        tex = "frame_" + key; m = Mesh(); top = (0, -.226, .800)
+        m.tube((0, -.055, .315), (0, .372, .718), .047, tex, .041, 10, DOWN, flat=.36); m.tube((0, -.215, .796), (0, .345, .822), .025, tex, .029, 8, REST, flat=.55); m.tube(BB, top, .044, tex, .032, 8, REST, caps=True, flat=.36)
+        m.tube((0, .392, .672), (0, .366, .770), .040, tex, .032, 8, REST, flat=.62); m.tube((0, .366, .770), (0, .340, .862), .032, tex, .038, 8, REST, caps=True, flat=.66)
+        for s in (-1, 1):
+            m.tube((s * .020, BB[1] - .02, BB[2] + .004), (s * .058, AX_R[1], AX_R[2]), .027, tex, .015, 6, REST, flat=.42); m.tube((s * .011, -.150, .592), (s * .032, -.245, .520), .017, tex, .016, 6, REST, flat=.45); m.tube((s * .032, -.245, .520), (s * .058, AX_R[1], AX_R[2]), .016, tex, .012, 6, REST, flat=.45)
+        finish(m, top, "141418", True); m.build("Frame_" + key)
+        f = Mesh(); f.tube((0, .385, .705), (0, .400, .668), .034, tex, uv=REST, n=8, caps=True, flat=.8)
+        for s in (-1, 1):
+            f.tube((s * .012, .398, .682), (s * .054, .404, .655), .026, tex, .027, 6, REST, caps=True); f.tube((s * .054, .404, .655), (s * .054, .505, .335), .030, tex, .018, 8, REST, caps=True, flat=.34); f.tube((s * .05, .505, .34), (s * .068, .505, .34), .012, "metal", n=6, caps=True)
+        f.build("Fork_" + key, STEER)
+
+    key = "lopro_mono"; tex = "frame_" + key; m = Mesh()                          # one slab, half a fork
+    hug = [(AX_R[1] + .362 * cos(radians(a)), AX_R[2] + .362 * sin(radians(a))) for a in (-10, 5, 20, 35, 48, 58)]
+    out = [(-.125, .250), (-.03, .238), (.09, .315), (.24, .47), (.37, .625), (.408, .672), (.372, .866), (.312, .866), (.262, .790), (.16, .655), (.05, .565), (-.05, .570), (-.115, .660), (-.190, .812), (-.262, .812), (-.335, .690)] + hug[::-1]
+    plate(m, out, .021, .013, tex, (-.52, .22, .42, .90)); m.tube((0, .394, .676), HT, .027, "noise#14141a", n=8)
+    for s in (-1, 1): m.tube((s * .020, BB[1] - .01, BB[2] + .010), (s * .058, AX_R[1], AX_R[2]), .036, "noise#14141a", .018, 6, flat=.36)
+    finish(m, (0, -.226, .795), "ff2f7a", True); m.build("Frame_" + key)
+    f = Mesh(); f.tube((0, .386, .700), (0, .402, .660), .032, "noise#14141a", n=8, caps=True); f.tube((0, .398, .680), (-.062, .406, .650), .026, "noise#14141a", .030, 6, caps=True)
+    f.tube((-.062, .404, .672), (-.062, .505, .325), .036, "noise#f2f2f0", .024, 8, caps=True, flat=.40); f.tube((-.07, .505, .34), (.050, .505, .34), .012, "metal", n=6, caps=True); f.build("Fork_" + key, STEER)
+
+
+# ------------------------------------------------------------ bars
+def bars():
+    def bar(name, build, stem_to, stem_mat="metal"):
+        m = Mesh(); m.tube((0, .343, .850), (0, .340, .905), .018, stem_mat, n=6, caps=True); m.tube((0, .342, .885), stem_to, .015, stem_mat, n=6, caps=True); build(m); m.build(name, STEER)
+    def chop(m):                                                                # hacksawed flats, mismatched grips
+        for s, g in ((-1, "noise#c2271f"), (1, "noise#26262a")):
+            m.path([(0, .425, .90), (s * .09, .420, .905)], .0125, "metal"); m.tube((s * .085, .420, .905), (s * .205, .400, .910), .0175, g, n=7, caps=True); m.tube((s * .205, .400, .910), (s * .213, .399, .910), .0195, "metal", n=7, caps=True)
+    def bull(m):
+        for s in (-1, 1):
+            m.path([(0, .43, .90), (s * .19, .43, .90), (s * .20, .47, .905)], .0125, "metal"); m.path([(s * .20, .47, .905), (s * .20, .56, .935), (s * .20, .60, .965)], .017, "noise#e8e0cc")
+    def drop(m):
+        for s in (-1, 1):
+            m.path([(0, .43, .895), (s * .15, .44, .885), (s * .19, .50, .875)], .0125, "metal"); m.path([(s * .19, .50, .875), (s * .20, .555, .83), (s * .20, .545, .775), (s * .20, .48, .755), (s * .20, .40, .755)], .0165, "noise#1f8a8a")
+    bar("Bars_chop", chop, (0, .425, .90)); bar("Bars_bull", bull, (0, .43, .90)); bar("Bars_drop", drop, (0, .43, .895))
+
+
+# ------------------------------------------------------------ wheels. "Wheel_<key>_rear" where the back one is another; origin on the axle
+def tyre(m):
+    m.wheel_ring([(.0105, .322), (.0135, .331), (.007, .3395), (-.007, .3395), (-.0135, .331), (-.0105, .322)], "tread#202022", 20)
+    m.tube((-.042, 0, 0), (.042, 0, 0), .016, "metal", n=8, caps=True)
+
+def rim(m, tex, deep, tip=.011):
+    m.wheel_ring([(tip, deep), (.0125, .312), (.0125, .322), (-.0125, .322), (-.0125, .312), (-tip, deep), (tip, deep)], tex, 24)
+
+def laced(m, tex, r, x=.007):
+    m.disc(x, r, tex); m.disc(-x, r, tex)
+
+def readable(m, x, a, b, c, d, tex):
+    """A picture that reads the right way round from either side, x out from the middle on both."""
+    o = Vector((x, 0, 0)); m.quad(*[p + o for p in (a, b, c, d)], tex); m.quad(*[p - o for p in (b, a, d, c)], tex)
+
+def card(m, tex, deg=42, r=.195, w=.040, h=.056):
+    a = radians(deg); d, t = Vector((0, cos(a), sin(a))), Vector((0, sin(a), -cos(a))); c = d * r; readable(m, .0105, c - t * w - d * h, c + t * w - d * h, c + t * w + d * h, c - t * w + d * h, tex)
+
+def blades(m, n, tex, edge, foot, tip, x=.011):
+    """foot, tip: how far a blade reaches either way, at the hub and at the rim."""
+    for k in range(n):
+        a = tau * k / n; d = Vector((0, cos(a), sin(a))); t = Vector((0, -sin(a), cos(a))); q = [d * .02 - t * foot[0], d * .305 - t * tip[0], d * .305 + t * tip[1], d * .02 + t * foot[1]]; o = Vector((x, 0, 0))
+        m.quad(*[p + o for p in q], tex); m.quad(*[p - o for p in (q[1], q[0], q[3], q[2])], tex, (1, 0, 0, 1))
+        for i, j in ((0, 1), (2, 3)): m.quad(q[i] + o, q[i] - o, q[j] - o, q[j] + o, edge, double=True)
+
+def lens(m, tex, r=.314, n=24):
+    """A closed wheel, thicker in the middle."""
+    for s in (1, -1):
+        for i in range(n):
+            a = [tau * (i + k) / n for k in (0, 1)]; p = [(s * x, q * cos(b), q * sin(b)) for x, q, b in ((.026, .03, a[0]), (.012, r, a[0]), (.012, r, a[1]), (.026, .03, a[1]))]
+            uv = [(.5 + s * y / r / 2, .5 + z / r / 2) for _, y, z in p]; m.face(p[::s], uv[::s], tex, True); m.face([(s * .026, 0, 0), p[0], p[3]][::s], [(.5, .5), uv[0], uv[3]][::s], tex, True)
+
+def wheels():
+    def wheel(name, *parts):
+        m = Mesh(); tyre(m); [p(m) for p in parts]; m.build("Wheel_" + name)
+    box = lambda tex, deep=.300: lambda m: rim(m, tex, deep)
+    vee = lambda tex, deep=.268: lambda m: rim(m, tex, deep, .0045)
+    lace = lambda tex, r=.306, x=.007: lambda m: laced(m, tex, r, x)
+    stuck = lambda key, deg=42: lambda m: card(m, "card_" + key, deg)
+    wheel("box", box("metal"), lace("spokes"), stuck("box"))
+    wheel("box_polish", box("shine#d4dae2"), lace("spokes_dark"), stuck("box_polish"))
+    wheel("box_snow", box("noise#f0f0ee"), lace("spokes_snow"), stuck("box_snow"))
+    q = [Vector((0, y * .285, z * .285)) for y, z in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; sign = lambda m: readable(m, .0125, *q, "cover_sale")
+    wheel("box_polo", box("metal"), lace("spokes"), sign); wheel("box_polo_rear", box("metal"), lace("spokes"), stuck("box_polo"), stuck("box", 200))
+    wheel("deep", vee("noise#c43a8a"), lace("spokes_dark", .272, .005)); wheel("deep_gold", vee("shine#eaa81c"), lace("spokes", .272, .005))
+    wheel("deep_odd", vee("noise#ff7a1c"), lace("spokes_dark", .272, .005)); wheel("deep_odd_rear", vee("noise#2466d8"), lace("spokes", .272, .005))
+    wheel("deep_pair", vee("rim_pair", .238), lace("spokes_pair", .242, .005))
+    wheel("tri", box("noise#d8dce2"), lambda m: blades(m, 3, "noise#d8dce2", "noise#d8dce2", (.045, .045), (.075, .035)))
+    wheel("tri_night", box("noise#1a1c24"), lambda m: blades(m, 3, "blade_night", "noise#1a1c24", (.045, .045), (.075, .035)))
+    wheel("tri_five", box("noise#f0b41c", .290), lambda m: blades(m, 5, "noise#f0b41c", "noise#c88a10", (.022, .022), (.034, .034)), lambda m: m.tube((-.024, 0, 0), (.024, 0, 0), .040, "noise#e8e8ec", n=10, caps=True))
+    wheel("tri_disc", box("noise#d8dce2"), lambda m: blades(m, 3, "noise#d8dce2", "noise#d8dce2", (.045, .045), (.075, .035))); wheel("tri_disc_rear", box("noise#e8e6e2", .310), lambda m: lens(m, "wheel_hypno"))
+
+
+# ------------------------------------------------------------ cranks, and the chain that fits round each
+RINGS = {"steel": .088, "alloy": .096, "disc": .104}
+
+def cranks():
+    def crank(key, arm, extra=None, ring="", flat=.6, wide=(.0145, .0105)):
+        m = Mesh(); m.tube((-.062, 0, 0), (.062, 0, 0), .014, "metal", n=6, caps=True)
+        if ring: m.wheel_ring([(.0485, .066), (.0515, .073), (.0515, .083), (.0480, .091), (.0435, .091), (.0435, .066), (.0485, .066)], ring, 30)
+        else: m.disc(.046, RINGS[key.split("_")[0]], "ring_" + key)
+        if arm:
+            for s in (1, -1): m.tube((s * .064, 0, 0), (s * .074, 0, -s * .165), wide[0], arm, wide[1], 5, caps=True, flat=flat)
+        if extra: extra(m)
+        m.build("Crank_" + key)
+    crank("steel", "metal"); crank("steel_creme", "noise#f0e4cc"); crank("steel_heart", CHROME)
+    def bar(m):                                                                   # one bar, bent twice; and a hoop to keep your trousers out
+        for s in (1, -1): m.path([(s * .030, 0, 0), (s * .058, 0, -s * .014), (s * .066, 0, -s * .040), (s * .074, 0, -s * .165)], .0105, CHROME, n=7)
+        m.wheel_ring([(.054, .092), (.060, .098), (.054, .104), (.048, .098), (.054, .092)], CHROME, 24)
+    crank("steel_bmx", None, bar)
+    crank("alloy", "noise#dfe4ea"); crank("alloy_black", "noise#1e2026")
+    def spider(m):
+        for k in range(5):
+            a = tau * k / 5; d = Vector((0, cos(a), sin(a))); o = Vector((.050, 0, 0)); m.tube(o + d * .010, o + d * .080, .0100, "noise#dfe4ea", .0062, 5, caps=True, flat=.5); m.tube(d * .076 + Vector((.044, 0, 0)), d * .076 + Vector((.0555, 0, 0)), .0048, "metal", n=6, caps=True)
+    crank("alloy_spider", "noise#dfe4ea", spider, "shine#9a3cf0"); crank("alloy_gold", "noise#dfe4ea", spider, "shine#eaa81c")
+    crank("disc", "noise#2c303a"); crank("disc_vinyl", "noise#1c1c22", flat=.35, wide=(.024, .013))
+    def teeth(m, n=24):
+        for k in range(n): a, b, c = (tau * (k + f) / n for f in (0, 1, .9)); m.quad(*[(.0445, q * cos(w), q * sin(w)) for q, w in ((.099, a), (.120, c), (.110, b), (.099, b))], "metal", double=True)
+    crank("disc_saw", "noise#d8401c", teeth, flat=.35, wide=(.024, .013))
+    m = Mesh(); m.box((0, 0, 0), (.085, .075, .018), "metal"); m.box((0, .045, .012), (.07, .03, .012), "metal")
+    m.quad((-.044, .02, 0), (-.044, .05, .0), (-.03, .045, .075), (-.03, .015, .075), "strap", double=True); m.quad((.044, .02, 0), (.044, .05, .0), (.03, .045, .075), (.03, .015, .075), "strap", double=True)
+    m.quad((-.03, .015, .075), (.03, .015, .075), (.03, .045, .075), (-.03, .045, .075), "strap", double=True); m.build("Pedal")
+
+def chains(pitch=.040, half=.0045, tall=.0065):
+    """pitch: metres to one repeat of the paint."""
+    edge = [(0, 1, 1), (1, .4, .7), (1, -.4, .3), (0, -1, 0), (-1, -.4, .3), (-1, .4, .7)]      # round it once, with a slant to catch the light: sideways, outward, place in the paint
+    for key, R in RINGS.items():
+        dy, dz = AX_R[1] - BB[1], AX_R[2] - BB[2]; back = atan2(dz, dy); lean = pi / 2 - asin((R - COG) / hypot(dy, dz)); path = []      # lean: from the line between the axles to where the straight runs leave the ring
+        for c, r, a0, a1, n in ((BB, R, back + lean, back + 2 * pi - lean, 18), (AX_R, COG, back - lean, back + lean, 8)): path += [(c[1], c[2], a0 + (a1 - a0) * k / n, r) for k in range(n + 1)]
+        path = [(y + r * cos(a), z + r * sin(a), cos(a), sin(a)) for y, z, a, r in path]; path.append(path[0]); m = Mesh(); u = 0
+        for p, q in zip(path, path[1:]):
+            v = u + hypot(q[0] - p[0], q[1] - p[1]) / pitch; at = lambda e, side, out: (CHAIN_X + side * half, e[0] + e[2] * out * tall, e[1] + e[3] * out * tall)
+            
+            for (s0, o0, w0), (s1, o1, w1) in zip(edge, edge[1:] + edge[:1]): m.face([at(p, s0, o0), at(p, s1, o1), at(q, s1, o1), at(q, s0, o0)], [(u, w0), (u, w1), (v, w1), (v, w0)], "chain#6a5a4a", True)
+            u = v
+        m.build("Chain_" + key)
+
+
+def build():
+    for fn in (frames, bars, wheels, cranks, chains): fn()

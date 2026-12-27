@@ -81,6 +81,12 @@ func wheels() -> void:
 			check(absf(gone[0] - due) < 0.7 and absf(gone[1] - due) < 0.7, "%s, %s: 12 m of road is %.1f rad; the front wheel does %.1f, the rear %.1f" % [Game.PARTS.RIMS[w][0], "bent" if worn > 0.0 else "straight", due, gone[0], gone[1]])
 			check(absf(skid[0] - due) < 0.7 and absf(skid[1]) < 0.01, "  in a skid the front does %.1f and the rear %.1f" % skid)
 		v.free()
+	var odd := BikeVisual.new()
+	add_child(odd)
+	odd.setup({"RIMS": Game.PARTS.RIMS.find_custom(func(o: Array) -> bool: return o[1] == "deep_odd")})
+	check(odd.wheel_f.mesh != odd.wheel_r.mesh, "the mismatched set has two different wheels")
+	odd.free()
+	for i in Game.PARTS.CRANKS.size(): if not Game.GEAR.has(Game.kind("CRANKS", i)): check(false, "%s has no gear" % Game.PARTS.CRANKS[i][0])
 	boot(false, true)                                      # and in a race, on every bike
 	await until(func() -> bool: return r.countdown <= 0.0)
 	await ticks(120)
@@ -457,7 +463,7 @@ func garage() -> void:
 					await get_tree().process_frame
 					stats[str(Game.stats(Game.loadout))] = true
 					looks[_look(m)] = true
-					if section == Menu.BIKE: continue
+					if many == 1 and section == Menu.BIKE: continue
 					m._open_rack()
 					if Game.PARTS[cat][first][1] == "none":
 						check(m.pick < 0, "NONE has no rack to open")
@@ -470,7 +476,8 @@ func garage() -> void:
 				if Game.loadout[cat] != first: check(false, "%s: variants of %s do not come round" % [cat, types[i]])
 			check(seen.size() == n, "%s: %d types, all %d pieces can be reached" % [cat, types.size(), n])
 			check(looks.size() == n, "%s: all %d options look different" % [cat, n])
-			check(stats.size() == (n if section == Menu.BIKE else 1), "%s options %s the stats" % [cat, "change" if section == Menu.BIKE else "leave alone"])
+			var rides: bool = section == Menu.BIKE and cat != "CHAIN"
+			check(stats.size() == (types.size() if rides else 1), "%s: %s" % [cat, "every type has its own stats, whatever the variant" if rides else "for show, the stats stay as they are"])
 			if section == Menu.FITS:
 				m._inspect()
 				for i in 50: await get_tree().process_frame
@@ -483,7 +490,7 @@ func garage() -> void:
 		m._swap(1)
 		m._wear("TOP", Game.variants("TOP", Game.kind("TOP", Game.loadout.TOP))[-1])      # any variant goes by the name of its type
 		names.append(Game.on_row("TOP"))
-	for cat in Menu.CATS[Menu.FITS]: check(Game.kinds(cat).all(func(k: String) -> bool: return Game.ON_ROW.has(k) and Game.KINDS.has(k)), cat + " goes by the name of its type")
+	for cat in Menu.CATS[Menu.FITS] + ["FRAME", "RIMS", "CRANKS"]: check(Game.kinds(cat).all(func(k: String) -> bool: return Game.ON_ROW.has(k) and Game.KINDS.has(k)), cat + " goes by the name of its type")
 	check(Game.kinds("BOTTOM") == ["cutoffs", "cargo", "work", "runner", "lycra"], "bottoms come round in order")
 	check(names == ["JUST A TEE", "GRAPHIC TEE", "VINTAGE TEE", "TANK TOP", "ZIP-UP HOODIE", "SURPLUS JACKET", "CYCLING JERSEY", "CYCLING WINDBREAKER"], "tops come round by type: " + ", ".join(names))
 	m.row = 4

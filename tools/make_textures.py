@@ -4,7 +4,7 @@ import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 from texlib import Tex, text_mask, glyph
-import bags_tex, cities_tex, cities2_tex, tops_tex, bottoms_tex, hats_tex, shoes_tex, people_tex, pads_tex
+import bags_tex, bike_tex, cities_tex, cities2_tex, tops_tex, bottoms_tex, hats_tex, shoes_tex, people_tex, pads_tex
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets")
 GLOW = 40
@@ -120,33 +120,11 @@ def rider():
     t = Tex(32, 16, "#aeb6bf").noise(10).rect(1, 1, 30, 1, "#eef2f6").rect(11, 4, 10, 8, "#c2271f").rect(12, 5, 8, 2, "#ef6a58"); out(t, "buckle")
 
 # ---------------------------------------------------------------- bike
-def bike():
-    t = Tex(64, 64, "#6f8f86", seed=11).noise(10).noise(10, 4)                    # beater: chips, rust, tape, stickers
-    t.scratches(26, ["#b9bdb8", "#7a3c1c", "#5a2c14", "#3a4844"], 6)
-    for _ in range(12): t.rect(t.r.integers(0, 60), t.r.integers(0, 60), t.r.integers(2, 6), t.r.integers(1, 5), "#8a4520")
-    t.rect(6, 10, 26, 9, "#e9dfb4").text("NOPE", 8, 11, "#b01818"); t.rect(40, 34, 18, 9, "#1a1a1a").text("ATX", 41, 35, "#e8641c")
-    t.rect(0, 50, 64, 5, "#2a2a2a"); out(t, "frame_beater")
-    t = Tex(64, 64, "#b3202c", seed=12).noise(6).shade_v(1.25, .75)
-    t.rect(0, 26, 64, 12, "#f0e6cc").text("KEIRIN", 14, 28, "#b3202c"); t.scratches(5, ["#e2a0a0"], 4); out(t, "frame_keirin")
-    t = Tex(64, 64, "#24262e", seed=13).noise(5)
-    for i in range(0, 128, 8): t.line(i, 0, i - 64, 64, "#2f323c")
-    t.rect(0, 28, 64, 2, "#28e0d0"); t.rect(0, 36, 64, 1, "#e83aa8"); t.text("LOPRO", 16, 46, "#28e0d0"); out(t, "frame_lopro")
+def bike():                                                                      # the rest of it: bike_tex.py
     t = Tex(16, 16, "#9aa2aa").noise(14).rect(0, 3, 16, 2, "#dfe6ec").rect(0, 11, 16, 2, "#5f666e"); out(t, "metal")
     t = Tex(16, 16, "#ffffff").noise(9); out(t, "noise")
     t = Tex(16, 16, "#d8d8d8").noise(10).rect(0, 0, 16, 1, "#707070").rect(0, 8, 16, 1, "#8a8a8a"); out(t, "tread")
-    for name, n, c in (("spokes", 16, "#d4dae0"), ("spokes_dark", 10, "#4a4e58")):
-        t = Tex(64, 64, c, 0)
-        for a in np.arange(n) * 2 * np.pi / n:
-            off = .22
-            t.line(32 + np.cos(a - off) * 5, 32 + np.sin(a - off) * 5, 32 + np.cos(a) * 31, 32 + np.sin(a) * 31, c, 1, 255)
-        t.circle(32, 32, 5, "#8d959e", alpha=255); out(t, name)
-    for name, c, holes in (("ring_steel", "#8a8580", 5), ("ring_alloy", "#dfe4ea", 5), ("ring_disc", "#30343e", 0)):
-        t = Tex(64, 64, c, 0); t.circle(32, 32, 31, c, alpha=255); t.a[..., :3] += t.r.uniform(-14, 14, (64, 64))[..., None]
-        for a in np.arange(holes) * 2 * np.pi / max(holes, 1): t.circle(32 + np.cos(a) * 17, 32 + np.sin(a) * 17, 7, c, alpha=0)
-        t.circle(32, 32, 29, "#202020", 27.5, 255)
-        if not holes: t.circle(32, 32, 20, "#28e0d0", 18, 255)
-        if name == "ring_steel": t.scratches(8, ["#7a3c1c"], 4)
-        out(t, name)
+    bike_tex.build()
 
 # ---------------------------------------------------------------- city surfaces
 def ground():
