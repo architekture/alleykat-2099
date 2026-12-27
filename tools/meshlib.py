@@ -60,8 +60,9 @@ class Mesh:
             self.face([b, a, d, c], [(u1, v0), (u0, v0), (u0, v1), (u1, v1)], mat)
         return self
 
-    def loft(self, rings, mat, n=8, uv=(0, 0, 1, 1), caps=(True, True), power=1.0, smooth=True, axis="z", start=-pi / 2):
-        """rings: (pos, half_x, half_y[, off_x, off_y]) along axis. u starts at the back (-Y) so u=.5 is the front."""
+    def loft(self, rings, mat, n=8, uv=(0, 0, 1, 1), caps=(True, True), power=1.0, smooth=True, axis="z", start=-pi / 2, bowl=False):
+        """rings: (pos, half_x, half_y[, off_x, off_y]) along axis. u starts at the back (-Y) so u=.5 is the front.
+        bowl: over a rim and down the inside, so it is the inside that shows, where rings going down otherwise face out."""
         extra = [.001] * len(rings)
         if Mesh.bend:                                       # somebody else's body: more corners and rings, so its curves show
             n = {8: 12, 10: 14, 12: 18}.get(n, n); full = [list(r) + [0] * (5 - len(r)) for r in rings]; rings, extra = [full[0]], [0]
@@ -78,7 +79,7 @@ class Mesh:
                 ring.append({"z": (x, y, pos), "y": (x, pos, y), "x": (pos, x, y)}[axis])
             pts.append(ring)
         flip = axis == "y"
-        if rings[-1][0] < rings[0][0]: flip = not flip
+        if rings[-1][0] < rings[0][0] and not bowl: flip = not flip
         u0, v0, u1, v1 = uv
         tot = [0]
         for k in range(1, len(rings)): tot.append(tot[-1] + abs(rings[k][0] - rings[k - 1][0]) + extra[k])
@@ -163,6 +164,14 @@ class Mesh:
         for m in self.mats: me.materials.append(material(m))
         import bmesh                                        # weld for smooth normals, keeps UV seams
         bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4); bm.to_mesh(me); bm.free()
+        if name == "Head" or "neck" in self.mats:           # head and neck are two parts: lit as if level where they meet, or the light would draw a line there
+            light = [c.vector.copy() for c in me.corner_normals]
+            for poly in me.polygons:
+                part = self.mats[poly.material_index]
+                for li in poly.loop_indices if poly.use_smooth and part in ("face", "neck") else ():
+                    p = me.vertices[me.loops[li].vertex_index].co
+                    light[li].z *= 0 if part == "neck" else 1 - min(max((.075 - p.z) / .045, 0), 1) * min(max((.045 - p.y) / .03, 0), 1); light[li].normalize()      # the chin keeps its shadow
+            me.normals_split_custom_set(light)
         ob = bpy.data.objects.new(name, me)
         ob.location = o; bpy.context.collection.objects.link(ob)
         if parent: ob.parent = parent
@@ -171,6 +180,7 @@ class Mesh:
 
 # ---------------------------------------------------------------- building shapes
 def dome(m, prof, mat, n=16, urep=8, cx=0, cy=0):
+    if prof[0][0] > .1: m.face([(cx + prof[0][0] * cos(-tau * i / n), cy + prof[0][0] * sin(-tau * i / n), prof[0][1]) for i in range(n)], [(cos(tau * i / n), sin(tau * i / n)) for i in range(n)], mat)      # its underside: eaves are seen from the street
     for i in range(n):
         a0, a1 = tau * i / n, tau * (i + 1) / n
         for k in range(len(prof) - 1):

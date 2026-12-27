@@ -153,7 +153,7 @@ func _pose(dt: float) -> void:
 ## Whoever wears it is a shop dummy.
 func _undress(m: MeshInstance3D) -> void:
 	for k in m.mesh.get_surface_count():
-		if m.mesh.surface_get_material(k).resource_name in ["skin", "face", "arm", "noise#26262a"]: m.set_surface_override_material(k, Psx.mat("noise", DUMMY))
+		if m.mesh.surface_get_material(k).resource_name in ["skin", "neck", "face", "arm", "noise#26262a"]: m.set_surface_override_material(k, Psx.mat("noise", DUMMY))
 
 
 func _process(dt: float) -> void:

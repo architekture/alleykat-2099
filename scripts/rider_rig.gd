@@ -38,7 +38,7 @@ func setup(build := {}, cap := Color.WHITE) -> void:
 	who = Riders.of(build.get("WHO", "")).id
 	body = Riders.body(who)
 	var skin := Riders.tint(who, build.SKIN) if "SKIN" in build else Color.WHITE
-	var tints := {"skin": skin, "face": skin, "arm": skin, "cap": cap, "knit": cap, "bucket": cap, "helmet": cap}
+	var tints := {"skin": skin, "neck": skin, "face": skin, "arm": skin, "cap": cap, "knit": cap, "bucket": cap, "helmet": cap}
 	var top: PackedStringArray = Game.option("TOP", build)[1].split("/")
 	var bag: PackedStringArray = Game.option("BAG", build)[1].split("/")
 	var bottom: PackedStringArray = Game.option("BOTTOM", build)[1].split("/")
@@ -49,7 +49,7 @@ func setup(build := {}, cap := Color.WHITE) -> void:
 	var cut: String = CUT.get(top[0], top[0])
 	var bare := bag[0] == "none"
 	var swap := {} if bare else {"bag": bag[1], "bag_c": bag[1], "bag_roll": bag[1]}      # each model is wrapped in the first texture of its type
-	if who != Riders.all[0].id: swap.merge({"face": "face_" + who, "skin": "skin_" + who, "arm": "arm_" + who})
+	if who != Riders.all[0].id: swap.merge({"face": "face_" + who, "skin": "skin_" + who, "neck": "neck_" + who, "arm": "arm_" + who})
 	for m in ["shirt", "tank", "jersey", "wind_grey", "hoodie_grey", "surplus_olive"]: swap.merge({m: top[1], m + "_arm": top[1] + "_arm"})
 	for m in ["cut_blue", "cargo_olive", "lycra_91", "work_tan", "run_green"]: swap[m] = bottom[1]
 	for m in ["canvas", "low_tape", "low_five", "low_pit", "slip_check", "slip_oat"]: swap[m] = shoes[1]

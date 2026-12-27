@@ -22,7 +22,7 @@ def rider(also=True):
         m = Mesh(); m.loft([(-.066, .034, .010), (-.052, .058, .019), (-.010, .069, .023), (.055, .071, .021)], tex, 10, (.002, ROW(47), .213, ROW(16)), power=.7, start=pi / 2); m.build("Pocket_" + look)
 
     tee = [(.03, .172, .125), (.08, .158, .112), (.20, .168, .116), (.32, .19, .125), (.41, .20, .118), (.46, .165, .095), (.495, .075, .065)]
-    neck = lambda m: m.loft([(.48, .052, .055), (.57, .048, .052, 0, .012)], "skin", 8, caps=(False, False))
+    neck = lambda m: m.loft([(.48, .052, .055), (.525, .047, .050, 0, .008), (.560, .048, .048, 0, .015), (.585, .050, .043, 0, .013)], "neck", 12, caps=(False, False))      # widens into the skull, so the two meet at a slant
     m = Mesh(); m.loft(tee, "shirt", 12, power=.85); neck(m); m.build("Torso_tee")
     bare = [(z, x - .007, y - .007) for z, x, y in tee]
     m = Mesh(); m.loft(bare[:-2] + [(.445, .150, .080), (.475, .060, .050)], "skin", 12, power=.85); neck(m); m.loft([(-.01, .178, .132)] + tee[1:-1] + [(.492, .070, .066), (.53, .063, .066, 0, .004)], "jersey", 12, caps=(False, False), power=.85); m.build("Torso_jersey")
@@ -305,7 +305,7 @@ def landmarks():
     for i in range(16): a = tau * (i + .5) / 16; m.tube((12 * cos(a), 12 * sin(a), 24), (12 * cos(a), 12 * sin(a), 33.5), .45, "column", n=5)
     dome(m, [(10.2, 35), (9.8, 39), (8.2, 43), (5.4, 46.2), (2.6, 47.8)], "column", urep=12); dome(m, [(2.4, 47.5), (2.4, 52), (1.6, 53.5), (.3, 55.5)], "granite", 10, 4); m.box((0, 0, 57), (.5, .5, 3.2), "orangeglow"); m.build("Capitol")
     # Campus clock tower (generic Beaux-Arts stand-in, glows orange)
-    m = Mesh(); block(m, 0, 0, 64, 30, 0, 17, "f_lime", "tileroof", 5, 5); block(m, 0, 2, 30, 26, 17, 25, "f_lime", "tileroof", 5, 5); block(m, 0, 2, 15, 15, 25, 72, "towershaft", None, 8, 8); block(m, 0, 2, 16.5, 16.5, 72, 74, "noise#d6c49c", "roof")
+    m = Mesh(); block(m, 0, 0, 64, 30, 0, 17, "f_lime", "tileroof", 5, 5); block(m, 0, 2, 30, 26, 17, 25, "f_lime", "tileroof", 5, 5); block(m, 0, 2, 15, 15, 25, 72, "towershaft", None, 8, 8); m.box((0, 2, 73), (16.5, 16.5, 2), "noise#d6c49c", mats={"+z": "roof"})
     for s, ax in ((-1, "y"), (1, "y"), (-1, "x"), (1, "x")):
         h = 7.05; c0 = Vector((0, 2, 79))
         block_done = None
@@ -315,7 +315,7 @@ def landmarks():
     block(m, 0, 2, 14, 14, 74, 84, "orangeglow", "roof"); block(m, 0, 2, 9.5, 9.5, 84, 92, "orangeglow", "roof")
     for x in (-5.8, -2, 2, 5.8):
         for y in (-3.8, 7.8): m.tube((x, y, 84), (x, y, 91), .5, "column", n=6)
-    m.box((0, 2, 92.5), (13.5, 13.5, 1.2), "noise#d6c49c")
+    m.box((0, 2, 92.5), (13.5, 13.5, 1.2), "noise#d6c49c"); m.box((0, 2, 92.95), (11.31, 11.31, .1), "tileroof")
     for i in range(4): a, b = pi / 4 + i * pi / 2, pi / 4 + (i + 1) * pi / 2; m.face([(8 * cos(a), 2 + 8 * sin(a), 93), (8 * cos(b), 2 + 8 * sin(b), 93), (0, 2, 101)], [(0, 0), (2, 0), (1, 2)], "tileroof")
     columns(m, [-13, -8, -3, 3, 8, 13], -16.5, 1, 14, .8); m.box((0, -16.8, 15), (32, 3.6, 2), "noise#d6c49c")
     for i in range(5): m.box((0, -19 - i * .8, .9 - i * .18), (34 + i, .8, 1.8 - i * .36), "noise#c8b48c")
@@ -324,13 +324,14 @@ def landmarks():
     m = Mesh(); block(m, 0, 0, 34, 34, 0, 12, "s_lobby", "roof", 12, 6); block(m, 0, 0, 30, 30, 12, 88, "f_glass", None, 12, 12)
     for i in range(4):
         r = Matrix.Rotation(i * pi / 2, 3, "Z"); R = lambda *p: r @ Vector(p)
-        m.face([R(-15, -15, 88), R(15, -15, 88), R(9, -11, 108), R(0, -13, 98), R(-9, -11, 108)], [(0, 0), (4, 0), (3.2, 2), (2, 1), (.8, 2)], "f_glass2")
-        m.face([R(15, -15, 88), R(11, -9, 108), R(9, -11, 108)], [(0, 0), (1, 2), (0, 2)], "f_glass2"); m.quad(R(-9, -10, 90), R(9, -10, 90), R(6, -6, 104), R(-6, -6, 104), "headlight#8fe8e0")
+        for q, uv in (([(-15, -15, 88), (15, -15, 88), (9, -11, 108), (0, -13, 98), (-9, -11, 108)], [(0, 0), (4, 0), (3.2, 2), (2, 1), (.8, 2)]), ([(15, -15, 88), (11, -9, 108), (9, -11, 108)], [(0, 0), (1, 2), (0, 2)])):
+            m.face([R(*p) for p in q], uv, "f_glass2"); m.face([R(x * .99, y * .99, z) for x, y, z in q[::-1]], uv[::-1], "f_glass2")
+        m.quad(R(-9, -10, 90), R(9, -10, 90), R(6, -6, 104), R(-6, -6, 104), "headlight#8fe8e0")
         for s in (-1, 1): e = R(s * 6.5, -15.05, 93.5); u, v = r @ Vector((2.2, 0, 0)), Vector((0, 0, 2.2)); m.quad(e - u - v, e + u - v, e + u + v, e - u + v, "clock")
     m.build("OwlTower")
     # Stacked, offset residential tower
     m = Mesh(); z = 0
-    for i, (dx, dy, h) in enumerate([(0, 0, 26), (4, -3, 24), (-3, 3, 24), (4, 2, 22), (-2, -3, 20)]): block(m, dx, dy, 26, 26, z, z + h, "f_glass2" if i % 2 else "f_office", "roof", 12, 12); z += h; m.box((dx, dy, z + .3), (27, 27, .8), "headlight#ff5ac8" if i == 4 else "noise#3a3440")
+    for i, (dx, dy, h) in enumerate([(0, 0, 26), (4, -3, 24), (-3, 3, 24), (4, 2, 22), (-2, -3, 20)]): block(m, dx, dy, 26, 26, z, z + h, "f_glass2" if i % 2 else "f_office", "roof", 12, 12); m.quad((dx + 13, dy - 13, z), (dx - 13, dy - 13, z), (dx - 13, dy + 13, z), (dx + 13, dy + 13, z), "noise#3a3440"); z += h; m.box((dx, dy, z + .3), (27, 27, .8), "headlight#ff5ac8" if i == 4 else "noise#3a3440")
     m.build("StackTower")
     # Props
     m = Mesh()                                                                  # moonlight tower
@@ -370,7 +371,7 @@ def tucson():
     def hip(w, d, z, h, top, mat):
         a = [(-w / 2, -d / 2, z), (w / 2, -d / 2, z), (w / 2, d / 2, z), (-w / 2, d / 2, z)]; b = [(-w / 2 + top, -d * .06, z + h), (w / 2 - top, -d * .06, z + h), (w / 2 - top, d * .06, z + h), (-w / 2 + top, d * .06, z + h)]
         for i in range(4): j = (i + 1) % 4; m.quad(a[i], a[j], b[j], b[i], mat, (0, 0, 6, 2))
-        m.quad(*b, mat)
+        m.quad(*b, mat); m.quad(*a[::-1], mat, (0, 0, 6, 4))
     hip(54, 30, 7.8, 2.4, 6, "tileroof"); hip(43, 19, 11, 6, 8, "tileroof"); m.box((0, 0, 18), (6, 3, 3), "oldmain"); m.tube((0, 0, 19), (0, 0, 26), .1, "metal", n=4)
     for i in range(7): m.box((0, -14.4 - i * .6, 1.9 - i * .28), (9 + i * .4, .6, 3.8 - i * .56), "noise#b8a084")
     m.tube((0, -26, 0), (0, -26, 1), 5, "noise#c8b090", n=12, caps=True); m.tube((0, -26, 1), (0, -26, 1.02), 4.4, "water", n=12, caps=True); m.build("OldMain")
@@ -392,8 +393,11 @@ def tucson():
     for k in range(4):
         for i in range(N): j = (i + 1) % N; m.quad(ring[k][i], ring[k][j], ring[k + 1][j], ring[k + 1][i], "rock" if k % 2 else "desert", (0, 0, 4, 3))
     m.face(ring[-1], [(.5, .5)] * N, "rock")
-    def on(y, z): return (171 - z * 1.25, y, z)
-    def bar(y0, z0, y1, z1, w=4.2): m.quad(on(y0 - w, z0), on(y0 + w, z0), on(y1 + w, z1), on(y1 - w, z1), "headlight#f0ece0", double=True)
+    from mathutils.bvhtree import BVHTree; slope = BVHTree.FromPolygons(m.v, m.f)
+    def on(y, z): return (slope.ray_cast(Vector((300, y, z)), Vector((-1, 0, 0)))[0].x + .8, y, z)      # painted on the rocks, whatever they do underneath
+    def bar(y0, z0, y1, z1, w=4.2, K=6):
+        at = lambda t, s: on(y0 + (y1 - y0) * t + s * w, z0 + (z1 - z0) * t)
+        for i in range(K): m.quad(at(i / K, -1), at(i / K, 1), at((i + 1) / K, 1), at((i + 1) / K, -1), "headlight#f0ece0")
     bar(-15, 40, 0, 78); bar(15, 40, 0, 78); bar(-9, 53, 9, 53, 0); m.quad(on(-9, 52), on(9, 52), on(7.5, 57), on(-7.5, 57), "headlight#f0ece0", double=True); m.build("AMountain")
     # Desert plants
     def arm(m, side, z0, out, z1, r):
@@ -428,7 +432,7 @@ def sanfran():
     block(m, 0, -3, 9, 9, 16, 42, "ferry", None, 9, 13); m.box((0, -3, 42.4), (10.5, 10.5, .8), STONE); block(m, 0, -3, 8.6, 8.6, 42.8, 51, STONE, None)
     for s in (-1, 1): m.quad((-3.3 * s, -3 - s * -4.36, 43.6), (3.3 * s, -3 - s * -4.36, 43.6), (3.3 * s, -3 - s * -4.36, 50.2), (-3.3 * s, -3 - s * -4.36, 50.2), "clock") if s < 0 else m.quad((3.3, -3 + 4.36, 43.6), (-3.3, -3 + 4.36, 43.6), (-3.3, -3 + 4.36, 50.2), (3.3, -3 + 4.36, 50.2), "clock")
     for s in (-1, 1): m.quad(*[(s * 4.36, -3 + s * y, z) for y, z in ((-3.3, 43.6), (3.3, 43.6), (3.3, 50.2), (-3.3, 50.2))], "clock")
-    m.box((0, -3, 51.4), (10, 10, .8), STONE); block(m, 0, -3, 6, 6, 51.8, 58, "ferry", None, 3, 6); dome(m, [(4.2, 58), (3.4, 60.5), (1.6, 62.5), (.2, 66)], "noise#7a9a8a", 8, 4); m.tube((0, -3, 65), (0, -3, 73), .15, "metal", n=4)
+    m.box((0, -3, 51.4), (10, 10, .8), STONE); block(m, 0, -3, 6, 6, 51.8, 58, "ferry", None, 3, 6); dome(m, [(4.2, 58), (3.4, 60.5), (1.6, 62.5), (.2, 66)], "noise#7a9a8a", 8, 4, 0, -3); m.tube((0, -3, 65), (0, -3, 73), .15, "metal", n=4)
     m.box((0, -12.6, 13.6), (36, .4, 3.4), "noise#2a2420"); m.box((0, -12.9, 13.6), (34, .2, 2.4), "headlight#ff9a5c"); m.build("FerryBuilding")
     # Pyramid tower with its two fins
     m = Mesh(); H = 190; b0 = 21
@@ -454,7 +458,7 @@ def sanfran():
     dome(m, [(15.5, 14.5), (15.5, 18.5)], "granite", 16, 10); dome(m, [(16, 18.5), (13.5, 19.5)], "noise#d8b890"); dome(m, [(13.2, 19.5), (12.4, 24), (9.6, 28.4), (5, 31), (.4, 32)], "tileroof#f0b080", 16, 8)
     for i in range(14):
         for s in (-1, 1): a = radians(20 + i * 4.6); x, y = s * 34 * cos(a) , 34 * sin(a) - 2; m.tube((x, y, -3), (x, y, 11), .7, "column", n=6); m.box((x, y, 11.6 + .02 * (i % 2)), (2.6, 2.6, 1.4), "noise#d8b890")
-    m.tube((0, -28, -.6), (0, -28, .15), 19, "noise#c8b090", n=16); m.tube((0, -28, .1), (0, -28, .16), 18, "water", n=16, caps=True); m.build("FineArts")
+    m.tube((0, -28, -.6), (0, -28, .15), 19, "noise#c8b090", n=16, caps=True); m.tube((0, -28, .15), (0, -28, .21), 18, "water", n=16, caps=True); m.build("FineArts")
     # Suspension bridge tower. Origin on the deck, road along Y
     m = Mesh(); X = 12.2
     for s in (-1, 1):
@@ -489,7 +493,7 @@ def sanfran():
     m = Mesh(); m.tube((0, 0, -1), (.9, 0, 4), .34, "bark", .24, 6, (0, 0, 1, 3)); m.tube((.9, 0, 3.8), (2.6, .5, 6.2), .2, "bark", .1, 5); m.tube((.9, 0, 3.8), (-.8, -.5, 6.0), .2, "bark", .1, 5); cards(m, "cypress", 6.6, 8.6, 4.2, 3, 1.3); m.quad((-3, -3.6, 6.5), (5.4, -3.6, 6.8), (5.4, 3.6, 6.8), (-3, 3.6, 6.5), "cypress", double=True); m.build("Cypress")
     m = Mesh(); m.tube((0, 0, -1), (.3, 0, 9), .36, "eucbark", .24, 6, (0, 0, 1, 4)); m.tube((.3, 0, 8.5), (1.6, .4, 13), .18, "eucbark", .08, 5); m.tube((.3, 0, 8.5), (-1.1, -.3, 14), .18, "eucbark", .08, 5); cards(m, "euc", 13.2, 6.4, 9.0, 3, .2); cards(m, "euc", 9.2, 4.2, 4.2, 2, .9); m.build("Eucalyptus")
     m = Mesh(); block(m, 0, 0, 34, 12, -5, 8, "f_vict#f4e8d8", None, 8, 8); block(m, 0, -7, 34, 2.4, -5, .4, "noise#c8b8a0", "noise#8a7a68"); m.box((0, -7.2, 4.2), (34.4, 3, .25), "noise#e8e0d0"); [m.tube((x, -8.2, .3), (x, -8.2, 7.6), .16, "noise#f0ece0", n=4) for x in range(-16, 17, 4)]
-    for s in (-1, 1): m.quad(*[(-18 * s, s * 9, 7.8), (18 * s, s * 9, 7.8), (18 * s, 0, 12.4), (-18 * s, 0, 12.4)], "tileroof", (0, 0, 8, 2)); m.face([(s * 17, -s * 6, 8), (s * 17, s * 6, 8), (s * 17, 0, 12)], [(0, 0), (1, 0), (.5, 1)], "noise#f0e6d6")
+    for s in (-1, 1): m.quad(*[(18 * s, s * 9, 7.8), (-18 * s, s * 9, 7.8), (-18 * s, 0, 12.4), (18 * s, 0, 12.4)], "tileroof", (0, 0, 8, 2), double=True); m.face([(s * 17, -s * 6, 8), (s * 17, s * 6, 8), (s * 17, 0, 12)], [(0, 0), (1, 0), (.5, 1)], "noise#f0e6d6")
     m.build("Barracks")
     m = Mesh(); m.tube((0, 0, -.3), (0, 0, 7.4), .07, "metal", n=5); m.quad((.08, 0, 5.4), (2.9, .15, 5.3), (2.9, .15, 7.0), (.08, 0, 7.1), "prideflag", double=True); m.build("PrideFlag")
     export("sf")

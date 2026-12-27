@@ -1753,6 +1753,24 @@ func _bumped(a: Traffic.Car, b: Traffic.Car) -> bool:
 			if absf(d.dot(k[1].facing)) < k[1].hl * 0.92 and absf(d.cross(k[1].facing)) < k[1].hw * 0.85: return true
 	return false
 
+## Landmarks that reach into a road at a rider's height where nothing stops you, and where.
+func _ghosts(c: City) -> Dictionary:
+	var out := {}
+	for m: MeshInstance3D in c.find_children("*", "MeshInstance3D", true, false).filter(func(q: Node) -> bool: return q.is_in_group("landmark")):
+		var f := m.global_transform * m.mesh.get_faces()
+		for i in range(0, f.size(), 3):
+			var a := f[i]
+			var g := CityMap.height(Vector2(a.x, a.z))
+			if minf(a.y, minf(f[i + 1].y, f[i + 2].y)) > g + 6.0 or maxf(a.y, maxf(f[i + 1].y, f[i + 2].y)) < g + 0.5: continue
+			var k := clampi(ceili(maxf(a.distance_to(f[i + 1]), a.distance_to(f[i + 2])) / 0.8), 1, 60)
+			for x in k + 1:
+				for y in k + 1 - x:
+					var p := a + (f[i + 1] - a) * x / k + (f[i + 2] - a) * y / k
+					var q := Vector2(p.x, p.z)
+					var up := p.y - CityMap.height(q)
+					if up > 0.5 and up < 3.0 and CityMap.on_road(q) and c.map.push_out(q, 0.35) == Vector2.ZERO: out[String(m.name)] = q.round()
+	return out
+
 func levels() -> void:                                     # all of them, or the ones named
 	for i in CityMap.LEVELS.size():
 		if Game.args.size() > 2 and CityMap.LEVELS[i] not in Game.args: continue
@@ -1782,6 +1800,8 @@ func levels() -> void:                                     # all of them, or the
 			was = y
 		check(step < 0.5, "%s: road from %d to %d m up, no steps in it" % [n, int(low), int(high)])
 		check(steep < {"tucson": 0.10, "sf": 0.27, "montreal": 0.14, "seattle": 0.26, "bogota": 0.21}.get(CityMap.LEVELS[i], 0.01), "%s: steepest grade %.1f%%" % [n, steep * 100.0])
+		var ghosts := _ghosts(c)
+		check(ghosts.is_empty(), "%s: no landmark stands in a road without something to bump into %s" % [n, ghosts])
 		c.queue_free()
 	var heard := {}
 	var last := ""
@@ -2098,7 +2118,7 @@ func _overlap(a: MeshInstance3D, b: MeshInstance3D, only_a := "", only_b := "") 
 func _poke(rig: RiderRig) -> float:
 	var worst := 0.0
 	var to: Transform3D = rig.parts.Torso.global_transform.affine_inverse() * rig.parts.Pelvis.global_transform
-	var shirt: Array = _surfaces(rig.parts.Torso.mesh).filter(func(s: Array) -> bool: return not s[0].begins_with("skin"))[0]
+	var shirt: Array = _surfaces(rig.parts.Torso.mesh).filter(func(s: Array) -> bool: return not s[0].begins_with("skin") and s[0] != "neck")[0]
 	var hem := INF
 	for v in shirt[2]: hem = minf(hem, v.y)
 	for s in _surfaces(rig.parts.Pelvis.mesh):
@@ -2575,7 +2595,7 @@ func _skin_of(rig: RiderRig) -> Array:
 	var out := []
 	for m: MeshInstance3D in rig.find_children("*", "MeshInstance3D", true, false):
 		for s in m.mesh.get_surface_count():
-			if m.mesh.surface_get_material(s).resource_name in ["skin", "face", "arm"]: out.append(m.get_surface_override_material(s).get_shader_parameter("tint"))
+			if m.mesh.surface_get_material(s).resource_name in ["skin", "neck", "face", "arm"]: out.append(m.get_surface_override_material(s).get_shader_parameter("tint"))
 	return out
 
 

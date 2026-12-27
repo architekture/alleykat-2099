@@ -425,6 +425,7 @@ func _landmark(object: String, p: Vector3, footprint: Vector2, scale_ := 1.0, ya
 	var mi := Psx.part(Psx.model_of(object), object)
 	mi.position = p + Vector3.UP * CityMap.hill(Vector2(p.x, p.z))
 	mi.basis = Basis(Vector3.UP, yaw).scaled(Vector3.ONE * scale_)
+	mi.add_to_group("landmark")
 	add_child(mi)
 	if footprint != Vector2.ZERO: map.add_rect(Rect2(p.x - footprint.x / 2, p.z - footprint.y / 2, footprint.x, footprint.y))
 

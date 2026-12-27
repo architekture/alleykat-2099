@@ -102,7 +102,7 @@ static func _champs(c: City) -> void:
 
 static func _seine(c: City) -> void:
 	c._landmark("Louvre", Vector3(65, 0.15, -4), Vector2(28, 28), 1.0, PI)
-	c.map.add_rect(Rect2(-12, 14, 154, 20))
+	c.map.add_rect(Rect2(-7, 11.5, 144, 15))
 	c.box(Rect2(-6, 64, 142, 66), -4.6, 4.75, "ashlar", Vector2(8, 8), "ashlar")          # the island
 	c._landmark("NotreDame", Vector3(116, 0.15, 97), Vector2.ZERO, 1.0, PI / 2)
 	for k in 10: c.prop("Oak", Vector3(2 + k * 4, 0.15, 74 if k % 2 else 120), k, 0.0, 1.2)

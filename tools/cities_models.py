@@ -13,14 +13,14 @@ def shift(m, since, dx=0., dy=0., dz=0., k=1., z0=0.):
     """Moves (and scales by k about height z0) everything added since len(m.v) was `since`"""
     m.v[since:] = [(p[0] * k + dx, p[1] * k + dy, (p[2] - z0) * k + z0 + dz) for p in m.v[since:]]
 def gable(m, cx, cy, w, d, z, h, mat, end=None, along="y", over=.6, urep=6.):
-    """Pitched roof. along = direction of the ridge."""
+    """Pitched roof over a block of the same cx, cy, w (along X) and d (along Y). along = direction of the ridge."""
     R = (lambda x, y, zz: (cx + x, cy + y, zz)) if along == "y" else (lambda x, y, zz: (cx - y, cy + x, zz))
     hw, hd = (w / 2, d / 2) if along == "y" else (d / 2, w / 2)
-    for s in (-1, 1): m.quad(R(s * (hw + over), -s * (hd + over), z - over * h / hw), R(s * (hw + over), s * (hd + over), z - over * h / hw), R(0, s * (hd + over), z + h), R(0, -s * (hd + over), z + h), mat, (0, 0, 2 * hd / urep, hw / urep))
+    for s in (-1, 1): m.quad(R(s * (hw + over), -s * (hd + over), z - over * h / hw), R(s * (hw + over), s * (hd + over), z - over * h / hw), R(0, s * (hd + over), z + h), R(0, -s * (hd + over), z + h), mat, (0, 0, 2 * hd / urep, hw / urep), double=True)
     if end:
-        for s in (-1, 1): m.face([R(s * hw, s * hd, z), R(-s * hw, s * hd, z), R(0, s * hd, z + h)], [(0, 0), (w / 8, 0), (w / 16, h / 8)], end)
+        for s, back in ((-1, 0), (1, 0), (-1, .02), (1, .02)): m.face([R(s * hw, s * (hd - back), z), R(-s * hw, s * (hd - back), z), R(0, s * (hd - back), z + h)][::-1 if back else 1], [(0, 0), (w / 8, 0), (w / 16, h / 8)][::-1 if back else 1], end)
 def pyramid(m, cx, cy, w, d, z, h, mat, tip=.02, urep=6.):
-    a = [(cx - w / 2, cy - d / 2), (cx + w / 2, cy - d / 2), (cx + w / 2, cy + d / 2), (cx - w / 2, cy + d / 2)]
+    a = [(cx - w / 2, cy - d / 2), (cx + w / 2, cy - d / 2), (cx + w / 2, cy + d / 2), (cx - w / 2, cy + d / 2)]; m.quad(*[(*p, z) for p in a[::-1]], mat, (0, 0, w / urep, d / urep))
     for i in range(4):
         p, q = a[i], a[(i + 1) % 4]; t = lambda k: (cx + (k[0] - cx) * tip, cy + (k[1] - cy) * tip, z + h); m.quad((*p, z), (*q, z), t(q), t(p), mat, (0, 0, w / urep, h / urep))
 def cone(m, cx, cy, r, z, h, mat, n=8, tip=.05, urep=4): dome(m, [(r, z), (tip, z + h)], mat, n, urep, cx, cy)
@@ -115,7 +115,7 @@ def montreal():
     m = Mesh(); G = "lattice#5a8a7a"; H = lambda x: 44 + 34 * max(0, 1 - abs(abs(x) - 110) / 62) ** 1.4                                                                       # cantilever bridge along X
     for y in (-9, 9): truss(m, -300, 300, y, lambda x: 40 - 14 * max(0, 1 - abs(abs(x) - 110) / 46), lambda x: H(x) + 8, G)
     m.box((0, 0, 40), (600, 17.6, 1.6), N + "4a5a58"); [m.box((x, 0, 12), (16, 24, 44), "ashlar", (0, 0, 3, 8), taper=(.8, .9)) for x in (-260, -110, 110, 260)]
-    [m.box((x, y, H(110) + 11), (2.4, 2.4, 6), RED if y > 0 else N + "5a8a7a") for x in (-110, 110) for y in (-9, 9)]; [m.box((x, y, 43), (.8, .8, .8), AMBER) for x in range(-290, 300, 20) for y in (-9.6, 9.6)]; m.build("JCBridge")
+    [m.box((x, y, H(110) + 9), (2.4, 2.4, 10), RED if y > 0 else N + "5a8a7a") for x in (-110, 110) for y in (-9, 9)]; [m.box((x, y, 43), (.8, .8, .8), AMBER) for x in range(-290, 300, 20) for y in (-9.6, 9.6)]; m.build("JCBridge")
     m = Mesh(); W = ["lattice#e8ecf4"]; girders(m, [(-4 + 6 * i, 1.7 - .07 * i) for i in range(7)], W)                    # the cross on the hill
     for s in (-1, 1): [m.quad((s * 1.2, y, 22), (s * 9, y, 22), (s * 9, y, 25.4), (s * 1.2, y, 25.4), W[0], (0, 0, 3, 1), double=True) for y in (-1.3, 1.3)]; m.box((s * 9, 0, 23.7), (.6, 2.8, 3.6), WHITE)
     for z in range(1, 33, 2): [m.box((s * 1.9, -1.5, z), (.5, .5, .5), WHITE) for s in (-1, 1)]
@@ -151,8 +151,8 @@ def seattle():
     m = Mesh(); block(m, 0, 0, 34, 34, -8, 54, "f_office#f0ece4", "roof", 10, 12); block(m, 0, 0, 19, 19, 54, 100, "f_office#f0ece4", None, 10, 12); m.box((0, 0, 100.5), (21, 21, 1.4), W); pyramid(m, 0, 0, 19, 19, 101, 30, W, .12); pyramid(m, 0, 0, 2.6, 2.6, 129, 6, N + "3a6ad8"); m.box((0, 0, 136), (1.4, 1.4, 1.4), "headlight#48a0ff"); m.build("SmithTower")
     m = Mesh(); block(m, 0, 0, 150, 96, -6, 20, "f_seabrick", None, 8, 8); m.quad((-75, -48, 19), (75, -48, 19), (75, 48, 19), (-75, 48, 19), "grass", (0, 0, 9, 6))          # ball ground with two leaning roofs
     for s in (-1, 1):
-        m.quad(*[(x, s * y, z) for x, y, z in ((-75, 48, 20), (75, 48, 20), (75, 30, 42), (-75, 30, 42))][::s], "f_metal", (0, 0, 18, 3)); K = 10
-        for i in range(K): a, b = (-80 + 160 * j / K for j in (i, i + 1)); f = lambda x: 40 + 34 * (1 - (x / 80) ** 2); m.tube((a, s * 34, f(a)), (b, s * 34, f(b)), 1.4, W, n=5); m.quad((a, s * 34, 39), (b, s * 34, 39), (b, s * 34, f(b)), (a, s * 34, f(a)), "lattice", double=True); m.quad(*[(a, s * 52, 34), (b, s * 52, 34), (b, s * 20, 44), (a, s * 20, 44)][::s], N + "d8dce0"); m.quad(*[(a, s * 20, 43.8), (b, s * 20, 43.8), (b, s * 52, 33.8), (a, s * 52, 33.8)][::s], WHITE if i % 3 == 1 else N + "8a8e94")
+        m.quad(*[(x, s * y, z) for x, y, z in ((-75, 48, 20), (75, 48, 20), (75, 30, 42), (-75, 30, 42))][::-s], "f_metal", (0, 0, 18, 3), double=True); K = 10
+        for i in range(K): a, b = (-80 + 160 * j / K for j in (i, i + 1)); f = lambda x: 40 + 34 * (1 - (x / 80) ** 2); m.tube((a, s * 34, f(a)), (b, s * 34, f(b)), 1.4, W, n=5); m.quad((a, s * 34, 39), (b, s * 34, 39), (b, s * 34, f(b)), (a, s * 34, f(a)), "lattice", double=True); m.quad(*[(a, s * 52, 34), (b, s * 52, 34), (b, s * 20, 44), (a, s * 20, 44)][::-s], N + "d8dce0"); m.quad(*[(a, s * 20, 43.8), (b, s * 20, 43.8), (b, s * 52, 33.8), (a, s * 52, 33.8)][::-s], WHITE if i % 3 == 1 else N + "8a8e94")
     m.box((0, -48.4, 12), (40, .6, 7), N + "17171c", mats={"-y": "ad_1"}); m.build("Ballpark")
     m = Mesh()
     for i in range(4): y = -16.5 + i * 11; m.box((0, y, 1.55), (3.1, 10.7, 2.9), "mono", mats={"+z": W, "-z": N + "2a2a30", "+y": N + "2a2a30", "-y": N + "2a2a30"})
@@ -208,7 +208,7 @@ def tokyo():
     for i in range(5): m.box((0, -40 + i * 20, 1.9), (2.9, 19.4, 3.0), "traingreen", (0, 0, 2, 1), mats={"+z": N + "8a9098", "-z": N + "202020", "+y": N + "2a2a30", "-y": N + "2a2a30"})
     [m.box((0, s * 49.8, 2.3), (2.6, .2, 1.4), "carglass") for s in (-1, 1)]; [m.box((x, 49.9, 1.0), (.5, .2, .3), "headlight") for x in (-1, 1)]; [m.box((x, -49.9, 1.0), (.5, .2, .3), "taillight") for x in (-1, 1)]; m.build("Train")
     m = Mesh(); R = N + "e8ecf4"; f = lambda x: 26 + 62 * min(1, abs(abs(x) - 0) / 115) ** 2 if abs(x) <= 115 else max(24, 88 - 62 * ((abs(x) - 115) / 110) ** .8)                # suspension bridge along X, lit in every colour
-    for s in (-1, 1): [m.box((s * 115, y, 42), (5, 3, 96), R, (0, 0, 1, 8)) for y in (-8, 8)]; [m.box((s * 115, 0, z), (4, 15, 4), R) for z in (20, 58, 86)]; m.box((s * 115, 0, 91), (2, 2, 2), RED)
+    for s in (-1, 1): [m.box((s * 115, y, 42), (5, 3, 96), R, (0, 0, 1, 8)) for y in (-8, 8)]; [m.box((s * 115, 0, z), (4, 15, 4), R) for z in (20, 58, 86)]; m.box((s * 115, 0, 89), (2, 2, 2), RED)
     truss(m, -300, 300, -9, lambda x: 14, lambda x: 23, "lattice#d8dce8", 14); truss(m, -300, 300, 9, lambda x: 14, lambda x: 23, "lattice#d8dce8", 14); m.box((0, 0, 23.4), (600, 19, 1), R)
     for i in range(48): a, b = -225 + i * 9.375, -225 + (i + 1) * 9.375; c = "headlight#" + ["ff5a5a", "ffb03a", "ffe83a", "5aff8a", "48b0ff", "c86aff"][i % 6]; [m.tube((a, y, f(a)), (b, y, f(b)), .55, R, n=4) for y in (-9, 9)]; m.box((a, -9.3, f(a)), (1.4, 1.4, 1.4), c); m.box((a, -9.6, 21), (5, .4, 1), c)
     m.build("RainbowBridge")
@@ -232,7 +232,7 @@ def barcelona():
     m = Mesh(); block(m, 0, 20, 44, 70, -2, 34, "sagrada", None, 8, 8); gable(m, 0, 20, 44, 70, 34, 13, "sagrada#d8c8b0", "sagrada"); m.quad((-18, -17.1, 0), (18, -17.1, 0), (18, -17.1, 34), (-18, -17.1, 34), "nativity"); block(m, 0, -15, 36, 4, -2, 34, S, "roof")
     def needle(x, y, r, h, top, mat="sagrada", tip="e8b83a"):
         a = len(m.v); m.loft([(-1, r, r), (h * .4, r * .95, r * .95), (h * .7, r * .74, r * .74), (h * .9, r * .38, r * .38), (h, r * .2, r * .2)], mat, 9, (0, 0, 4, h / 9)); shift(m, a, x, y)
-        m.tube((x, y, h - .5), (x, y, h + top * .5), r * .24, N + tip, r * .12, 5); sphere(m, r * .3, h + top * .6, N + top_c(tip), 6, 4, 2, x, y); m.box((x, y, h + top), (r * .5, r * .12, r * .5), "gold")
+        m.tube((x, y, h - .5), (x, y, h + top * .5), r * .24, N + tip, r * .12, 5); sphere(m, r * .3, h + top * .6, N + top_c(tip), 6, 4, 2, x, y); m.box((x, y, h + top * .6 + r * .5), (r * .5, r * .12, r * .5), "gold")
     top_c = lambda t: "e8e0c8" if t != "c2471f" else "f0c84a"
     for x, h in ((-15, 78), (-6, 92), (6, 92), (15, 78)): needle(x, -14, 4.2, h, 7, tip="c2471f")
     for x, h in ((-15, 74), (-6, 86), (6, 86), (15, 74)): needle(x, 54, 4.0, h, 7)
@@ -243,7 +243,7 @@ def barcelona():
     m = Mesh(); block(m, 0, 8.5, 16, 16, -.2, 27, "f_eixample", "roof", 8, 8); m.quad((-8, .3, 0), (8, .3, 0), (8, .3, 27), (-8, .3, 27), "batllo"); K = 8
     for i in range(K):                                                          # the dragon's back
         a, b = -8 + 16 * i / K, -8 + 16 * (i + 1) / K; f = lambda x: 27 + 5.4 * max(0, cos((x + 1.5) / 8 * 1.45)) ** .7; m.quad((a, .3, 26.9), (b, .3, 26.9), (b, 2.2, f(b)), (a, 2.2, f(a)), "tileroof#5ac0b8", (i / 3, 0, (i + 1) / 3, .8)); m.quad((b, 9, 26.9), (a, 9, 26.9), (a, 2.2, f(a)), (b, 2.2, f(b)), "tileroof#c87a9a", (i / 3, 0, (i + 1) / 3, .8)); sphere(m, .75, f((a + b) / 2) + .2, N + ("3a9a8a", "e8a03a", "c8583a")[i % 3], 6, 4, 2, (a + b) / 2, 2.2)
-    m.tube((-5.4, 2.4, 27), (-5.4, 2.4, 35), 1.3, N + "f0e8d8", .8, 8); m.box((-5.4, 2.4, 36), (1.8, .5, .5), "gold"); m.box((-5.4, 2.4, 36), (.5, .5, 2.4), "gold"); m.build("Batllo")
+    m.tube((-5.4, 2.4, 27), (-5.4, 2.4, 35), 1.3, N + "f0e8d8", .8, 8, caps=True); m.box((-5.4, 2.4, 36), (1.8, .5, .5), "gold"); m.box((-5.4, 2.4, 36), (.5, .5, 2.4), "gold"); m.build("Batllo")
     m = Mesh()                                                                  # La Pedrera: nothing straight in it
     P = lambda i, z: (lambda a, r: (r * copys(cos(a)) * 17, 1 + r * copys(sin(a)) * 17, z))(tau * i / 28, 1 + .045 * sin(i * 1.9 + z * .5)); copys = lambda v: (abs(v) ** .55) * (1 if v > 0 else -1)
     for k in range(6):
@@ -278,7 +278,7 @@ def barcelona():
         if v == 2: m.box((-2.6, 2.6, 26), (5, 5, 3.4), "f_moderna", (0, 0, .5, .5)); pyramid(m, -2.6, 2.6, 5.6, 5.6, 27.7, 4.4, "tileroof")
         m.build("Chamfer%d" % v)
     m = Mesh(); m.tube((0, 0, 0), (0, 0, 2.5), .035, N + "e8e4d8", n=4); C = ("e8502a", "f4ecd8"); [m.face([(1.5 * cos(tau * i / 8), 1.5 * sin(tau * i / 8), 2.1), (1.5 * cos(tau * (i + 1) / 8), 1.5 * sin(tau * (i + 1) / 8), 2.1), (0, 0, 2.6)], [(0, 0)] * 3, N + C[i % 2]) for i in range(8)]; [m.face([(1.5 * cos(tau * (i + 1) / 8), 1.5 * sin(tau * (i + 1) / 8), 2.08), (1.5 * cos(tau * i / 8), 1.5 * sin(tau * i / 8), 2.08), (0, 0, 2.55)], [(0, 0)] * 3, N + "b8a888") for i in range(8)]; m.box((.9, 0, .25), (.7, 1.9, .1), N + "3a8ac8"); m.build("Parasol")
-    m = Mesh(); m.loft([(-4.6, .2, .3, 0, 1.0), (-2.5, 1.0, .7, 0, .8), (2, 1.3, .8, 0, .8), (4, 1.0, .8, 0, .9)], N + "f0ece0", 8, axis="y"); m.tube((0, -.6, 1), (0, -.6, 13), .08, "metal", n=4); m.face([(0, -.4, 2.4), (0, 4.2, 2.4), (0, -.4, 12.6)], [(0, 0)] * 3, N + "f8f4e8"); m.face([(0.02, 4.2, 2.4), (.02, -.4, 2.4), (.02, -.4, 12.6)][::-1], [(0, 0)] * 3, N + "f8f4e8"); m.face([(.02, -.4, 12.6), (.02, 4.2, 2.4), (.02, -.4, 2.4)][::-1], [(0, 0)] * 3, N + "f8f4e8"); m.build("Sailboat")
+    m = Mesh(); m.loft([(-4.6, .2, .3, 0, 1.0), (-2.5, 1.0, .7, 0, .8), (2, 1.3, .8, 0, .8), (4, 1.0, .8, 0, .9)], N + "f0ece0", 8, axis="y"); m.tube((0, -.6, 1), (0, -.6, 13), .08, "metal", n=4); [m.face([(x, -.4, 2.4), (x, 4.2, 2.4), (x, -.4, 12.6)][::k], [(0, 0)] * 3, N + "f8f4e8") for x, k in ((.02, 1), (0, -1))]; m.build("Sailboat")
     m = Mesh(); m.box((0, 0, 1.5), (5.4, 3.4, 3), "s_bcn2", (0, 0, .7, 1)); m.box((0, 0, 3.2), (6.4, 4.6, .25), "bark", (0, 0, 3, 3)); m.box((0, -1.8, 3.7), (4, .15, 1.0), N + "17171c", mats={"-y": "sign_47", "+y": "sign_47"}); m.build("Chiringuito")
     export("barcelona")
 
@@ -341,13 +341,14 @@ def milan():
         k = 12
         for i in range(k): a, b = -L + 2 * L * i / k, -L + 2 * L * (i + 1) / k; m.quad(*[(s * W, a, 0), (s * W, b, 0), (s * W, b, 21), (s * W, a, 21)][::-s], "galleria", (0, 0, 1, 1) if s < 0 else (0, 1, 1, 0)); 
         wall(m, s * (W + 24), -s * L, s * (W + 24), s * L, -.5, 24, "f_palazzo", 8, 8); m.quad(*[(s * W, -L, 21), (s * (W + 24), -L, 24), (s * (W + 24), L, 24), (s * W, L, 21)][::s], "roof", (0, 0, 4, 20))
+        for y in (-L, L): m.quad(*[(s * W, y, -.5), (s * (W + 24), y, -.5), (s * (W + 24), y, 24), (s * W, y, 21)][::(1 if s * y < 0 else -1)], "f_palazzo", (0, 0, 3, 3))
         [m.box((s * (W - .3), y, 10.5), (.8, 1.2, 21), N + "f0e0c4") for y in range(-60, 61, 12)]; [m.box((s * (W - .7), y + 6, 7), (.5, .5, .9), "headlight#ffd9a0") for y in range(-60, 60, 12)]
     vault(m, W, -L, L, 21, "glassroof", 8, 3, 8); vault(m, W - .1, -L, L, 21, "glassroof", 8, 3, 8, True); dome(m, [(W + 2, 26), (W + 2, 33), (W, 39), (7, 44), (2, 46.4), (2, 49), (.2, 51)], "glassroof", 16, 12)
     for s in (-1, 1):                                                           # triumphal arch at each end
         a = len(m.v); b = len(m.f); arch_front(m, W + 14, W - .8, 17, 37, 0, "ashlar#f0dcc0", 3); m.box((0, 1.5, 37.6), (54, 5, 1.4), S); m.box((0, 1.5, 34), (52.4, 4, .8), S); [m.tube((x, -.5, 0), (x, -.5, 33.6), .9, "column#f0dcc0", n=7) for x in (-24, -14, 14, 24)]; m.box((0, 1.5, 41), (24, 3, 5), "ashlar#f0dcc0"); m.v[a:] = [(p[0], -L - 3 + p[1], p[2]) if s < 0 else (-p[0], L + 3 - p[1], p[2]) for p in m.v[a:]]
     m.build("Galleria")
     m = Mesh(); C = "castello"; block(m, 0, 40, 124, 6, -1, 17, C, "roof", 8, 8); block(m, 0, 78, 124, 6, -1, 17, C, "roof", 8, 8); [block(m, s * 59, 59, 6, 32, -1, 17, C, "roof", 8, 8) for s in (-1, 1)]; [m.box((x, 37.2, 18.2), (2.4, 1, 2.6), N + "a8583c") for x in range(-58, 59, 5)]
-    [(m.tube((s * 60, 40, -1), (s * 60, 40, 29), 10.5, "ashlar#c8a890", n=14, uv=(0, 0, 12, 5)), dome(m, [(11.6, 28), (11.6, 31), (8, 34), (1, 39)], "tileroof", 14, 12, s * 60, 40)) for s in (-1, 1)]
+    [(m.tube((s * 51.9, 40, -1), (s * 51.9, 40, 29), 10.5, "ashlar#c8a890", n=14, uv=(0, 0, 12, 5)), dome(m, [(10.4, 28), (11.6, 28), (11.6, 31), (8, 34), (1, 39)], "tileroof", 14, 12, s * 51.9, 40)) for s in (-1, 1)]
     for w, z0, z1 in ((17, -1, 26), (13, 26, 40), (8, 40, 50)): block(m, 0, 40, w, w, z0, z1, C, "tileroof", 8, 8); m.box((0, 40, z1), (w + 1.6, w + 1.6, 1.4), N + "b86848")
     m.quad((-4, 31.4, 0), (4, 31.4, 0), (4, 31.4, 10), (-4, 31.4, 10), N + "1c1412"); m.quad((-2.6, 31.3, 17), (2.6, 31.3, 17), (2.6, 31.3, 22.2), (-2.6, 31.3, 22.2), "clock"); pyramid(m, 0, 40, 8, 8, 50.7, 9, "tileroof"); m.build("Castello")
     m = Mesh(); K = 14                                                          # the curved one with the needle

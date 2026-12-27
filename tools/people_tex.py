@@ -53,6 +53,7 @@ def face(who, skin, seed, scalp, hue, brow, eyes, lips, lid="#3a241a", lash=0, b
     if extra: extra(t)
     out(t, "face_" + who + ("_" + mood if mood else ""))
     if mood: return
+    neck("neck_" + who, skin, bald[112:124].mean(0), seed + 2)
     out(Tex(32, 32, skin, seed=seed + 1).noise(5).shade_v(1.05, .90), "skin_" + who)
 
 def mask(who, hair, eyes, shade=1.0):
@@ -61,6 +62,12 @@ def mask(who, hair, eyes, shade=1.0):
     for x in range(w): t.a[:, x, 2] += t.r.uniform(-45, 45)
     for x, y, ww, hh in eyes: t.a[y:y + hh, x:x + ww, 1] = 255
     out(t, "mask_" + who)
+
+def neck(name, skin, jaw, seed):
+    """From the shoulders' tone up to the jaw's, all the way round. jaw: a row of colors, u=.5 is the chin."""
+    t = Tex(32, 32, skin, seed=seed).noise(3); k = np.clip((np.arange(32)[::-1] / 31 - .10) / .45, 0, 1)[:, None, None]; w = jaw.shape[0] // 32
+    tone = jaw[:w * 32].reshape(32, w, 3).mean(1); tone = sum(np.roll(tone, s, 0) for s in range(-2, 3)) / 5
+    t.a[..., :3] = np.clip(t.a[..., :3] * (1.05 * (1 - k) + k * tone[None] / rgb(skin)), 0, 255); out(t, name)
 
 def arm(who, skin, seed, ink):
     t = Tex(64, 64, skin, seed=seed).noise(5).shade_v(1.05, .90); ink(t); out(t, "arm_" + who)
