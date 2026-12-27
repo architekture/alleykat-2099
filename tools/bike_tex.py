@@ -227,7 +227,7 @@ def icons():
     bike("beater_klunk", [((-.18, .62), (.38, .72)), (B, (.2, .5)), ((.2, .5), H), (S, (.05, .86)), ((.05, .86), H), (S, B), ((-.18, .62), A), (B, A), (H, F)], "#c22a20", "#f2e6c8")
     bike("keirin_bend", [(B, H), (S, H), (B, (-.07, .55)), ((-.07, .55), S), (S, A), (B, A), (H, F)], "#7a28c0", "#18b8b0")
     slab = [(B, H), ((-.03, .33), (.34, .72)), (S, H), (S, B), ((-.16, .58), A), (B, A), (H, F)]; bike("lopro_wind", slab, "#4a4c56", "#ff6a14"); bike("lopro_lime", slab, "#f6f8f4", "#7fd01c")
-    bike("lopro_fudge", [(B, (.12, .46)), ((.12, .46), H), (S, H), (S, B), ((-.16, .62), A), (B, A), (H, F)], "#c4d0dc", "#e8203c"); bike("lopro_gas", [(B, (.10, .42)), ((.10, .42), H), ((-.03, .33), (.30, .72)), (S, H), (S, B), ((-.16, .54), A), (B, A), (H, F)], "#7a50d8", "#c8a4ff")
+    bike("lopro_fudge", [(B, H), (S, H), (S, B), ((-.16, .62), A), (B, A), (H, F)], "#c4d0dc", "#e8203c"); bike("lopro_gas", [(B, (.10, .42)), ((.10, .42), H), ((-.03, .33), (.30, .72)), (S, H), (S, B), ((-.16, .54), A), (B, A), (H, F)], "#7a50d8", "#c8a4ff")
     bike("keirin_speckle", plain, "#f4efe4", "#ff3a7a", "#18b8b0"); bike("keirin_curl", plain[:3] + [(S, (-.27, .62)), ((-.27, .62), (-.38, .52)), ((-.38, .52), A), (B, A), (H, F)], "#1c6a48", "#f0e4c4", "#d8b050"); bike("beater_milk", plain + [((-.68, .74), (-.42, .74)), ((-.68, .80), (-.42, .80)), ((-.68, .86), (-.42, .86))], "#d87a1c", "#f0dcb0")
     bike("lopro_mono", [(B, H), ((-.05, .36), H), (S, (-.06, .5)), (B, (-.06, .5)), (B, A), (H, F)], "#f2f2f0", "#ff2f7a")
     for key, c in (("alloy_spider", "#8a2ce0"), ("alloy_gold", "#f0b830")):      # every other crank shows the picture of its ring

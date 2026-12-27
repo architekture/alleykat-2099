@@ -151,7 +151,7 @@ def frames():
         f.build("Fork_" + key, STEER)
 
     key = "lopro_fudge"; tex = "satin_fudge"; m = Mesh()                          # everything set wide of the wheels, and half of the steering out in front
-    bent(m, bow((0, -.050, .318), (0, .125, .435), (0, .362, .735), 7), .050, tex, DOWN, .036, 10, .42); m.tube((0, -.190, .775), (0, .345, .826), .024, tex, .027, 8, REST, flat=.55); m.tube(BB, (0, -.198, .785), .046, tex, .032, 8, REST, caps=True, flat=.38)
+    m.tube((0, -.070, .318), (0, .360, .745), .046, tex, .036, 10, DOWN, caps=True, flat=.42); m.tube((0, -.190, .775), (0, .345, .826), .024, tex, .027, 8, REST, flat=.55); m.tube(BB, (0, -.198, .785), .046, tex, .032, 8, REST, caps=True, flat=.38)
     m.tube((0, .382, .690), (0, .338, .862), .029, tex, .029, 8, REST, caps=True, flat=.75); bent(m, bow((0, -.196, .770), (0, -.212, .875), (0, -.268, .932), 5), .029, "noise#16181e", ALL, .024, 8, .42)
     for s in (-1, 1):
         m.tube((s * .018, BB[1] - .01, BB[2] + .006), (s * .060, AX_R[1], AX_R[2]), .040, tex, .020, 8, REST, caps=True, flat=.45); m.tube((s * .006, -.150, .618), (s * .068, -.200, .604), .020, tex, .016, 6, REST, caps=True, flat=1.0)
