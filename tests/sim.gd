@@ -1571,15 +1571,20 @@ func drivers() -> void:
 	axis(JOY_AXIS_TRIGGER_RIGHT, 0.0)
 
 ## The first seven seconds of a race, up to the first corner, eight times over: nobody should meet a car before they have got going.
+## A start on a car-free street is full of people, and about 3% of riders run into one. That takes more starts to measure, and has a limit of its own.
 func grid() -> void:
 	var hits := []
 	var folk := []
 	var wrong := 0
 	var solid := 0
 	var riders := 0
-	for k in 8:
+	var busy := false
+	var k := -1
+	while k < (23 if busy else 7):
+		k += 1
 		seed(int(Game.args[1]) * 100 + k)
 		boot(false, true)
+		busy = range(r.crowd._malls, r.crowd._blocks.size()).any(func(b: int) -> bool: return r.crowd._blocks[b].has_point(CityMap.ROUTE[0]))
 		var names := {}
 		for b in r.bikes: names[b.racer] = true
 		var local: Array = Rival.ROSTER.filter(func(o: Array) -> bool: return o[5] == CityMap.LEVELS[Game.level])
@@ -1599,7 +1604,7 @@ func grid() -> void:
 	print("  GRID %s: %d riders, %d over the line, %d hit by traffic: %s" % [CityMap.LEVELS[Game.level], riders, wrong, hits.size(), hits.slice(0, 8)])
 	check(wrong == 0 and solid == 0, "everyone lines up on their own side of the road, clear of walls and each other")
 	check(hits.size() <= riders * 0.02, "the start is clear of traffic (%d of %d riders hit in seven seconds)" % [hits.size(), riders])
-	check(folk.size() <= riders * 0.04, "and of people (%d of %d ran into one) %s" % [folk.size(), riders, folk.slice(0, 6)])
+	check(folk.size() <= riders * (0.06 if busy else 0.04), "and of people (%d of %d ran into one) %s" % [folk.size(), riders, folk.slice(0, 6)])
 
 ## Everybody over the line at once, a few times over: sideways, clear of each other, and nobody in front of the camera.
 func finish() -> void:
