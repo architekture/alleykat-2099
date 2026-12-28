@@ -8,6 +8,7 @@ const MIX := ["Sedan", "Sedan", "Sedan", "Pickup", "Pickup", "Robotaxi", "Robota
 const STATE := [["_new", "_new"], ["", ""], ["_b", ""], ["_old", "_old"], ["_old_b", "_old"]]
 const BUSES := [Color(1.1, 1.1, 1.1), Color.WHITE, Color.WHITE, Color(0.86, 0.79, 0.7), Color(0.86, 0.79, 0.7)]      # the same for a bus, which has one coat of paint
 const LOADS := {"Sedan": [Vector3(0, 1.42, 0.35), "LoadBags", "LoadSofa", "LoadLadder"], "Van": [Vector3(0, 2.5, 0.55), "LoadLadder", "LoadBags"]}      # where its roof is, and what may be tied to it
+const ELECTRIC := ["Robotaxi", "Wedge"]
 const PAINT := ["d84a3a", "3a6ad8", "e8e4dc", "4a4a54", "7a9a5a", "c8a03a", "8a4a9a", "5ab0b8"]
 const GREEN := 15.0         # for the axis the player is riding; the cross street gets GREEN_CROSS
 const GREEN_CROSS := 5.0
@@ -188,6 +189,7 @@ func _seen(p: Vector2) -> bool:
 static func dressed(kind: String, how := -1) -> MeshInstance3D:
 	var local: Dictionary = CityMap.opt("CARS", {})
 	var object: String = local.get(kind, kind)
+	if kind == "Pickup" and CityMap.opt("WEDGE", false) and randf() < 0.35: object = "Wedge"
 	if how < 0: how = 0 if randf() < 0.2 else (3 + randi() % 2 if randf() < 0.25 else 1 + randi() % 2)
 	var state: Array = STATE[how]
 	var swap: Dictionary = CityMap.level.BUS.duplicate()
@@ -195,7 +197,7 @@ static func dressed(kind: String, how := -1) -> MeshInstance3D:
 	for i in mesh.get_surface_count():
 		var id: String = mesh.surface_get_material(i).resource_name
 		var bare := id.get_slice("#", 0)
-		if bare in ["carpaint", "carwheel"]: swap[id] = id.replace(bare, bare + state[0 if bare == "carpaint" else 1])
+		if bare in ["carpaint", "carwheel", "steel"]: swap[id] = id.replace(bare, bare + state[0 if bare == "carpaint" else 1])
 	swap["carglass"] = "carglass" + ("_cab" if object == "Robotaxi" else state[1])
 	if randf() < 0.7: swap["ad_0"] = "vansign_%d%s" % [randi() % 6, "_t" if how > 2 or randf() < 0.3 else ""]
 	var mi := Psx.neon(Psx.part(CityMap.city if local.has(kind) else "vehicles", object, swap, {"carpaint": Color(PAINT[randi() % PAINT.size()]), "bus_side": BUSES[how], "bus_front": BUSES[how]}))
@@ -204,7 +206,7 @@ static func dressed(kind: String, how := -1) -> MeshInstance3D:
 		var tied := Psx.part("vehicles", load_[randi() % (load_.size() - 1) + 1])
 		tied.position = load_[0]
 		mi.add_child(tied)
-	if kind != "Bus" and object != "Robotaxi" and (how > 2 or how > 0 and randf() < 0.35): mi.add_child(_exhaust(mesh.get_aabb().end.z, how > 2))      # some buses are trams, and robot cabs are electric
+	if kind != "Bus" and not object in ELECTRIC and (how > 2 or how > 0 and randf() < 0.35): mi.add_child(_exhaust(mesh.get_aabb().end.z, how > 2))      # some buses are trams
 	return mi
 
 

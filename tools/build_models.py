@@ -289,6 +289,7 @@ def vehicles():
     wheels(m, 1.8, (-1.2, 1.2), .3); lights(m, 1.8, 1.9, -1.9, .68, (.5, .07)); glow(m, 1.5, 3.2, "a8ff48"); cities_models.car_skin(m, (-1.2, 1.2), .22, 1.2, "hatch"); cities_models.mirrors(m, .84, 1.1, 1.24); m.build("Robotaxi")
     m = Mesh(); m.box((0, -.55, 1.45), (2.15, 4.1, 2.1), "carpaint", mats={"-z": "noise#202020"}); body(m, [(1.5, .4, 1.5), (2.55, .4, 1.35), (2.75, .45, 1.0)], 2.05, "carpaint", .96); cabin(m, 1.45, 2.6, 1.42, 2.25, 1.95, "carpaint", .55, 0)
     m.box((1.082, -.55, 1.6), (.012, 2.4, 1.2), "ad_0"); m.box((-1.082, -.55, 1.6), (.012, 2.4, 1.2), "ad_0"); wheels(m, 2.1, (-1.75, 1.8), .38); lights(m, 2.05, 2.75, -2.6, .75); glow(m, 1.6, 4.4, "ff5ac8"); cities_models.car_skin(m, (-1.75, 1.8), .4, 2.5, "van"); cities_models.mirrors(m, 1.02, 2.2, 1.5); [m.box((0, y, .52), (2.0, .12, .18), "noise#141416") for y in (-2.62, 2.75)]; m.build("Van")
+    m = Mesh(); cities_models.wedge(m); wheels(m, 2.0, (-1.72, 1.78), .42); glow(m, 1.6, 4.4, "7ab8ff"); m.build("Wedge")
     m = Mesh(); m.box((0, 0, 1.68), (2.55, 11.6, 2.75), "bus_side", mats={"+y": "bus_front", "-y": "bus_front", "+z": "noise#c8ccd0", "-z": "noise#202020"})
     m.box((0, -1.5, 3.15), (1.7, 3.4, .28), "noise#8d9298"); wheels(m, 2.55, (-3.6, 3.7), .5); lights(m, 2.55, 5.8, -5.8, .75, (.3, .2)); glow(m, 2.0, 10, "3a8aff"); m.build("Bus")
     # what people tie on the roof: origin on the roof

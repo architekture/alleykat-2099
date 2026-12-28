@@ -3377,6 +3377,17 @@ func states() -> void:
 		return n
 	check(smoky.call("Sedan", 0) == 0 and smoky.call("Sedan", 3) == 200 and smoky.call("Sedan", 4) == 200, "every clunker smokes, nothing just washed does")
 	check(absi(smoky.call("Sedan", 1) - 70) < 35, "and some of the cars in between")
+	var steel := []
+	for l in CityMap.LEVELS.size():
+		CityMap.load_level(l)
+		var n := 0
+		for k in 60:
+			var car := Traffic.dressed("Pickup")
+			n += int(range(car.mesh.get_surface_count()).any(func(i: int) -> bool: return car.mesh.surface_get_material(i).resource_name == "steel"))
+			car.free()
+		if n > 0: steel.append(CityMap.LEVELS[l])
+	CityMap.load_level(0)
+	check(steel == ["austin", "tucson", "sf"], "the steel truck lives in %s" % [steel])
 	check(smoky.call("Robotaxi", 4) == 0 and smoky.call("Bus", 4) == 0, "robot cabs and buses do not")
 
 

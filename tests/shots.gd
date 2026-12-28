@@ -1318,6 +1318,41 @@ func cars() -> void:
 			for w in 2: await get_tree().process_frame
 			await snap("cars_%02d_%d" % [i, back])
 
+## The steel truck, new, used and old, from all round; then a row of cars every four seconds, for the lights underneath.
+func wedge() -> void:
+	CityMap.load_level(0)
+	var root := Node3D.new()
+	add_child(root)
+	root.add_child(Psx.environment())
+	root.add_child(Psx.sun())
+	var cam := Camera3D.new()
+	cam.fov = 34
+	root.add_child(cam)
+	for how in [0, 1, 3]:
+		var car := Traffic.dressed("Pickup", how)
+		while not range(car.mesh.get_surface_count()).any(func(i: int) -> bool: return car.mesh.surface_get_material(i).resource_name == "steel"):
+			car.free()
+			car = Traffic.dressed("Pickup", how)
+		root.add_child(car)
+		for k in 6:
+			var a := k * TAU / 6.0 + 0.5
+			cam.position = Vector3(sin(a) * 9.0, 2.2, -cos(a) * 9.0)
+			cam.look_at(Vector3(0, 0.9, 0))
+			for w in 2: await get_tree().process_frame
+			await snap("wedge_%d_%d" % [how, k])
+		car.free()
+	var kinds := ["Sedan", "Pickup", "Robotaxi", "Van", "Bus"]
+	for k in 5:
+		var car := Traffic.dressed(kinds[k], 1)
+		car.position = Vector3(k * 4.4 - 8.8, 0, 0)
+		car.rotation.y = 0.5
+		root.add_child(car)
+	cam.position = Vector3(0, 3.4, -21)
+	cam.look_at(Vector3(0, 0.4, 0))
+	for k in 5:
+		await snap("glow_%d" % k)
+		await get_tree().create_timer(4.0).timeout
+
 ## Everybody in the crowd, front and back, standing and mid-stride; then on the street.
 func peds() -> void:                                        # everybody in every look; `peds 0 1 2 10` for some of them, `phones` to have them read
 	var root := Node3D.new()

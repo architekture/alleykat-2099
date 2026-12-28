@@ -11,6 +11,7 @@ const LATLON := Vector2(30.27, -97.74)      # where the star goes on the menu gl
 const MOOD := 0               # 0 purple dusk, 1 desert sunset, 2 fog rolling in
 const VIEW := 420.0           # how far away buildings are drawn
 const TREES := ["Oak"]
+const WEDGE := true
 const BUS := {}
 const ART := {
 	"upper": {"downtown": ["f_glass", "f_glass2", "f_office", "f_brick"], "drag": ["f_brick", "f_lime", "f_east"], "sixth": ["f_brick", "f_lime"], "east": ["f_east", "f_metal", "f_brick"], "campus": ["f_lime"]},

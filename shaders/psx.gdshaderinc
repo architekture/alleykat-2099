@@ -22,6 +22,7 @@ uniform vec4 dye : source_color = vec4(1.0);
 #ifdef SHINY
 uniform float polish = 1.0;      // 1 a mirror, 0 plain paint
 uniform float film = 0.0;        // a clear coat like oil on water: its color depends on where you stand, and it covers most at a slant
+uniform float brushed = 0.0;     // 1: raw steel, the light smears out over it
 uniform float flake = 0.0;       // glitter in the paint, a flake every 8 mm, each lit from its own angle
 varying vec3 spot;
 #endif
@@ -65,7 +66,7 @@ void fragment() {
 	vec3 r = reflect(-VIEW, n);
 	float high = dot(r, up);
 	float sky = mix(0.48, 1.25, smoothstep(-0.22, 0.10, high)) * mix(1.0, 0.62, smoothstep(0.25, 0.95, high));      // dark street, bright horizon, duller overhead
-	float spark = max(pow(max(dot(r, sun), 0.0), 36.0), 0.7 * pow(max(dot(r, normalize(-sun + up * 1.4)), 0.0), 20.0));      // the sun, and whatever is lit up across the road
+	float spark = max(pow(max(dot(r, sun), 0.0), mix(36.0, 5.0, brushed)), 0.7 * pow(max(dot(r, normalize(-sun + up * 1.4)), 0.0), mix(20.0, 4.0, brushed))) * mix(1.0, 0.42, brushed);      // the sun, and whatever is lit up across the road
 	float slant = 1.0 - abs(dot(n, VIEW));
 	vec3 oil = 0.5 + 0.5 * cos(TAU * (slant * 1.3 + high * 0.35 + (spot.y - spot.z) * 0.9 + vec3(0.0, 0.33, 0.67)));
 	float light = dot(c, vec3(0.333));      // over dark paint it glows, over white it only tints
@@ -78,6 +79,10 @@ void fragment() {
 #ifdef NEON
 	vec2 part = max(abs(dFdx(UV)), abs(dFdy(UV)));          // how much of the sheet one pixel covers
 	c *= 1.0 - lying * smoothstep(0.3, 0.7, max(part.x, part.y));
+	float drift = TIME / 16.0 + beat - UV.y * 0.18;         // the sheet under the car wanders to the colors next to its own and back, nose first
+	float turn = lying * (0.34 * sin(TAU * drift) + 0.14 * sin(TAU * drift * 0.41));
+	vec3 grey = vec3(0.57735);
+	c = max(c * cos(turn) + cross(grey, c) * sin(turn) + grey * dot(grey, c) * (1.0 - cos(turn)), 0.0) * (1.0 - lying * 0.14 * (0.5 + 0.5 * sin(TAU * drift * 1.7)));
 #endif
 	if (cutout) { if (t.a < 0.45) discard; }
 	else { EMISSION += c * (1.0 - t.a) * glow; }

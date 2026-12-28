@@ -331,7 +331,37 @@ def cars():
     wheel("carwheel_new", "#d4d8e0", "#a4a9b2", 0.0)
     wheel("carwheel", "#a4aab2", "#83888f", 0.35)
     wheel("carwheel_old", "#4a4a50", "#3a3a3e", 0.55, True)
+    for age, name in enumerate(("steel_new", "steel", "steel_old")):
+        steel(name, age)
     vansigns()
+
+
+def steel(name, age):
+    """A truck folded out of sheet steel: its side (64 rows, both sides the same), then a plain sheet for whatever faces forward, back or up."""
+    t = new(256, 96, "#a9adb0", name)
+    lines = cloud(t.r, 96, 256, 40) * 0.05 + t.r.uniform(-0.07, 0.07, (96, 1)) + t.r.uniform(-0.03, 0.03, (96, 256))
+    mul(t, 1 + lines)
+    mul(t, np.where(np.arange(96) < 64, np.interp(np.arange(96), [0, 24, 30, 63], [1.12, 1.0, 1.1, 0.86]), 1.0)[:, None])
+    for x in (76, 122, 172):  # doors, no handles
+        groove(t, x, 8, 2, 48)
+    groove(t, 0, 30, 256, 2)
+    for x in (4, 126, 250):
+        groove(t, x, 66, 2, 30)
+    if age:  # everybody has touched it
+        for _ in range((0, 9, 16)[age]):
+            x, y = t.r.integers(60, 200), t.r.integers(6, 52)
+            mul(t, t.r.uniform(0.80, 0.9), ellipse(t, x, y, t.r.uniform(2, 7), t.r.uniform(2, 5)))
+        for x in t.r.integers(0, 256, (0, 8, 18)[age]):
+            run(t, x, 32, int(t.r.integers(8, 28)), 0.2)
+    if age == 2:
+        for _ in range(26):  # it was not meant to do that
+            x, y = t.r.integers(4, 250), t.r.integers(4, 92)
+            put(t, ellipse(t, x, y, t.r.uniform(1, 2.6), t.r.uniform(1, 2)), "#a8582a", 0.7)
+        t.rect(172, 28, 44, 6, "#d8d4c8", mix=0.9)  # tape
+        dent(t, 40, 40, 9, box(t, 0, 0, 256, 64))
+        stickers(t, 12, 20, 2)
+    dust(t, 0, 0, 256, 64, (8, 18, 30)[age], (0.25, 0.5, 0.75)[age])
+    out(t, name)
 
 
 def lamps():

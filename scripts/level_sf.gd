@@ -12,6 +12,7 @@ const LATLON := Vector2(37.77, -122.42)      # where the star goes on the menu g
 const MOOD := 2
 const VIEW := 520.0
 const TREES := ["Oak", "Oak", "Palm"]
+const WEDGE := true
 const BUS := {"bus_side": "bus_side_sf", "bus_front": "bus_front_sf"}
 const ART := {
 	"upper": {"downtown": ["f_ribbon", "f_office", "f_glass", "f_brick", "f_glass2"], "soma": ["f_brick", "f_office", "f_ribbon"], "castro": ["f_vict", "f_vict", "f_stucco"], "vict": ["f_vict"], "marina": ["f_stucco", "f_stucco", "f_vict"]},

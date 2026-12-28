@@ -141,6 +141,26 @@ def minibus(m, l, w, h, upper, lower, wheels, stripe=None, r=.34):
     for y, s in ((l + .012, 1), (-l - .012, -1)): m.quad((s * w * .78, y, a), (-s * w * .78, y, a), (-s * w * .74, y, b), (s * w * .74, y, b), "carglass")
     if stripe: m.box((0, -.05, z - .12), (w * 2 + .02, l * 1.7, .16), stripe)
     car_skin(m, wheels, .36, h, "van"); tyres(m, w * 2 - .04, wheels, r); [m.box((0, y, .42), (w * 1.9, .12, .16), RUBBER) for y in (-l - .02, l + .02)]; [m.box((s * w * .68, l + .02, .74), (.28, .06, .2), "carlight") for s in (-1, 1)]; [m.box((s * w * .8, -l - .02, .86), (.16, .06, .28), "taillight") for s in (-1, 1)]; mirrors(m, w * .95, l * .82, a + .1)
+def wedge(m):
+    """A pickup truck drawn with a ruler: three straight lines from the side, and the paint left off"""
+    D = N + "17181b"; line = lambda pts: lambda y: next(a[1] + (b[1] - a[1]) * (y - a[0]) / (b[0] - a[0]) for a, b in zip(pts, pts[1:]) if y <= b[0] + 1e-6)
+    top, belt, wide = line([(-2.74, 1.32), (.05, 1.84), (2.7, .98)]), line([(-2.74, 1.14), (2.7, .92)]), line([(-2.74, .86), (.05, .64), (2.7, .9)])
+    uv = lambda y, z: ((y + 2.75) / 5.5, 1 - (1.84 - z) / 1.4 * 64 / 96); sheet = lambda y0, y1: (.04 + (y0 + 2.75) / 12, .02, .04 + (y1 + 2.75) / 12, .3)
+    ys = (-2.74, -1.05, .05, 1.5, 2.7); rim = lambda s, y, k=0.0: (s * (wide(y) + k), y, top(y)); edge = lambda s, y, k=0.0: (s * (.98 + k), y, belt(y))
+    for s in (-1, 1):
+        for a, b in zip(ys, ys[1:]):
+            m.face([(s * .95, a, .5), (s * .95, b, .5), edge(s, b), edge(s, a)][::s], [uv(a, .5), uv(b, .5), uv(b, belt(b)), uv(a, belt(a))][::s], "steel")
+            m.face([edge(s, a), edge(s, b), rim(s, b), rim(s, a)][::s], [uv(a, belt(a)), uv(b, belt(b)), uv(b, top(b)), uv(a, top(a))][::s], "steel")
+        at = lambda y, k: tuple(p + (q - p) * k + d for p, q, d in zip(edge(s, y), rim(s, y), (s * .012, 0, .004)))
+        for a, b, u in ((-1.0, .05, .34), (.05, 1.5, .5)): m.face([at(a, .14), at(b, .14), at(b, .86), at(a, .86)][::s], [(u, .1), (u + .15, .1), (u + .15, .9), (u, .9)][::s], "carglass")
+        for y in (-1.72, 1.78): m.face([(s * .995, y + a, z) for a, z in ((-.66, .4), (.66, .4), (.46, .98), (-.46, .98))][::s], [(0, 0)] * 4, D)
+        m.box((s * .97, .03, .46), (.06, 2.3, .16), D)
+    for a, b, mat in ((-2.74, -1.05, N + "2c2e33"), (-1.05, .05, N + "121317"), (.05, 1.5, "carglass"), (1.5, 2.7, "steel")):
+        m.quad(*((rim(-1, a), rim(1, a), rim(1, b), rim(-1, b)) if mat != "carglass" else (rim(1, b), rim(-1, b), rim(-1, a), rim(1, a))), mat, (.01, .06, .323, .94) if mat == "carglass" else sheet(a, b))
+    m.face([(-.95, -2.74, .5), (.95, -2.74, .5), edge(1, -2.74), rim(1, -2.74), rim(-1, -2.74), edge(-1, -2.74)][::1], [(.02, .02), (.48, .02), (.48, .26), (.45, .3), (.05, .3), (.02, .26)], "steel")
+    m.face([(.95, 2.7, .5), (-.95, 2.7, .5), edge(-1, 2.7), rim(-1, 2.7), rim(1, 2.7), edge(1, 2.7)], [(.52, .02), (.96, .02), (.96, .26), (.93, .3), (.55, .3), (.52, .26)], "steel")
+    m.box((0, 2.72, .89), (1.7, .04, .05), "headlight#f0f8ff"); m.box((0, -2.76, 1.2), (1.6, .04, .05), "headlight#ff3020"); [m.box((0, y, .52), (1.92, .14, .24), D) for y in (-2.74, 2.7)]
+    [m.box((s * .72, 2.74, .66), (.2, .06, .07), "carlight") for s in (-1, 1)]; m.box((0, -2.77, .84), (.44, .03, .14), N + "e8e4d8"); mirrors(m, .98, 1.16, 1.12)
 def mirrors(m, x, y, z): [m.box((s * (x + .09), y, z), (.16, .08, .12), RUBBER) for s in (-1, 1)]
 
 # ---------------------------------------------------------------- Montreal
