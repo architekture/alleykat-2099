@@ -32,6 +32,16 @@ func _exit_tree() -> void:
 	Game.duck(0.0)
 
 
+## One line, outside a race.
+static func shout(p: AudioStreamPlayer, group: String) -> void:
+	if lines.is_empty(): lines = (load("res://assets/voice/lines.json") as JSON).data
+	if not ResourceLoader.exists(path(group, 0)): return
+	p.stream = load(path(group, 0))
+	p.bus = bus_of(group)
+	p.volume_db = 2.0
+	p.play()
+
+
 static func path(group: String, i: int) -> String:
 	return "res://assets/voice/%s_%d.wav" % [group, i]
 

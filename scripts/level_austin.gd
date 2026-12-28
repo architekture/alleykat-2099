@@ -59,6 +59,7 @@ static func dress(c: City) -> void:
 	c.highway(440.0, -440.0, 780.0)
 	_street_food(c)
 	_boundaries(c)
+	for r in [Rect2(-210, -1400, 139.5, 109.5), Rect2(70.5, -1400, 230, 109.5), Rect2(-75, -1400, 150, 9.5), Rect2(520.5, -500, 9.5, 72.5), Rect2(515.5, -427.5, 9.5, 147), Rect2(515.5, -290, 610, 9.5), Rect2(-210, 300.5, 82, 9.5), Rect2(-137.5, 285.5, 9.5, 24), Rect2(-210, -1300, 9.5, 1610), Rect2(416.5, 285.5, 10, 54), Rect2(416.5, 330.5, 700, 9.5), Rect2(1110.5, -290, 9.5, 630)]: c.map.add_rect(r)      # behind the last buildings
 
 
 static func _landmarks(c: City) -> void:
@@ -135,5 +136,3 @@ static func _boundaries(c: City) -> void:
 	for r in [Rect2(-260, -1400, 60, 1980), Rect2(1066, -300, 60, 640), Rect2(-200, -1400, 500, 60), Rect2(250, -1400, 60, 915), Rect2(-60, -1300, 27, 10), Rect2(33, -1300, 27, 10),
 			Rect2(255, -520, 270, 62), Rect2(480, -430, 40, 180), Rect2(480, -300, 640, 50), Rect2(420, 300, 700, 40), Rect2(-7, -1302, 14, 6)]:
 		c.map.add_rect(r)
-	for i in 6: c.prop("Barrier", Vector3(1033.5 + i * 2.6, 0, -196))
-	c.map.add_rect(Rect2(1032, -197, 16, 1.5))

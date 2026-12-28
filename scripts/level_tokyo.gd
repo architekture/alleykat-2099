@@ -82,7 +82,7 @@ static func _shibuya(c: City) -> void:
 
 
 static func _shinjuku(c: City) -> void:
-	c._landmark("Kaiju", Vector3(40, 0.15, -449.8), Vector2(34, 26))
+	c._landmark("Kaiju", Vector3(40, 0.15, -449.8), Vector2(34, 23))
 	c.map.add_rect(Rect2(18, -470, 44, 14))
 	c._landmark("Capsules", Vector3(107, 0.15, -215), Vector2(21.6, 21.6))
 	c.front_gap(c.block_at(2, 1), "E", -226.5, -203.5, "neon")

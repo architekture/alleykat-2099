@@ -4,18 +4,20 @@ extends Node
 # action: name, keyboard defaults, pad defaults. The first entry of each list is the main one: it is shown in prompts and replaced by remapping.
 const ACTIONS := {
 	"throttle": ["PEDAL", ["k:%d" % KEY_W, "k:%d" % KEY_UP], ["a:%d:1" % JOY_AXIS_TRIGGER_RIGHT]],
-	"skid": ["SKID", ["k:%d" % KEY_S, "k:%d" % KEY_SPACE, "k:%d" % KEY_DOWN], ["a:%d:1" % JOY_AXIS_TRIGGER_LEFT]],
+	"skid": ["SKID", ["k:%d" % KEY_S, "k:%d" % KEY_DOWN], ["a:%d:1" % JOY_AXIS_TRIGGER_LEFT]],
 	"left": ["STEER LEFT", ["k:%d" % KEY_A, "k:%d" % KEY_LEFT], ["a:%d:-1" % JOY_AXIS_LEFT_X, "b:%d" % JOY_BUTTON_DPAD_LEFT]],
 	"right": ["STEER RIGHT", ["k:%d" % KEY_D, "k:%d" % KEY_RIGHT], ["a:%d:1" % JOY_AXIS_LEFT_X, "b:%d" % JOY_BUTTON_DPAD_RIGHT]],
+	"hop": ["HOP", ["k:%d" % KEY_SPACE], ["b:%d" % JOY_BUTTON_B]],
 	"attack": ["SWING U-LOCK", ["k:%d" % KEY_E], ["b:%d" % JOY_BUTTON_X, "b:%d" % JOY_BUTTON_RIGHT_SHOULDER]],
 	"eat": ["EAT NUTRITION BAR", ["k:%d" % KEY_F], ["b:%d" % JOY_BUTTON_DPAD_UP]],
-	"aero": ["AERO TUCK (HOLD)", ["k:%d" % KEY_SHIFT], ["b:%d" % JOY_BUTTON_A]],
+	"aero": ["AERO TUCK", ["k:%d" % KEY_SHIFT], ["b:%d" % JOY_BUTTON_A]],
 	"look_back": ["LOOK BACK", ["k:%d" % KEY_Q], ["b:%d" % JOY_BUTTON_DPAD_DOWN]],
 	"reset_bike": ["RESET BIKE", ["k:%d" % KEY_R], ["b:%d" % JOY_BUTTON_BACK]],
 	"pause": ["PAUSE", ["k:%d" % KEY_ESCAPE], ["b:%d" % JOY_BUTTON_START]]}
-# Controller defaults that have moved since BINDS 1. A save still holding one gets the new default; anything you chose yourself stays.
-const BINDS := 2
-const MOVED := {"eat": ["b:%d" % JOY_BUTTON_A], "aero": ["b:%d" % JOY_BUTTON_B], "look_back": ["b:%d" % JOY_BUTTON_Y, "b:%d" % JOY_BUTTON_LEFT_SHOULDER]}
+# Defaults that have moved: action, the BINDS they moved in, which device, what they were. An older save still holding one gets the new default; anything you chose yourself stays.
+const BINDS := 3
+const MOVED := {"eat": [2, "pad", ["b:%d" % JOY_BUTTON_A]], "aero": [2, "pad", ["b:%d" % JOY_BUTTON_B]], "look_back": [2, "pad", ["b:%d" % JOY_BUTTON_Y, "b:%d" % JOY_BUTTON_LEFT_SHOULDER]],
+	"skid": [3, "key", ["k:%d" % KEY_S, "k:%d" % KEY_SPACE, "k:%d" % KEY_DOWN]]}
 # menu navigation is not remappable, so no set of bindings can lock you out
 const FIXED := {
 	"menu_up": ["k:%d" % KEY_W, "k:%d" % KEY_UP, "b:%d" % JOY_BUTTON_DPAD_UP, "a:%d:-1" % JOY_AXIS_LEFT_Y],
@@ -35,26 +37,77 @@ const PAD_NAMES := {JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY
 const SPARES := {"key": [KEY_F, KEY_G, KEY_C, KEY_V, KEY_X], "pad": [JOY_BUTTON_Y, JOY_BUTTON_B, JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_STICK, JOY_BUTTON_LEFT_STICK]}
 const STATS := ["SPEED", "ACCEL", "HANDLING", "TOUGHNESS"]
 const BASE := [3, 3, 3, 3]
+const GEAR := {"steel": 1.0, "alloy": 0.0, "disc": -1.0}      # per type of CRANKS: 1 climbs best, -1 is quickest down the other side
 const MUSIC_DB := -13.0
 const BUSES := ["ANNOUNCER", "OPPONENTS", "DRIVERS", "AMBIENT", "MUSIC"]      # one volume each. DRIVERS has the people on the sidewalk too, AMBIENT every sound effect
 const LOUDEST := 10
 # each option: display name, model/material key, stat deltas, blurb
 const PARTS := {
+	# bike. Key = models named <What>_<key> in bike.blend, a chain's is its material, a tire's is in BikeVisual.TIRES. Every variant of a type rides the same: same numbers.
 	"FRAME": [["RUST BUCKET", "beater", [0, 1, 1, 3], "PULLED FROM A CREEK. WILL OUTLIVE YOU."],
 		["KEIRIN SURPLUS", "keirin", [2, 1, 2, 1], "STAMPED STEEL. TWITCHY AND PROUD."],
-		["LO-PRO 2099", "lopro", [3, 2, 1, -1], "STOLEN AERO. FAST, BRITTLE."]],
+		["LO-PRO 2099", "lopro", [3, 2, 1, -1], "STOLEN AERO. FAST, BRITTLE."],
+		["RATTLE CAN", "beater_primer", [0, 1, 1, 3], "THREE COATS. ONE OF THEM ON THE BIKE."],
+		["GRANDMA'S MIXTE", "beater_mixte", [0, 1, 1, 3], "SHE WANTS IT BACK BY SUNDAY."],
+		["PAPER ROUTE", "beater_klunk", [0, 1, 1, 3], "LAST DELIVERY: 1987. THE DOG IS STILL ANGRY."],
+		["PHOTO FINISH", "keirin_photo", [2, 1, 2, 1], "SECOND PLACE, IN BLACK AND WHITE."],
+		["CHROME ALONE", "keirin_lugs", [2, 1, 2, 1], "HAND-CUT LUGS. DON'T LEAN IT ON ANYTHING."],
+		["SHORT TEMPER", "keirin_bend", [2, 1, 2, 1], "THEY BENT THE SEAT TUBE ON PURPOSE."],
+		["KOGARASHI", "lopro_wind", [3, 2, 1, -1], "COLD WIND, FLAT TUBES, DUTCH PRICES."],
+		["LIQUIDATED", "lopro_lime", [3, 2, 1, -1], "FROG GREEN. THE SPONSOR RAN OUT OF GAS."],
+		["BANNED TWICE", "lopro_mono", [3, 2, 1, -1], "NO SEAT STAYS. HALF A FORK. THE RULEBOOK HAS A PICTURE OF IT."],
+		["FUDGE FACTOR", "lopro_fudge", [3, 2, 1, -1], "MARGIN OF ERROR: ABOUT ONE CAR DOOR."],
+		["NOBLE GAS", "lopro_gas", [3, 2, 1, -1], "INERT UNTIL THE LIGHT CHANGES."],
+		["JAWBREAKER", "keirin_speckle", [2, 1, 2, 1], "HARD CANDY SHELL. ASK YOUR DENTIST."],
+		["CURLY FRIES", "keirin_curl", [2, 1, 2, 1], "THE STAYS ARE WAVY. NOBODY REMEMBERS WHY."],
+		["MILK RUN", "beater_milk", [0, 1, 1, 3], "THE CRATE IS PROPERTY OF THE DAIRY. SO IS THE BIKE."],
+		["FUDGE WARNING", "lopro_fudge_viz", [3, 2, 1, -1], "THEY STILL SAID THEY DIDN'T SEE YOU."],
+		["PEARL CLUTCHER", "lopro_gas_pearl", [3, 2, 1, -1], "GASPS ARE STANDARD EQUIPMENT."]],
 	"BARS": [["CHOPPED FLATS", "chop", [0, 0, 2, 0], "HACKSAWED TO FIT BETWEEN MIRRORS."],
 		["BULLHORNS", "bull", [0, 2, 0, 0], "LEVERAGE FOR STANDING STARTS."],
 		["TRACK DROPS", "drop", [2, 0, -1, 0], "LOW, LONG, UNCOMFORTABLE."]],
 	"RIMS": [["BENT BOX RIMS", "box", [0, 1, 0, 1], "32 SPOKES, 29 OF THEM TIGHT."],
 		["DEEP-V PINKS", "deep", [1, 0, 0, 2], "HEAVY, LOUD, HARD TO KILL."],
-		["TRI-SPOKES", "tri", [2, 0, 1, -1], "HUMS LIKE A UFO ABOVE 30."]],
-	"CRANKS": [["STEEL 46T", "steel", [0, 2, 0, 0], "SPINNY. JUMPS OFF THE LINE."],
-		["ALLOY 48T", "alloy", [1, 1, 0, 0], "THE HONEST GEAR."],
-		["DISC 53T", "disc", [3, -1, 0, 0], "A WALL AT LOW SPEED, A MISSILE AFTER."]],
-	"TIRES": [["BALD SLICKS", "202022", [0, 0, -1, 0], "LONG, GREASY SKIDS."],
-		["GUMWALLS", "a87840", [0, 0, 1, 0], "GRIPPY. MATCHES NOTHING."],
-		["HOT PINKS", "e83aa8", [0, 0, 2, -1], "SOFT COMPOUND. STICKS TO EVERYTHING."]],
+		["TRI-SPOKES", "tri", [2, 0, 1, -1], "HUMS LIKE A UFO ABOVE 30."],
+		["SUNDAY BEST", "box_polish", [0, 1, 0, 1], "POLISHED WITH SOMEBODY ELSE'S TOOTHBRUSH."],
+		["SNOWFLAKES", "box_snow", [0, 1, 0, 1], "LACED BY A FRIEND. STILL A FRIEND, SOMEHOW."],
+		["YARD SALE", "box_polo", [0, 1, 0, 1], "THE SIGN WAS FREE. THE SALE WAS OVER."],
+		["FOOL'S GOLD", "deep_gold", [1, 0, 0, 2], "NOT REAL GOLD. REAL STUPID MONEY."],
+		["BEST OFFER", "deep_odd", [1, 0, 0, 2], "TWO WHEELS, TWO SELLERS, NO QUESTIONS."],
+		["BLACK EYES", "deep_pair", [1, 0, 0, 2], "PAIRED SPOKES. BREAK ONE, WALK HOME."],
+		["AFTER HOURS", "tri_night", [2, 0, 1, -1], "BLACK WHEELS, NO LIGHTS. SEE YOU IN COURT."],
+		["FIVE STAR", "tri_five", [2, 0, 1, -1], "ONE REVIEW. YOU WROTE IT."],
+		["HYPNOSIS", "tri_disc", [2, 0, 1, -1], "YOU ARE GETTING VERY SLEEPY. YOU ARE IN TRAFFIC."]],
+	"CRANKS": [["PARTS BIN", "steel", [0, 2, 0, 0], "SPINNY. EATS HILLS. RUNS OUT OF LEGS ON THE FLAT."],
+		["PLAIN SILVER", "alloy", [1, 1, 0, 0], "THE HONEST GEAR. FINE EVERYWHERE, BEST NOWHERE."],
+		["DINNER PLATE", "disc", [3, -1, 0, 0], "A WALL UPHILL. A MISSILE EVERYWHERE ELSE."],
+		["CREAMSICLE", "steel_creme", [0, 2, 0, 0], "ORANGE OUTSIDE, RUST INSIDE. MELTS HILLS."],
+		["ONE-PIECE WONDER", "steel_bmx", [0, 2, 0, 0], "OFF A KID'S BMX. CLIMBS LIKE A KID, TOO."],
+		["HEART ATTACK", "steel_heart", [0, 2, 0, 0], "LOVES A HILL. YOURS IS A DIFFERENT STORY."],
+		["BLACK COFFEE", "alloy_black", [1, 1, 0, 0], "NO SUGAR, NO SURPRISES. GOES WITH EVERYTHING."],
+		["GRAPE SODA", "alloy_spider", [1, 1, 0, 0], "FIVE ARMS, ALL FLAT. NOT GREAT, NOT BAD, PURPLE."],
+		["GOLD TOOTH", "alloy_gold", [1, 1, 0, 0], "FORTY-EIGHT OF THEM, ACTUALLY."],
+		["B-SIDE", "disc_vinyl", [3, -1, 0, 0], "33 AND A THIRD UPHILL. 78 DOWN."],
+		["BUZZKILL", "disc_saw", [3, -1, 0, 0], "CUTS THROUGH TRAFFIC. AND PANTS. STALLS IN HILLS."]],
+	"CHAIN": [["GRIMY", "chain#6a5a4a", [0, 0, 0, 0], "LUBED ONCE. BY RAIN."],
+		["BLACK", "chain#2c2c34", [0, 0, 0, 0], "HIDES THE DIRT. AND THE LOCK YOU FORGOT."],
+		["WHITE", "chain#f0f0f0", [0, 0, 0, 0], "WHITE FOR EXACTLY ONE BLOCK."],
+		["PINK", "chain#ff3ca0", [0, 0, 0, 0], "LEAVES A PINK LINE ON YOUR CALF."],
+		["ORANGE", "chain#ff7a1c", [0, 0, 0, 0], "VISIBLE FROM SPACE. NOT FROM AN SUV."],
+		["GREEN", "chain#7ae022", [0, 0, 0, 0], "THAT IS PAINT. PROBABLY."],
+		["BLUE", "chain#2c9cff", [0, 0, 0, 0], "COLD. EXPENSIVE. SKIPS ANYWAY."],
+		["GOLD", "shine_chain#f0b020", [0, 0, 0, 0], "WORTH MORE THAN WHAT IT'S PULLING."]],
+	"TIRES": [["BALD SLICKS", "slick", [0, 0, -1, 0], "LONG, GREASY SKIDS."],
+		["GUMWALLS", "gum", [0, 0, 1, 0], "GRIPPY. MATCHES NOTHING."],
+		["HOT PINKS", "pink", [0, 0, 2, -1], "SOFT COMPOUND. STICKS TO EVERYTHING."],
+		["WHITEWALLS", "slick_white", [0, 0, -1, 0], "DRESSED FOR CHURCH. LATE FOR CHURCH."],
+		["DRAG NIGHT", "slick_letters", [0, 0, -1, 0], "RAISED WHITE LETTERS. LOWERED EXPECTATIONS."],
+		["TAN LINES", "gum_skin", [0, 0, 1, 0], "THE CLASSIC. EVERYBODY WILL MENTION IT."],
+		["CHERRY COLA", "gum_red", [0, 0, 1, 0], "FLAT BY TOMORROW."],
+		["BLUE COLLAR", "gum_blue", [0, 0, 1, 0], "PUNCHES IN AT NINE. PUNCTURES AT TEN."],
+		["TITLE FIGHT", "pink_logo", [0, 0, 2, -1], "ONE PINK, ONE AQUA. LIKE THE SIGN SAYS."],
+		["SOUR WORMS", "pink_lime", [0, 0, 2, -1], "DO NOT LICK. SOMEBODY LICKED."],
+		["TIE-DIE", "pink_dye", [0, 0, 2, -1], "SWIRLED BY HAND, IN A BATHTUB."]],
 	# clothes. Key = models named <Part>_<key> in rider.blend; "model/texture" where one model wears several textures.
 	# Pieces whose key starts the same (up to the first _ or /) are variants of one type, see `kind`. Saves store the place in the list: add new ones at the end.
 	"TOP": [["DEAD SPOKES TEE", "tee/shirt", [0, 0, 0, 0], "TOUR 2099. YOU WERE THERE."],
@@ -227,22 +280,25 @@ const PARTS := {
 		["SMOOTH BRAIN", "racer_aero/racer_smooth", [0, 0, 0, 0], "NOTHING TO SLOW THE AIR DOWN IN THERE."],
 		["FISHBOWL", "racer_bowl/racer_bowl", [0, 0, 0, 0], "THE WIND TUNNEL LAUGHED FIRST."],
 		["THEY KNOW", "racer_bowl/racer_probe", [0, 0, 0, 0], "THEY TOOK YOU. THEY BROUGHT YOU BACK."]]}
-const KINDS := {"cap": "RACING CAPS", "beanie": "BEANIES", "bucket": "BUCKET HATS", "cone": "TRAFFIC CONES", "helmet": "HELMETS", "racer": "RACE HELMETS", "plain": "PLAIN TEES", "tee": "T-SHIRTS", "league": "LITTLE LEAGUE", "tank": "TANK TOPS", "hoodie": "HOODIES", "surplus": "SURPLUS JACKETS", "jersey": "JERSEYS", "wind": "WINDBREAKERS",
+const KINDS := {"beater": "BEATERS", "keirin": "KEIRIN FRAMES", "lopro": "CARBON FRAMES", "box": "BOX RIMS", "deep": "DEEP-V RIMS", "tri": "AERO WHEELS", "steel": "STEEL CRANKS, 46T", "alloy": "ALLOY CRANKS, 48T", "disc": "DISC CRANKS, 53T", "slick": "SLICKS", "gum": "GUMWALLS", "pink": "SOFT COMPOUND",
+	"cap": "RACING CAPS", "beanie": "BEANIES", "bucket": "BUCKET HATS", "cone": "TRAFFIC CONES", "helmet": "HELMETS", "racer": "RACE HELMETS", "plain": "PLAIN TEES", "tee": "T-SHIRTS", "league": "LITTLE LEAGUE", "tank": "TANK TOPS", "hoodie": "HOODIES", "surplus": "SURPLUS JACKETS", "jersey": "JERSEYS", "wind": "WINDBREAKERS",
 	"cutoffs": "CUTOFFS", "cargo": "CARGO SHORTS", "work": "WORK PANTS", "runner": "RUNNING SHORTS", "lycra": "BIKE SHORTS", "hitop": "HIGH-TOPS", "lowtop": "LOW-TOPS", "slipon": "SLIP-ONS", "road": "ROAD SHOES",
 	"messenger": "MESSENGER BAGS", "sling": "SLINGS", "rolltop": "ROLLTOPS", "none": "NONE"}      # what each type is called on the rack, in the order they come round
-const ON_ROW := {"plain": "JUST A TEE", "tee": "GRAPHIC TEE", "league": "VINTAGE TEE", "tank": "TANK TOP", "hoodie": "ZIP-UP HOODIE", "surplus": "SURPLUS JACKET", "jersey": "CYCLING JERSEY", "wind": "CYCLING WINDBREAKER",
+const ON_ROW := {"beater": "BEATER", "keirin": "KEIRIN", "lopro": "CARBON", "box": "BOX RIMS", "deep": "DEEP-V RIMS", "tri": "AERO WHEELS", "steel": "STEEL 46T", "alloy": "ALLOY 48T", "disc": "DISC 53T", "slick": "SLICKS", "gum": "GUMWALLS", "pink": "SOFT COMPOUND",
+	"plain": "JUST A TEE", "tee": "GRAPHIC TEE", "league": "VINTAGE TEE", "tank": "TANK TOP", "hoodie": "ZIP-UP HOODIE", "surplus": "SURPLUS JACKET", "jersey": "CYCLING JERSEY", "wind": "CYCLING WINDBREAKER",
 	"cap": "CYCLING CAP", "beanie": "BEANIE", "bucket": "BUCKET HAT", "cone": "TRAFFIC CONE", "helmet": "HELMET", "racer": "RACE HELMET", "cutoffs": "CUTOFFS", "cargo": "CARGO SHORTS", "work": "WORK PANTS", "runner": "RUNNING SHORTS", "lycra": "CYCLING SHORTS",
-	"hitop": "HIGH-TOPS", "lowtop": "LOW-TOPS", "slipon": "SLIP-ONS", "road": "CYCLING SHOES", "messenger": "MESSENGER BAG", "sling": "SLING BAG", "rolltop": "ROLLTOP PACK", "none": "NONE"}      # what the main menu calls a type. Bike parts go by their own names
+	"hitop": "HIGH-TOPS", "lowtop": "LOW-TOPS", "slipon": "SLIP-ONS", "road": "CYCLING SHOES", "messenger": "MESSENGER BAG", "sling": "SLING BAG", "rolltop": "ROLLTOP PACK", "none": "NONE"}      # what the main menu calls a type. Bars and chains go by their own names
 const RENAMED := {"TOP": "TEE", "HEADWEAR": "HAT"}      # what older save files call them
 
 # damage: bike damage taken. stall: time spent off the bike. grace: seconds of protection after remounting.
 # bump: m/s of impact you can shrug off. traffic: cars nearby. pace / temper: rival speed and aggression. shove: how hard their hits unbalance you.
 # band: how much a rival far ahead of you eases off. chase: how much faster one far behind you can go. Both grow in a straight line with the gap.
+# trip: riding into something lying in the road puts you down. trap: a rival who falls over your bike is your takedown.
 # bars: nutrition bars you start with; takedowns earn more. rude: share of drivers who will not lift for you.
 const DIFFICULTY := [
-	["EASY", {"damage": 0.32, "stall": 0.80, "grace": 3.0, "bump": 6.0, "traffic": 42, "pace": 0.91, "temper": 0.6, "shove": 0.75, "band": 0.18, "chase": 0.10, "bars": 3, "rude": 0.15, "crowd": 40}, "A FAIR FIGHT. A FEW CRASHES WON'T END YOU."],
-	["NORMAL", {"damage": 0.50, "stall": 1.0, "grace": 2.2, "bump": 4.5, "traffic": 65, "pace": 1.0, "temper": 1.0, "shove": 1.0, "band": 0.12, "chase": 0.16, "bars": 1, "rude": 0.30, "crowd": 60}, "RUSH HOUR. THEY WANT YOUR TEETH."],
-	["HARD", {"damage": 0.95, "stall": 1.25, "grace": 1.4, "bump": 3.6, "traffic": 90, "pace": 1.06, "temper": 1.6, "shove": 1.35, "band": 0.07, "chase": 0.19, "bars": 0, "rude": 0.50, "crowd": 80}, "GRIDLOCK. NO MERCY. BRING A BETTER BIKE."]]
+	["EASY", {"damage": 0.32, "stall": 0.80, "grace": 3.0, "bump": 6.0, "traffic": 42, "pace": 0.91, "temper": 0.6, "shove": 0.75, "band": 0.18, "chase": 0.10, "bars": 3, "rude": 0.15, "crowd": 40, "mall": 1.0, "gap": 2.0, "draft": 6.0, "pull": 0.20, "trip": false, "trap": false}, "A FAIR FIGHT. A FEW CRASHES WON'T END YOU."],
+	["NORMAL", {"damage": 0.50, "stall": 1.0, "grace": 2.2, "bump": 4.5, "traffic": 65, "pace": 1.0, "temper": 1.0, "shove": 1.0, "band": 0.12, "chase": 0.16, "bars": 1, "rude": 0.30, "crowd": 60, "mall": 1.4, "gap": 1.7, "draft": 3.7, "pull": 0.17, "trip": true, "trap": true}, "RUSH HOUR. THEY WANT YOUR TEETH."],
+	["HARD", {"damage": 0.95, "stall": 1.25, "grace": 1.4, "bump": 3.6, "traffic": 90, "pace": 1.06, "temper": 1.6, "shove": 1.35, "band": 0.07, "chase": 0.19, "bars": 0, "rude": 0.50, "crowd": 80, "mall": 1.8, "gap": 1.4, "draft": 2.4, "pull": 0.14, "trip": true, "trap": false}, "GRIDLOCK. NO MERCY. BRING A BETTER BIKE."]]
 const SONGS := [["race_1", "RED LIGHT ROMANCE", "DEAD SPOKES"], ["race_2", "NO REFUNDS, NO REGRETS", "SKID PATCH"],
 	["race_3", "DETENTION BICYCLE CLUB", "THE FLAT TIRES"], ["race_4", "LAST BUS OUT OF TOWN", "CHAIN WITCH"],
 	["race_5", "YOUR COUCH, MY PROBLEM", "TWO DOLLAR TUBES"], ["race_6", "32 SPOKES OF FURY", "U-LOCK CLAN"],
@@ -257,12 +313,13 @@ var song := -1
 var tune := ""                 # the file that is on, whatever it is
 var _deck := []                # songs still to come
 var difficulty := 1
-var loadout := {"FRAME": 0, "BARS": 0, "RIMS": 0, "CRANKS": 0, "TIRES": 0, "HEADWEAR": 0, "TOP": 0, "BOTTOM": 0, "SHOES": 0, "BAG": 0}
+var loadout := {"FRAME": 0, "BARS": 0, "RIMS": 0, "CRANKS": 0, "CHAIN": 0, "TIRES": 0, "HEADWEAR": 0, "TOP": 0, "BOTTOM": 0, "SHOES": 0, "BAG": 0}
 var rider := "gus"            # who you are: an id in assets/characters.json. The outfit is the same for everybody
 var binds := {}
 var volumes := {}             # bus -> 0..LOUDEST
 var subtitles := true
 var blood := true             # a few drops when somebody goes down or takes a lock: scripts/blood.gd
+var aero_toggle := false      # the tuck stays on until you press again, instead of for as long as you hold it
 var fullscreen := -1          # 1 yes, 0 no, -1 never asked: then only if the window is too big for the screen
 var save_path := "user://garage.cfg"
 var args := OS.get_cmdline_user_args()
@@ -321,10 +378,11 @@ func load_settings() -> void:
 	for b in BUSES: volumes[b] = clampi(int(cfg.get_value("sound", b, LOUDEST)), 0, LOUDEST)
 	subtitles = bool(cfg.get_value("sound", "SUBTITLES", true))
 	blood = bool(cfg.get_value("display", "BLOOD", true))
+	aero_toggle = bool(cfg.get_value("controls", "AERO_TOGGLE", false))
 	fullscreen = clampi(int(cfg.get_value("display", "FULLSCREEN", -1)), -1, 1)
 	apply_volumes()
-	var old := int(cfg.get_value("controls", "BINDS", 1)) < BINDS
-	var moved := func(a: String, dev: String) -> bool: return old and dev == "pad" and a in MOVED and cfg.get_value("controls", a + "_pad", []) == MOVED[a]
+	var old := int(cfg.get_value("controls", "BINDS", 1))
+	var moved := func(a: String, dev: String) -> bool: return a in MOVED and old < MOVED[a][0] and dev == MOVED[a][1] and cfg.get_value("controls", a + "_" + dev, []) == MOVED[a][2]
 	for a in ACTIONS:
 		for dev in ["key", "pad"]:
 			if moved.call(a, dev): continue
@@ -357,6 +415,7 @@ func save_settings() -> void:
 	for b in BUSES: cfg.set_value("sound", b, volumes[b])
 	cfg.set_value("sound", "SUBTITLES", subtitles)
 	cfg.set_value("display", "BLOOD", blood)
+	cfg.set_value("controls", "AERO_TOGGLE", aero_toggle)
 	cfg.set_value("display", "FULLSCREEN", fullscreen)
 	cfg.set_value("controls", "BINDS", BINDS)
 	for a in ACTIONS:
@@ -543,7 +602,7 @@ static func kinds(cat: String) -> Array:
 	var all := []
 	for i in PARTS[cat].size(): if not kind(cat, i) in all: all.append(kind(cat, i))
 	var sorted := KINDS.keys().filter(func(k: String) -> bool: return k in all)
-	return sorted if sorted.size() == all.size() else all      # bike parts have no types
+	return sorted if sorted.size() == all.size() else all      # bars and chains have no types
 
 
 ## Everything of one type, as places in PARTS[cat].

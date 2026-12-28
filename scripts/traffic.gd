@@ -8,6 +8,8 @@ const PAINT := ["d84a3a", "3a6ad8", "e8e4dc", "38383e", "7a9a5a", "c8a03a", "8a4
 const GREEN := 15.0         # for the axis the player is riding; the cross street gets GREEN_CROSS
 const GREEN_CROSS := 5.0
 const CLEAR := 1.8
+const OUT := 160.0          # metres: cars going away further off than this make room for new ones
+const POP := 225.0          # metres from the camera at which a car is too small for anyone to see it come or go
 const WARNING := 1.2        # seconds of horn before a rude driver will hit you
 
 class Car extends Node3D:
@@ -34,7 +36,7 @@ class Car extends Node3D:
 	var gone := false
 	var gap := INF
 	var waiting := 0.0         # seconds stopped for something other than a red light
-	var barge := 0.0           # while > 0, push through a jam
+	var barge := 0.0           # while > 0, push into a blocked junction or past a rider in the way
 	var rude := false
 	var lane_f := 0.0          # where it really is between lanes during a lane change
 	var change_cd := 0.0
@@ -142,6 +144,7 @@ func _spawn(rmin: float, rmax: float) -> void:
 		if absf(o[1] - t) < o[4] + 9.0: return
 	for c in cars:
 		if c.pos.distance_to(p) < 16.0: return
+	if _in_sight(p, (Vector2(0, dir) if ns else Vector2(dir, 0)) * KINDS[kind][1]): return
 	var c := _make(kind)
 	c.ns = ns
 	c.street = i
@@ -151,11 +154,30 @@ func _spawn(rmin: float, rmax: float) -> void:
 	c.pos = p
 	c.facing = Vector2(0, dir) if ns else Vector2(dir, 0)
 	_plan(c)
+	_show(c)
+	c.reset_physics_interpolation()
 
 
 ## Which side of the player a point is on: positive ahead, negative behind.
 func _ahead(p: Vector2) -> float:
 	return (p - focus).dot(CityMap.leg_dir(get_parent().player.gate))
+
+
+## Would somebody see a car appear or vanish here? Not behind the camera, behind a building or far down the road.
+## nose: from its middle to its front bumper.
+func _in_sight(p: Vector2, nose: Vector2) -> bool:
+	return [p, p + nose, p - nose].any(_seen)
+
+
+func _seen(p: Vector2) -> bool:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null: return false
+	var eye := Vector2(cam.global_position.x, cam.global_position.z)
+	var d := eye.distance_to(p)
+	if d > POP or not cam.is_position_in_frustum(Vector3(p.x, CityMap.height(p) + 1.0, p.y)): return false
+	for k in range(1, int(d / 3.0)):
+		if city.map.blocked(eye.move_toward(p, k * 3.0)): return false
+	return true
 
 
 func _make(kind: String) -> Car:
@@ -168,8 +190,9 @@ func _make(kind: String) -> Car:
 	c.rude = randf() < get_parent().rules.rude
 	c.spd = c.cruise
 	var local: Dictionary = CityMap.opt("CARS", {})          # the city's own version of a vehicle, about the same size
-	c.add_child(Psx.part(CityMap.city if local.has(kind) else "vehicles", local.get(kind, kind), CityMap.level.BUS, {"carpaint": Color(PAINT[randi() % PAINT.size()])}))
+	c.add_child(Psx.neon(Psx.part(CityMap.city if local.has(kind) else "vehicles", local.get(kind, kind), CityMap.level.BUS, {"carpaint": Color(PAINT[randi() % PAINT.size()])})))
 	c.add_child(Psx.blob(Vector2(c.hw * 2.6, c.hl * 2.4)))
+	c.physics_interpolation_mode = PHYSICS_INTERPOLATION_MODE_ON
 	add_child(c)
 	cars.append(c)
 	return c
@@ -195,6 +218,7 @@ func _spawn_rail(rmin: float, rmax: float) -> bool:
 	var p := _rail_pos(s, dir, lane)
 	for c in cars:
 		if c.pos.distance_to(p) < 14.0: return true
+	if _in_sight(p, CityMap.line_point(s)[1] * KINDS[kind][1]): return true
 	var c := _make(kind)
 	c.rail = true
 	c.s = s
@@ -203,6 +227,8 @@ func _spawn_rail(rmin: float, rmax: float) -> bool:
 	c.lane_f = lane
 	c.pos = p
 	c.facing = CityMap.line_point(s)[1] * dir
+	_show(c)
+	c.reset_physics_interpolation()
 	return true
 
 
@@ -250,12 +276,14 @@ func _plan(c: Car) -> void:
 			c.next = {"out": true, "at": CityMap.level.RAIL_X, "half": 0.0, "turn": 0.0}
 		return
 	var o: Array = others[c.next.i]
-	var moves := []
-	if (c.dir > 0 and c.next.at < _end(s) - 2.0) or (c.dir < 0 and c.next.at > s[2] + 2.0):
-		moves += [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
-	if s[1] < _end(o) - 2.0: moves.append(1.0)
-	if s[1] > o[2] + 2.0: moves.append(-1.0)
-	c.next.turn = moves[randi() % moves.size()] if moves else 0.0
+	var onward: bool = c.next.at < _end(s) - 2.0 if c.dir > 0 else c.next.at > s[2] + 2.0
+	var ways := []
+	if s[1] < _end(o) - 2.0: ways.append(1.0)
+	if s[1] > o[2] + 2.0: ways.append(-1.0)
+	var near_side := (-c.dir if c.ns else c.dir) * CityMap.side         # the turn that crosses nobody's path
+	if onward: c.next.turn = near_side if c.lane == 1 and c.kind != "Bus" and near_side in ways and randf() < 0.25 else 0.0      # a bus needs both lanes to get round
+	elif ways.size() == 2: c.next.turn = near_side if c.lane == 1 else -near_side
+	else: c.next.turn = ways[0] if ways else 0.0
 
 
 func _physics_process(dt: float) -> void:
@@ -265,16 +293,22 @@ func _physics_process(dt: float) -> void:
 	if city:
 		for g in [[city.lamp_ns, _green(true)], [city.lamp_ew, _green(false)]]:
 			g[0].set_shader_parameter("tint", Color("30ff70") if g[1] else Color("ff3020"))
+	var about := 0                                             # not counting those on their way out, still in sight
 	for i in range(cars.size() - 1, -1, -1):
 		var c := cars[i]
 		var away := c.pos - focus
-		if away.length() > (185.0 if away.dot(c.velocity) > 0.0 else 270.0) or c.gone or (c.next.is_empty() and c.curve.is_empty() and not c.rail):
+		var leaving := away.length() > OUT and away.dot(c.velocity) > 0.0
+		if away.length() > 270.0 or (leaving and not _in_sight(c.pos, c.facing * c.hl)) or c.gone or (c.next.is_empty() and c.curve.is_empty() and not c.rail):
 			cars.remove_at(i)
 			c.queue_free()
 			continue
+		if not leaving: about += 1
 		_drive(c, dt)
 	for i in 6:
-		if cars.size() < target: _spawn(130.0, 250.0)
+		if about < target:
+			var had := cars.size()
+			_spawn(130.0, 250.0)
+			about += cars.size() - had
 
 
 func _drive(c: Car, dt: float) -> void:
@@ -290,14 +324,14 @@ func _drive(c: Car, dt: float) -> void:
 		var t := c.pos.y if c.ns else c.pos.x
 		var stop: float = c.next.half + 4.6 + c.hl
 		var d: float = (c.next.at - t) * c.dir - stop
-		if d > -1.0 and (not _green(c.ns) or (c.barge <= 0.0 and _box_taken(c))):
+		if d > -1.0 and (not _green(c.ns) or (c.barge <= 0.0 and (_box_taken(c) or _exit_full(c)))):
 			want = minf(want, sqrt(maxf(0.0, d) * 2.0 * 5.0))
 			red = not _green(c.ns)
 		elif c.next.turn != 0.0:
 			want = minf(want, 6.0 + maxf(0.0, d) * 0.4)
 	else:
 		want = 7.0
-	if c.barge <= 0.0: want = minf(want, _gap(c))
+	want = minf(want, _gap(c))
 	if c.stunned > 0.0: want = 0.0
 	if c.spd >= 0.5: c.waiting = 0.0                           # a red light pauses their patience, it does not restore it
 	elif not red and c.stunned <= 0.0: c.waiting += dt
@@ -333,6 +367,11 @@ func _drive(c: Car, dt: float) -> void:
 			c.facing = Vector2(0, c.dir) if c.ns else Vector2(c.dir, 0)
 			_plan(c)
 	c.velocity = ((c.pos - before) / dt).limit_length(c.spd + 3.0)      # joining the mountain road can shift a car sideways in one step
+	_show(c, drift)
+
+
+## Put the model where the car is.
+func _show(c: Car, drift := 0.0) -> void:
 	c.position = Vector3(c.pos.x, CityMap.rail_height(c.s) if c.rail else CityMap.hill(c.pos), c.pos.y)
 	c.rotation = Vector3(atan(CityMap.rail_grade(c.s) * c.dir if c.rail else CityMap.slope(c.pos, c.facing)), atan2(-c.facing.x, -c.facing.y) - drift * 7.0 * CityMap.side, 0)
 
@@ -343,20 +382,38 @@ func _box_taken(c: Car) -> bool:
 	var mid := Vector2(s[1], c.next.at) if c.ns else Vector2(c.next.at, s[1])
 	var half := Vector2(s[4], c.next.half) if c.ns else Vector2(c.next.half, s[4])
 	for o in near(mid, 18.0):
-		if o != c and absf(o.pos.x - mid.x) < half.x + o.hl * 0.6 and absf(o.pos.y - mid.y) < half.y + o.hl * 0.6:
-			if o.ns != c.ns or not o.curve.is_empty():
-				# cars queued at their own stop line are outside the box
-				if absf(o.pos.x - mid.x) < half.x + 1.0 and absf(o.pos.y - mid.y) < half.y + 1.0: return true
+		if o == c or (o.ns == c.ns and o.curve.is_empty()): continue
+		var reach: Vector2 = half + (o.facing * o.hl).abs() + (o.facing.orthogonal() * o.hw).abs()      # nose to tail: a bus is in the way until its rear bumper has left
+		if absf(o.pos.x - mid.x) < reach.x and absf(o.pos.y - mid.y) < reach.y: return true
 	return false
 
 
-func _turn(c: Car) -> void:
-	var o: Array = _list(not c.ns)[c.next.i]
+## Nor stop in it: wait at the line until there is room for all of us on the far side.
+func _exit_full(c: Car) -> bool:
+	var ahead := Vector2(0, c.dir) if c.ns else Vector2(c.dir, 0)
+	var out := Vector2(c.pos.x, c.next.at + c.dir * c.next.half) if c.ns else Vector2(c.next.at + c.dir * c.next.half, c.pos.y)
+	if c.next.turn != 0.0:
+		out = _turn_end(c)
+		ahead = Vector2(c.next.turn, 0) if c.ns else Vector2(0, c.next.turn)
+	for o in near(out, c.hl * 2.0 + 8.0):
+		var d: Vector2 = o.pos - out
+		if o != c and o.spd < 3.0 and o.facing.dot(ahead) > 0.7 and absf(d.cross(ahead)) < c.hw + o.hw:
+			var f := d.dot(ahead)
+			if f > -o.hl and f - o.hl < c.hl * 2.0 + 1.0: return true
+	return false
+
+
+## Where the turn planned at the next intersection lets go of the car.
+func _turn_end(c: Car) -> Vector2:
 	var s: Array = _list(c.ns)[c.street]
+	var x := _lane_x(_list(not c.ns)[c.next.i], c.next.turn, c.lane, not c.ns)
+	var out: float = s[1] + c.next.turn * s[4]
+	return Vector2(out, x) if c.ns else Vector2(x, out)
+
+
+func _turn(c: Car) -> void:
 	var nd: float = c.next.turn
-	var x := _lane_x(o, nd, c.lane, not c.ns)
-	var out: float = s[1] + nd * s[4]
-	var end := Vector2(x, out) if not c.ns else Vector2(out, x)
+	var end := _turn_end(c)
 	var mid := Vector2(c.pos.x, end.y) if c.ns else Vector2(end.x, c.pos.y)
 	c.curve = [c.pos, mid, end]
 	c.lane_f = c.lane
@@ -385,15 +442,21 @@ func _look_ahead(c: Car) -> float:
 	var best := INF
 	var warning := false
 	var slow := false                                          # something in our lane is holding us up
+	var left := c.curve_len * (1.0 - c.curve_t)
+	var onto := Vector2(0, c.dir) if c.ns else Vector2(c.dir, 0)
 	for o in near(c.pos, reach):
 		if o == c: continue
+		if c.curve:                                            # the street we are turning into
+			var e: Vector2 = o.pos - c.curve[2]
+			if o.facing.dot(onto) > 0.4 and e.dot(onto) > 0.0 and absf(e.cross(onto)) < c.hw + o.hw + 0.2:
+				best = minf(best, _follow(maxf(0.0, o.velocity.dot(onto)), left + e.dot(onto) - c.hl - o.hl - 2.5))
 		var d: Vector2 = o.pos - c.pos
 		var f := d.dot(c.facing)
 		if f > 0.0 and o.facing.dot(c.facing) > 0.4 and absf(d.dot(r)) < c.hw + o.hw + 0.2:
 			var v := maxf(0.0, o.velocity.dot(c.facing))
 			best = minf(best, _follow(v, f - c.hl - o.hl - 2.5))
 			slow = slow or v < c.cruise - 3.0
-	for b in get_parent().bikes:
+	for b in (get_parent().bikes if c.barge <= 0.0 else []):
 		var d: Vector2 = b.pos - c.pos
 		var f := d.dot(c.facing)
 		if f <= 0.0 or f > reach or absf(d.dot(r)) > c.hw + 0.7: continue
@@ -414,6 +477,7 @@ func _look_ahead(c: Car) -> float:
 	if slow and c.change_cd <= 0.0 and c.lane_f == c.lane and c.spd > 3.0 and c.curve.is_empty() and best < c.cruise and _lane_free(c, 1 - c.lane):
 		c.lane = 1 - c.lane
 		c.change_cd = 3.0
+		if not c.rail: _plan(c)                                # which way we may turn depends on the lane
 	return best
 
 
@@ -431,7 +495,7 @@ func _lane_free(c: Car, lane: int) -> bool:
 		if o == c or absf(d.dot(r)) > c.hw + o.hw + 0.4: continue
 		var f := d.dot(c.facing)
 		var room: float = c.hl + o.hl
-		if f > -room - 4.0 - maxf(0.0, o.spd - c.spd) * 2.0 and f < room + 8.0: return false
+		if f > -room - 4.0 - maxf(0.0, o.spd - c.spd) * 2.0 and f < room + 8.0 + pow(maxf(0.0, c.spd - o.spd), 2.0) / 12.0: return false
 	for b in get_parent().bikes:
 		var d: Vector2 = b.pos - at
 		var f := d.dot(c.facing)

@@ -18,6 +18,13 @@ static func body(id: String) -> Dictionary:
 	return of(id).body
 
 
+## What turns this one's own skin into skin of another color.
+static func tint(id: String, color: String) -> Color:
+	var own := Color(of(id).skin)
+	var to := Color(color)
+	return Color(to.r / own.r, to.g / own.g, to.b / own.b)
+
+
 ## Straight lines between the rows, by height. Rows go down or up.
 static func table(rows: Array, y: float) -> Array:
 	var low: Array = rows[0]

@@ -26,11 +26,12 @@ A PS1-style messenger race through condensed, near-future cities. Godot 4.8 + Bl
 | | Xbox pad | Keyboard |
 |---|---|---|
 | Pedal | RT (analog) | W / Up |
-| Skid stop, powerslide | LT (analog) | S / Down / Space |
+| Skid stop, powerslide | LT (analog) | S / Down |
+| Hop (hold for a higher one) | B | Space |
 | Steer | Left stick | A D / arrows |
 | Swing U-lock | X or RB | E |
 | Eat nutrition bar | D-pad up | F |
-| Aero tuck (hold) | A | Shift |
+| Aero tuck (hold, or a toggle: OPTIONS, GAME) | A | Shift |
 | Get up faster | mash A or X | mash E / Enter |
 | Look back / reset / pause | D-pad down / Back / Start | Q / R / Esc |
 | Fullscreen | | F11 |
@@ -41,7 +42,11 @@ A PS1-style messenger race through condensed, near-future cities. Godot 4.8 + Bl
 
 **RESET**, under the parts on BIKE and FITS, goes back to what the game gave you. It asks once. BIKE leaves your clothes alone, and FITS leaves your bike and rider alone.
 
+**Into a race** from the garage: two sights of the city, then down to the start. Any button skips it. RESTART and RACE AGAIN go straight to the start. `scripts/flyover.gd` has the sights.
+
 **Paused:** restart the race, skip the song or go to the garage. Skipping plays the next song right away and stays paused, so you can skip again. Restart is already picked, so Start then A (Esc then Enter) starts over. Esc (B or Start) resumes. Backspace is a shortcut to the garage.
+
+**Switched on**, the game shows two cards: Criterium Games, with a rider from the game in random clothes skidding past the name, and one for Claude. Any button goes on to the next. They are in `scripts/credits.gd`.
 
 **Left alone** it runs like an arcade cabinet: film, title, demo race, title, demo race, title, film. Any button skips the film or a demo. The title waits 30 seconds, or 15 once the loop is running (top of `scripts/main.gd`).
 
@@ -55,14 +60,16 @@ A PS1-style messenger race through condensed, near-future cities. Godot 4.8 + Bl
 - **Controls:** remapping.
 
 - **The finish:** everybody skids to a stop sideways past the line, each to a spot of their own. Steer as you cross to choose which way you come round.
-- **Draft:** sit within 2 m of the wheel ahead for up to 12% more speed, for as long as you stay there.
+- **Draft:** sit close behind the wheel ahead for more speed, for as long as you stay there: within 6 m for 20% on EASY, 3.7 m for 17% on NORMAL, 2.4 m for 14% on HARD. Opponents always get 2 m and 12%.
+- **Gearing:** the 46T climbs steep hills about 8% faster than the 53T, and is about 7% slower on the flat and more than that downhill. The 48T is in between.
 - **Nutrition bars:** start with 3 on Easy, 1 on Normal, 0 on Hard. Taking a rider down with the U-lock earns one, up to 3. They work best when you are losing: 20% more speed for 4 s in the lead, up to 40% for 9 s when far behind. Swinging your lock, powersliding, getting hit by a rival or crashing ends the boost. Shoulder bumps and glancing scrapes do not.
 - **Aero tuck:** hold it for 4.5% more top speed. Steering is 14% slower and grip 12% lower. Skidding, swinging or eating sits you up.
-- **Rivals:** ten riders a race, you included. There is one rival per city (Rainier Shine, Lady Bird, Karl Fogg, Sonoran Dog, Mindy Gap, Raspoutine, Shibuya Later, Rambla On, Aperol Flynn, Arepa Knievel, Tram Stoker, Jakarta Blanche, Chilango Fast, Eiffel Over, Flatbush Gordon, Pole Position). The local always shows up; the other eight are drawn at random. They take turns swinging at you.
+- **Rivals:** ten riders a race, you included. There is one rival per city (Rainier Shine, Lady Bird, Karl Fogg, Sonoran Dog, Mindy Gap, Raspoutine, Shibuya Later, Rambla On, Aperol Flynn, Arepa Knievel, Tram Stoker, Jakarta Blanche, Chilango Fast, Eiffel Over, Flatbush Gordon, Pole Position). The local always shows up; the other eight are drawn at random. Each has one of the six riders' bodies, a skin tone of their own and hair in its natural color, or dyed: half the field, a new color every race. They take turns swinging at you.
 - **The pack:** rivals behind you gain speed in a straight line with distance, from nothing at 6 m to a cap at 90 m (10 / 16 / 19% on Easy / Normal / Hard). Rivals far ahead ease off a little. Rivals more than 35 m behind also crash less and get up faster (`LUCK` in `scripts/rival.gd`). Tune it with `chase` and `band` in `DIFFICULTY` (`scripts/game.gd`).
 - **Hills:** climbs slow you down. Descents let you spin up to 14% past your normal top speed.
 - **Traffic:** every car is faster than you, both ways. Most drivers overtake. The ones leaning on the horn will not stop, so look back and move.
-- **Pedestrians:** 40 / 60 / 80 of them around you on Easy / Normal / Hard, sidewalks only. Hit one squarely and you both go down, boost and all. Clip a shoulder and you lose about a quarter of your speed but keep the boost. Below about 10 mph you just bump them. Some jump clear, more often if they can see you coming; phone users and NANA rarely do. A dash along the sidewalk can work, a whole street of it will not.
+- **Pedestrians:** 40 / 60 / 80 of them on the sidewalks around you on Easy / Normal / Hard. Two in three walk with their head in a phone and notice you less. Hit one squarely and you both go down, boost and all. Clip a shoulder and you lose about a quarter of your speed but keep the boost. Below about 10 mph you just bump them. Some jump clear, more often if they can see you coming; NANA rarely does. A dash along the sidewalk can work, a whole street of it will not.
+- **Car-free streets:** La Rambla, Central Park, the Galleria, Hosier Lane, Madero, Stare Miasto and the malls of Austin and Tucson have no cars but are full of people, curb to curb. They leave a gap that winds down the street, 4 / 3.4 / 2.8 m wide on Easy / Normal / Hard. A few stand in it anyway. Near a start or a finish the street is open.
 
 These are the defaults. Remap them in the game under **Options > Controls** in the main menu; choices are saved with your bike.
 
@@ -74,19 +81,20 @@ These are the defaults. Remap them in the game under **Options > Controls** in t
 
 **Mac build:** `tools/build_mac.sh` makes a zipped app in `build/mac/` (Apple Silicon, macOS 13 or later). Needs a Mac and the same export templates. It is signed but not notarized: a Mac that downloaded it refuses the first time, until you allow it under System Settings > Privacy & Security > Open Anyway.
 
-**Record a video:** `tools/record.sh film`, `tools/record.sh demo tokyo` (any city) or `tools/record.sh attract` (two intros, two demos, the titles between) puts a 1080p60 MP4 with sound in `build/videos/`. Add `small` for half the file size. A game window opens while it records and closes by itself. You can cover or minimise it, just do not close it. Needs Blender, which does the MP4. `attract` uses about 5 GB of disk while it works.
+**Record a video:** `tools/record.sh film`, `tools/record.sh demo tokyo` (any city), `tools/record.sh attract` (two intros, two demos, the titles between) or `tools/record.sh flyovers` (the way into every city, to hear the announcer) puts a 1080p60 MP4 with sound in `build/videos/`. Add `small` for half the file size. A game window opens while it records and closes by itself. You can cover or minimise it, just do not close it. Needs Blender, which does the MP4. `attract` uses about 5 GB of disk while it works.
 
 **Test:** `tests/run.sh` (a couple of minutes, headless). Every screen with a prompt on it: `prompts`, with `--pad` for the controller's buttons. Clothes, front and back, one sheet each: `wardrobe`, `wardrobe bag` or `wardrobe headwear racer` in `tests/shots.tscn`. Flicker checks: `tests/flicker.py`. Screenshots: `tests/shots.tscn` with `tour_tokyo`, `ride_tokyo`, `zoo_tokyo` (any city), or `look_tokyo x,z,x,z` to stand somewhere and look somewhere else. Frame times: `legs tokyo` (every street), `drive tokyo` (55 s of a race), and `census` to count what a city makes the renderer draw.
 
 **Add a character:** an entry in `assets/characters.json` with their body in metres (`tools/people_models.py` explains the rows), a face in `tools/people_tex.py`, a head and a haircut in `PEOPLE` in `tools/people_models.py`. Run `tools/make_textures.py`, then `blender -b -P tools/build_models.py -- riders`: that also cuts the whole wardrobe to their size. The menu picks it up. Add `clip <id>` to `tests/run.sh`: it checks clothes, hands and reach on the new body.
 
-**Add a city:** copy the nearest `scripts/level_*.gd`, add its name to `LEVELS` in `scripts/city_map.gd`, add a rival to `ROSTER` in `scripts/rival.gd` and a stretch of road to `DEMOS` in `scripts/film.gd`, write its models as a function in `tools/cities2_models.py` (add it to `CITIES`) and its facades, shops and signs in `tools/cities2_tex.py` (earlier cities are in `cities_models.py` and `cities_tex.py`). Set `LEFT` for left-hand traffic, `CARS` for local vehicles, `MOOD` for sky and weather (`MOODS` in `scripts/psx.gd`). The menu and globe pick it up. To rebuild one model set: `blender -b -P tools/build_models.py -- tokyo`. Check it with `levels 1 <city>` and `crowd 1 <city>` as in `tests/run.sh`.
+**Add a city:** copy the nearest `scripts/level_*.gd`, add its name to `LEVELS` in `scripts/city_map.gd`, add a rival to `ROSTER` in `scripts/rival.gd` and a stretch of road to `DEMOS` in `scripts/film.gd`, two landmarks to `SIGHTS` in `scripts/flyover.gd`, the name for the announcer as `ann_<city>` in `assets/voice/lines.json`, write its models as a function in `tools/cities2_models.py` (add it to `CITIES`) and its facades, shops and signs in `tools/cities2_tex.py` (earlier cities are in `cities_models.py` and `cities_tex.py`). Set `LEFT` for left-hand traffic, `CARS` for local vehicles, `MOOD` for sky and weather (`MOODS` in `scripts/psx.gd`). The menu and globe pick it up. To rebuild one model set: `blender -b -P tools/build_models.py -- tokyo`. Check it with `levels 1 <city>` and `crowd 1 <city>` as in `tests/run.sh`.
 
 | Tune | Where |
 |---|---|
 | Handling, damage, stall length | `scripts/bike.gd` |
 | Difficulty levels, starting bars, share of rude drivers | `DIFFICULTY` in `scripts/game.gd` |
-| Draft distance and boost, nutrition bar boost | constants at the top of `scripts/bike.gd` |
+| Draft distance and pull, per difficulty | `DIFFICULTY` in `scripts/game.gd` (`draft`, `pull`) |
+| What hills do to each gear, nutrition bar boost | constants at the top of `scripts/bike.gd`, `GEAR` in `scripts/game.gd` |
 | Top speed, acceleration | `setup()` in `scripts/bike.gd` |
 | Blood: how much, how big, how long it stays | `scripts/blood.gd` |
 | Songs | 1 to 8: `tools/make_audio.py`. 9 to 20: `tools/make_songs.py`, played by `tools/band.py` (name songs to render only those). List in `SONGS` in `scripts/game.gd` |
@@ -102,10 +110,10 @@ These are the defaults. Remap them in the game under **Options > Controls** in t
 | Finish line skid: where they stop, closing poses, camera | `_plan_stop()` in `scripts/bike.gd`, `skid_stop()` in `scripts/rider_rig.gd`, `PHOTO` in `scripts/race.gd` |
 | City blurb and globe position | `PLACE`, `FLAVOR`, `FACTS`, `LATLON` in `scripts/level_*.gd` |
 | Idle and gear-check animations | `idle()` in `scripts/rider_rig.gd` |
-| Rivals: names, bikes, clothes, temper, how many race | `ROSTER` and `FIELD` in `scripts/rival.gd` |
+| Rivals: names, bodies, skin, hair, bikes, clothes, temper, how many race | `ROSTER`, `DYES` and `FIELD` in `scripts/rival.gd` |
 | Starting grid | `SLOT` and `FILES` in `scripts/race.gd` |
 | Traffic speeds, overtaking, signals | `scripts/traffic.gd` |
-| Pedestrians: who they are, how they behave | `scripts/crowd.gd` (models: `pedestrians()` in `tools/build_models.py`, how many: `crowd` in `DIFFICULTY`) |
+| Pedestrians: who they are, how they behave | `scripts/crowd.gd` (models: `pedestrians()` in `tools/build_models.py`, how many: `crowd` in `DIFFICULTY`, on car-free streets `mall`, and how wide the way through: `gap`) |
 | A city's streets, route, blocks, landmarks | `scripts/level_<city>.gd` |
 | Hills | `HILLS` in `scripts/level_<city>.gd` |
 | How cities are built, mountain road | `scripts/city.gd`, `scripts/city_map.gd` |

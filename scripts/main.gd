@@ -1,6 +1,6 @@
 extends Node
 ## Swaps between the film, the title, the garage and the races, and owns the full-screen PS1 post pass.
-## Left alone it goes round like an arcade cabinet: film, title, demo race, title, demo race, title, film ...
+## First the credits. Left alone it goes round like an arcade cabinet: film, title, demo race, title, demo race, title, film ...
 
 const SHOW := ["film", "demo", "demo"]     # what the title screen gives way to, in turn
 const PATIENCE := 30.0                     # seconds on the title before it does
@@ -32,6 +32,10 @@ func _ready() -> void:
 	add_child(layer)
 	Game.open_window()
 	if "--race" in Game.args: race.call_deferred("--autopilot" in Game.args)
+	elif show == 0:                                               # switched on: whose game it is, then the film
+		var c := Credits.new()
+		c.finished.connect(attract)
+		_swap(c)
 	else: attract()
 
 
@@ -50,15 +54,15 @@ func _swap(n: Node) -> void:
 func menu(page: String) -> void:
 	var m := Menu.new()
 	m.page = page
-	m.start.connect(race)
+	m.start.connect(race.bind(false, true))
 	m.exit.connect(get_tree().quit)
 	idle = 0.0
 	_swap(m)
 	Game.music("menu")
 
 
-func race(autopilot := false) -> void:
-	var r := Race.new(autopilot)
+func race(autopilot := false, flyover := false) -> void:
+	var r := Race.new(autopilot, flyover)
 	r.done.connect(_on_race)
 	_open(func() -> Race: return r, "NOW LOADING", "")
 
@@ -88,7 +92,7 @@ func attract() -> void:
 	show += 1
 	if what == "film":
 		var f := Film.new()
-		f.finished.connect(_curtain.bind(PATIENCE if screen == null else LOOPING))
+		f.finished.connect(_curtain.bind(PATIENCE if show == 1 else LOOPING))
 		_swap(f)
 		return
 	if _deck.is_empty():
@@ -140,10 +144,13 @@ func _input(e: InputEvent) -> void:
 		return
 	if e is InputEventJoypadMotion and _calm > 0.0 or not Game.any_press(e): return
 	var title: bool = screen is Menu and screen.page == "title"
-	if _busy or not (title or _attracting()): return
+	var showing: bool = screen is Credits or screen is Race and screen.fly != null      # skipped a piece at a time
+	if _busy or not (title or showing or _attracting()): return
 	if e is InputEventJoypadMotion: _calm = 0.6
 	get_viewport().set_input_as_handled()
 	if title: screen.enter()
+	elif screen is Credits: screen.skip()
+	elif showing: screen.land()
 	else: _curtain(PATIENCE)
 
 
@@ -185,7 +192,7 @@ func _process(dt: float) -> void:
 	if screen.mode == Race.DEMO:
 		if screen.age > DEMO or screen.over_time > 8.0: _curtain(LOOPING)
 		return
-	if screen.over: return
+	if screen.over or screen.fly or screen.landed == Engine.get_process_frames(): return      # what skipped the flyover does not pause the race too
 	var on := func(a: String) -> bool: return Input.is_action_just_pressed(a)
 	if not get_tree().paused:
 		if on.call("pause"): _pause(true)

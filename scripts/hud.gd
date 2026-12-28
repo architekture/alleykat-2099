@@ -16,6 +16,7 @@ class Panel_ extends PixelUI:
 	var msg_t := 0.0
 	var msg_col := PixelUI.INK
 	var hurt := 0.0
+	var _right_at := 0.0            # last time you were heading the right way
 
 	func _process(dt: float) -> void:
 		msg_t = maxf(0.0, msg_t - dt)
@@ -32,12 +33,14 @@ class Panel_ extends PixelUI:
 		var p := r.player
 		var W := size.x
 		var H := size.y
+		if r.fly:
+			_way_in(r.fly, W, H)
+			return
 		if r.rush > 0.02 and not r.over: _speed_lines(r.rush, Color("ffd890") if p.fuel > 0.0 else Color("d8f4ff"), W, H)
 		if hurt > 0.0: draw_rect(Rect2(0, 0, W, H), Color(0.9, 0.1, 0.1, hurt * 0.25))
 		if r.over:
 			if r.over_time > r.results_at(): _results(r, W, H)
-			for c in r.voices.captions.values():
-				if Game.subtitles: txt(c[0], W / 2, H - 24, c[1], 1, 1)
+			_captions(W, H - 24)
 			if r.over_time <= r.results_at(): txt("BIKE TOTALED" if p.place == 0 else "FINISH!", W / 2, H * (0.36 if p.place == 0 else 0.10), PixelUI.HOT if p.place == 0 else PixelUI.YEL, 4, 1)
 			return
 		# standing and clock
@@ -71,7 +74,8 @@ class Panel_ extends PixelUI:
 						draw_polyline([Vector2(x, 32), Vector2(x + q, 40), Vector2(x, 48)], PixelUI.YEL, 4.0)
 			txt(s, W / 2, 8, PixelUI.INK, 1, 1)
 			txt("%d M" % int(d), W / 2, 19, PixelUI.CYAN, 1, 1)
-			if p.state == Bike.S.RIDE and p.speed() > 3.0 and p.vel.dot(CityMap.ROUTE[p.gate] - p.pos) < 0 and d > 40.0 and int(r.time * 3.0) % 2 == 0:
+			if not (p.state == Bike.S.RIDE and p.speed() > 3.0 and CityMap.wrong_way(p.pos, p.vel, p.gate)): _right_at = r.time
+			if r.time - _right_at > 0.5 and int(r.time * 3.0) % 2 == 0:
 				txt("WRONG WAY", W / 2, 60, PixelUI.HOT, 3, 1)
 		_map(r, p, W, H)
 		# bike condition + speed
@@ -100,17 +104,15 @@ class Panel_ extends PixelUI:
 		if p.tuck > 0.5: txt("AERO", W - 8 - (54 if p.drafting else 0), H - 46, PixelUI.YEL, 1, 2)
 		if r.countdown > 1.0:
 			txt(str(int(r.countdown)), W / 2, H * 0.30, PixelUI.YEL, 8, 1)
-			txt("%s PEDAL   %s SKID   %s STEER   %s SWING U-LOCK" % [Game.label("throttle"), Game.label("skid"), Game.steer_label(), Game.label("attack")], W / 2, H * 0.62, PixelUI.INK, 1, 1)
-			txt("HOLD %s AERO TUCK   %s NUTRITION BAR   %s LOOK BACK" % [Game.label("aero"), Game.label("eat"), Game.label("look_back")], W / 2, H * 0.62 + 13, PixelUI.CYAN, 1, 1)
+			txt("%s PEDAL   %s SKID   %s STEER   %s HOP   %s SWING U-LOCK" % [Game.label("throttle"), Game.label("skid"), Game.steer_label(), Game.label("hop"), Game.label("attack")], W / 2, H * 0.62, PixelUI.INK, 1, 1)
+			txt("%s %s AERO TUCK   %s NUTRITION BAR   %s LOOK BACK" % ["PRESS" if Game.aero_toggle else "HOLD", Game.label("aero"), Game.label("eat"), Game.label("look_back")], W / 2, H * 0.62 + 13, PixelUI.CYAN, 1, 1)
 			txt("DRAFT BEHIND RACERS.  KNOCK ONE DOWN TO EARN A NUTRITION BAR", W / 2, H * 0.62 + 26, Color("a8ff48"), 1, 1)
 		elif msg_t > 0.0:
 			var sc := 3 if msg.length() < 18 else 2
 			txt(msg, W / 2, H * 0.27, msg_col, sc, 1)
 		if p.state in [Bike.S.DOWN, Bike.S.GETUP, Bike.S.RUN, Bike.S.LIFT] and int(r.time * 8.0) % 2 == 0:
 			txt(buttons("MASH {A}!") if Game.has_pad() else "MASH %s!" % Game.label("attack"), W / 2, H * 0.68, PixelUI.YEL, 2, 1)
-		for who in (r.voices.captions if Game.subtitles else {}):      # crushed speech needs them
-			var c: Array = r.voices.captions[who]
-			txt(c[0], W / 2, H - (68 if who == "ann" else 57), c[1], 1, 1)
+		_captions(W, H - 57)
 		if r.age > 0.5 and r.age < 6.5 and r.countdown <= 0.0 and not hud.paused:
 			var w := hud.now_playing.length() * 6 + 14
 			var x := W / 2 - w / 2
@@ -126,6 +128,23 @@ class Panel_ extends PixelUI:
 		if hud.paused:
 			ask("PAUSED", Hud.PAUSE, hud.row, hud.picked.emit, "{B} RESUME" if Game.has_pad() else "ESC RESUME")
 			txt(hud.now_playing, W / 2, 108, PixelUI.CYAN, 1, 1)
+
+	## Crushed speech needs subtitles. The street has the line at y, the announcer always the one above it.
+	func _captions(W: float, y: float) -> void:
+		for who in (hud.race.voices.captions if Game.subtitles else {}):
+			var c: Array = hud.race.voices.captions[who]
+			txt(c[0], W / 2, y - (11 if who == "ann" else 0), c[1], 1, 1)
+
+	## Over the flyover: where we are, on a banner that comes in fast and leaves faster.
+	func _way_in(f: Flyover, W: float, H: float) -> void:
+		for y in [0.0, H - 22]: draw_rect(Rect2(0, y, W, 22), Color.BLACK)
+		var gone := maxf(0.0, f.t - Flyover.EACH * 2.0) * 5.0
+		var x := -W * pow(maxf(0.0, 1.0 - f.t * 5.0), 2.0) + W * gone * gone
+		if x < W:
+			draw_colored_polygon(PackedVector2Array([Vector2(x - 40, 196), Vector2(x + W, 182), Vector2(x + W, 230), Vector2(x - 40, 244)]), PixelUI.HOT)
+			txt(CityMap.level.NAME, W / 2 - x * 0.35, 187, PixelUI.YEL, 6, 1)
+			txt(CityMap.level.FACTS, W / 2 + x * 0.5, 7, PixelUI.INK, 1, 1)
+		if fmod(f.t, 1.0) < 0.6: txt("ANY BUTTON: STRAIGHT TO THE START", W / 2, H - 14, PixelUI.DIM, 1, 1)
 
 	## Streaks flying out from the vanishing point, leaving the middle of the screen clear.
 	func _speed_lines(k: float, col: Color, W: float, H: float) -> void:

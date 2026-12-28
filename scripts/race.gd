@@ -28,6 +28,8 @@ var level := Game.level
 var star := -1               # who the camera follows when it is not you: a number in Rival.ROSTER
 var spot := {}               # start rolling instead of on the grid: at (metres along the route), speed, rows [[metres ahead of that, metres right of the centre line] for each rider, star first]
 var riders := Rival.FIELD
+var fly: Flyover              # the way in, while it lasts: nothing starts before it lands
+var landed := -1              # the frame it did
 var rules: Dictionary = Game.DIFFICULTY[Game.difficulty][1]
 var cam := Camera3D.new()
 var sky: CPUParticles3D       # rain or snow, kept round the camera
@@ -42,28 +44,31 @@ var _trails := {}             # bike -> strip of rubber: [point, half width] or 
 var _best := {}
 
 
-func _init(p_autopilot := false) -> void:
+func _init(p_autopilot := false, flyover := false) -> void:
+	physics_interpolation_mode = PHYSICS_INTERPOLATION_MODE_OFF      # riders and traffic turn it on for themselves
 	autopilot = p_autopilot
+	if flyover: fly = Flyover.new(self)
 
 
 func _ready() -> void:
+	get_tree().physics_interpolation = false             # _process turns it on. Whatever is built while it is on gets drawn in the wrong place
 	CityMap.load_level(level)
 	add_child(Psx.environment(CityMap.level.MOOD))
 	add_child(Psx.sun(CityMap.level.MOOD))
 	add_child(city)
 	city.build()
+	var dyes := Rival.dyes(riders)
 	if mode == PLAY: player = _add_bike("YOU", Game.outfit())
 	else:
-		var s: Array = Rival.ROSTER[star]
-		player = _add_bike(s[0], s[1], s[2], s[3])
+		player = _add_bike(Rival.ROSTER[star][0], Rival.outfit(star, dyes.pop_back()), Rival.ROSTER[star][2])
 	player.is_player = true
 	player.bars = rules.bars
 	if autopilot:
 		player.ai = Rival.new(1.0, 0.8, 0.0)
 	for k in Rival.lineup(CityMap.city, star).slice(0, riders - 1):
 		var r: Array = Rival.ROSTER[k]
-		var b := _add_bike(r[0], r[1], r[2], r[3])
-		b.ai = Rival.new(r[4] * rules.pace, r[5] * rules.temper, 0.0)
+		var b := _add_bike(r[0], Rival.outfit(k, dyes.pop_back()), r[2])
+		b.ai = Rival.new(r[3] * rules.pace, r[4] * rules.temper, 0.0)
 		b.top = lerpf(b.top, maxf(b.top, player.top), Rival.KEEN)
 		b.voice = "r%d" % k
 	var grid: Array = bikes.slice(1, 1 + SLOT) + [player] + bikes.slice(1 + SLOT)
@@ -122,6 +127,13 @@ func next_song() -> void:
 	hud.now_playing = "%s - %s" % [s[2], s[1]]
 
 
+## Onto the grid, whether the flyover is done or somebody has seen enough of it.
+func land() -> void:
+	fly = null
+	landed = Engine.get_process_frames()
+	_camera(1.0, true)
+
+
 ## Everybody already rolling, somewhere along the route.
 func launch() -> void:
 	var at: float = spot.at
@@ -153,12 +165,13 @@ func clear_way() -> void:
 	traffic._rebucket()
 
 
-func _add_bike(racer: String, build: Dictionary, skin := Color.WHITE, cap := Color.WHITE) -> Bike:
+func _add_bike(racer: String, build: Dictionary, cap := Color.WHITE) -> Bike:
 	var b := Bike.new()
 	b.racer = racer
 	b.race = self
+	b.physics_interpolation_mode = PHYSICS_INTERPOLATION_MODE_ON
 	add_child(b)
-	b.setup(build, skin, cap)
+	b.setup(build, cap)
 	b.event.connect(_on_event.bind(b))
 	bikes.append(b)
 	return b
@@ -196,7 +209,8 @@ func _passing() -> void:
 
 
 func _physics_process(dt: float) -> void:
-	if countdown > 0.0:
+	if fly: pass
+	elif countdown > 0.0:
 		var n := int(countdown)
 		countdown -= dt
 		if int(countdown) != n or countdown <= 0.0:
@@ -221,7 +235,9 @@ func _physics_process(dt: float) -> void:
 
 
 func _process(dt: float) -> void:
-	if mode != FILM: _camera(dt)
+	get_tree().physics_interpolation = true              # everybody moves 60 times a second, and many screens draw twice as often
+	if mode != FILM: _camera(dt, fly != null)
+	if fly and fly.shoot(dt): land()
 	if sky: sky.position = cam.position - cam.basis.z * (5.0 + player.speed() * (0.9 if CityMap.level.WEATHER == "snow" else 0.35)) + Vector3.UP * (4.5 if CityMap.level.WEATHER == "snow" else 6.0)
 	if mode == PLAY and over and over_time > results_at() + 0.4:
 		if Input.is_action_just_pressed("accept"): done.emit("retry")
@@ -239,7 +255,7 @@ func _on_event(kind: String, data: Dictionary, b: Bike) -> void:
 				shake = 1.0
 				if Game.has_pad() and mode == PLAY: Input.start_joy_vibration(Input.get_connected_joypads()[0], 0.8, 1.0, 0.45)
 				voices.announce("ann_crash" if kind == "crash" else "ann_total", 2 if kind == "crash" else 4)
-				if kind == "crash": hud.flash({"BUS": "FLATTENED BY A BUS!", "CAR": "DOORED!", "U-LOCK": "KNOCKED OFF!", "REAR": "REAR-ENDED! LOOK BACK!", "PED": "SIDEWALKS ARE FOR WALKING!"}.get(data.kind, "WIPEOUT!"), 1.6, Color("ff4a4a"))
+				if kind == "crash": hud.flash({"BUS": "FLATTENED BY A BUS!", "CAR": "DOORED!", "U-LOCK": "KNOCKED OFF!", "REAR": "REAR-ENDED! LOOK BACK!", "PED": "SIDEWALKS ARE FOR WALKING!", "TRIP": "HOP OVER IT NEXT TIME!"}.get(data.kind, "WIPEOUT!"), 1.6, Color("ff4a4a"))
 			elif b.taken_by == player and not over: _takedown(b)
 			elif kind == "wrecked": hud.flash(b.racer + " IS OUT!", 2.0, Color("ffb03a"))
 			elif data.kind == "U-LOCK" and dist < 12.0: hud.flash(b.racer + " TAKEN DOWN!", 1.8, Color("a8ff48"))
@@ -263,6 +279,14 @@ func _on_event(kind: String, data: Dictionary, b: Bike) -> void:
 				if randf() < 0.6: voices.rider(data.by, "hit", 2)
 				shake = maxf(shake, 0.55)
 				if Game.has_pad() and mode == PLAY: Input.start_joy_vibration(Input.get_connected_joypads()[0], 0.5, 0.6, 0.2)
+		"hop":
+			if dist < 25.0: Game.sfx("whoosh", vol - 11.0, randf_range(1.35, 1.5))
+		"land":
+			if dist < 25.0: Game.sfx("clang", vol - 19.0, randf_range(0.42, 0.5))
+			if b == player and Game.has_pad() and mode == PLAY: Input.start_joy_vibration(Input.get_connected_joypads()[0], 0.2, 0.35, 0.10)
+		"bump":
+			if dist < 40.0: Game.sfx("clang", vol - 8.0, randf_range(0.5, 0.6))
+			if b == player: shake = maxf(shake, 0.6)
 		"boost":
 			if b == player: hud.flash("SLIDE BOOST", 0.7, Color("38e8ff"))
 		"eat":
@@ -333,7 +357,7 @@ func _camera(dt: float, snap := false) -> void:
 	var yaw := _cam_yaw + (PI if ride and Input.is_action_pressed("look_back") else 0.0)
 	var back := Vector3(sin(yaw), 0, cos(yaw))
 	var fast := clampf(v / 20.0, 0.0, 1.0)
-	var eye := player.position + Vector3.UP * (1.15 - 0.10 * player.tuck)
+	var eye := player.get_global_transform_interpolated().origin + Vector3.UP * (1.15 - 0.10 * player.tuck - 0.6 * player.air())
 	var dist := lerpf(3.5, 4.1, fast) + (1.0 if not ride else 0.0) - rush * 0.75 - player.tuck * 0.20      # lean in when it gets fast
 	for k in 6:                                           # pull in rather than clip through a building
 		var p := eye + back * (dist + 0.4)

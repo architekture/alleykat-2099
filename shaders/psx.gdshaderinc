@@ -1,0 +1,76 @@
+// PS1 look: chunky texels, partially affine UVs, per-vertex light.
+// No vertex snapping: it moves surfaces that sit close together by different amounts, and they flicker.
+// Texture alpha is an emission mask (1 = unlit) unless `cutout` is on.
+render_mode vertex_lighting, specular_disabled, cull_back;
+uniform sampler2D tex : source_color, filter_nearest, repeat_enable;                             // up close
+uniform sampler2D tex_far : source_color, filter_linear_mipmap_anisotropic, repeat_enable;       // same picture, once texels are smaller than pixels
+uniform vec4 tint : source_color = vec4(1.0);
+uniform bool cutout = false;
+uniform float affine = 0.22;
+uniform float glow = 1.15;
+uniform float pull = 0.0;        // decals: move this fraction toward the camera. Same place on screen, but wins the depth test
+uniform vec2 scroll = vec2(0.0);
+#ifdef DYED
+uniform sampler2D mask : filter_nearest, repeat_enable;       // red: how much of it is hair, green: neither hair nor skin (eyes), blue: light and dark in the hair
+uniform vec4 dye : source_color = vec4(1.0);
+#endif
+#ifdef SHINY
+uniform float polish = 1.0;      // 1 a mirror, 0 plain paint
+uniform float film = 0.0;        // a clear coat like oil on water: its color depends on where you stand, and it covers most at a slant
+uniform float flake = 0.0;       // glitter in the paint, a flake every 8 mm, each lit from its own angle
+varying vec3 spot;
+#endif
+#ifdef NEON
+varying float lying;
+#endif
+varying vec3 warped;
+
+void vertex() {
+	vec4 view = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
+	view.xyz *= 1.0 - pull;
+	POSITION = PROJECTION_MATRIX * view;
+	UV += scroll * TIME;
+#ifdef SHINY
+	spot = VERTEX;
+#endif
+#ifdef NEON
+	lying = step(0.9, abs(NORMAL.y));
+#endif
+	float w = max(-view.z, 0.05);
+	warped = vec3(UV * w, w);
+}
+void fragment() {
+	vec2 uv = mix(UV, warped.xy / warped.z, affine);
+	vec2 px = UV * vec2(textureSize(tex, 0));
+	float texels = max(length(dFdx(px)), length(dFdy(px)));      // per screen pixel
+	vec4 t = mix(texture(tex, uv), texture(tex_far, uv), smoothstep(0.7, 1.3, texels));
+#ifdef DYED
+	vec3 m = texture(mask, uv).rgb;
+	vec3 c = mix(t.rgb * mix(tint.rgb, vec3(1.0), m.g), dye.rgb * m.b * 1.25, m.r) * COLOR.rgb;
+#else
+	vec3 c = t.rgb * tint.rgb * COLOR.rgb;
+#endif
+#ifdef SHINY
+	vec3 up = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz), sun = normalize((VIEW_MATRIX * vec4(-0.55, 0.62, 0.56, 0.0)).xyz);
+	vec3 n = normalize(normalize(NORMAL) + film * 0.12 * sin(spot.yzx * 19.0 + spot.zxy * 11.0));      // clear coat is never quite flat: something for the light to slide over
+	vec3 r = reflect(-VIEW, n);
+	float high = dot(r, up);
+	float sky = mix(0.48, 1.25, smoothstep(-0.22, 0.10, high)) * mix(1.0, 0.62, smoothstep(0.25, 0.95, high));      // dark street, bright horizon, duller overhead
+	float spark = max(pow(max(dot(r, sun), 0.0), 36.0), 0.7 * pow(max(dot(r, normalize(-sun + up * 1.4)), 0.0), 20.0));      // the sun, and whatever is lit up across the road
+	float slant = 1.0 - abs(dot(n, VIEW));
+	vec3 oil = 0.5 + 0.5 * cos(TAU * (slant * 1.3 + high * 0.35 + (spot.y - spot.z) * 0.9 + vec3(0.0, 0.33, 0.67)));
+	float light = dot(c, vec3(0.333));      // over dark paint it glows, over white it only tints
+	c = mix(c, c * mix(0.45, 0.74, light) + oil * mix(0.6, 0.36, light), film * mix(0.36, 1.0, smoothstep(0.0, 0.7, slant)));
+	float lit = fract(fract(sin(dot(floor(spot * 125.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453) + slant * 5.0 + high * 3.0);
+	vec3 glint = mix(oil, vec3(1.0), 0.5) * flake * smoothstep(0.91, 1.0, lit) * (1.0 - smoothstep(1.2, 2.6, length(fwidth(spot)) * 125.0));
+	c *= mix(1.0, sky, polish);
+	EMISSION = (c * 0.35 + mix(c, vec3(1.0), 0.65) * spark * 1.1) * polish + glint;
+#endif
+#ifdef NEON
+	vec2 part = max(abs(dFdx(UV)), abs(dFdy(UV)));          // how much of the sheet one pixel covers
+	c *= 1.0 - lying * smoothstep(0.3, 0.7, max(part.x, part.y));
+#endif
+	if (cutout) { if (t.a < 0.45) discard; }
+	else { EMISSION += c * (1.0 - t.a) * glow; }
+	ALBEDO = c;
+}

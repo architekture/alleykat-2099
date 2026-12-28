@@ -7,7 +7,7 @@ import numpy as np
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 from meshlib import Mesh, reset, export, dome, wall, block, columns
-import cities_models, cities2_models, people_models, gear_models
+import cities_models, cities2_models, people_models, gear_models, bike_models
 
 
 # ============================================================ RIDER
@@ -22,10 +22,9 @@ def rider(also=True):
         m = Mesh(); m.loft([(-.066, .034, .010), (-.052, .058, .019), (-.010, .069, .023), (.055, .071, .021)], tex, 10, (.002, ROW(47), .213, ROW(16)), power=.7, start=pi / 2); m.build("Pocket_" + look)
 
     tee = [(.03, .172, .125), (.08, .158, .112), (.20, .168, .116), (.32, .19, .125), (.41, .20, .118), (.46, .165, .095), (.495, .075, .065)]
-    neck = lambda m: m.loft([(.48, .052, .055), (.57, .048, .052, 0, .012)], "skin", 8, caps=(False, False))
+    neck = lambda m: m.loft([(.48, .052, .055), (.525, .047, .050, 0, .008), (.560, .048, .048, 0, .015), (.585, .050, .043, 0, .013)], "neck", 12, caps=(False, False))      # widens into the skull, so the two meet at a slant
     m = Mesh(); m.loft(tee, "shirt", 12, power=.85); neck(m); m.build("Torso_tee")
     bare = [(z, x - .007, y - .007) for z, x, y in tee]
-    m = Mesh(); m.loft(bare, "skin", 12, power=.85); neck(m); m.loft(tee[:-1] + [(.488, .100, .076)], "tank", 12, caps=(False, False), power=.85); m.build("Torso_tank")
     m = Mesh(); m.loft(bare[:-2] + [(.445, .150, .080), (.475, .060, .050)], "skin", 12, power=.85); neck(m); m.loft([(-.01, .178, .132)] + tee[1:-1] + [(.492, .070, .066), (.53, .063, .066, 0, .004)], "jersey", 12, caps=(False, False), power=.85); m.build("Torso_jersey")
     # jackets. The cloth stays under 1 cm from the T-shirt's between hem and shoulder, so the bag straps still lie on top
     m = Mesh(); m.loft([(-.030, .188, .139), (-.012, .200, .148), (.08, .167, .121), (.20, .175, .123), (.32, .197, .132), (.41, .207, .125), (.46, .170, .100), (.495, .080, .070), (.545, .068, .070, 0, .004)], "wind_grey", 12, caps=(True, False), power=.85); neck(m); m.build("Torso_wind")
@@ -40,16 +39,21 @@ def rider(also=True):
     m.build("Torso_surplus")
     body = Mesh(); body.loft([(-.01, .178, .132)] + tee, "x", 12, power=.85); body = BVHTree.FromPolygons([Vector(v) for v in body.v], body.f)
     def lie(p, gap): at, n, *_ = body.find_nearest(Vector(p)); return at + n * gap, n                  # nearest point on the shirt, just off the cloth
-    def belt(m, path, half, gap=.012, n=4):                                     # webbing that follows the shirt. Returns points along the middle
-        if Mesh.bend: n *= 2; gap += .003                                                     # over somebody with more of a shape
+    def belt(m, path, half, gap=.015, n=8, mat="strap", edge="strap#c8c8c8"):                         # webbing that follows the shirt, its edges turned down to the skin so no light gets under. half: half its width, or that at every place on the path. Returns points along the middle
         q = [Vector(a).lerp(Vector(b), k / n) for a, b in zip(path, path[1:]) for k in range(n)] + [Vector(path[-1])]; mid = [lie(p, gap) for p in q]; rows = []
+        wide = np.interp(np.arange(len(q)) / n, range(len(path)), half if isinstance(half, list) else [half] * len(path))
         for i, (c, nrm) in enumerate(mid):
-            along = (mid[min(i + 1, len(mid) - 1)][0] - mid[max(i - 1, 0)][0]).normalized(); side = nrm.cross(along).normalized() * half; rows.append((lie(c - side, gap)[0], lie(c + side, gap)[0]))
-        for (a, b), (d, e) in zip(rows, rows[1:]): m.quad(a, d, e, b, "strap", (0, 0, 1, 1), double=True)
+            along = (mid[min(i + 1, len(mid) - 1)][0] - mid[max(i - 1, 0)][0]).normalized(); side = nrm.cross(along).normalized() * wide[i]; rows.append([lie(c + o, g)[0] for o in (-side, side) for g in (gap, -.008)])
+        for (a, a0, b, b0), (d, d0, e, e0) in zip(rows, rows[1:]): m.quad(a, d, e, b, mat, double=True); m.quad(a0, d0, d, a, edge, (0, 0, 1, .12)); m.quad(e0, b0, b, e, edge, (0, 0, 1, .12))
         return mid
+
+    m = Mesh(); m.loft(bare, "skin", 12, power=.85); neck(m); m.loft(tee[:-1] + [(.488, .094, .072)], "tank", 12, (0, 0, 1, .996), (False, False), .85)
+    def ring(u, z): a = tau * u - pi / 2; return [copysign(abs(f(a)) ** .85, f(a)) * float(np.interp(z, [.46, .488], w)) for f, w in ((cos, (.165, .094)), (sin, (.095, .072)))] + [z]      # where column u of the texture is
+    for s in (-1, 1): belt(m, [(s * x, y, z) for x, y, z in (ring(.374, .458), ring(.371, .470), ring(.366, .486), (.085, 0, .492), ring(.121, .486), ring(.112, .466))], [.0145, .0130, .0115, .0145, .0195, .0230], .003, 4, "tank_arm", "tank_arm")      # over the shoulders, from the front of the neckline to the back
+    m.build("Torso_tank")
     def sling(m, buckle="buckle", end=()):                                              # strap across the chest, seat-belt style buckle lying flat on it
-        mid = belt(m, [(.13, -.10, .42), (.150, -.02, .487), (.125, .080, .458), (.06, .140, .36), (-.02, .152, .27), (-.10, .142, .185), (-.170, .072, .115), (-.186, -.04, .085), (-.15, -.11, .08), *end], .024)
-        d = 2 if Mesh.bend else 1; k = 13 * d; c, nrm = mid[k]; t = (mid[k + d][0] - mid[k - d][0]).normalized(); t = (t - nrm * t.dot(nrm)).normalized(); m.box(c + nrm * .004, (.070, .016, .054), buckle, rot=Matrix((t, nrm, t.cross(nrm))).transposed())
+        mid = belt(m, [(.112, -.12, .365), (.13, -.10, .42), (.150, -.02, .487), (.125, .080, .458), (.06, .140, .36), (-.02, .152, .27), (-.10, .142, .185), (-.170, .072, .115), (-.186, -.04, .085), (-.15, -.11, .08), *end], .024)
+        d = 2; k = 34; c, nrm = mid[k]; t = (mid[k + d][0] - mid[k - d][0]).normalized(); t = (t - nrm * t.dot(nrm)).normalized(); m.box(c + nrm * .004, (.070, .016, .054), buckle, rot=Matrix((t, nrm, t.cross(nrm))).transposed())
 
     # messenger bag, slung diagonally on the back: with two straps down the front, or a plain flap with room for a picture
     rot = Matrix.Rotation(radians(-16), 3, "Y"); c = Vector((.0, -.215, .27))
@@ -70,7 +74,7 @@ def rider(also=True):
         for (z0, _, w0), (z1, _, w1) in zip(prof, prof[1:]): m.quad(P(w0 - .02, .095, z0), P(-w0 + .02, .095, z0), P(-w1 + .02, .095, z1), P(w1 - .02, .095, z1), BACK)
         m.build("Bag_messenger" + look)
     rot = Matrix.Rotation(radians(-30), 3, "Y"); c = Vector((.015, -.185, .25))                          # small sling pack, worn tight and steep
-    m = Mesh(); sling(m, "buckle#8090a0", [(-.10, -.125, .13)])
+    m = Mesh(); sling(m, "buckle#8090a0", [(-.10, -.125, .13), (-.07, -.125, .15)])
     def Q(x, y, z): return c + rot @ Vector((x, y, z))
     prof2 = [(-.115, -.035, .15), (-.075, -.085, .185), (.05, -.092, .19), (.11, -.05, .165)]
     for i in range(3):
@@ -89,7 +93,7 @@ def rider(also=True):
         m.box((0, -.262, .40), (.030, .066, .19), "strap"); m.box((0, -.298, .36), (.046, .012, .040), "buckle#8090a0")
         for s in (-1, 1):
             belt(m, [(s * .11, -.10, .44), (s * .115, -.03, .478), (s * .118, .045, .452), (s * .122, .118, .385), (s * .128, .126, .28), (s * .150, .098, .16), (s * .176, .0, .09), (s * .15, -.10, .07)], .022)
-        z = .382 if Mesh.bend else .335; belt(m, [(-.118, .139, z), (0, .15, z), (.118, .139, z)], .009, .006 if Mesh.bend else .016)      # above the chest, where there is one
+        z = .382 if Mesh.bend else .335; belt(m, [(-.118, .139, z), (0, .15, z), (.118, .139, z)], .009, .009 if Mesh.bend else .019)      # above the chest, where there is one
         m.build("Bag_rolltop" + look)
 
     m = Mesh()                                                                  # head + cap with brim flipped up
@@ -160,6 +164,9 @@ def rider(also=True):
 
     def hand(m, s):                                                              # glove, thumb, knuckles
         m.box((0, .004, -.30), (.044, .062, .075), "noise#26262a", taper=(.9, .9)); m.box((-s * .03, .028, -.285), (.022, .026, .05), "skin"); m.box((0, .040, -.315), (.042, .022, .045), "skin")
+    for S, s in (("L", -1), ("R", 1)):                                          # fingers to stick on a fist, from the middle of it: the palm is on the inside, x = -s
+        m = Mesh(); [m.tube((-s * .012, y, -.025), (-s * .012, y * 3.3, -.142), .0145, "skin", .0125, 6, caps=True) for y in (-.014, .014)]; m.box((-s * .018, 0, -.012), (.020, .056, .050), "skin"); m.build("Sign_peace" + S)
+        m = Mesh(); m.box((-s * .004, 0, -.075), (.018, .064, .085), "skin", taper=(1, 1.05)); m.tube((-s * .010, .022, -.015), (-s * .018, .058, -.052), .011, "skin", .009, 5, caps=True); m.build("Sign_open" + S)
     for S, s in (("L", -1), ("R", 1)):
         m = Mesh()
         m.loft([(.044, .018, .022), (.032, .040, .045), (0, .066, .070), (-.09, .070, .070), (-.17, .073, .072)], "shirt_arm", 8, (0, .985, 1, .015))
@@ -235,83 +242,8 @@ def riders():
 
 
 # ============================================================ BIKE (parts swap in the garage)
-AX_R, AX_F, BB = (0, -.485, .34), (0, .505, .34), (0, -.075, .295)
-SEAT, HT, HB, STEER = (0, -.235, .80), (0, .345, .845), (0, .388, .69), (0, .36, .78)
-
 def bike():
-    reset()
-    def frame(name, tex, r, flat, seat_top, extra):
-        m = Mesh()
-        m.tube(seat_top, HT, r, tex, flat=flat); m.tube(BB, HB, r * 1.25, tex, flat=flat); m.tube(BB, seat_top, r * 1.05, tex, flat=flat)
-        m.tube(HB, HT, .021, tex, n=8); m.tube((0, .392, .675), HB, .024, "metal", n=8); m.tube(HT, (0, .342, .858), .024, "metal", n=8)
-        for s in (-1, 1):
-            m.tube((s * .022, BB[1] - .03, BB[2]), (s * .058, AX_R[1], AX_R[2]), r * .62, tex, r * .5, 5)
-            m.tube((s * .015, seat_top[1], seat_top[2] - .01), (s * .058, AX_R[1], AX_R[2]), r * .5, tex, r * .42, 5)
-            m.box((s * .06, AX_R[1] - .012, AX_R[2]), (.008, .06, .03), "metal"); m.tube((s * .05, AX_R[1], AX_R[2]), (s * .078, AX_R[1], AX_R[2]), .013, "metal", n=6, caps=True)
-        m.tube((-.036, BB[1], BB[2]), (.036, BB[1], BB[2]), .024, "metal", n=8, caps=True)
-        m.tube(seat_top, (0, -.262, .925), .0135, "metal"); m.box((0, -.262, .932), (.03, .09, .02), "metal")
-        # saddle
-        sd = [(-.385, .062, .018, 0, .965), (-.33, .070, .022, 0, .958), (-.24, .038, .020, 0, .952), (-.13, .018, .015, 0, .950), (-.105, .010, .010, 0, .946)]
-        m.loft(sd, "noise#2a2a2e" if extra != "keirin" else "noise#a86a3a", 8, axis="y")
-        # chain runs from the chainring (r~.09) back to the cog (r~.032)
-        for z0, z1 in ((.088, .032), (-.088, -.032)): m.tube((.046, BB[1], BB[2] + z0), (.046, AX_R[1], AX_R[2] + z1), .0055, "noise#6a5a4a", n=4)
-        m.tube((.040, AX_R[1], AX_R[2]), (.052, AX_R[1], AX_R[2]), .034, "metal", n=10, caps=True)
-        if extra == "beater":                                                   # taped-up tubes, spoke card holder
-            m.tube((0, .02, .825), (0, .10, .835), r * 1.35, "noise#26262a"); m.tube((0, .14, .47), (0, .19, .52), r * 1.55, "noise#c8c8c0"); m.tube((0, -.17, .59), (0, -.18, .64), r * 1.4, "noise#e8641c")
-        if extra == "lopro":
-            m.quad((0, -.19, .60), (0, -.11, .40), (0, -.02, .36), (0, -.10, .52), tex, double=True)
-        m.build(name)
-        f = Mesh()                                                              # matching fork, origin on the steering axis
-        f.tube((0, .388, .69), (0, .398, .665), .024, tex)
-        for s in (-1, 1):
-            f.tube((s * .012, .396, .672), (s * .046, .404, .650), r * .85, tex, n=5, caps=True); f.tube((s * .046, .404, .650), (s * .050, .505, .34), r * .85, tex, r * .5, 5, flat=flat)
-            f.tube((s * .05, .505, .34), (s * .07, .505, .34), .012, "metal", n=6, caps=True)
-        f.build(name.replace("Frame", "Fork"), STEER)
-    frame("Frame_beater", "frame_beater", .0165, 1.0, SEAT, "beater")
-    frame("Frame_keirin", "frame_keirin", .0155, 1.0, (0, -.237, .81), "keirin")
-    frame("Frame_lopro", "frame_lopro", .026, .55, (0, -.222, .76), "lopro")
-
-    def bars(name, build, stem_to, stem_mat="metal"):
-        m = Mesh(); m.tube((0, .343, .850), (0, .340, .905), .018, stem_mat, n=6, caps=True); m.tube((0, .342, .885), stem_to, .015, stem_mat, n=6, caps=True); build(m); m.build(name, STEER)
-    def chop(m):                                                                # hacksawed flats, mismatched grips
-        for s, g in ((-1, "noise#c2271f"), (1, "noise#26262a")):
-            m.path([(0, .425, .90), (s * .09, .420, .905)], .0125, "metal"); m.tube((s * .085, .420, .905), (s * .205, .400, .910), .0175, g, n=7, caps=True); m.tube((s * .205, .400, .910), (s * .213, .399, .910), .0195, "metal", n=7, caps=True)
-    def bull(m):
-        for s in (-1, 1):
-            m.path([(0, .43, .90), (s * .19, .43, .90), (s * .20, .47, .905)], .0125, "metal"); m.path([(s * .20, .47, .905), (s * .20, .56, .935), (s * .20, .60, .965)], .017, "noise#e8e0cc")
-    def drop(m):
-        for s in (-1, 1):
-            m.path([(0, .43, .895), (s * .15, .44, .885), (s * .19, .50, .875)], .0125, "metal"); m.path([(s * .19, .50, .875), (s * .20, .555, .83), (s * .20, .545, .775), (s * .20, .48, .755), (s * .20, .40, .755)], .0165, "noise#1f8a8a")
-    bars("Bars_chop", chop, (0, .425, .90)); bars("Bars_bull", bull, (0, .43, .90)); bars("Bars_drop", drop, (0, .43, .895))
-
-    def wheel(name, rim_mat, r_in, kind):
-        m = Mesh()
-        m.wheel_ring([(.0105, .322), (.0135, .331), (.007, .3395), (-.007, .3395), (-.0135, .331), (-.0105, .322)], "tread#202022", 20)
-        m.wheel_ring([(.011, r_in), (.0125, .322), (-.0125, .322), (-.011, r_in), (.011, r_in)], rim_mat, 20)
-        if kind == "tri":
-            for k in range(3):
-                a = tau * k / 3; d = Vector((0, cos(a), sin(a))); t = Vector((0, -sin(a), cos(a)))
-                for s in (1, -1):
-                    q = [d * .02 - t * .045, d * .30 - t * .075, d * .30 + t * .035, d * .02 + t * .045]
-                    q = [Vector((s * .011, 0, 0)) + p for p in q]
-                    m.quad(*(q if s > 0 else q[::-1]), rim_mat)
-                m.quad(Vector((.011, 0, 0)) + d * .02 - t * .045, Vector((-.011, 0, 0)) + d * .02 - t * .045, Vector((-.011, 0, 0)) + d * .30 - t * .075, Vector((.011, 0, 0)) + d * .30 - t * .075, rim_mat, double=True)
-        else:
-            m.disc(.007, r_in + .006, "spokes" if kind == "wire" else "spokes_dark"); m.disc(-.007, r_in + .006, "spokes" if kind == "wire" else "spokes_dark")
-        m.tube((-.042, 0, 0), (.042, 0, 0), .016, "metal", n=8, caps=True)
-        if name == "Wheel_box": m.quad((.009, .06, .10), (.009, .16, .06), (.009, .21, .15), (.009, .11, .20), "brim", double=True)   # spoke card
-        m.build(name)
-    wheel("Wheel_box", "metal", .306, "wire"); wheel("Wheel_deep", "noise#c43a8a", .270, "blade"); wheel("Wheel_tri", "noise#d8dce2", .300, "tri")
-
-    def crank(name, ring, arm, r):
-        m = Mesh(); m.disc(.046, r, ring); m.tube((-.062, 0, 0), (.062, 0, 0), .014, "metal", n=6, caps=True)
-        for s in (1, -1): m.tube((s * .064, 0, 0), (s * .074, 0, -s * .165), .0145, arm, .0105, 5, caps=True, flat=.6)
-        m.build(name)
-    crank("Crank_steel", "ring_steel", "metal", .088); crank("Crank_alloy", "ring_alloy", "noise#dfe4ea", .096); crank("Crank_disc", "ring_disc", "noise#2c303a", .104)
-    m = Mesh(); m.box((0, 0, 0), (.085, .075, .018), "metal"); m.box((0, .045, .012), (.07, .03, .012), "metal")
-    m.quad((-.044, .02, 0), (-.044, .05, .0), (-.03, .045, .075), (-.03, .015, .075), "strap", double=True); m.quad((.044, .02, 0), (.044, .05, .0), (.03, .045, .075), (.03, .015, .075), "strap", double=True)
-    m.quad((-.03, .015, .075), (.03, .015, .075), (.03, .045, .075), (-.03, .045, .075), "strap", double=True); m.build("Pedal")
-    export("bike")
+    reset(); bike_models.build(); export("bike")
 
 
 # ============================================================ TRAFFIC
@@ -373,7 +305,7 @@ def landmarks():
     for i in range(16): a = tau * (i + .5) / 16; m.tube((12 * cos(a), 12 * sin(a), 24), (12 * cos(a), 12 * sin(a), 33.5), .45, "column", n=5)
     dome(m, [(10.2, 35), (9.8, 39), (8.2, 43), (5.4, 46.2), (2.6, 47.8)], "column", urep=12); dome(m, [(2.4, 47.5), (2.4, 52), (1.6, 53.5), (.3, 55.5)], "granite", 10, 4); m.box((0, 0, 57), (.5, .5, 3.2), "orangeglow"); m.build("Capitol")
     # Campus clock tower (generic Beaux-Arts stand-in, glows orange)
-    m = Mesh(); block(m, 0, 0, 64, 30, 0, 17, "f_lime", "tileroof", 5, 5); block(m, 0, 2, 30, 26, 17, 25, "f_lime", "tileroof", 5, 5); block(m, 0, 2, 15, 15, 25, 72, "towershaft", None, 8, 8); block(m, 0, 2, 16.5, 16.5, 72, 74, "noise#d6c49c", "roof")
+    m = Mesh(); block(m, 0, 0, 64, 30, 0, 17, "f_lime", "tileroof", 5, 5); block(m, 0, 2, 30, 26, 17, 25, "f_lime", "tileroof", 5, 5); block(m, 0, 2, 15, 15, 25, 72, "towershaft", None, 8, 8); m.box((0, 2, 73), (16.5, 16.5, 2), "noise#d6c49c", mats={"+z": "roof"})
     for s, ax in ((-1, "y"), (1, "y"), (-1, "x"), (1, "x")):
         h = 7.05; c0 = Vector((0, 2, 79))
         block_done = None
@@ -383,7 +315,7 @@ def landmarks():
     block(m, 0, 2, 14, 14, 74, 84, "orangeglow", "roof"); block(m, 0, 2, 9.5, 9.5, 84, 92, "orangeglow", "roof")
     for x in (-5.8, -2, 2, 5.8):
         for y in (-3.8, 7.8): m.tube((x, y, 84), (x, y, 91), .5, "column", n=6)
-    m.box((0, 2, 92.5), (13.5, 13.5, 1.2), "noise#d6c49c")
+    m.box((0, 2, 92.5), (13.5, 13.5, 1.2), "noise#d6c49c"); m.box((0, 2, 92.95), (11.31, 11.31, .1), "tileroof")
     for i in range(4): a, b = pi / 4 + i * pi / 2, pi / 4 + (i + 1) * pi / 2; m.face([(8 * cos(a), 2 + 8 * sin(a), 93), (8 * cos(b), 2 + 8 * sin(b), 93), (0, 2, 101)], [(0, 0), (2, 0), (1, 2)], "tileroof")
     columns(m, [-13, -8, -3, 3, 8, 13], -16.5, 1, 14, .8); m.box((0, -16.8, 15), (32, 3.6, 2), "noise#d6c49c")
     for i in range(5): m.box((0, -19 - i * .8, .9 - i * .18), (34 + i, .8, 1.8 - i * .36), "noise#c8b48c")
@@ -392,13 +324,14 @@ def landmarks():
     m = Mesh(); block(m, 0, 0, 34, 34, 0, 12, "s_lobby", "roof", 12, 6); block(m, 0, 0, 30, 30, 12, 88, "f_glass", None, 12, 12)
     for i in range(4):
         r = Matrix.Rotation(i * pi / 2, 3, "Z"); R = lambda *p: r @ Vector(p)
-        m.face([R(-15, -15, 88), R(15, -15, 88), R(9, -11, 108), R(0, -13, 98), R(-9, -11, 108)], [(0, 0), (4, 0), (3.2, 2), (2, 1), (.8, 2)], "f_glass2")
-        m.face([R(15, -15, 88), R(11, -9, 108), R(9, -11, 108)], [(0, 0), (1, 2), (0, 2)], "f_glass2"); m.quad(R(-9, -10, 90), R(9, -10, 90), R(6, -6, 104), R(-6, -6, 104), "headlight#8fe8e0")
+        for q, uv in (([(-15, -15, 88), (15, -15, 88), (9, -11, 108), (0, -13, 98), (-9, -11, 108)], [(0, 0), (4, 0), (3.2, 2), (2, 1), (.8, 2)]), ([(15, -15, 88), (11, -9, 108), (9, -11, 108)], [(0, 0), (1, 2), (0, 2)])):
+            m.face([R(*p) for p in q], uv, "f_glass2"); m.face([R(x * .99, y * .99, z) for x, y, z in q[::-1]], uv[::-1], "f_glass2")
+        m.quad(R(-9, -10, 90), R(9, -10, 90), R(6, -6, 104), R(-6, -6, 104), "headlight#8fe8e0")
         for s in (-1, 1): e = R(s * 6.5, -15.05, 93.5); u, v = r @ Vector((2.2, 0, 0)), Vector((0, 0, 2.2)); m.quad(e - u - v, e + u - v, e + u + v, e - u + v, "clock")
     m.build("OwlTower")
     # Stacked, offset residential tower
     m = Mesh(); z = 0
-    for i, (dx, dy, h) in enumerate([(0, 0, 26), (4, -3, 24), (-3, 3, 24), (4, 2, 22), (-2, -3, 20)]): block(m, dx, dy, 26, 26, z, z + h, "f_glass2" if i % 2 else "f_office", "roof", 12, 12); z += h; m.box((dx, dy, z + .3), (27, 27, .8), "headlight#ff5ac8" if i == 4 else "noise#3a3440")
+    for i, (dx, dy, h) in enumerate([(0, 0, 26), (4, -3, 24), (-3, 3, 24), (4, 2, 22), (-2, -3, 20)]): block(m, dx, dy, 26, 26, z, z + h, "f_glass2" if i % 2 else "f_office", "roof", 12, 12); m.quad((dx + 13, dy - 13, z), (dx - 13, dy - 13, z), (dx - 13, dy + 13, z), (dx + 13, dy + 13, z), "noise#3a3440"); z += h; m.box((dx, dy, z + .3), (27, 27, .8), "headlight#ff5ac8" if i == 4 else "noise#3a3440")
     m.build("StackTower")
     # Props
     m = Mesh()                                                                  # moonlight tower
@@ -438,7 +371,7 @@ def tucson():
     def hip(w, d, z, h, top, mat):
         a = [(-w / 2, -d / 2, z), (w / 2, -d / 2, z), (w / 2, d / 2, z), (-w / 2, d / 2, z)]; b = [(-w / 2 + top, -d * .06, z + h), (w / 2 - top, -d * .06, z + h), (w / 2 - top, d * .06, z + h), (-w / 2 + top, d * .06, z + h)]
         for i in range(4): j = (i + 1) % 4; m.quad(a[i], a[j], b[j], b[i], mat, (0, 0, 6, 2))
-        m.quad(*b, mat)
+        m.quad(*b, mat); m.quad(*a[::-1], mat, (0, 0, 6, 4))
     hip(54, 30, 7.8, 2.4, 6, "tileroof"); hip(43, 19, 11, 6, 8, "tileroof"); m.box((0, 0, 18), (6, 3, 3), "oldmain"); m.tube((0, 0, 19), (0, 0, 26), .1, "metal", n=4)
     for i in range(7): m.box((0, -14.4 - i * .6, 1.9 - i * .28), (9 + i * .4, .6, 3.8 - i * .56), "noise#b8a084")
     m.tube((0, -26, 0), (0, -26, 1), 5, "noise#c8b090", n=12, caps=True); m.tube((0, -26, 1), (0, -26, 1.02), 4.4, "water", n=12, caps=True); m.build("OldMain")
@@ -460,8 +393,11 @@ def tucson():
     for k in range(4):
         for i in range(N): j = (i + 1) % N; m.quad(ring[k][i], ring[k][j], ring[k + 1][j], ring[k + 1][i], "rock" if k % 2 else "desert", (0, 0, 4, 3))
     m.face(ring[-1], [(.5, .5)] * N, "rock")
-    def on(y, z): return (171 - z * 1.25, y, z)
-    def bar(y0, z0, y1, z1, w=4.2): m.quad(on(y0 - w, z0), on(y0 + w, z0), on(y1 + w, z1), on(y1 - w, z1), "headlight#f0ece0", double=True)
+    from mathutils.bvhtree import BVHTree; slope = BVHTree.FromPolygons(m.v, m.f)
+    def on(y, z): return (slope.ray_cast(Vector((300, y, z)), Vector((-1, 0, 0)))[0].x + .8, y, z)      # painted on the rocks, whatever they do underneath
+    def bar(y0, z0, y1, z1, w=4.2, K=6):
+        at = lambda t, s: on(y0 + (y1 - y0) * t + s * w, z0 + (z1 - z0) * t)
+        for i in range(K): m.quad(at(i / K, -1), at(i / K, 1), at((i + 1) / K, 1), at((i + 1) / K, -1), "headlight#f0ece0")
     bar(-15, 40, 0, 78); bar(15, 40, 0, 78); bar(-9, 53, 9, 53, 0); m.quad(on(-9, 52), on(9, 52), on(7.5, 57), on(-7.5, 57), "headlight#f0ece0", double=True); m.build("AMountain")
     # Desert plants
     def arm(m, side, z0, out, z1, r):
@@ -496,7 +432,7 @@ def sanfran():
     block(m, 0, -3, 9, 9, 16, 42, "ferry", None, 9, 13); m.box((0, -3, 42.4), (10.5, 10.5, .8), STONE); block(m, 0, -3, 8.6, 8.6, 42.8, 51, STONE, None)
     for s in (-1, 1): m.quad((-3.3 * s, -3 - s * -4.36, 43.6), (3.3 * s, -3 - s * -4.36, 43.6), (3.3 * s, -3 - s * -4.36, 50.2), (-3.3 * s, -3 - s * -4.36, 50.2), "clock") if s < 0 else m.quad((3.3, -3 + 4.36, 43.6), (-3.3, -3 + 4.36, 43.6), (-3.3, -3 + 4.36, 50.2), (3.3, -3 + 4.36, 50.2), "clock")
     for s in (-1, 1): m.quad(*[(s * 4.36, -3 + s * y, z) for y, z in ((-3.3, 43.6), (3.3, 43.6), (3.3, 50.2), (-3.3, 50.2))], "clock")
-    m.box((0, -3, 51.4), (10, 10, .8), STONE); block(m, 0, -3, 6, 6, 51.8, 58, "ferry", None, 3, 6); dome(m, [(4.2, 58), (3.4, 60.5), (1.6, 62.5), (.2, 66)], "noise#7a9a8a", 8, 4); m.tube((0, -3, 65), (0, -3, 73), .15, "metal", n=4)
+    m.box((0, -3, 51.4), (10, 10, .8), STONE); block(m, 0, -3, 6, 6, 51.8, 58, "ferry", None, 3, 6); dome(m, [(4.2, 58), (3.4, 60.5), (1.6, 62.5), (.2, 66)], "noise#7a9a8a", 8, 4, 0, -3); m.tube((0, -3, 65), (0, -3, 73), .15, "metal", n=4)
     m.box((0, -12.6, 13.6), (36, .4, 3.4), "noise#2a2420"); m.box((0, -12.9, 13.6), (34, .2, 2.4), "headlight#ff9a5c"); m.build("FerryBuilding")
     # Pyramid tower with its two fins
     m = Mesh(); H = 190; b0 = 21
@@ -522,7 +458,7 @@ def sanfran():
     dome(m, [(15.5, 14.5), (15.5, 18.5)], "granite", 16, 10); dome(m, [(16, 18.5), (13.5, 19.5)], "noise#d8b890"); dome(m, [(13.2, 19.5), (12.4, 24), (9.6, 28.4), (5, 31), (.4, 32)], "tileroof#f0b080", 16, 8)
     for i in range(14):
         for s in (-1, 1): a = radians(20 + i * 4.6); x, y = s * 34 * cos(a) , 34 * sin(a) - 2; m.tube((x, y, -3), (x, y, 11), .7, "column", n=6); m.box((x, y, 11.6 + .02 * (i % 2)), (2.6, 2.6, 1.4), "noise#d8b890")
-    m.tube((0, -28, -.6), (0, -28, .15), 19, "noise#c8b090", n=16); m.tube((0, -28, .1), (0, -28, .16), 18, "water", n=16, caps=True); m.build("FineArts")
+    m.tube((0, -28, -.6), (0, -28, .15), 19, "noise#c8b090", n=16, caps=True); m.tube((0, -28, .15), (0, -28, .21), 18, "water", n=16, caps=True); m.build("FineArts")
     # Suspension bridge tower. Origin on the deck, road along Y
     m = Mesh(); X = 12.2
     for s in (-1, 1):
@@ -557,7 +493,7 @@ def sanfran():
     m = Mesh(); m.tube((0, 0, -1), (.9, 0, 4), .34, "bark", .24, 6, (0, 0, 1, 3)); m.tube((.9, 0, 3.8), (2.6, .5, 6.2), .2, "bark", .1, 5); m.tube((.9, 0, 3.8), (-.8, -.5, 6.0), .2, "bark", .1, 5); cards(m, "cypress", 6.6, 8.6, 4.2, 3, 1.3); m.quad((-3, -3.6, 6.5), (5.4, -3.6, 6.8), (5.4, 3.6, 6.8), (-3, 3.6, 6.5), "cypress", double=True); m.build("Cypress")
     m = Mesh(); m.tube((0, 0, -1), (.3, 0, 9), .36, "eucbark", .24, 6, (0, 0, 1, 4)); m.tube((.3, 0, 8.5), (1.6, .4, 13), .18, "eucbark", .08, 5); m.tube((.3, 0, 8.5), (-1.1, -.3, 14), .18, "eucbark", .08, 5); cards(m, "euc", 13.2, 6.4, 9.0, 3, .2); cards(m, "euc", 9.2, 4.2, 4.2, 2, .9); m.build("Eucalyptus")
     m = Mesh(); block(m, 0, 0, 34, 12, -5, 8, "f_vict#f4e8d8", None, 8, 8); block(m, 0, -7, 34, 2.4, -5, .4, "noise#c8b8a0", "noise#8a7a68"); m.box((0, -7.2, 4.2), (34.4, 3, .25), "noise#e8e0d0"); [m.tube((x, -8.2, .3), (x, -8.2, 7.6), .16, "noise#f0ece0", n=4) for x in range(-16, 17, 4)]
-    for s in (-1, 1): m.quad(*[(-18 * s, s * 9, 7.8), (18 * s, s * 9, 7.8), (18 * s, 0, 12.4), (-18 * s, 0, 12.4)], "tileroof", (0, 0, 8, 2)); m.face([(s * 17, -s * 6, 8), (s * 17, s * 6, 8), (s * 17, 0, 12)], [(0, 0), (1, 0), (.5, 1)], "noise#f0e6d6")
+    for s in (-1, 1): m.quad(*[(18 * s, s * 9, 7.8), (-18 * s, s * 9, 7.8), (-18 * s, 0, 12.4), (18 * s, 0, 12.4)], "tileroof", (0, 0, 8, 2), double=True); m.face([(s * 17, -s * 6, 8), (s * 17, s * 6, 8), (s * 17, 0, 12)], [(0, 0), (1, 0), (.5, 1)], "noise#f0e6d6")
     m.build("Barracks")
     m = Mesh(); m.tube((0, 0, -.3), (0, 0, 7.4), .07, "metal", n=5); m.quad((.08, 0, 5.4), (2.9, .15, 5.3), (2.9, .15, 7.0), (.08, 0, 7.1), "prideflag", double=True); m.build("PrideFlag")
     export("sf")
@@ -666,10 +602,11 @@ def bedroom():
 
 # ============================================================ PEDESTRIANS
 # Eighteen adults, one texture sheet. Heights are fractions of the person's own height, so scripts/crowd.gd can find the joints:
-# hip .50, knee .27, shoulder .80, elbow .63. Parts are named Ped<number>x<height in cm>_<bone>, modelled standing at the origin.
+# hip .50, knee .27, shoulder .80, elbow .63, neck .845. Everybody has a phone, folded away until they look at it. Parts are named Ped<number>x<height in cm>_<bone>, modelled standing at the origin.
 # Colours #fefefe and #fdfdfd mean "top" and "bottom": those get a different colour on every copy.
 CELLS = "man woman oldman oldwoman beard specs shades visor plain stripe plaid floral tie hivis denim knit leather puffer scrubs dots hair curls shoe wood print cardigan apron tiedye track pleat bag glow".split()
 TOP, BOT = "fefefe", "fdfdfd"
+RIGHT = (1, 5, 12, 13)                                       # who holds their phone in the right hand: the others carry something in it
 
 class Bones:
     def __init__(self): self.m = {}
@@ -716,6 +653,8 @@ def person(num, H, skin, face, hair, haircol, top, bottom, shoes="2a2420", w=.20
     if leg == "gown": p("Skirt", "loft", bottom, botcol, [(h(.055), hips * 1.35, seat * 1.75), (h(.30), hips * 1.18, seat * 1.40), (h(.60), waist * 1.03, belly * 1.05, 0, gut)], n=8, power=.9)
     hand = lambda s: (s * (w + .040), .02, h(.462))
     if extra: extra(p, h, z, k, hand, f)
+    s = 1 if num in RIGHT else -1; x, y, z = hand(s); b = "Phone" + ("R" if s > 0 else "L")                # the screen is in front of a hanging hand, so it looks you in the face once the arm is up
+    p(b, "box", "plain", ("f4f4f8", "ff3a9a", "2a2a34", "38e8ff")[num % 4], (x, y + .035, z - .055), (.095, .020, .185)); p(b, "box", "glow", "ffffff", (x, y + .047, z - .055), (.083, .006, .165))
     for bone, m in p.m.items(): m.build("Ped%02dx%d_%s" % (num, round(H * 100), bone))
 
 def pedestrians():
@@ -724,13 +663,12 @@ def pedestrians():
     def beard(p, z, k, col, low=-.05, cell="curls", deep=.02): p("Body", "loft", cell, col, [(z + low * k, .030, .030, 0, .058 * k), (z + .02 * k, .062 * k, .050, 0, .050 * k), (z + .068 * k, .070 * k, .052 + deep * .5, 0, .040 * k)], n=8)
     def purse(p, h, col, s=1, big=1.0, cell="bag"): p("Body", "box", cell, col, (s * .245, -.01, h(.50)), (.07 * big, .22 * big, .17 * big)); p("Body", "path", "plain", col, [(s * .235, 0, h(.55)), (s * .10, .10, h(.72)), (-s * .02, .03, h(.838))], .011, n=3)
     def held(p, at, dy, dz, size, cell, col, side="R"): p("Fore" + side, "box", cell, col, (at[0], at[1] + dy, at[2] + dz), size)
-    def phone(p, at): held(p, at, .035, -.02, (.055, .014, .10), "shoe", "22222a"); held(p, at, .027, -.02, (.045, .004, .085), "glow", "ffffff")
     def cup(p, at): p("ForeR", "tube", "plain", "f0ece0", (at[0], at[1] + .05, at[2] - .07), (at[0], at[1] + .05, at[2] + .05), .032, r1=.040, n=6, caps=True)
 
     def office(p, h, z, k, at, f): p("Body", "quad", "tie", "ffffff", (-.055, .121, h(.655)), (.055, .121, h(.655)), (.085, .104, h(.808)), (-.085, .104, h(.808))); held(p, at(1), 0, -.17, (.07, .36, .25), "bag", "5a3420")
     person(0, 1.80, "e0ac8c", "specs", "short", "4a3428", "plain", "plain", topcol="3a4254", botcol="3a4254", extra=office)                                                                  # salaryman, briefcase
-    def boss(p, h, z, k, at, f): p("Body", "quad", "plain", "f4e8e0", (-.03, .112, h(.68)), (.03, .112, h(.68)), (.060, .098, h(.808)), (-.060, .098, h(.808))); phone(p, at(1)); purse(p, h, "8a2030", -1)
-    person(1, 1.70, "8a5a40", "woman", "bun", "1c1614", "plain", "plain", shoes="8a2030", w=.175, chest=.110, waist=.120, belly=.095, hips=.165, leg="skirt", limb=.86, extra=boss)                    # exec on the phone
+    def boss(p, h, z, k, at, f): p("Body", "quad", "plain", "f4e8e0", (-.03, .112, h(.68)), (.03, .112, h(.68)), (.060, .098, h(.808)), (-.060, .098, h(.808))); purse(p, h, "8a2030", -1)
+    person(1, 1.70, "8a5a40", "woman", "bun", "1c1614", "plain", "plain", shoes="8a2030", w=.175, chest=.110, waist=.120, belly=.095, hips=.165, leg="skirt", limb=.86, extra=boss)                    # exec
     def aloha(p, h, z, k, at, f): beard(p, z, k, "8a5a34"); held(p, at(1), .05, .02, (.09, .09, .06), "plaid", "f0d090")
     person(2, 1.78, "f0b898", "man", "short", "8a5a34", "floral", "plain", shoes="a87848", w=.245, chest=.150, waist=.235, belly=.205, gut=.055, hips=.215, seat=.155, limb=1.3, topcol=TOP, sleeve="short", leg="short", extra=aloha)      # big fella, taco
     def nana(p, h, z, k, at, f): p("ForeR", "path", "wood", "8a5a3a", [(at(1)[0], .10, .02), (at(1)[0], .06, h(.47)), (at(1)[0], -.03, h(.485))], .013, n=4); purse(p, h, "6a4a7a", -1, 1.1)
@@ -755,7 +693,7 @@ def pedestrians():
     person(11, 1.88, "d89a78", "oldman", "ring", "b8a898", "plaid", "denim", shoes="6a3a20", w=.205, chest=.115, waist=.150, belly=.115, hips=.145, limb=.95, botcol="6a7a9a", extra=cowboy)
     def sun(p, h, z, k, at, f): held(p, at(-1), 0, -.20, (.16, .30, .30), "stripe", "f0d8a0", "L"); p("Body", "path", "plain", "ffd21e", [(-.075, .07, h(.835)), (0, .13, h(.79)), (.075, .07, h(.835))], .013, n=4)
     person(12, 1.68, "5a3626", "woman", "afro", "17100c", "dots", "dots", shoes="ffb01e", w=.210, chest=.155, waist=.200, belly=.165, gut=.012, hips=.245, seat=.175, limb=1.3, botcol=TOP, sleeve="short", leg="skirt", extra=sun)      # sundress, shopping
-    def turban(p, h, z, k, at, f): p("Body", "loft", "pleat", "e8641c", f((.135, .100, .122, -.006), (.20, .122, .140, -.008), (.27, .112, .128, -.006), (.325, .050, .060, 0)), n=8); beard(p, z, k, "c8c4c0", -.10); phone(p, at(1))
+    def turban(p, h, z, k, at, f): p("Body", "loft", "pleat", "e8641c", f((.135, .100, .122, -.006), (.20, .122, .140, -.008), (.27, .112, .128, -.006), (.325, .050, .060, 0)), n=8); beard(p, z, k, "c8c4c0", -.10)
     person(13, 1.77, "a86c48", "specs", "none", "c8c4c0", "puffer", "plain", w=.215, chest=.140, waist=.180, belly=.150, gut=.010, hips=.165, limb=1.05, extra=turban)
     def hijab(p, h, z, k, at, f): p("Body", "loft", "plain", TOP, f((-.10, .135, .115, -.010), (-.02, .100, .100, -.012), (.05, .096, .092, -.035), (.13, .098, .098, -.030), (.20, .098, .120, -.004), (.26, .078, .098, -.004), (.288, .030, .040, 0)), n=10); purse(p, h, "a87848", 1); cup(p, at(1))
     person(14, 1.65, "d0a080", "woman", "none", "000000", "plain", "plain", shoes="4a3a3a", w=.180, chest=.120, waist=.150, belly=.120, hips=.175, limb=.95, topcol="6a6a7e", botcol="6a6a7e", leg="gown", extra=hijab)

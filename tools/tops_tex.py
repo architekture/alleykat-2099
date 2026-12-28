@@ -1,6 +1,6 @@
 """Textures for the tops that came with 0.3. Imported by make_textures.py; the first ones (shirt, tank, jersey) are painted there.
 A torso is 256 x 128 and wraps right round: x = 128 is the chest, 64 and 192 the sides, 0 the spine. y = 0 is the collar. From straight ahead you see about 100 across,
-and words read well up to 78. Every top <name> has its sleeves in <name>_arm: 64 wide, x = 32 is the front of the arm."""
+and words read well up to 78. Every top <name> has its sleeves in <name>_arm: 64 wide, x = 32 is the front of the arm. A tank top has its shoulder straps there."""
 import os
 import numpy as np
 from texlib import Tex, text_mask, rgb
@@ -250,6 +250,7 @@ def tank(name, color, seed, front=None, trim=None, rib=0, after=None):
     for cx, cy, r in ((64, 12, 28), (192, 12, 28), (128, -2, 30), (0, -6, 24), (256, -6, 24)): t.circle(cx, cy, r, trim or dark(color, .78)); 
     for cx, cy, r in ((64, 12, 28), (192, 12, 28), (128, -2, 30), (0, -6, 24), (256, -6, 24)): t.circle(cx, cy, r - 2.4, color, alpha=0)
     out(t, name)
+    t = cloth(color, seed, 16, 16); [t.rect(0, y, 16, 1, dark(color, .9)) for y in range(4, 13, 4) if rib]; [t.rect(0, y, 16, 3, trim or dark(color, .78)) for y in (0, 13)]; out(t, name + "_arm")      # over the shoulder, lengthwise
 
 def tanks():
     tank("tank_black", "#26262c", 320, rib=4); tank("tank_coral", "#f0745c", 321)

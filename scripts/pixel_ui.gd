@@ -82,18 +82,10 @@ static func _fit(s: String, scale_: int, role: String) -> Array:
 			font = load("res://assets/fonts/alley.fnt")
 			font_fine = load("res://assets/fonts/alley2.fnt")
 		return [null, 8, _letters(s) * 6 * scale_ - scale_]
-	if not _files.has(f[0]):
-		var file: FontFile = load("res://assets/fonts/%s.ttf" % f[0])
-		file.antialiasing = TextServer.FONT_ANTIALIASING_NONE       # hard pixels, like everything else on this screen
-		file.hinting = TextServer.HINTING_NONE
-		file.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
-		file.generate_mipmaps = false
-		file.oversampling = 1.0
-		_files[f[0]] = [file, _capital(file)]
 	var key := [s, scale_, role]
 	if _fits.has(key): return _fits[key]
 	if _fits.size() > 300: _fits.clear()
-	var k: Array = _files[f[0]]
+	var k := face(f[0])
 	var room := s.length() * 6.0 * scale_                         # never wider than our own letters would be
 	if role == "logo": room = minf(room * 1.25, 452.0)             # nothing beside it to bump into but the edge of the screen
 	var d: int = DETAIL[role]
@@ -101,6 +93,19 @@ static func _fit(s: String, scale_: int, role: String) -> Array:
 	while size_ > 6 and k[0].get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size_).x > room * d: size_ -= 1
 	_fits[key] = [k[0], size_, k[0].get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size_).x / d]
 	return _fits[key]
+
+
+## One of assets/fonts, and the height of its capitals per point.
+static func face(id: String) -> Array:
+	if not _files.has(id):
+		var file: FontFile = load("res://assets/fonts/%s.ttf" % id)
+		file.antialiasing = TextServer.FONT_ANTIALIASING_NONE       # hard pixels, like everything else on this screen
+		file.hinting = TextServer.HINTING_NONE
+		file.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
+		file.generate_mipmaps = false
+		file.oversampling = 1.0
+		_files[id] = [file, _capital(file)]
+	return _files[id]
 
 
 ## Height of a capital H as a share of the font size.

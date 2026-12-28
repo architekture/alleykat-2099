@@ -8,6 +8,7 @@ var rng := RandomNumberGenerator.new()
 var art: Dictionary
 var _chunks := {}
 var _paved: Array[Rect2] = []      # ground already covered, so nothing is laid underneath it
+var _bridges: Array[Rect2] = []
 var _props := {}
 var terrain: Callable         # ground height beside the off-grid road
 var _flush_ids := false     # tests/shots.gd: remember which texture each surface uses
@@ -30,6 +31,7 @@ func build() -> void:
 	for b in CityMap.level.BLOCKS:
 		_block(Rect2(b[0], b[2], b[1] - b[0], b[3] - b[2]), b[4], b[5])
 	CityMap.level.dress(self)
+	_mouth()
 	_street_props()
 	_route_markers()
 	_flush()
@@ -423,6 +425,7 @@ func _landmark(object: String, p: Vector3, footprint: Vector2, scale_ := 1.0, ya
 	var mi := Psx.part(Psx.model_of(object), object)
 	mi.position = p + Vector3.UP * CityMap.hill(Vector2(p.x, p.z))
 	mi.basis = Basis(Vector3.UP, yaw).scaled(Vector3.ONE * scale_)
+	mi.add_to_group("landmark")
 	add_child(mi)
 	if footprint != Vector2.ZERO: map.add_rect(Rect2(p.x - footprint.x / 2, p.z - footprint.y / 2, footprint.x, footprint.y))
 
@@ -456,6 +459,14 @@ func roadside(object: String, s: float, lat: float, scale_ := 1.0, up := 0.0, tu
 	var o := Vector3(p.x, terrain.call(p) + up, p.y)
 	_landmark(object, o, Vector2.ZERO, scale_, atan2(face.x, face.y) + turn)
 	return o
+
+
+## Invisible walls either side of where the mountain road leaves town: past that line it is the only place to be.
+func _mouth() -> void:
+	if CityMap.rail_i < 0: return
+	var p: Vector2 = CityMap.line[CityMap.rail_i]
+	var wide := CityMap.ROAD_EDGE + 0.5
+	for z in [p.y - wide - 90.0, p.y + wide]: map.add_rect(Rect2(p.x - 9.0, z, 9.5, 90.0))
 
 
 ## Invisible walls round the outside of a town laid out with CityMap.grid(). d = how far past the outer streets, per side.
@@ -532,6 +543,7 @@ func river(row: int, west := -1100.0, east := 1100.0, stone := "granite", rail :
 		quay(Vector2(at, z1), Vector2(s[1] - wide if s[4] > 0.0 else east, z1), Vector2.UP, rail, stone)
 		at = s[1] + wide
 		if s[4] <= 0.0: continue
+		_bridges.append(Rect2(s[1] - wide, z0, wide * 2.0, z1 - z0))
 		var n := maxi(2, roundi((z1 - z0) / 30.0))
 		for side in [-1.0, 1.0]:
 			var x: float = s[1] + side * s[4]
@@ -659,7 +671,11 @@ func _street_props() -> void:
 					var roll := rng.randf()
 					if roll < 0.18: prop("Trash", q, 0, 0.36)
 					elif roll < 0.34: prop("Scooter", q, rng.randf() * TAU, 0.35)
-					elif roll < 0.60: prop(CityMap.level.TREES[rng.randi() % CityMap.level.TREES.size()], q + (Vector3(side * 0.9, 0, 0) if ns else Vector3(0, 0, side * 0.9)), rng.randf() * TAU, 0.4, 0.8)
+					elif roll < 0.60:
+						var kind: String = CityMap.level.TREES[rng.randi() % CityMap.level.TREES.size()]
+						var turn := rng.randf() * TAU
+						if not _bridges.any(func(b: Rect2) -> bool: return b.has_point(Vector2(q.x, q.z))):      # too wide for the footway of a bridge
+							prop(kind, q + (Vector3(side * 0.9, 0, 0) if ns else Vector3(0, 0, side * 0.9)), turn, 0.4, 0.8)
 				side = -side
 				t += 15.0
 	for n in CityMap.NS:                                                 # signals on the far right of each approach
@@ -701,7 +717,10 @@ func _route_markers() -> void:
 		var left := d.cross(e) < 0
 		var named: bool = CityMap.LEG_NAMES[i] != CityMap.LEG_NAMES[i - 1]
 		if named:
-			_gantry(v3.call(CityMap.ROUTE[i] - d * 21.0), v3.call(d) * Vector3(1, 0, 1), CityMap.LEG_HALF[i - 1], "arrows", ["street_%d" % CityMap.LEG_SIGNS[i]], left)
+			var at: Vector2 = CityMap.ROUTE[i] - d * 21.0
+			var half: float = CityMap.LEG_HALF[i - 1]
+			while CityMap.on_road(at + d.orthogonal() * (half + 0.5)): half += 1.0      # the street can be wider here than where the leg began
+			_gantry(v3.call(at), v3.call(d) * Vector3(1, 0, 1), half, "arrows", ["street_%d" % CityMap.LEG_SIGNS[i]], left)
 		elif absf(d.angle_to(e)) < 0.5: continue
 		for k in 3:                                                      # chevrons on the outside of the corner
 			var c: Vector2 = CityMap.ROUTE[i] + d * 11.5 + e * (k * 3.4 - 3.4) if named else CityMap.ROUTE[i] + (d - e).normalized() * 7.5 + (d + e).normalized() * (k - 1) * 4.5

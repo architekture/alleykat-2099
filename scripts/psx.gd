@@ -1,30 +1,64 @@
 class_name Psx
 ## Turns "<texture>" / "<texture>#rrggbb" material names from Blender into PS1-shaded materials.
 
-const CUTOUT := ["spokes", "spokes_dark", "leaves", "paloverde", "frond", "patch", "carwheel", "ring_steel", "ring_alloy", "ring_disc", "bat", "cypress", "euc", "gg_rail", "gg_truss", "lattice", "geodesic", "bare", "fir", "fir_wet", "sakura", "tank", "jersey", "jersey_arm", "stripes", "jacaranda", "maple", "papel", "fro_fuzz", "blood_splat", "blood_drip"]
+const CUTOUT := ["leaves", "paloverde", "frond", "patch", "carwheel", "bat", "cypress", "euc", "gg_rail", "gg_truss", "lattice", "geodesic", "bare", "fir", "fir_wet", "sakura", "tank", "jersey", "jersey_arm", "stripes", "jacaranda", "maple", "papel", "fro_fuzz", "fro_fuzz_pale", "blood_splat", "blood_drip"]
+const COATS := {"satin": [0.5, 0.0, 0.0], "oil": [0.9, 0.75, 0.0], "pearl": [0.7, 0.7, 0.5]}      # lacquered paint, by how its texture begins: polish, film and flake, see psx.gdshaderinc
+const CUTOUTS := ["spokes", "ring_", "cover_"]      # every texture that begins like this
 static var _mats := {}
 static var _scenes := {}
 
 
 static func mat(id: String, tint := Color.WHITE) -> ShaderMaterial:
-	var key := id + tint.to_html()
+	var key := "%s %s" % [id, tint]            # not to_html: it cuts off above 1, and tints go higher
 	if _mats.has(key):
 		return _mats[key]
 	var parts := id.split("#")
 	var m := ShaderMaterial.new()
-	m.shader = load("res://shaders/psx.gdshader")
+	var coat: Array = COATS.get(parts[0].get_slice("_", 0), [])
+	m.shader = load("res://shaders/%s.gdshader" % ("shine" if coat or parts[0].begins_with("shine") else "psx"))
+	if coat:
+		m.set_shader_parameter("polish", coat[0])
+		m.set_shader_parameter("film", coat[1])
+		m.set_shader_parameter("flake", coat[2])
 	var tex: Texture2D = load("res://assets/textures/%s.png" % parts[0])
 	m.set_shader_parameter("tex", tex)
 	m.set_shader_parameter("tex_far", tex)
 	if parts[0].begins_with("mural") or parts[0].begins_with("blood") or parts[0] == "checker": m.set_shader_parameter("pull", 0.003)      # painted on something
 	m.set_shader_parameter("tint", tint * (Color(parts[1]) if parts.size() > 1 else Color.WHITE))
-	m.set_shader_parameter("cutout", parts[0] in CUTOUT or parts[0].get_slice("_", 0) in ["tank", "cut", "cargo", "run"] and "_" in parts[0])
+	m.set_shader_parameter("cutout", parts[0] in CUTOUT or CUTOUTS.any(func(k: String) -> bool: return parts[0].begins_with(k)) or parts[0].get_slice("_", 0) in ["tank", "cut", "cargo", "run"] and "_" in parts[0])
 	_mats[key] = m
 	return m
 
 
+## A rider's face with skin tinted and hair dyed. mask: what is what on it.
+static func face(id: String, mask: String, tint: Color, dye: Color) -> ShaderMaterial:
+	var key := "%s %s %s" % [id, tint, dye]
+	if not _mats.has(key):
+		var m := ShaderMaterial.new()
+		m.shader = load("res://shaders/face.gdshader")
+		for k in ["tex", "tex_far"]: m.set_shader_parameter(k, load("res://assets/textures/%s.png" % id))
+		m.set_shader_parameter("mask", load("res://assets/textures/%s.png" % mask))
+		m.set_shader_parameter("tint", tint)
+		m.set_shader_parameter("dye", dye)
+		_mats[key] = m
+	return _mats[key]
+
+
+## The lights of a vehicle, see neon.gdshader.
+static func neon(mi: MeshInstance3D) -> MeshInstance3D:
+	for i in mi.mesh.get_surface_count():
+		var id: String = mi.mesh.surface_get_material(i).resource_name
+		if not id.begins_with("headlight#"): continue
+		var key := "neon " + id
+		if not _mats.has(key):
+			_mats[key] = mat(id).duplicate()
+			_mats[key].shader = load("res://shaders/neon.gdshader")
+		mi.set_surface_override_material(i, _mats[key])
+	return mi
+
+
 static func soft(shader: String, tint: Color) -> ShaderMaterial:
-	var key := shader + tint.to_html()
+	var key := "%s %s" % [shader, tint]
 	if not _mats.has(key):
 		var m := ShaderMaterial.new()
 		m.shader = load("res://shaders/%s.gdshader" % shader)

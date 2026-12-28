@@ -101,6 +101,7 @@ static func grid(ns: Array, ew: Array, zones: Dictionary, ring := {}, rail_x := 
 
 
 static func load_level(i: int) -> void:
+	hilly = not info(i).HILLS.is_empty()          # every time: the menu levels the ground under its workshop
 	if level == info(i):
 		return
 	level = info(i)
@@ -118,7 +119,6 @@ static func load_level(i: int) -> void:
 	_rail_hash.clear()
 	rail_i = -1
 	bridge_s = INF
-	hilly = not level.HILLS.is_empty()
 	side = -1.0 if opt("LEFT", false) else 1.0
 	gate_s.append(0.0)
 	for k in range(1, ROUTE.size()):
@@ -243,6 +243,21 @@ static func next_turn(gate: int) -> int:
 static func leg_dir(gate: int) -> Vector2:
 	var g := clampi(gate, 1, FINISH)
 	return (ROUTE[g] - ROUTE[g - 1]).normalized()
+
+
+## Through a gate: close to it, or already on the street after it, however you got there. The finish has a line of its own.
+static func past_gate(p: Vector2, gate: int) -> bool:
+	if p.distance_to(ROUTE[gate]) < GATE_RADIUS: return true
+	var d := leg_dir(gate + 1)
+	var on := p - ROUTE[gate]
+	return on.dot(d) > 0.0 and on.dot(d) < ROUTE[gate].distance_to(ROUTE[gate + 1]) and absf(on.cross(d)) < LEG_HALF[gate] + 4.0
+
+
+## Riding away from the next gate. Not at a junction, where you may well turn late or wide, and on the winding off-grid road it is the road that counts.
+static func wrong_way(p: Vector2, v: Vector2, gate: int) -> bool:
+	if on_rail(p): return v.normalized().dot(line_point(rail_at(p).x)[1]) < -0.3
+	if minf(p.distance_to(ROUTE[gate - 1]), p.distance_to(ROUTE[gate])) < 45.0: return false
+	return v.normalized().dot((ROUTE[gate] - p).normalized()) < -0.1
 
 
 static func progress(pos: Vector2, gate: int) -> float:

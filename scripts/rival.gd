@@ -1,35 +1,71 @@
 class_name Rival extends RefCounted
 ## AI rider: follows the racing line, dodges traffic, powerslides tight corners and swings back.
 
-## One from every city: name, bike and clothes, skin and hat tint, skill, temper, home. Number k speaks with voice "r<k>" in assets/voice/lines.json.
+const NO_HAT := 35
+## One from every city: name, whose body they have (assets/characters.json) in what colors with which bike and clothes, hat tint, skill, temper, home.
+## A rival shares a face with somebody you can pick, so never lighten it: skin is that person's own shade or darker, give or take a little.
+## Number k speaks with voice "r<k>" in assets/voice/lines.json.
 const ROSTER := [
-	["RAINIER SHINE", {"FRAME": 1, "BARS": 1, "RIMS": 1, "CRANKS": 1, "TIRES": 1, "TOP": 44, "HEADWEAR": 2, "BOTTOM": 3, "SHOES": 0, "BAG": 1}, Color(1.15, 1.05, 1.0), Color(0.4, 0.9, 0.5), 0.97, 0.8, "seattle"],
-	["LADY BIRD", {"FRAME": 2, "BARS": 2, "RIMS": 2, "CRANKS": 1, "TIRES": 1, "TOP": 4, "HEADWEAR": 1, "BOTTOM": 2, "SHOES": 2, "BAG": 2}, Color(0.62, 0.52, 0.48), Color(1.0, 0.8, 0.3), 1.0, 0.35, "austin"],
-	["KARL FOGG", {"FRAME": 0, "BARS": 0, "RIMS": 1, "CRANKS": 0, "TIRES": 1, "TOP": 3, "HEADWEAR": 2, "BOTTOM": 0, "SHOES": 0, "BAG": 0}, Color(0.85, 0.72, 0.6), Color(0.5, 0.5, 1.0), 0.94, 1.0, "sf"],
-	["SONORAN DOG", {"FRAME": 1, "BARS": 0, "RIMS": 0, "CRANKS": 1, "TIRES": 2, "TOP": 1, "HEADWEAR": 3, "BOTTOM": 1, "SHOES": 1, "BAG": 3}, Color(0.75, 0.6, 0.5), Color(1.0, 0.55, 0.2), 0.95, 0.5, "tucson"],
-	["MINDY GAP", {"FRAME": 2, "BARS": 1, "RIMS": 1, "CRANKS": 1, "TIRES": 2, "TOP": 2, "HEADWEAR": 5, "BOTTOM": 2, "SHOES": 2, "BAG": 3}, Color(1.1, 0.95, 0.9), Color(0.9, 0.4, 0.9), 0.98, 0.6, "london"],
-	["RASPOUTINE", {"FRAME": 1, "BARS": 1, "RIMS": 0, "CRANKS": 2, "TIRES": 0, "TOP": 0, "HEADWEAR": 2, "BOTTOM": 3, "SHOES": 0, "BAG": 0}, Color(1.12, 1.0, 0.95), Color(0.9, 0.25, 0.25), 0.96, 0.9, "montreal"],
-	["SHIBUYA LATER", {"FRAME": 1, "BARS": 2, "RIMS": 2, "CRANKS": 1, "TIRES": 2, "TOP": 7, "HEADWEAR": 5, "BOTTOM": 1, "SHOES": 1, "BAG": 1}, Color(1.05, 0.92, 0.8), Color(0.3, 0.9, 1.0), 0.99, 0.45, "tokyo"],
-	["RAMBLA ON", {"FRAME": 0, "BARS": 1, "RIMS": 1, "CRANKS": 0, "TIRES": 1, "TOP": 3, "HEADWEAR": 0, "BOTTOM": 0, "SHOES": 0, "BAG": 2}, Color(0.95, 0.8, 0.68), Color(1.0, 0.35, 0.3), 0.95, 0.7, "barcelona"],
-	["APEROL FLYNN", {"FRAME": 2, "BARS": 2, "RIMS": 1, "CRANKS": 1, "TIRES": 1, "TOP": 4, "HEADWEAR": 1, "BOTTOM": 2, "SHOES": 2, "BAG": 0}, Color(1.05, 0.9, 0.78), Color(1.0, 0.6, 0.15), 0.99, 0.4, "milan"],
-	["AREPA KNIEVEL", {"FRAME": 1, "BARS": 0, "RIMS": 2, "CRANKS": 1, "TIRES": 0, "TOP": 2, "HEADWEAR": 4, "BOTTOM": 1, "SHOES": 1, "BAG": 3}, Color(0.82, 0.66, 0.54), Color(1.0, 0.85, 0.2), 0.96, 0.75, "bogota"],
-	["TRAM STOKER", {"FRAME": 0, "BARS": 1, "RIMS": 2, "CRANKS": 1, "TIRES": 1, "TOP": 3, "HEADWEAR": 3, "BOTTOM": 0, "SHOES": 0, "BAG": 1}, Color(1.1, 0.95, 0.86), Color(0.35, 0.85, 0.55), 0.97, 0.65, "melbourne"],
-	["JAKARTA BLANCHE", {"FRAME": 2, "BARS": 2, "RIMS": 1, "CRANKS": 1, "TIRES": 2, "TOP": 4, "HEADWEAR": 5, "BOTTOM": 2, "SHOES": 2, "BAG": 0}, Color(0.86, 0.7, 0.56), Color(0.95, 0.95, 0.95), 0.98, 0.4, "jakarta"],
-	["CHILANGO FAST", {"FRAME": 1, "BARS": 0, "RIMS": 2, "CRANKS": 2, "TIRES": 0, "TOP": 15, "HEADWEAR": 3, "BOTTOM": 1, "SHOES": 1, "BAG": 2}, Color(0.88, 0.7, 0.56), Color(1.0, 0.35, 0.65), 0.97, 0.85, "cdmx"],
-	["EIFFEL OVER", {"FRAME": 0, "BARS": 2, "RIMS": 0, "CRANKS": 0, "TIRES": 1, "TOP": 0, "HEADWEAR": 1, "BOTTOM": 3, "SHOES": 0, "BAG": 3}, Color(1.12, 1.0, 0.92), Color(0.4, 0.5, 1.0), 0.96, 0.5, "paris"],
-	["FLATBUSH GORDON", {"FRAME": 1, "BARS": 1, "RIMS": 1, "CRANKS": 2, "TIRES": 2, "TOP": 2, "HEADWEAR": 2, "BOTTOM": 1, "SHOES": 1, "BAG": 1}, Color(0.6, 0.48, 0.42), Color(1.0, 0.8, 0.1), 0.98, 0.95, "nyc"],
-	["POLE POSITION", {"FRAME": 2, "BARS": 0, "RIMS": 0, "CRANKS": 1, "TIRES": 1, "TOP": 3, "HEADWEAR": 4, "BOTTOM": 0, "SHOES": 2, "BAG": 3}, Color(1.15, 1.04, 0.98), Color(0.95, 0.25, 0.3), 0.95, 0.6, "warsaw"]]
+	["RAINIER SHINE", {"WHO": "walker", "SKIN": "f0bc98", "HAIR": "b8562a", "FRAME": 14, "BARS": 1, "RIMS": 6, "CRANKS": 1, "CHAIN": 3, "TIRES": 5, "TOP": 44, "HEADWEAR": 2, "BOTTOM": 3, "SHOES": 0, "BAG": 1}, Color(0.4, 0.9, 0.5), 0.97, 0.8, "seattle"],
+	["LADY BIRD", {"WHO": "sol", "SKIN": "6b4029", "HAIR": "1c1412", "FRAME": 12, "BARS": 2, "RIMS": 2, "CRANKS": 6, "CHAIN": 0, "TIRES": 6, "TOP": 5, "HEADWEAR": NO_HAT, "BOTTOM": 2, "SHOES": 2, "BAG": 2}, Color(1.0, 0.8, 0.3), 1.0, 0.35, "austin"],
+	["KARL FOGG", {"WHO": "gus", "SKIN": "74482f", "HAIR": "1c1412", "FRAME": 3, "BARS": 0, "RIMS": 7, "CRANKS": 0, "CHAIN": 1, "TIRES": 7, "TOP": 3, "HEADWEAR": 2, "BOTTOM": 0, "SHOES": 0, "BAG": 0}, Color(0.5, 0.5, 1.0), 0.94, 1.0, "sf"],
+	["SONORAN DOG", {"WHO": "vik", "SKIN": "94603a", "HAIR": "1c1412", "FRAME": 8, "BARS": 0, "RIMS": 3, "CRANKS": 7, "CHAIN": 4, "TIRES": 8, "TOP": 1, "HEADWEAR": NO_HAT, "BOTTOM": 1, "SHOES": 1, "BAG": 3}, Color(1.0, 0.55, 0.2), 0.95, 0.5, "tucson"],
+	["MINDY GAP", {"WHO": "mina", "SKIN": "b5825c", "HAIR": "2a1a14", "FRAME": 13, "BARS": 1, "RIMS": 8, "CRANKS": 8, "CHAIN": 7, "TIRES": 9, "TOP": 2, "HEADWEAR": 5, "BOTTOM": 2, "SHOES": 2, "BAG": 3}, Color(0.9, 0.4, 0.9), 0.98, 0.6, "london"],
+	["RASPOUTINE", {"WHO": "odarka", "SKIN": "f2caa8", "HAIR": "3a241a", "FRAME": 15, "BARS": 1, "RIMS": 4, "CRANKS": 2, "CHAIN": 2, "TIRES": 3, "TOP": 40, "HEADWEAR": NO_HAT, "BOTTOM": 3, "SHOES": 0, "BAG": 0}, Color(0.9, 0.25, 0.25), 0.96, 0.9, "montreal"],
+	["SHIBUYA LATER", {"WHO": "walker", "SKIN": "c58f62", "HAIR": "1c1614", "FRAME": 7, "BARS": 2, "RIMS": 9, "CRANKS": 1, "CHAIN": 5, "TIRES": 10, "TOP": 7, "HEADWEAR": 5, "BOTTOM": 1, "SHOES": 1, "BAG": 1}, Color(0.3, 0.9, 1.0), 0.99, 0.45, "tokyo"],
+	["RAMBLA ON", {"WHO": "sol", "SKIN": "c98a5e", "HAIR": "3a241a", "FRAME": 5, "BARS": 1, "RIMS": 1, "CRANKS": 3, "CHAIN": 0, "TIRES": 1, "TOP": 6, "HEADWEAR": 0, "BOTTOM": 0, "SHOES": 0, "BAG": 2}, Color(1.0, 0.35, 0.3), 0.95, 0.7, "barcelona"],
+	["APEROL FLYNN", {"WHO": "gus", "SKIN": "d69b75", "HAIR": "3a241a", "FRAME": 10, "BARS": 2, "RIMS": 6, "CRANKS": 6, "CHAIN": 4, "TIRES": 5, "TOP": 24, "HEADWEAR": 1, "BOTTOM": 2, "SHOES": 2, "BAG": 0}, Color(1.0, 0.6, 0.15), 0.99, 0.4, "milan"],
+	["AREPA KNIEVEL", {"WHO": "vik", "SKIN": "7e5234", "HAIR": "1c1412", "FRAME": 8, "BARS": 0, "RIMS": 10, "CRANKS": 7, "CHAIN": 7, "TIRES": 4, "TOP": 16, "HEADWEAR": 4, "BOTTOM": 1, "SHOES": 1, "BAG": 3}, Color(1.0, 0.85, 0.2), 0.96, 0.75, "bogota"],
+	["TRAM STOKER", {"WHO": "walker", "SKIN": "d49b7e", "HAIR": "c89f56", "FRAME": 16, "BARS": 1, "RIMS": 11, "CRANKS": 8, "CHAIN": 1, "TIRES": 6, "TOP": 14, "HEADWEAR": 3, "BOTTOM": 0, "SHOES": 0, "BAG": 1}, Color(0.35, 0.85, 0.55), 0.97, 0.65, "melbourne"],
+	["JAKARTA BLANCHE", {"WHO": "vik", "SKIN": "ae7449", "HAIR": "1c1412", "FRAME": 11, "BARS": 2, "RIMS": 7, "CRANKS": 1, "CHAIN": 6, "TIRES": 2, "TOP": 20, "HEADWEAR": 5, "BOTTOM": 2, "SHOES": 2, "BAG": 0}, Color(0.95, 0.95, 0.95), 0.98, 0.4, "jakarta"],
+	["CHILANGO FAST", {"WHO": "gus", "SKIN": "a87048", "HAIR": "1c1412", "FRAME": 6, "BARS": 0, "RIMS": 2, "CRANKS": 9, "CHAIN": 3, "TIRES": 0, "TOP": 15, "HEADWEAR": NO_HAT, "BOTTOM": 1, "SHOES": 1, "BAG": 2}, Color(1.0, 0.35, 0.65), 0.97, 0.85, "cdmx"],
+	["EIFFEL OVER", {"WHO": "mina", "SKIN": "d6a57c", "HAIR": "1c1614", "FRAME": 4, "BARS": 2, "RIMS": 5, "CRANKS": 4, "CHAIN": 0, "TIRES": 7, "TOP": 0, "HEADWEAR": NO_HAT, "BOTTOM": 3, "SHOES": 0, "BAG": 3}, Color(0.4, 0.5, 1.0), 0.96, 0.5, "paris"],
+	["FLATBUSH GORDON", {"WHO": "gus", "SKIN": "4f3022", "HAIR": "15100e", "FRAME": 6, "BARS": 1, "RIMS": 8, "CRANKS": 10, "CHAIN": 7, "TIRES": 8, "TOP": 8, "HEADWEAR": NO_HAT, "BOTTOM": 1, "SHOES": 1, "BAG": 1}, Color(1.0, 0.8, 0.1), 0.98, 0.95, "nyc"],
+	["POLE POSITION", {"WHO": "walker", "SKIN": "e2af8d", "HAIR": "4a2c1c", "FRAME": 9, "BARS": 0, "RIMS": 0, "CRANKS": 6, "CHAIN": 2, "TIRES": 1, "TOP": 36, "HEADWEAR": 4, "BOTTOM": 0, "SHOES": 2, "BAG": 3}, Color(0.95, 0.25, 0.3), 0.95, 0.6, "warsaw"]]
 const FIELD := 10              # riders in a race, you included
 
 
+const DYES := ["e8248c", "28b8d8", "52cc48", "7a3ae0", "d8242c", "ff7a1e", "2a52d8", "ece0c4", "f0d020", "c890e8"]
+
+
+## A hair color for each of `n` riders, no two the same. "" is the one they were born with.
+static func dyes(n: int) -> Array:
+	var bright := DYES.duplicate()
+	bright.shuffle()
+	var out := range(n).map(func(i: int) -> String: return bright[i / 2] if i % 2 else "")
+	out.shuffle()
+	return out
+
+
+static func outfit(k: int, dye := "") -> Dictionary:
+	return ROSTER[k][1] if dye == "" else ROSTER[k][1].merged({"HAIR": dye}, true)
+
+
+const TONES := [0.145, 0.26, 0.467]            # where deep skin ends, then brown, then medium, by luminance
+
 ## Who turns up: whoever lives here, and as many of the others as fit, leaving out `but`. Returns numbers in ROSTER, in no particular order.
 static func lineup(city: String, but := -1) -> Array:
-	var home := range(ROSTER.size()).filter(func(k: int) -> bool: return ROSTER[k][6] == city)
-	var away := range(ROSTER.size()).filter(func(k: int) -> bool: return ROSTER[k][6] != city)
-	away.shuffle()
-	var all := (home + away).filter(func(k: int) -> bool: return k != but).slice(0, FIELD - 1)
+	var home := range(ROSTER.size()).filter(func(k: int) -> bool: return ROSTER[k][5] == city and k != but)
+	var away := range(ROSTER.size()).filter(func(k: int) -> bool: return ROSTER[k][5] != city and k != but)
+	var all := []
+	while not mixed(all):
+		away.shuffle()
+		all = (home + away).slice(0, FIELD - 1)
 	all.shuffle()
 	return all
+
+
+## At least five of the six bodies, three of the four skin tone bands, and between three and six riders with brown skin or darker.
+static func mixed(field: Array) -> bool:
+	var bodies := {}
+	var tones := {}
+	var dark := 0
+	for k in field:
+		var tone := TONES.bsearch(Color(ROSTER[k][1].SKIN).srgb_to_linear().get_luminance())
+		bodies[ROSTER[k][1].WHO] = true
+		tones[tone] = true
+		dark += int(tone < 2)
+	return bodies.size() >= 5 and tones.size() >= 3 and dark >= 3 and dark <= 6
 
 
 const CHASE_FROM := 6.0        # metres behind you where a rival starts to find extra speed, and where it tops out
@@ -39,6 +75,7 @@ const EASE_TO := 130.0
 const KEEN := 0.6              # how far the field raises its game to match a faster bike than its own
 
 const CROWDED := 5.0 / (FIELD - 1)      # of nine rivals, only as many come looking for a fight as when there were five
+const HOPS := 0.8              # how often they get over something lying in the road that they could not get round
 const LUCK := {"bump": 1.9, "stall": 0.45, "damage": 0.5}      # out of sight behind you: harder to knock off, back up sooner
 
 var skill := 1.0
@@ -51,6 +88,7 @@ var _lane_timer := 0.0
 var _swing_wait := 1.0
 var _stuck := 0.0
 var _brake := 0.0
+var _judged := {}         # what is lying ahead and has been jumped, or not
 
 
 func _init(p_skill: float, p_temper: float, p_lane: float) -> void:
@@ -162,6 +200,10 @@ func _avoid(b: Bike, v: float) -> void:
 	var f := b.vel.normalized() if v > 2.0 else b.forward()
 	var r := Vector2(-f.y, f.x)
 	var road: float = CityMap.LEG_HALF[clampi(b.gate - 1, 0, CityMap.LEG_HALF.size() - 1)]
+	var way: Vector2 = b.race.crowd.way_through(b.pos + f * maxf(v * 0.9, 5.0))      # on a street full of people: where they leave room
+	if way != Vector2.INF:
+		_lane_goal = offset_of(way) + (temper - 0.6) * 1.6
+		_lane_timer = 0.3
 	var lines := [_lane_goal, lane, road * 0.95, road * 0.49, 0.0, -road * 0.49, -road * 0.95]
 	var cost := []
 	for l in lines: cost.append(absf(l - lane) * 0.10 + (1.6 if l * CityMap.side < -0.5 else 0.0) + (0.0 if l == _lane_goal else 0.25))
@@ -194,6 +236,28 @@ func _avoid(b: Bike, v: float) -> void:
 			if i == 1 and clear < 0.0:
 				threat = true
 				if fwd > 0.0 and gap < 3.5 and closing > 5.0: close = true
+	for q in b.race.crowd.near(b.pos + f * 9.0, 9.0):
+		var d: Vector2 = q.pos - b.pos
+		var ttc := d.dot(f) / maxf(v, 1.0)
+		if ttc < 0.0 or ttc > 1.2 or q.state in [Crowd.P.DOWN, Crowd.P.RISE]: continue
+		for i in lines.size():
+			if absf(lines[i] - lane - d.dot(r)) < 0.8:
+				cost[i] += 2.4 - 1.4 * ttc
+				if i == 1: threat = true
+	var lying: Array = b.race.bikes.filter(func(o: Bike) -> bool: return o != b and o.lying() and o.pos.distance_to(b.pos) < 24.0)
+	lying += b.race.crowd.near(b.pos + f * 6.0, 9.0).filter(func(q: Crowd.Ped) -> bool: return q.state == Crowd.P.DOWN)
+	if lying.is_empty(): _judged.clear()
+	for o in lying:
+		var d: Vector2 = (o.middle() if o is Bike else o.pos) - b.pos
+		var fwd := d.dot(f)
+		if fwd < 0.0 or fwd > v * 1.6: continue
+		for i in lines.size():
+			if absf(lines[i] - lane - d.dot(r)) < 1.1:
+				cost[i] += 2.6
+				if i == 1: threat = true
+		if absf(d.dot(r)) < 1.0 and fwd < 1.3 + v * 0.15 and not o in _judged:      # too late to go round
+			_judged[o] = true
+			if randf() < HOPS: b.jump(randf() * Bike.HOP_TIME * 0.5)
 	if threat or cost[0] > 2.0:
 		var best := 0
 		for i in lines.size():

@@ -80,6 +80,8 @@ static func _centre(c: City) -> void:
 	c._landmark("Velasca", Vector3(-170, 0, 90), Vector2(28, 24))
 	c._landmark("Castello", Vector3(-250, 0.15, -55), Vector2.ZERO, 1.0, PI / 2)
 	c.map.add_rect(Rect2(-332, -119, 46, 128))
+	c.map.add_rect(Rect2(-299, -64, 18, 18))
+	for s in [-1.0, 1.0]: c.map.add_circle(Vector2(-290, -55 + s * 51.9), 11.0)
 	for k in 30: c.prop("Oak", Vector3(c.rng.randf_range(-412, -340), 0.15, c.rng.randf_range(-116, 6)), k, 0.45, c.rng.randf_range(1.0, 1.5))
 	c._landmark("ArcoPace", Vector3(-458, 0.15, -280), Vector2(12, 28), 1.0, PI / 2)
 	for s in [-1.0, 1.0]: c.avenue("Oak", Vector2(-430 + s * 9.2, -230), Vector2(-430 + s * 9.2, 285), 16.0, 0.4, 1.0)

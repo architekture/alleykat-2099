@@ -65,7 +65,7 @@ static func _reforma(c: City) -> void:
 	for a in [-1.0, 1.0]: for b in [-1.0, 1.0]: c.map.add_rect(Rect2(-155 + a * 13.5 - 4.5, -320 + b * 13.5 - 4.5, 9, 9))
 	for k in 26: c.prop("Jacaranda" if k % 3 else "Palm", Vector3(-234 + (k % 13) * 13, 0.15, -384.0 if k < 13 else -256.0), k, 0.4, 1.1)
 	c._landmark("BellasArtes", Vector3(65, 0.15, -276), Vector2.ZERO)
-	c.map.add_rect(Rect2(22, -280, 86, 38))
+	c.map.add_rect(Rect2(22, -310, 86, 39))
 	for k in 44:
 		var p := Vector2(c.rng.randf_range(-44, 104), c.rng.randf_range(-384, -256))
 		if p.x < 14.0 or p.y < -322.0: c.prop("Jacaranda", Vector3(p.x, 0.15, p.y), k, 0.4, c.rng.randf_range(0.9, 1.4))

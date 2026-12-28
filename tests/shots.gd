@@ -151,6 +151,33 @@ func menu() -> void:
 	await frames(80)
 	await snap("menu_bike")
 
+## Is everything drawn where it stands? For each city named (or all of them), the share of the picture that changes when it is put there again: should be 0.
+## Run with --fixed-fps 120: at 60 nothing is ever drawn between two steps.
+func drawn() -> void:
+	for id in (CityMap.LEVELS if Game.args.size() < 3 or Game.args[2].begins_with("--") else Game.args[2].split(",")):
+		Game.level = CityMap.LEVELS.find(id)
+		var r := Race.new(false, true)
+		add_child(r)
+		await frames(80)
+		r.process_mode = Node.PROCESS_MODE_DISABLED
+		await frames(2)
+		await RenderingServer.frame_post_draw
+		var was := get_viewport().get_texture().get_image()
+		for n in r.city.get_children():
+			if n is VisualInstance3D: RenderingServer.instance_set_transform(n.get_instance(), n.global_transform)
+		await RenderingServer.frame_post_draw
+		var now := get_viewport().get_texture().get_image()
+		var off := 0
+		var all := 0
+		for y in range(0, was.get_height(), 8):
+			for x in range(0, was.get_width(), 8):
+				all += 1
+				var d := was.get_pixel(x, y) - now.get_pixel(x, y)
+				if absf(d.r) + absf(d.g) + absf(d.b) > 0.15: off += 1
+		print("  %-10s %.1f%% %s" % [id, 100.0 * off / all, "WRONG" if off > all / 200 else ""])
+		r.free()
+
+
 ## The bed and the laptop: on the way there, each kind of row, and the key list.
 func options() -> void:
 	var m := _menu(Menu.FITS)
@@ -172,7 +199,7 @@ func options() -> void:
 	m.crow = 1
 	await frames(120)
 	await snap("options_keys")
-	m.crow = 4
+	m.crow = 5
 	m.waiting = 4.5
 	await frames(3)
 	await snap("options_waiting")
@@ -428,6 +455,7 @@ func rivals() -> void:                                      # all of them on the
 	var cam := Camera3D.new()
 	cam.fov = 30
 	root.add_child(cam)
+	var dyes := Rival.DYES + Rival.DYES
 	for i in Rival.ROSTER.size():
 		var o: Array = Rival.ROSTER[i]
 		var b := BikeVisual.new()
@@ -435,7 +463,7 @@ func rivals() -> void:                                      # all of them on the
 		root.add_child(b)
 		root.add_child(r)
 		b.setup(o[1])
-		r.setup(o[1], o[2], o[3])
+		r.setup(Rival.outfit(i, dyes[i] if "dyed" in Game.args else ""), o[2])
 		b.pose(0, 0)
 		b.position = Vector3(i % 5 * 1.25, 0, i / 5 * 40.0)
 		r.position = b.position
@@ -879,6 +907,7 @@ func film() -> void:
 func attract() -> void:
 	var main: Node = load("res://scenes/main.tscn").instantiate()
 	add_child(main)
+	main.screen.finished.emit()                              # past the credits
 	var f: Film = main.screen
 	print("FILM ", f.picks)
 	var slow := []
@@ -1156,7 +1185,7 @@ func peds() -> void:
 			m.mesh = Crowd._meshes[k][0]
 			m.instance_count = 1
 			m.set_instance_transform(0, Transform3D(Basis(Vector3.UP, 0.35 + PI * back), Vector3(k % 6 * 1.05, 0, -20.0 * (k / 6) - 80.0 * back)))
-			m.set_instance_color(0, Color.WHITE)
+			m.set_instance_color(0, Color((1.0 if k in Crowd.RIGHT else -1.0) if "phones" in Game.args else 0.0, 0.0, 0.0))
 			m.set_instance_custom_data(0, Color(k * 0.7, 0.9 if back else 0.0, 0.0, (k * 5 + 2) % 16 * 16 + (k * 7 + 1) % 16))
 			var n := MultiMeshInstance3D.new()
 			n.multimesh = m
@@ -1342,12 +1371,12 @@ func asks() -> void:
 	await snap("asks_pause")
 
 
-## Everything there is to wear, one picture a slot: each piece from the front and the back, sharper than the game shows it, with its name and where it comes from in Game.PARTS.
+## Everything there is to wear or to put on the bike, one picture a slot: each piece from the front and the back (a bike from the right and the left), sharper than the game shows it, with its name and where it comes from in Game.PARTS.
 func wardrobe() -> void:                                    # or `wardrobe bag` for one slot, `wardrobe headwear racer` for one type
 	var wanted: String = "" if Game.args.size() < 3 or Game.args[2].begins_with("--") else Game.args[2]
 	var only: String = "" if Game.args.size() < 4 or Game.args[3].begins_with("--") else Game.args[3]
-	const CELL := Vector2i(480, 560)
-	const VIEWS := {"HEADWEAR": [1.73, 0.92, 0.5], "TOP": [1.20, 1.15, 0.0], "BOTTOM": [0.62, 1.45, 0.4], "SHOES": [0.10, 0.62, 0.9], "BAG": [1.22, 1.15, 0.0]}      # height, how much fits in, turn
+	const VIEWS := {"HEADWEAR": [1.73, 0.92, 0.5], "TOP": [1.20, 1.15, 0.0], "BOTTOM": [0.62, 1.45, 0.4], "SHOES": [0.10, 0.62, 0.9], "BAG": [1.22, 1.15, 0.0],
+		"FRAME": [0.47, 1.30, 1.5 * PI + 0.12], "RIMS": [0.47, 1.30, 1.5 * PI + 0.12], "CRANKS": [0.30, 0.50, 1.5 * PI + 0.25], "TIRES": [0.47, 1.30, 1.5 * PI + 0.12], "CHAIN": [0.42, 0.80, 1.5 * PI + 0.12]}      # height, how much fits in, turn
 	get_viewport().scaling_3d_scale = 1.0
 	var root := Node3D.new()
 	add_child(root)
@@ -1377,18 +1406,22 @@ func wardrobe() -> void:                                    # or `wardrobe bag` 
 	var sheets := []                                      # [name, slot, which pieces]
 	for cat in VIEWS:
 		if not wanted in ["", cat.to_lower()]: continue
-		if Game.PARTS[cat].size() < 7: sheets.append([cat.to_lower(), cat, range(Game.PARTS[cat].size())])
+		if Game.PARTS[cat].size() < 7 or cat == "CHAIN": sheets.append([cat.to_lower(), cat, range(Game.PARTS[cat].size())])
 		else: for k in Game.kinds(cat).filter(func(t: String) -> bool: return only in ["", t]): sheets.append(["%s-%s" % [cat.to_lower(), k], cat, Game.variants(cat, k)])
 	for s in sheets:
 		var cat: String = s[1]
+		var part: bool = cat in Menu.CATS[Menu.BIKE]
+		var CELL := Vector2i(720, 500) if part else Vector2i(480, 560)
 		var sheet := Image.create(CELL.x * s[2].size(), CELL.y * 2, false, Image.FORMAT_RGB8)
 		for col in s[2].size():
 			var i: int = s[2][col]
-			var r := RiderRig.new()
+			var r: Node3D = BikeVisual.new() if part else RiderRig.new()
 			root.add_child(r)
 			r.setup({"TOP": 0, cat: i})
-			r.stand(0.0, 0.0, 0.0)
-			if cat != "BAG":
+			if part: r.roll(PI / 2 * BikeVisual.GEAR * 0.34 * 0.6, false)
+			if part: r.pose(0.0, 0.0)
+			else: r.stand(0.0, 0.0, 0.0)
+			if not cat in Menu.CATS[Menu.BIKE] + ["BAG"]:
 				r.parts.Bag.visible = false
 				r.lock_bag.visible = false
 			for back in 2:
@@ -1589,6 +1622,29 @@ func pocket() -> void:
 		r.free()
 		n += 1
 
+## The garage on BIKE, with everything on it changed once, and the rack open on every type that has variants.
+func parts() -> void:
+	var m := _menu(Menu.BIKE)
+	await frames(60)
+	await snap("parts-menu")
+	for cat in ["FRAME", "RIMS", "CRANKS", "TIRES"]:
+		m.row = Menu.CATS[Menu.BIKE].find(cat)
+		for k in Game.kinds(cat):
+			var some := Game.variants(cat, k)
+			m._wear(cat, some[-1])
+			await frames(20)
+			if k == Game.kinds(cat)[0]: await snap("parts-%s-row" % cat.to_lower())
+			m._open_rack()
+			m._browse(-1)
+			await frames(70)
+			await snap("parts-%s-%s" % [cat.to_lower(), k])
+			m.pick = -1
+			await frames(20)
+	m.row = Menu.CATS[Menu.BIKE].find("CHAIN")
+	m._wear("CHAIN", Game.PARTS.CHAIN.size() - 1)
+	await frames(20)
+	await snap("parts-chain")
+
 ## The clothes rack, unfolding and open on each kind of thing.
 func variants() -> void:
 	var m := _menu(Menu.FITS)
@@ -1710,3 +1766,155 @@ func bagrace(k: int) -> void:                                # bagrace_<city>: t
 		await snap("race-%d" % bag)
 		r.queue_free()
 		await frames(3)
+
+
+## The two cards before the film, eight pictures a second, all through.
+func credits() -> void:
+	var c := Credits.new()
+	add_child(c)
+	var was := 0
+	for k in int((Credits.LENGTH[0] + Credits.LENGTH[1]) * 8) + 1:
+		await snap("credits_%d_%03d" % [c.card, int(c.t * 100)])
+		var next := c.t + 0.125
+		was = c.card
+		while c.card == was and c.t < next and c.is_processing(): await get_tree().process_frame
+
+
+## The way into each city, or only the ones named: eight pictures.
+func flyover() -> void:
+	post()
+	for level in CityMap.LEVELS.size():
+		if not _wanted(level): continue
+		Game.level = level
+		var r := Race.new(false, true)
+		add_child(r)
+		var k := 0
+		for at in [0.45, 1.25, 1.8, 2.6, 3.0, 3.5, 3.9, 4.45]:
+			while r.fly and r.fly.t < at: await get_tree().process_frame
+			await snap("fly_%s_%d" % [CityMap.LEVELS[level], k])
+			k += 1
+		r.free()
+
+## Everybody talking at once: riding, just over the line, and over the results.
+func subtitles() -> void:
+	Game.level = 1
+	CityMap.load_level(1)
+	var r := await _stage(3, Vector2(-150, 0), 12.0)
+	for k in 3:
+		if k == 1:
+			r.over = true
+			r.player.place = 2
+			r.player.finish_time = 200.0
+		if k == 2: r.over_time = r.results_at() + 0.2
+		r.voices.hush = true
+		r.voices.captions = {"ann": ["RIDER DOWN! RIDER DOWN!", PixelUI.YEL, 9.0, true], "street": ["DRIVER: GET ON THE SIDEWALK!", Color("ffb03a"), 9.0, true]}
+		await _wait(4)
+		await snap("subtitles_%d" % k)
+
+
+## Somebody gets run over, from the side: a frame every so often until they walk on. Args: kind, 0 from the front or 1 from behind.
+func getup() -> void:
+	Game.level = 0
+	CityMap.load_level(0)
+	var kind := int(Game.args[2])
+	var r := await _stage(5, Vector2(12.5, -290))
+	r.crowd.resize(0)
+	r.traffic.visible = false
+	for b in r.bikes: b.visible = false
+	var q := Crowd.Ped.new()
+	q.kind = kind
+	q.block = 3
+	q.side = 3
+	q.t = 106.0
+	q.off = 2.5
+	q.want = 2.5
+	q.wear = 50
+	q.phone = 1 if kind in Crowd.RIGHT else -1
+	q.read = q.phone
+	q.pace = 1.4
+	q.wary = 99.0
+	q.facing = Vector2(0, -1)
+	q.tall = Crowd._meshes[kind][1]
+	r.crowd.target = 1
+	r.crowd.set_physics_process(false)
+	r.crowd.peds.append(q)
+	for b in r.bikes: b.set_physics_process(false)
+	r.set_process(false)
+	r.set_physics_process(false)
+	r.cam.fov = 40
+	for k in 48:
+		if k == 4:
+			q.fly = Vector3(0, 3, 4.0 if Game.args[3] == "0" else -4.0)
+			q.spin = 1.0 if Game.args[3] == "0" else -1.0
+			q.stay = 2.0
+			r.crowd._enter(q, Crowd.P.DOWN)
+		for i in 8 if k < 12 else (12 if k > 20 else 8): r.crowd._step(q, 1.0 / 60.0, false)
+		r.crowd._show()
+		r.cam.global_position = Vector3(q.pos.x - 5.2, 1.5, q.pos.y - 0.6)
+		r.cam.look_at(Vector3(q.pos.x, 0.95, q.pos.y))
+		await get_tree().process_frame
+		await snap("getup_%s_%s_%02d" % [Game.args[2], Game.args[3], k])
+
+
+## A car-free street mid-race, as you ride into it and along it: mall_barcelona. Add a start for the grid of a race that begins on one.
+func mall(level: int) -> void:
+	Game.level = level
+	CityMap.load_level(level)
+	var start := "start" in Game.args
+	for g in ([1] if start else range(1, CityMap.FINISH + 1)):
+		var a := CityMap.ROUTE[g - 1]
+		var b := CityMap.ROUTE[g]
+		var here := func(s: Array, ns: bool) -> bool: return s[0] == "MALL" and absf((a.x if ns else a.y) - s[1]) < 1.0 and absf((b.x if ns else b.y) - s[1]) < 1.0 and (a.y + b.y if ns else a.x + b.x) / 2.0 > s[2] and (a.y + b.y if ns else a.x + b.x) / 2.0 < s[3]
+		if not start and not CityMap.NS.any(here.bind(true)) and not CityMap.EW.any(here.bind(false)): continue
+		var r: Race
+		if start:
+			post()
+			r = Race.new(true)
+			add_child(r)
+		else: r = await _stage(g, a + CityMap.leg_dir(g) * 12.0, 12.0)
+		r.player.invuln = INF
+		for k in 8:
+			if k: await _wait(75)
+			await snap("mall_%s_%d_%d" % [CityMap.LEVELS[level], g, k])
+		r.queue_free()
+		await _wait(2)
+
+
+## Heads and shoulders in daylight: the six you can pick, each with the opponents who share that body behind them. Add dyed for hair in other colors.
+func lookalikes() -> void:
+	get_window().size = Vector2i(1920, 1080)
+	var root := Node3D.new()
+	add_child(root)
+	var env := Psx.environment(2)
+	root.add_child(env)
+	var sun := DirectionalLight3D.new()
+	sun.rotation = Vector3(-0.5, PI - 0.5, 0)
+	sun.light_energy = 0.9
+	root.add_child(sun)
+	var cam := Camera3D.new()
+	cam.fov = 26
+	root.add_child(cam)
+	for k in Rival.ROSTER.size():                                  # opponents first: whoever comes second must still look right
+		var o := Rival.outfit(k, Rival.DYES[k % Rival.DYES.size()] if "dyed" in Game.args else "")
+		_bust(root, o, Riders.ids().find(o.WHO), 1 + range(k).filter(func(j: int) -> bool: return Rival.ROSTER[j][1].WHO == o.WHO).size(), Rival.ROSTER[k][0])
+	for id in Riders.ids(): _bust(root, {"WHO": id, "HEADWEAR": Game.variants("HEADWEAR", "none")[0]}, Riders.ids().find(id), 0, "YOU: " + id.to_upper())
+	for row in Riders.ids().size():
+		cam.position = Vector3(2.0, 1.45 - row * 10.0, -6.2)
+		cam.look_at(cam.position + Vector3(0, 0, 6))
+		await frames(3)
+		await snap("lookalikes_%d_%s" % [row, Riders.ids()[row]])
+
+
+func _bust(root: Node3D, fit: Dictionary, row: int, col: int, called: String) -> void:
+	var r := RiderRig.new()
+	root.add_child(r)
+	r.setup(fit)
+	r.idle(0.0, {})
+	r.position = Vector3(3.9 - col * 0.95, -row * 10.0, 0)
+	var l := Label3D.new()
+	l.text = called
+	l.pixel_size = 0.0029
+	l.position = r.position + Vector3(0, 2.15, 0)
+	l.rotation.y = PI
+	l.no_depth_test = true
+	root.add_child(l)

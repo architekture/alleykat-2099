@@ -81,6 +81,15 @@ func wheels() -> void:
 			check(absf(gone[0] - due) < 0.7 and absf(gone[1] - due) < 0.7, "%s, %s: 12 m of road is %.1f rad; the front wheel does %.1f, the rear %.1f" % [Game.PARTS.RIMS[w][0], "bent" if worn > 0.0 else "straight", due, gone[0], gone[1]])
 			check(absf(skid[0] - due) < 0.7 and absf(skid[1]) < 0.01, "  in a skid the front does %.1f and the rear %.1f" % skid)
 		v.free()
+	var odd := BikeVisual.new()
+	add_child(odd)
+	odd.setup({"RIMS": Game.PARTS.RIMS.find_custom(func(o: Array) -> bool: return o[1] == "deep_odd")})
+	check(odd.wheel_f.mesh != odd.wheel_r.mesh, "the mismatched set has two different wheels")
+	odd.setup({"TIRES": Game.PARTS.TIRES.find_custom(func(o: Array) -> bool: return o[1] == "pink_logo")})
+	var tread := func(w: MeshInstance3D) -> Material: return w.get_surface_override_material(0)
+	check(tread.call(odd.wheel_f) == Psx.mat("tread#ff3a9a") and tread.call(odd.wheel_r) == Psx.mat("tread#38e8ff"), "and those tires are pink in front, aqua behind")
+	odd.free()
+	for i in Game.PARTS.CRANKS.size(): if not Game.GEAR.has(Game.kind("CRANKS", i)): check(false, "%s has no gear" % Game.PARTS.CRANKS[i][0])
 	boot(false, true)                                      # and in a race, on every bike
 	await until(func() -> bool: return r.countdown <= 0.0)
 	await ticks(120)
@@ -391,6 +400,18 @@ func _pick_rider(m: Menu) -> void:
 	check(m.row == first and looks.size() == ids.size(), "the list goes round, and nobody looks like anybody else")
 	check(Game.loadout == fit and not m.rig.combed, "nobody changed clothes, but hats are off for the photo")
 	m.hold = 0.0
+	for i in ids.size():                                          # they strike a pose, facing you, and then stand around
+		m._move(1)
+		var turned := 0.0
+		var posed := 0.0
+		var plain := m.rig._plain
+		for f in ceili(Poses.LENGTH[Game.rider] * 60) + 5:
+			await get_tree().process_frame
+			turned = maxf(turned, absf(angle_difference(m.rig.rotation.y, PI)))
+			if m._picked < Poses.LENGTH[Game.rider]: posed = maxf(posed, Poses.at(Game.rider, m._picked).k)
+		var signs := m.rig._signs.values().filter(func(o: Node3D) -> bool: return o.visible)
+		check(turned < 0.01 and posed == 1.0, "%s strikes a pose without turning round" % Game.rider)
+		check(m._picked >= Poses.LENGTH[Game.rider] and signs.is_empty() and m.rig.parts.Head.get_surface_override_material(m.rig._face()) == plain, "  and goes back to standing around")
 	m._move(1)
 	for i in 120: await get_tree().process_frame
 	check(m.rig.position.distance_to(Menu.CHART) < 0.01, "they stand at the chart")
@@ -457,7 +478,7 @@ func garage() -> void:
 					await get_tree().process_frame
 					stats[str(Game.stats(Game.loadout))] = true
 					looks[_look(m)] = true
-					if section == Menu.BIKE: continue
+					if many == 1 and section == Menu.BIKE: continue
 					m._open_rack()
 					if Game.PARTS[cat][first][1] == "none":
 						check(m.pick < 0, "NONE has no rack to open")
@@ -470,7 +491,8 @@ func garage() -> void:
 				if Game.loadout[cat] != first: check(false, "%s: variants of %s do not come round" % [cat, types[i]])
 			check(seen.size() == n, "%s: %d types, all %d pieces can be reached" % [cat, types.size(), n])
 			check(looks.size() == n, "%s: all %d options look different" % [cat, n])
-			check(stats.size() == (n if section == Menu.BIKE else 1), "%s options %s the stats" % [cat, "change" if section == Menu.BIKE else "leave alone"])
+			var rides: bool = section == Menu.BIKE and cat != "CHAIN"
+			check(stats.size() == (types.size() if rides else 1), "%s: %s" % [cat, "every type has its own stats, whatever the variant" if rides else "for show, the stats stay as they are"])
 			if section == Menu.FITS:
 				m._inspect()
 				for i in 50: await get_tree().process_frame
@@ -483,7 +505,7 @@ func garage() -> void:
 		m._swap(1)
 		m._wear("TOP", Game.variants("TOP", Game.kind("TOP", Game.loadout.TOP))[-1])      # any variant goes by the name of its type
 		names.append(Game.on_row("TOP"))
-	for cat in Menu.CATS[Menu.FITS]: check(Game.kinds(cat).all(func(k: String) -> bool: return Game.ON_ROW.has(k) and Game.KINDS.has(k)), cat + " goes by the name of its type")
+	for cat in Menu.CATS[Menu.FITS] + ["FRAME", "RIMS", "CRANKS", "TIRES"]: check(Game.kinds(cat).all(func(k: String) -> bool: return Game.ON_ROW.has(k) and Game.KINDS.has(k)), cat + " goes by the name of its type")
 	check(Game.kinds("BOTTOM") == ["cutoffs", "cargo", "work", "runner", "lycra"], "bottoms come round in order")
 	check(names == ["JUST A TEE", "GRAPHIC TEE", "VINTAGE TEE", "TANK TOP", "ZIP-UP HOODIE", "SURPLUS JACKET", "CYCLING JERSEY", "CYCLING WINDBREAKER"], "tops come round by type: " + ", ".join(names))
 	m.row = 4
@@ -561,6 +583,78 @@ func key(action: String) -> void:
 		Input.parse_input_event(e)
 		await ticks(2)
 
+## The game as it starts, but past the credits.
+func _switch_on() -> Node:
+	var main: Node = load("res://scenes/main.tscn").instantiate()
+	add_child(main)
+	main.screen.finished.emit()
+	return main
+
+## The two cards before the film: on their own, and skipped one at a time.
+func credits() -> void:
+	var main: Node = load("res://scenes/main.tscn").instantiate()
+	add_child(main)
+	var c: Credits = main.screen
+	var heard := {}
+	check(c._cells.all(func(q: Array) -> bool: return q[2] + Credits.FLIGHT < Credits.LEAN), "every piece of the logo is there before the last stroke leans on it")
+	check(Array(Credits.WORDS.split("")).all(func(l: String) -> bool: return Credits.LETTERS.has(l)), "a letter for everything it says")
+	var at := [-INF, INF]
+	while main.screen == c:
+		if c.card == 0:
+			if c._tyre.playing and c._tyre.volume_db > -20.0: heard.skid = true
+			if c._voice.playing: heard[c._voice.stream.resource_path.get_file()] = c._voice.bus
+			at = [maxf(at[0], -c._bike.position.z), minf(at[1], -c._bike.position.z)]
+		await ticks(1)
+	check(heard.size() == 2 and heard.has("skid") and heard.get("ann_logo_0.wav") == &"ANNOUNCER", "a skid, and the announcer: %s" % heard)
+	check(at[1] < -Credits.TALL * 0.9 and at[0] > Credits.TALL * 0.9, "the rider comes from off the picture and leaves it (%.1f to %.1f m)" % [at[1], at[0]])
+	check(main.screen is Film, "then the film")
+	main.free()
+	main = load("res://scenes/main.tscn").instantiate()
+	add_child(main)
+	await ticks(20)
+	await press(KEY_F11)
+	check(main.screen is Credits and main.screen.card == 0, "F11 is no reason to leave")
+	await press(KEY_SPACE)
+	check(main.screen is Credits and main.screen.card == 1, "a button: the next card")
+	await key("accept")
+	check(main.screen is Film, "another: the film")
+
+## Into each city from the garage.
+func flyover() -> void:
+	for i in CityMap.LEVELS.size():
+		Game.level = i
+		r = Race.new(false, true)
+		add_child(r)
+		var city: String = CityMap.LEVELS[i]
+		var bad := {}
+		var seen := [0, 0, 0]
+		var was := r.cam.global_transform
+		var jolt := 0.0
+		var said: String = r.voices._out.ann.stream.resource_path if r.voices._out.ann.stream else ""
+		while r.fly and seen[2] < 300:
+			await get_tree().process_frame
+			if not r.fly: break
+			if r.fly.shot < 0: continue
+			var shot: int = r.fly.shot
+			var c := r.cam.global_position
+			var at := Vector2(c.x, c.z)
+			seen[shot] += 1
+			if said == "" and r.voices._out.ann.stream: said = r.voices._out.ann.stream.resource_path
+			if c.y < CityMap.height(at) + 1.5: bad.underground = c
+			if shot == 2:
+				if c.y - CityMap.height(at) < 12.0 and r.city.map.blocked(at): bad["in a wall"] = c
+				if seen[2] > 1: jolt = maxf(jolt, c.distance_to(was.origin))
+				for k in r.traffic.near(at, 0.0):
+					var roof: float = (k.get_child(0) as MeshInstance3D).get_aabb().end.y
+					if absf((at - k.pos).dot(k.facing)) < k.hl and absf((at - k.pos).cross(k.facing)) < k.hw and c.y - CityMap.height(at) < roof + 0.1: bad["in a car"] = [k.kind, c]
+			was = r.cam.global_transform
+		check(said.get_file() == "ann_%s_0.wav" % city and seen.min() > 50 and bad.is_empty(), "%s: two sights and the way down (%s frames) %s" % [city, seen, bad])
+		check(r.countdown > 3.9 and r.time == 0.0 and r.bikes.all(func(b: Bike) -> bool: return b.state == Bike.S.GRID), "  nobody has started")
+		check(was.origin.distance_to(r.cam.global_position) < 0.6 and jolt < 3.0, "  no jump into the race (%.2f m, fastest %.1f m a frame)" % [was.origin.distance_to(r.cam.global_position), jolt])
+		await ticks(30)
+		check(r.countdown < 3.6, "  and the count begins")
+		r.free()
+
 func flow() -> void:
 	var picked := Game.level
 	for i in CityMap.LEVELS.size():                             # the workshop, opened with each city picked
@@ -576,8 +670,7 @@ func flow() -> void:
 		check(not floor_.is_empty() and absf(floor_.min()) < 0.01 and absf(floor_.max()) < 0.01, "%s: the workshop floor is level, under your feet (%s to %s m)" % [CityMap.LEVELS[i], floor_.min(), floor_.max()])
 		m.free()
 	Game.level = picked
-	var main: Node = load("res://scenes/main.tscn").instantiate()
-	add_child(main)
+	var main := _switch_on()
 	await ticks(20)
 	check(main.screen is Film, "boots to the film")
 	await press(KEY_F11)
@@ -619,6 +712,9 @@ func flow() -> void:
 	await ticks(20)
 	check(main.screen is Race, "R / Start starts the race")
 	r = main.screen
+	check(r.fly != null and r.countdown > 3.9, "with a look at the city first")
+	await key("pause")
+	check(r.fly == null and not get_tree().paused and not r.hud.paused, "a button skips that, even the pause button, which does nothing else")
 	check(r.rules == Game.DIFFICULTY[0][1] and r.traffic.target == Game.DIFFICULTY[0][1].traffic, "race uses the chosen difficulty")
 	check(r.player.build.FRAME == Game.loadout.FRAME, "race uses the garage bike")
 	await until(func() -> bool: return r.countdown == 0.0)
@@ -636,7 +732,7 @@ func flow() -> void:
 	check(r.over, "totaled bike shows results")
 	await key("accept")
 	await ticks(20)
-	check(main.screen is Race and main.screen != r, "race again reloads a fresh race")
+	check(main.screen is Race and main.screen != r and main.screen.fly == null, "race again reloads a fresh race, straight to the start")
 	await until(func() -> bool: return main.screen.countdown == 0.0)
 	await ticks(60)
 	r = main.screen
@@ -734,8 +830,7 @@ func tab(i: int) -> Vector2:
 
 ## Everything in the menu can be clicked, and nothing else happens when you do.
 func mouse() -> void:
-	var main: Node = load("res://scenes/main.tscn").instantiate()
-	add_child(main)
+	var main := _switch_on()
 	await ticks(20)
 	await click(Vector2(240, 135))
 	await ticks(20)
@@ -846,7 +941,9 @@ func mouse() -> void:
 	check(m.leave < 0 and m.page == "garage", "STAY")
 	await click(Vector2(384, 216))
 	await until(func() -> bool: return main.screen is Race, 60)
-	check(main.screen is Race, "and the big button starts the race")
+	check(main.screen is Race and main.screen.fly != null, "and the big button starts the race")
+	await click(Vector2(240, 135))
+	check(main.screen.fly == null, "a click skips the way in")
 	await ticks(30)
 	await press(KEY_ESCAPE)
 	check(get_tree().paused and main.screen.hud.paused, "paused")
@@ -948,8 +1045,7 @@ func fonts() -> void:
 		for k in [7, 9]: if PixelUI.width("ALLEYKAT", k, "logo") > 456: wide.append("logo at %d" % k)
 		check(wide.is_empty(), "%s fits everywhere %s" % [PixelUI.LOOKS[i][0], wide])
 	PixelUI.wear(0)
-	var main: Node = load("res://scenes/main.tscn").instantiate()
-	add_child(main)
+	var main := _switch_on()
 	await ticks(20)
 	for i in PixelUI.LOOKS.size():
 		await press(KEY_TAB)
@@ -966,8 +1062,7 @@ func press(k: Key) -> void:
 func binds() -> void:
 	check(Game.name_of(Game.binds.attack.key[0]) == "E" and Game.binds.attack.key.size() == 1, "U-lock defaults to E")
 	check(Game.name_of(Game.binds.pause.key[0]) == "ESC" and Game.binds.pause.key.size() == 1, "pause defaults to ESC")
-	var main: Node = load("res://scenes/main.tscn").instantiate()
-	add_child(main)
+	var main := _switch_on()
 	await ticks(20)
 	await press(KEY_ENTER)
 	await ticks(20)                                          # a new menu is deaf for a moment
@@ -977,15 +1072,15 @@ func binds() -> void:
 	await press(KEY_ENTER)
 	var m: Menu = main.screen
 	check(m.page == "controls" and m.section == Menu.OPTIONS, "the laptop opens the controls page")
-	for i in 4: await press(KEY_DOWN)                        # to the U-lock row
+	for i in 5: await press(KEY_DOWN)                        # to the U-lock row
 	await press(KEY_ENTER)
 	check(m.waiting > 0.0, "enter waits for a new input")
 	await press(KEY_G)
-	check(Game.binds.attack.key == ["k:%d" % KEY_G] and m.crow == 4, "keyboard: U-lock moved to G")
+	check(Game.binds.attack.key == ["k:%d" % KEY_G] and m.crow == 5, "keyboard: U-lock moved to G")
 	await ticks(20)
 	await press(KEY_ENTER)
 	await press(KEY_DOWN)                                    # an arrow is also skid's spare key and a menu key
-	check(Game.binds.attack.key[0] == "k:%d" % KEY_DOWN and "k:%d" % KEY_DOWN not in Game.binds.skid.key and m.crow == 4, "taking a spare key removes it from the other action")
+	check(Game.binds.attack.key[0] == "k:%d" % KEY_DOWN and "k:%d" % KEY_DOWN not in Game.binds.skid.key and m.crow == 5, "taking a spare key removes it from the other action")
 	await ticks(20)
 	await press(KEY_ENTER)
 	await press(KEY_Q)
@@ -1031,19 +1126,23 @@ func binds() -> void:
 	for c_ in [["old defaults move", {}, ["D-PAD UP"], ["A"], ["D-PAD DOWN"], ["X", "RB"]], ["what you chose stays", {"eat": [JOY_BUTTON_B], "aero": [JOY_BUTTON_Y]}, ["B"], ["Y"], ["D-PAD DOWN"], ["X", "RB"]],
 			["a button you gave to something else is left alone", {"attack": [JOY_BUTTON_A]}, ["D-PAD UP"], ["Y"], ["D-PAD DOWN"], ["A"]]]:
 		cfg = ConfigFile.new()
-		for a in Game.ACTIONS: cfg.set_value("controls", a + "_pad", Game.MOVED.get(a, Game.ACTIONS[a][2]))
+		for a in Game.ACTIONS:
+			if a != "hop": cfg.set_value("controls", a + "_pad", Game.MOVED[a][2] if a in Game.MOVED and Game.MOVED[a][1] == "pad" else Game.ACTIONS[a][2])
+		cfg.set_value("controls", "skid_key", Game.MOVED.skid[2])
 		for a in c_[1]: cfg.set_value("controls", a + "_pad", c_[1][a].map(func(n: int) -> String: return "b:%d" % n))
 		cfg.save(Game.save_path)
 		Game.reset_binds()
 		Game.load_settings()
 		check([pad.call("eat"), pad.call("aero"), pad.call("look_back"), pad.call("attack")] == c_.slice(2), "older saves: %s" % c_[0])
+		check(Game.binds.hop.key == ["k:%d" % KEY_SPACE] and Game.binds.skid.key == Game.ACTIONS.skid[1], "  and Space goes from the skid to the hop")
+		check(pad.call("hop").size() == 1 and not pad.call("hop")[0] in pad.call("eat") + pad.call("aero") + pad.call("attack"), "  which gets a button of its own: %s" % pad.call("hop")[0])
 	Game.reset_binds()
 	Game.rebind("eat", "b:%d" % JOY_BUTTON_A)                 # an old default, but chosen today
 	Game.reset_binds()
 	Game.load_settings()
 	check(pad.call("eat") == ["A"] and pad.call("aero") == ["D-PAD UP"], "and today's choices are not mistaken for old ones")
 	Game.reset_binds()
-	check(Game.name_of(Game.binds.attack.key[0]) == "E" and Game.binds.skid.key.size() == 3, "reset restores defaults")
+	check(Game.name_of(Game.binds.attack.key[0]) == "E" and Game.binds.skid.key.size() == 2, "reset restores defaults")
 
 ## The laptop: every slider moves its own sounds and nothing else, subtitles go off and on, and it is all remembered.
 ## Left alone it goes round like an arcade cabinet, any button gets you out, and none of it touches your things.
@@ -1051,8 +1150,7 @@ func attract() -> void:
 	Game.level = 3
 	Game.difficulty = 2
 	var mine := str([Game.level, Game.difficulty, Game.loadout, Game.binds, Game.volumes])
-	var main: Node = load("res://scenes/main.tscn").instantiate()
-	add_child(main)
+	var main := _switch_on()
 	main.screen.sync = false                                  # faster than the music
 	var rooms := []
 	var built := func(n: Node) -> void: if n is Menu: rooms.append(get_tree().physics_interpolation)
@@ -1186,8 +1284,7 @@ func demo() -> void:
 	check(rode / r.age / 60.0 > 0.55, "and is mostly on the bike")
 
 func options() -> void:
-	var main: Node = load("res://scenes/main.tscn").instantiate()
-	add_child(main)
+	var main := _switch_on()
 	await ticks(20)
 	await press(KEY_ENTER)
 	await ticks(20)                                          # a new menu is deaf for a moment
@@ -1250,10 +1347,15 @@ func options() -> void:
 	check(m.folder == "", "  and you come back to the desktop")
 	await press(KEY_DOWN)
 	await press(KEY_ENTER)
-	check(m.folder == "GAME" and m.settings() == ["DIFFICULTY", "BLOOD", "BACK"], "GAME has the difficulty and the blood")
+	check(m.folder == "GAME" and m.settings() == ["DIFFICULTY", "AERO", "BLOOD", "BACK"], "GAME has the difficulty, the tuck and the blood")
 	var hard := Game.difficulty
 	await press(KEY_D)
 	check(Game.difficulty != hard, "  D changes the difficulty")
+	await press(KEY_A)
+	await press(KEY_DOWN)
+	check(not Game.aero_toggle, "the tuck is for as long as you hold it to begin with")
+	await press(KEY_D)
+	check(Game.aero_toggle, "  and can be a toggle")
 	await press(KEY_A)
 	await press(KEY_DOWN)
 	check(Game.blood, "blood is on to begin with")
@@ -1303,7 +1405,7 @@ func draft() -> void:
 	boot()
 	axis(JOY_AXIS_TRIGGER_RIGHT, 1.0)
 	var got := {}
-	for gap in [INF, 1.5, 2.6, -99.0]:                        # alone, tucked in, just too far, riding alongside
+	for gap in [INF, 1.5, 3.5, 3.9, -99.0]:                   # alone, tucked in, just near enough, just too far, riding alongside
 		put(Vector2(-134, -1100), Vector2.DOWN, 3, 11.0)
 		p.draft = 0.0
 		var o: Bike = null
@@ -1323,8 +1425,9 @@ func draft() -> void:
 		if o:
 			r.bikes.erase(o)
 			o.queue_free()
+	check(got[3.5] > got[INF] * 1.08, "  and at 3.5 m on NORMAL")
 	check(got[1.5] > got[INF] * 1.08, "draft is faster: %.1f vs %.1f m/s alone" % [got[1.5], got[INF]])
-	check(absf(got[2.6] - got[INF]) < 0.2 and absf(got[-99.0] - got[INF]) < 0.4, "no draft at 2.6 m (%.1f) or side by side (%.1f)" % [got[2.6], got[-99.0]])
+	check(absf(got[3.9] - got[INF]) < 0.2 and absf(got[-99.0] - got[INF]) < 0.4, "no draft at 3.9 m (%.1f) or side by side (%.1f)" % [got[3.9], got[-99.0]])
 	put(Vector2(-134, -1100), Vector2.DOWN, 3, 11.0)             # and for real: ride up behind someone slower and sit there
 	var o := dummy(Vector2(-134, -1094), 9.0)
 	var n := 0
@@ -1490,17 +1593,23 @@ func drivers() -> void:
 	axis(JOY_AXIS_TRIGGER_RIGHT, 0.0)
 
 ## The first seven seconds of a race, up to the first corner, eight times over: nobody should meet a car before they have got going.
+## A start on a car-free street is full of people, and about 3% of riders run into one. That takes more starts to measure, and has a limit of its own.
 func grid() -> void:
 	var hits := []
+	var folk := []
 	var wrong := 0
 	var solid := 0
 	var riders := 0
-	for k in 8:
+	var busy := false
+	var k := -1
+	while k < (23 if busy else 7):
+		k += 1
 		seed(int(Game.args[1]) * 100 + k)
 		boot(false, true)
+		busy = range(r.crowd._malls, r.crowd._blocks.size()).any(func(b: int) -> bool: return r.crowd._blocks[b].has_point(CityMap.ROUTE[0]))
 		var names := {}
 		for b in r.bikes: names[b.racer] = true
-		var local: Array = Rival.ROSTER.filter(func(o: Array) -> bool: return o[6] == CityMap.LEVELS[Game.level])
+		var local: Array = Rival.ROSTER.filter(func(o: Array) -> bool: return o[5] == CityMap.LEVELS[Game.level])
 		if names.size() != Rival.FIELD or local.is_empty() or not names.has(local[0][0]): check(false, "ten different riders, the local among them: %s" % [names.keys()])
 		var d := CityMap.leg_dir(1)
 		var rt := Vector2(-d.y, d.x) * CityMap.side
@@ -1510,12 +1619,14 @@ func grid() -> void:
 			solid += int(r.city.map.push_out(b.pos, 0.5) != Vector2.ZERO)
 			for o in r.bikes: solid += int(o != b and o.pos.distance_to(b.pos) < 1.0)
 			b.event.connect(func(kind: String, data: Dictionary) -> void:
-				if kind in ["crash", "wrecked"] and data.get("kind", "") in ["CAR", "BUS", "REAR"]: hits.append("%s %.1f s" % [b.racer, r.time]))
+				if kind in ["crash", "wrecked"] and data.get("kind", "") in ["CAR", "BUS", "REAR"]: hits.append("%s %.1f s" % [b.racer, r.time])
+				if kind in ["crash", "wrecked"] and data.get("kind", "") == "PED": folk.append("%s %.1f s" % [b.racer, r.time]))
 		while r.time < 7.0: await get_tree().physics_frame
 		r.free()
 	print("  GRID %s: %d riders, %d over the line, %d hit by traffic: %s" % [CityMap.LEVELS[Game.level], riders, wrong, hits.size(), hits.slice(0, 8)])
 	check(wrong == 0 and solid == 0, "everyone lines up on their own side of the road, clear of walls and each other")
 	check(hits.size() <= riders * 0.02, "the start is clear of traffic (%d of %d riders hit in seven seconds)" % [hits.size(), riders])
+	check(folk.size() <= riders * (0.06 if busy else 0.04), "and of people (%d of %d ran into one) %s" % [folk.size(), riders, folk.slice(0, 6)])
 
 ## Everybody over the line at once, a few times over: sideways, clear of each other, and nobody in front of the camera.
 func finish() -> void:
@@ -1604,6 +1715,79 @@ func finish() -> void:
 	check(blocked == 0, "%d of 6 pictures spoilt by somebody in front" % blocked)
 	check(feet < 0.12, "a foot on the ground (%.0f cm off at worst)" % (feet * 100))
 
+## Cars in each other's bodywork near the player, over a whole race; and nothing solid stands where cars drive.
+func traffic() -> void:
+	boot()
+	p.ai = Rival.new(1.0, 0.0, 0.0)
+	r.traffic.target = r.rules.traffic
+	r.traffic.setup(r.city, p.pos)
+	var met := {}
+	var known := {}
+	var popped := []
+	var astray := 0
+	var t := 0
+	while t < 60 * 400 and p.racing():
+		await get_tree().physics_frame
+		t += 1
+		p.hp = 100.0
+		p.invuln = 1.0
+		for c in r.traffic.cars:
+			if Vector2(c.position.x, c.position.z).distance_to(c.pos) > 0.1: astray += 1
+			if t > 5 and not known.has(c.get_instance_id()) and r.traffic._seen(c.pos): popped.append("%s in at %s" % [c.kind, c.pos.round()])
+		var now := {}
+		for c in r.traffic.cars: now[c.get_instance_id()] = c.pos
+		for id in known:
+			if t > 5 and not now.has(id) and r.traffic._seen(known[id]): popped.append("one out at %s" % known[id].round())
+		known = now
+		if t % 6: continue
+		for c in r.traffic.near(p.pos, 100.0):
+			for o in r.traffic.near(c.pos, 7.0):
+				if o.get_instance_id() > c.get_instance_id() and _bumped(c, o) and not met.has([c, o]): met[[c, o]] = "%s and %s at %s" % [c.kind, o.kind, c.pos.round()]
+	check(p.place > 0, "round the course in %d s" % (t / 60))
+	check(astray == 0, "every car is drawn where it is (%d times not)" % astray)
+	check(popped.size() <= 8, "%d cars came or went in plain sight: %s" % [popped.size(), popped])
+	check(met.size() <= 12, "%d cars drove into each other: %s" % [met.size(), met.values()])
+
+func _bumped(a: Traffic.Car, b: Traffic.Car) -> bool:
+	for k in [[a, b], [b, a]]:
+		for u in [-0.92, -0.46, 0.0, 0.46, 0.92]: for v in [-0.85, 0.85]:
+			var d: Vector2 = k[0].pos + k[0].facing * k[0].hl * u + k[0].facing.orthogonal() * k[0].hw * v - k[1].pos
+			if absf(d.dot(k[1].facing)) < k[1].hl * 0.92 and absf(d.cross(k[1].facing)) < k[1].hw * 0.85: return true
+	return false
+
+## Landmarks that reach into a road at a rider's height where nothing stops you, and where.
+func _ghosts(c: City) -> Dictionary:
+	var out := {}
+	for m: MeshInstance3D in c.find_children("*", "MeshInstance3D", true, false).filter(func(q: Node) -> bool: return q.is_in_group("landmark")):
+		var f := m.global_transform * m.mesh.get_faces()
+		for i in range(0, f.size(), 3):
+			var a := f[i]
+			var g := CityMap.height(Vector2(a.x, a.z))
+			if minf(a.y, minf(f[i + 1].y, f[i + 2].y)) > g + 6.0 or maxf(a.y, maxf(f[i + 1].y, f[i + 2].y)) < g + 0.5: continue
+			var k := clampi(ceili(maxf(a.distance_to(f[i + 1]), a.distance_to(f[i + 2])) / 0.8), 1, 60)
+			for x in k + 1:
+				for y in k + 1 - x:
+					var p := a + (f[i + 1] - a) * x / k + (f[i + 2] - a) * y / k
+					var q := Vector2(p.x, p.z)
+					var up := p.y - CityMap.height(q)
+					if up > 0.5 and up < 3.0 and CityMap.on_road(q) and c.map.push_out(q, 0.35) == Vector2.ZERO: out[String(m.name)] = q.round()
+	return out
+
+## Things to bump into that reach into a street. Freeway pillars may: they stand between the two directions.
+func _strays(c: City) -> Array:
+	var there := {}
+	for k in c.map._hash: for s in c.map._hash[k]: there[s] = s if s is Rect2 else Rect2(s.x - s.z, s.y - s.z, s.z * 2.0, s.z * 2.0)
+	var stray := []
+	for ns in [true, false]:
+		for s in (CityMap.NS if ns else CityMap.EW):
+			if s[0] == "MALL": continue
+			var a := Vector2(s[1] - s[4] + 0.5, s[2])
+			var b := Vector2(s[1] + s[4] - 0.5, Traffic._end(s))
+			var road := Rect2(a, b - a) if ns else Rect2(a.y, a.x, b.y - a.y, b.x - a.x)
+			var middle := Rect2(s[1] - 1.5, s[2], 3.0, b.y - a.y) if ns else Rect2(s[2], s[1] - 1.5, b.y - a.y, 3.0)
+			for box in there.values(): if road.intersects(box) and not middle.encloses(box): stray.append("%s %s" % [s[0], box])
+	return stray
+
 func levels() -> void:                                     # all of them, or the ones named
 	for i in CityMap.LEVELS.size():
 		if Game.args.size() > 2 and CityMap.LEVELS[i] not in Game.args: continue
@@ -1633,6 +1817,10 @@ func levels() -> void:                                     # all of them, or the
 			was = y
 		check(step < 0.5, "%s: road from %d to %d m up, no steps in it" % [n, int(low), int(high)])
 		check(steep < {"tucson": 0.10, "sf": 0.27, "montreal": 0.14, "seattle": 0.26, "bogota": 0.21}.get(CityMap.LEVELS[i], 0.01), "%s: steepest grade %.1f%%" % [n, steep * 100.0])
+		var ghosts := _ghosts(c)
+		check(ghosts.is_empty(), "%s: no landmark stands in a road without something to bump into %s" % [n, ghosts])
+		var stray := _strays(c)
+		check(stray.is_empty(), "%s: nothing to bump into in the road %s" % [n, stray])
 		c.queue_free()
 	var heard := {}
 	var last := ""
@@ -1666,8 +1854,8 @@ func race() -> void:
 	while t < 60 * 420 and r.bikes.any(func(b: Bike) -> bool: return b.racing()):
 		await get_tree().physics_frame
 		fastest = maxf(fastest, p.speed())
-		var gain := maxf(p.fuel_top if p.fuel > 0.0 else 0.0, maxf(Bike.DRAFT_TOP * p.draft, 0.06 if p.boost > 0.0 else 0.0))
-		var limit := p.top * (1.0 + gain) * (1.0 + Bike.AERO_TOP * p.tuck) * (1.0 + clampf(-p._slope * 0.6, 0.0, 0.14))
+		var gain := maxf(p.fuel_top if p.fuel > 0.0 else 0.0, maxf(r.rules.pull * p.draft, 0.06 if p.boost > 0.0 else 0.0))
+		var limit := p.top * (1.0 + gain) * (1.0 + Bike.AERO_TOP * p.tuck) * (1.0 + clampf(-p._slope * 0.6, 0.0, 0.14)) * (1.0 + Bike.CLIMB * p.gear * clampf(p._slope / Bike.STEEP, -0.5, 1.0))
 		over = over + 1 if p.state == Bike.S.RIDE and p.vel.dot(p.forward()) > limit + 0.3 else 0      # a boost running out may exceed it for a moment
 		longest = maxi(longest, over)
 		if over in [30, 60, 90]:                               # what is going on when it does
@@ -1949,7 +2137,7 @@ func _overlap(a: MeshInstance3D, b: MeshInstance3D, only_a := "", only_b := "") 
 func _poke(rig: RiderRig) -> float:
 	var worst := 0.0
 	var to: Transform3D = rig.parts.Torso.global_transform.affine_inverse() * rig.parts.Pelvis.global_transform
-	var shirt: Array = _surfaces(rig.parts.Torso.mesh).filter(func(s: Array) -> bool: return not s[0].begins_with("skin"))[0]
+	var shirt: Array = _surfaces(rig.parts.Torso.mesh).filter(func(s: Array) -> bool: return not s[0].begins_with("skin") and s[0] != "neck")[0]
 	var hem := INF
 	for v in shirt[2]: hem = minf(hem, v.y)
 	for s in _surfaces(rig.parts.Pelvis.mesh):
@@ -1996,15 +2184,15 @@ func _fidgets(id: String) -> void:
 	var rig := RiderRig.new()
 	add_child(rig)
 	rig.setup(Game.outfit().merged({"WHO": id}, true))
-	for what in ["idle"] + Menu.CATS[Menu.FITS]:
+	for what in ["idle", "POSE"] + Menu.CATS[Menu.FITS]:
 		var limp := [0.0]
 		var jerk := _twitch(rig, 1080 if what == "idle" else 180, func(i: int) -> void:
-			rig.idle(i / 60.0, {} if what == "idle" else {what: smoothstep(0.0, 1.0, clampf(minf(i, 150 - i) / 60.0 * 2.4, 0.0, 1.0))})
+			rig.idle(i / 60.0, {} if what == "idle" else {what: i / 60.0} if what == "POSE" else {what: smoothstep(0.0, 1.0, clampf(minf(i, 150 - i) / 60.0 * 2.4, 0.0, 1.0))})
 			for s in ["L", "R"]:
 				var elbow: Transform3D = rig.parts["Forearm" + s].transform
 				var top: float = rig._shoulder(1 if s == "R" else 0).y
 				if (elbow * Vector3(0, -0.3, 0)).y < top: limp[0] = maxf(limp[0], elbow.origin.y - top), ["UpperArmL", "UpperArmR", "ForearmL", "ForearmR", "Head", "Torso"])
-		check(limp[0] < 0.03 and jerk[0] < (0.006 if what == "idle" else 0.015), "%s, %s: elbow at most %.1f cm above the shoulder with the hand hanging, no jerk (%.1f mm, %s)" % [id, what, limp[0] * 100, jerk[0] * 1000, jerk[1]])
+		check(limp[0] < 0.03 and jerk[0] < {"idle": 0.006, "POSE": 0.015}.get(what, 0.015), "%s, %s: elbow at most %.1f cm above the shoulder with the hand hanging, no jerk (%.1f mm, %s)" % [id, what, limp[0] * 100, jerk[0] * 1000, jerk[1]])
 	rig.free()
 
 ## How far any part strays from where it was heading, between two frames: [metres, which].
@@ -2047,24 +2235,30 @@ func clip() -> void:
 		var who := "%s, %s, %s" % [Game.option("TOP", build)[0], Game.option("BOTTOM", build)[0], Game.option("BAG", build)[0]]
 		var bare: bool = not rig.parts.has("Bag")
 		for sh in [] if bare else _surfaces(rig.parts.Bag.mesh):               # strap lies on the shirt, not in it
-			if sh[0].begins_with("strap") or sh[0].begins_with("buckle"):
+			if sh[0] == "strap" or sh[0].begins_with("buckle"):      # "strap#..." is its edges, which go down into the cloth
 				for v in sh[1]:
 					if v.z < 0.0:
 						for t in _surfaces(rig.parts.Torso.mesh):
 							if t[0] != "hoodie_grey_arm": note.call("strap in the chest", _depth(v, t), who)      # it does run under a hood
 		var modes := {"idle": {}}
+		for k: float in [0.04, 0.07, 0.10, 0.2, 0.35, 0.5, 0.65, 0.8, 0.85, 0.9, 0.95]: modes["posing %d%%" % (k * 100)] = {"POSE": Poses.LENGTH[him.WHO] * k}
 		for a in Menu.CATS[Menu.FITS]:
 			modes[a] = {a: 1.0}
 			for w in [0.25, 0.5, 0.75]: modes["%s %d%%" % [a, w * 100]] = {a: w}
 			for c in Menu.CATS[Menu.FITS]:
 				if a < c: modes["%s to %s" % [a, c]] = {a: 0.5, c: 0.5}
 		for mode in modes:
-			for f in (30 if mode == "idle" else (6 if mode in Menu.CATS[Menu.FITS] else 2)):
+			for f in (30 if mode == "idle" else 1 if "POSE" in modes[mode] else (6 if mode in Menu.CATS[Menu.FITS] else 2)):
 				rig.idle(f * (0.3 if mode == "idle" else 0.37), modes[mode])
 				for s in ["L", "R"]:
 					for part in ["Pelvis", "Torso", "ThighL", "ThighR", "Head"] + ([] if bare else ["Bag"]):
 						note.call("%s: hand %s in %s" % [mode, s, part], _overlap(rig.parts["Forearm" + s], rig.parts[part], "", "buckle" if part == "Bag" else ""), who)
 					if bare: note.call("%s: hand %s in the lock" % [mode, s], _overlap(rig.parts["Forearm" + s], rig.lock_bag), who)
+				if "POSE" in modes[mode]:                             # hands meet other hands and arms only here
+					for a in rig._signs.values():
+						for part in ["Head", "Torso"]: if a.visible: note.call("%s: fingers in %s" % [mode, part], _overlap(a, rig.parts[part]), who)
+					for part in ["ForearmL", "UpperArmL"]: note.call("%s: right arm in %s" % [mode, part], _overlap(rig.parts.ForearmR, rig.parts[part]), who)
+					note.call(mode + ": left arm in UpperArmR", _overlap(rig.parts.ForearmL, rig.parts.UpperArmR), who)
 				if bare: note.call(mode + ": lock in the back", _overlap(rig.lock_bag, rig.parts.Torso), who)
 				note.call(mode + ": hips through the shirt", _poke(rig), who)
 		for f in 4:
@@ -2154,7 +2348,10 @@ func streets() -> void:
 	boot()
 	var gates: Array = {"austin": [3, 5, 6], "tucson": [2, 3, 5], "sf": [1, 4]}.get(CityMap.LEVELS[Game.level], [1, 3, 6])
 	var quick := "quick" in Game.args                      # the check in run.sh: one street a city
-	if quick: gates = [1, 1, 1] if Game.level > 1 else [3, 3, 3]          # three goes, one is down to luck
+	if quick:
+		var g := 1 if Game.level > 1 else 3
+		gates.resize(clampi(ceili(1800.0 / CityMap.ROUTE[g].distance_to(CityMap.ROUTE[g - 1])), 3, 6))      # more goes on a short street, where one bad stretch of traffic decides
+		gates.fill(g)
 	var pace := {}
 	for style in (["road", "walk"] if quick else ["road", "walk", "hug"]):
 		for crowd in ([r.rules.crowd] if style == "road" else [0, r.rules.crowd]):
@@ -2265,3 +2462,554 @@ func crowd() -> void:
 		for k in 25: await get_tree().physics_frame
 		jumped += int(q.state == Crowd.P.HOP)
 	check(jumped > 4 and jumped < 36, "a jogger jumps clear some of the time (%d of 40)" % jumped)
+
+
+## The car-free streets on this city's route: full of people, with a way through that a rider can follow.
+func mall() -> void:
+	CityMap.load_level(Game.level)
+	var legs := 0
+	for g in range(1, CityMap.FINISH + 1):
+		var a := CityMap.ROUTE[g - 1]
+		var b := CityMap.ROUTE[g]
+		var ahead := []
+		var most := 0
+		var inside := 0
+		var seen := 0
+		var down := []
+		var off := []
+		var rides := 0
+		for go in 3:
+			seed(int(Game.args[1]) * 100 + go)
+			r = Race.new(true)
+			if g > 1: r.spot = {"at": CityMap.near_s(a) + 14.0, "speed": 11.0, "rows": []}
+			add_child(r)
+			p = r.player
+			var c := r.crowd
+			var piece := range(c._malls, c._blocks.size()).filter(func(k: int) -> bool: return [0.0, 0.25, 0.5].any(func(f: float) -> bool: return c._blocks[k].has_point(a.lerp(b, f)) and CityMap.leg_dir(g).dot(Vector2.RIGHT if c._blocks[k].size.x > c._blocks[k].size.y else Vector2.DOWN) != 0.0))
+			if piece.is_empty():
+				r.free()
+				break
+			var home: Rect2 = c._blocks[piece[0]]
+			for o in r.bikes: o.event.connect(func(kind: String, data: Dictionary) -> void:
+				if kind in ["crash", "wrecked"] and home.has_point(o.pos): (down if data.get("kind", "") == "PED" else off).append("%s %s" % ["YOU" if o == p else "", o.pos.round()]))
+			rides += r.bikes.size()
+			var t := 0
+			while t < 60 * 45 and p.gate <= g:
+				await get_tree().physics_frame
+				t += 1
+				if t % 30 or p.state != Bike.S.RIDE: continue
+				var here := c.peds.filter(func(q: Crowd.Ped) -> bool: return q.block >= c._malls and q.pos.distance_to(p.pos) < 90.0 and (q.pos - p.pos).dot(p.forward()) > 0.0)
+				var far := p.pos + CityMap.leg_dir(g) * 60.0
+				if p.pos.distance_to(CityMap.ROUTE[0]) > 90.0 and far.distance_to(CityMap.ROUTE[CityMap.FINISH]) > 90.0 and c._blocks.slice(c._malls).any(func(o: Rect2) -> bool: return o.has_point(far)): ahead.append(here.size())
+				most = maxi(most, here.size())
+				for q in here:
+					if q.block != piece[0] or q.stray or q.state != Crowd.P.WALK or q.clock < 3.0: continue
+					seen += 1
+					var side := 1 if home.size.y > home.size.x else 0
+					inside += int(absf(q.off - c._gap(q.block, q.t)) < c._room(q.block, q.t).x - 0.4)
+			r.free()
+		if rides == 0: continue
+		legs += 1
+		var usual: float = ahead.reduce(func(n: int, k: int) -> int: return n + k, 0) / maxf(1.0, ahead.size())
+		print("  MALL %s leg %d: %d people in the next 90 m, %d at most, %d of %d in the gap; of %d riders %d ran into one, %d fell some other way %s" % [CityMap.city, g, usual, most, inside, seen, rides, down.size(), off.size(), down])
+		if not ahead.is_empty(): check(usual >= 12 * r_mall(), "there is a crowd ahead")
+		check(inside <= seen * 0.04, "nearly everybody keeps out of the gap")
+		check(down.size() <= rides * 0.35, "most riders get through on their wheels")
+	check(legs > 0, "%d car-free streets on the way" % legs)
+
+
+func r_mall() -> float:
+	return Game.DIFFICULTY[Game.difficulty][1].mall
+
+
+## A pedestrian from walking to flat on the ground and back to walking: nothing about the pose ever jumps, and neither do they.
+func blend() -> void:
+	boot()
+	r.crowd.set_physics_process(false)
+	var on := 0
+	r.crowd.resize(r.rules.crowd)
+	for k in 10:
+		r.crowd.resize(r.rules.crowd)
+		on += r.crowd.peds.reduce(func(n: int, q: Crowd.Ped) -> int: return n + int(q.phone != 0), 0)
+	var share := float(on) / (10 * r.crowd.peds.size())
+	check(share > 0.5 and share < 0.85, "%d%% of them have their head in a phone" % roundi(share * 100.0))
+	for what in ["knocked over backwards", "knocked down from behind", "jumping clear", "turning round"]:
+		r.crowd.peds.clear()
+		var q := person_at(3, 3, 100.0)
+		q.phone = -1
+		q.read = -1.0
+		q.stay = 0.5
+		q.facing = Vector2.UP
+		var worst := {}
+		var was := {}
+		var path := []
+		for i in 900:
+			if i == 120:
+				if what == "jumping clear": r.crowd._hop(q, Vector2.RIGHT)
+				elif what == "turning round": r.crowd._about(q)
+				else:
+					q.fly = Vector3(0, 3, 6.0 if "backwards" in what else -6.0)
+					q.spin = 1.0 if "backwards" in what else -1.0
+					q.stay = 2.0
+					r.crowd._enter(q, Crowd.P.DOWN)
+			r.crowd._step(q, 1.0 / 60.0, i % 6 == 0)
+			if path.is_empty() or path[-1] != q.state: path.append(q.state)
+			var now := {"phone": q.read, "stride": q.go, "arms": q.panic, "knees": q.squat, "fist": q.rage, "tip": q.tip, "height": q.up, "turn": q.facing, "place": q.pos}
+			for k in now:
+				if was.has(k): worst[k] = maxf(worst.get(k, 0.0), was[k].distance_to(now[k]) if now[k] is Vector2 else absf(was[k] - now[k]))
+			was = now
+		var most := {"phone": 0.16, "stride": 0.09, "arms": 0.21, "knees": 0.06, "fist": 0.07, "tip": 0.06, "height": 0.08, "turn": 0.09, "place": 0.13}
+		check(worst.keys().all(func(k: String) -> bool: return worst[k] <= most[k]), "%s: no jumps %s" % [what, worst])
+		check(q.state == Crowd.P.WALK and q.read == -1.0 and q.go > 0.5 and q.tip == 0.0 and q.squat == 0.0 and q.rage == 0.0, "  and back to walking, on the phone %s" % [path])
+
+
+## The field: whose bodies they have, and in what colors.
+func rivals() -> void:
+	var women := [1, 4, 5, 7, 13]                                 # by their voices
+	var bodies := {}
+	var tones := {}
+	for k in Rival.ROSTER.size():
+		var o: Dictionary = Rival.ROSTER[k][1]
+		bodies[o.WHO] = true
+		tones[o.SKIN] = true
+		check(o.WHO in Riders.ids() and (o.WHO in ["sol", "mina", "odarka"]) == (k in women), "%s has the body for the voice: %s" % [Rival.ROSTER[k][0], o.WHO])
+	check(bodies.size() == Riders.ids().size() and tones.size() == Rival.ROSTER.size(), "%d bodies and %d skin tones between %d of them" % [bodies.size(), tones.size(), Rival.ROSTER.size()])
+	for k in 50:
+		var dyes := Rival.dyes(Rival.FIELD)
+		var bright := dyes.filter(func(c: String) -> bool: return c != "")
+		if bright.any(func(c: String) -> bool: return bright.count(c) > 1) or bright.size() != Rival.FIELD / 2: check(false, "half of them dye their hair, no two alike: %s" % [dyes])
+	for id in Riders.ids():
+		for hat in ["none", "cap", "helmet_hairnet"]:
+			var rig := RiderRig.new()
+			add_child(rig)
+			rig.setup({"WHO": id, "SKIN": "5e3a28", "HAIR": "28b8d8", "HEADWEAR": Game.variants("HEADWEAR", hat.get_slice("_", 0)).filter(func(i: int) -> bool: return Game.PARTS.HEADWEAR[i][1].begins_with(hat))[0]})
+			var plain := []
+			for m: MeshInstance3D in rig.find_children("*", "MeshInstance3D", true, false):
+				for s in m.mesh.get_surface_count():
+					var part: String = m.mesh.surface_get_material(s).resource_name
+					if part == "face" or part.begins_with("fro") or part.begins_with("hair_") or part.begins_with("buzz"):
+						var look: ShaderMaterial = m.get_surface_override_material(s)
+						if look.get_shader_parameter("dye") == null and look.get_shader_parameter("tint") == Color.WHITE: plain.append(m.name + "/" + part)
+			check(plain.is_empty(), "%s, %s: every hair is dyed %s" % [id, hat, plain])
+			rig.free()
+	Game.rider = "sol"
+	boot(false, true)
+	check(not r.player.build.has("SKIN") and not r.player.build.has("HAIR"), "you stay as you are")
+	var them := r.bikes.filter(func(b: Bike) -> bool: return b != p)
+	check(them.all(func(b: Bike) -> bool: return b.build.has("SKIN") and b.rig.who == b.build.WHO), "they all ride in bodies of their own")
+
+
+## Lightness of a skin tone, 0..100, and the four bands the field has to cover.
+func light(hex: String) -> float:
+	var c := Color(hex).srgb_to_linear()
+	return 116.0 * pow(0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b, 1.0 / 3.0) - 16.0
+
+
+func band(hex: String) -> String:
+	var l := light(hex)
+	return "deep" if l < 45.0 else ("brown" if l < 58.0 else ("medium" if l < 74.0 else "light"))
+
+
+func _skin_of(rig: RiderRig) -> Array:
+	var out := []
+	for m: MeshInstance3D in rig.find_children("*", "MeshInstance3D", true, false):
+		for s in m.mesh.get_surface_count():
+			if m.mesh.surface_get_material(s).resource_name in ["skin", "neck", "face", "arm"]: out.append(m.get_surface_override_material(s).get_shader_parameter("tint"))
+	return out
+
+
+## Nobody's skin rubs off on anybody else, nobody's face is painted lighter than the person it belongs to, and every field is a mixed one.
+func looks() -> void:
+	var men := []
+	var bands := {}
+	for go in 2:                                                  # the rivals dress first, then you do
+		Psx._mats.clear()
+		var wrong := []
+		for turn in ([0, 1] if go == 0 else [1, 0]):
+			for k in Rival.ROSTER.size():
+				if turn: continue
+				var o := Rival.outfit(k, Rival.DYES[k % Rival.DYES.size()])
+				var rig := RiderRig.new()
+				add_child(rig)
+				rig.setup(o)
+				var to := Riders.tint(o.WHO, o.SKIN)
+				if _skin_of(rig).any(func(c: Color) -> bool: return not c.is_equal_approx(to)): wrong.append(Rival.ROSTER[k][0])
+				rig.free()
+			for id in Riders.ids():
+				if not turn: continue
+				var rig := RiderRig.new()
+				add_child(rig)
+				rig.setup({"WHO": id})
+				if _skin_of(rig).any(func(c: Color) -> bool: return c != Color.WHITE): wrong.append("YOUR " + id.to_upper())
+				rig.free()
+		check(wrong.is_empty(), "everybody keeps their own skin, whoever gets dressed first %s" % [wrong])
+	var paled := []
+	var twins := []
+	for k in Rival.ROSTER.size():
+		var o: Dictionary = Rival.ROSTER[k][1]
+		var t := Riders.tint(o.WHO, o.SKIN)
+		if maxf(t.r, maxf(t.g, t.b)) > 1.12: paled.append("%s on %s" % [Rival.ROSTER[k][0], o.WHO])
+		if not bands.has(band(o.SKIN)): bands[band(o.SKIN)] = []
+		bands[band(o.SKIN)].append(Rival.ROSTER[k][0])
+		if not o.WHO in ["sol", "mina", "odarka"]: men.append(k)
+		for j in k:
+			var u: Dictionary = Rival.ROSTER[j][1]
+			if u.TOP == o.TOP or (u.WHO == o.WHO and absf(light(u.SKIN) - light(o.SKIN)) < 2.5): twins.append([Rival.ROSTER[j][0], Rival.ROSTER[k][0]])
+	check(paled.is_empty(), "no face is painted lighter than its owner %s" % [paled])
+	check(twins.is_empty(), "no two in the same top, or with the same body and the same skin %s" % [twins])
+	check(bands.size() == 4 and bands.values().all(func(a: Array) -> bool: return a.size() >= 3 and a.size() <= 6), "skin tones from deep to light, none of them rare: %s" % [bands])
+	var least := {"tones": 9, "bodies": 9, "women": 9, "darker half": 9}
+	for city in CityMap.LEVELS:
+		for go in 200:
+			var field := Rival.lineup(city, go % 17 - 1)          # -1 leaves nobody out
+			var t := {}
+			var b := {}
+			var dark := 0
+			for k in field:
+				t[band(Rival.ROSTER[k][1].SKIN)] = true
+				b[Rival.ROSTER[k][1].WHO] = true
+				dark += int(band(Rival.ROSTER[k][1].SKIN) in ["deep", "brown"])
+			var women := field.filter(func(k: int) -> bool: return not k in men).size()
+			for o in [["tones", t.size()], ["bodies", b.size()], ["women", women], ["darker half", dark]]: least[o[0]] = mini(least[o[0]], o[1])
+	check(least.tones >= 3 and least.bodies >= 5 and least.women >= 2 and least["darker half"] >= 3, "in 3200 fields, the least mixed one: %s" % [least])
+
+
+## Nobody rides off the edge of the world: everywhere a bike can get to is on a street, on the mountain road, or within 25 m of the paving.
+func edges() -> void:
+	for city in Game.args:
+		if not city in CityMap.LEVELS: continue
+		CityMap.load_level(CityMap.LEVELS.find(city))
+		var c := City.new()
+		add_child(c)
+		c.build()
+		var near := {}                                            # 5 m squares with paving within 25 m
+		for r: Rect2 in c._paved:
+			var g := r.grow(25.0)
+			for x in range(floori(g.position.x / 5.0), ceili(g.end.x / 5.0)): for y in range(floori(g.position.y / 5.0), ceili(g.end.y / 5.0)): near[Vector2i(x, y)] = true
+		var start := Vector2i(CityMap.ROUTE[0].round())
+		var seen := {start: true}
+		var todo := [start]
+		var at := 0
+		var out := Vector2.INF
+		while at < todo.size() and out == Vector2.INF:
+			var q: Vector2i = todo[at]
+			at += 1
+			for d in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+				var w: Vector2i = q + d
+				if seen.has(w): continue
+				seen[w] = true
+				var p := Vector2(w)
+				if c.map.push_out(p, Bike.RADIUS).length() > 0.3: continue
+				if not near.has(Vector2i((p / 5.0).floor())) and not CityMap.on_rail(p) and not CityMap.on_road(p): out = p
+				todo.append(w)
+		check(out == Vector2.INF and todo.size() > 200000, "%s: no way out, %d square metres to ride%s" % [city, todo.size(), "" if out == Vector2.INF else ", but there is one at %s" % out])
+		c.free()
+
+
+## Every junction in every city: turning late, wide or tight is not the wrong way, turning back is, and no way round a corner misses the gate.
+func signs() -> void:
+	for i in CityMap.LEVELS.size():
+		CityMap.load_level(i)
+		var bad := []
+		for off in [-8.0, 0.0, 8.0]:                                # along the whole route
+			var g := 1
+			var s := 2.0
+			while s < CityMap.gate_line_s - 2.0:
+				var at: Array = CityMap.line_point(s)
+				var p: Vector2 = at[0] + Vector2(-at[1].y, at[1].x) * off
+				while g < CityMap.FINISH and CityMap.past_gate(p, g): g += 1
+				if CityMap.wrong_way(p, at[1], g): bad.append("%d m along, %+d m to the side" % [s, off])
+				s += 2.0
+			if g != CityMap.FINISH: bad.append("%d gates of %d" % [g - 1, CityMap.FINISH - 1])
+		for g in range(1, CityMap.FINISH):
+			var c: Vector2 = CityMap.ROUTE[g]
+			var a := CityMap.leg_dir(g)
+			var b := CityMap.leg_dir(g + 1)
+			for w in range(-25, 31): if CityMap.wrong_way(c + a * w, a, g + 1): bad.append("gate %d, %d m past the turn" % [g, w])
+			for w in [30.0, 45.0]: if not CityMap.past_gate(c + b * w + a * 7.0, g): bad.append("gate %d, cut to %d m after it" % [g, w])
+			if CityMap.past_gate(c - a * 40.0, g): bad.append("gate %d counts too soon" % g)
+			var half: Vector2 = CityMap.ROUTE[g].lerp(CityMap.ROUTE[g + 1], 0.5)
+			if c.distance_to(half) > 46.0 and not CityMap.on_rail(half) and not CityMap.wrong_way(half, -b, g + 1): bad.append("gate %d, turning back after it" % g)
+		check(bad.is_empty(), "%s: %d gates, none can be missed, and WRONG WAY only when it is %s" % [CityMap.LEVELS[i], CityMap.FINISH - 1, bad.slice(0, 6)])
+
+
+## Put anywhere, by a reset or anything else, a bike is on the road and not under or over it.
+func grounded() -> void:
+	for city in ["sf", "bogota", "montreal", "tucson", "seattle"]:
+		if r: r.free()
+		Game.level = CityMap.LEVELS.find(city)
+		boot()
+		await ticks(5)
+		var off := 0.0
+		for g in range(1, CityMap.FINISH + 1):
+			for back in 3:                                            # on the way to this gate, and further on than it, having missed it
+				var k := mini(g + back, CityMap.FINISH)
+				var d := CityMap.leg_dir(k)
+				put(CityMap.ROUTE[k - 1].lerp(CityMap.ROUTE[k], 0.6), d if back != 1 else -d, g, 12.0)
+				if back: p.respawn()
+				for i in 12:
+					await get_tree().physics_frame
+					off = maxf(off, absf(p.position.y - CityMap.height(p.pos)))
+		check(off < 0.3, "%s: never more than %.2f m off the ground, resets and all" % [city, off])
+
+
+## The workshop floor is level. The race that starts from it has its hills all the same, in the city the menu opened on too, and the mountain road starts where the town ends.
+func seam() -> void:
+	for i in CityMap.LEVELS.size():
+		if CityMap.info(i).HILLS.is_empty(): continue
+		Game.level = i
+		var m := Menu.new()
+		m.page = "garage"
+		add_child(m)
+		await get_tree().process_frame
+		m.free()
+		r = Race.new()
+		add_child(r)
+		var top: float = CityMap.ROUTE.map(func(q: Vector2) -> float: return CityMap._ground(q)).max()
+		var step := 0.0
+		for k in range(1, CityMap.line.size()):
+			step = maxf(step, absf(CityMap.height(CityMap.line[k]) - CityMap.height(CityMap.line[k - 1])))
+		check(CityMap.hilly and top > 5.0, "%s: straight from the garage, the town still has its hills (%d m)" % [CityMap.city, top])
+		check(step < 1.6, "%s: no step in the road from the start to the finish (%.2f m in 4 m at most)" % [CityMap.city, step])
+		r.free()
+		r = null
+
+
+## The slipstream reaches further, and pulls harder, the easier it is. For you: the others always get the same.
+func slipstream() -> void:
+	var got := []
+	for k in 3:
+		Game.difficulty = k
+		if r: r.free()
+		boot()
+		var far := 0.0
+		for gap in [2.2, 2.6, 3.5, 3.9, 5.8, 6.2]:
+			put(Vector2(-134, -1100), Vector2.DOWN, 3, 11.0)
+			var o := dummy(p.pos + Vector2(0, Bike.LENGTH + gap), 11.0)
+			await get_tree().physics_frame
+			if p.drafting == o: far = gap
+			r.bikes.erase(o)
+			o.queue_free()
+		got.append([far, r.rules.pull])
+		var a := dummy(Vector2(-134, -900), 11.0)
+		a.ai = Rival.new(1.0, 0.0, 0.0)
+		check(a._rule("draft", Bike.DRAFT_GAP) == Bike.DRAFT_GAP and a._rule("pull", Bike.DRAFT_TOP) == Bike.DRAFT_TOP, "%s: a rival's slipstream is always the same" % Game.DIFFICULTY[k][0])
+	check(got == [[5.8, 0.20], [3.5, 0.17], [2.2, 0.14]], "yours reaches 6, 3.7 and 2.4 m, for 20, 17 and 14%%: %s" % [got])
+
+
+## Hold it, or press it on and off.
+func tuck() -> void:
+	boot()
+	axis(JOY_AXIS_TRIGGER_RIGHT, 1.0)
+	for toggle in [false, true]:
+		Game.aero_toggle = toggle
+		p.aero = false
+		put(Vector2(-134, -1100), Vector2.DOWN, 3, 11.0)
+		hold(KEY_SHIFT, true)
+		await ticks(40)
+		check(p.tuck > 0.9, "%s: down on the bars" % ("toggle" if toggle else "hold"))
+		hold(KEY_SHIFT, false)
+		await ticks(40)
+		check((p.tuck > 0.9) == toggle, "  let go: %s" % ("still down" if toggle else "up again"))
+		if toggle:
+			hold(KEY_SHIFT, true)
+			await ticks(40)
+			hold(KEY_SHIFT, false)
+			check(p.tuck < 0.1, "  press again: up")
+			hold(KEY_SHIFT, true)
+			await ticks(2)
+			hold(KEY_SHIFT, false)
+			p.crash("WALL", Vector2.UP, 3.0)
+			check(not p.aero, "  a crash sits you up for good")
+	Game.save_settings()
+	Game.aero_toggle = false
+	Game.load_settings()
+	check(Game.aero_toggle, "and it is remembered")
+	Game.aero_toggle = false
+	axis(JOY_AXIS_TRIGGER_RIGHT, 0.0)
+
+
+## Small rings up, big rings along and down. Ridden, not calculated.
+func gears() -> void:
+	var v := {}
+	for ring in 3:
+		for hill in ["flat", "up", "down"]:
+			Game.loadout.CRANKS = ring
+			Game.level = CityMap.LEVELS.find("austin" if hill == "flat" else "sf")
+			if r: r.free()
+			boot()
+			axis(JOY_AXIS_TRIGGER_RIGHT, 1.0)
+			if hill == "flat": put(Vector2(-134, -1100), Vector2.DOWN, 3, 11.0)
+			else: put(Vector2(-484, -448 if hill == "up" else -290), Vector2.DOWN, 4, 11.0)
+			var last := 0.0
+			for i in 330:
+				await get_tree().physics_frame
+				if hill == "flat": last = p.speed()
+				elif absf(p._slope) > (0.17 if hill == "up" else 0.11): last = p.speed()
+			v[[ring, hill]] = last
+	var ratio := func(hill: String) -> float: return v[[0, hill]] / v[[2, hill]]
+	print("  46T / 48T / 53T: ", v)
+	check(ratio.call("up") > 1.05 and ratio.call("up") < 1.12, "46T climbs %.0f%% faster than 53T" % ((ratio.call("up") - 1.0) * 100.0))
+	check(ratio.call("flat") < 0.97 and ratio.call("down") < 0.95, "and is slower on the flat (%.2f) and downhill (%.2f)" % [ratio.call("flat"), ratio.call("down")])
+	check(v[[1, "up"]] < v[[0, "up"]] and v[[1, "up"]] > v[[2, "up"]], "48T is in between")
+	axis(JOY_AXIS_TRIGGER_RIGHT, 0.0)
+
+
+## Whatever is lying in the road has to be hopped over: bikes, and people.
+func hops() -> void:
+	var wave := func(hold: int) -> Dictionary:                     # one jump on the flat, with the button down for so many ticks
+		put(Vector2(0, -600), Vector2.DOWN, 3, 12.0)
+		p.balance = 100.0
+		Input.action_press("hop")
+		var out := {"high": 0.0, "long": 0, "h": p.heading, "shadow": 0.0, "nose": 0.0, "level": 0.0, "drop": 0.0}
+		var last := 0.0
+		for i in 40:
+			if i == hold: Input.action_release("hop")
+			await get_tree().physics_frame
+			out.high = maxf(out.high, p.position.y - CityMap.height(p.pos))
+			out.shadow = maxf(out.shadow, absf((p.transform * p._shadow.transform.origin).y - p._level - p._shadow_up) + absf((p.transform.basis * p._shadow.basis).y.y - 1.0))
+			out.long += int(p.hop)
+			out.drop = maxf(out.drop, last - p.air())
+			last = p.air()
+			if i == 1: out.first = p.air()
+			out.nose = maxf(out.nose, absf(p.basis.z.y))
+			if p.hop and p._top > 0.0 and p._hop_t > 0.2: out.level = maxf(out.level, absf(p.basis.z.y))
+		return out
+	for k in 3:
+		Game.difficulty = k
+		if r: r.free()
+		boot()
+		r.city.map._hash.clear()
+		var id: String = Game.DIFFICULTY[k][0]
+		var o: Bike = r._add_bike("LYING", Game.outfit())
+		if k == 0:
+			o.place_at(Vector2(200, -600), 0.0)
+			var one: Dictionary = await wave.call(4)
+			check(one.high < 0.45 and one.long in range(14, 18) and one.first > 0.05 and one.shadow < 0.01, "a tap leaves the ground at once, is %.2f m high and takes %.2f s, and the shadow stays down" % [one.high, one.long / 60.0])
+			check(one.nose > 0.03 and one.nose < 0.12 and one.level < 0.005, "  the front wheel leads by %.0f degrees at most, and both land together" % rad_to_deg(asin(one.nose)))
+			check(p.balance < 80.0 and p.balance > 60.0 and p.speed() > 9.0, "  it costs balance (%d left)" % p.balance)
+			Input.action_press("hop")
+			await ticks(2)
+			Input.action_release("hop")
+			while p.hop: await get_tree().physics_frame
+			var low := INF
+			var back := 0.0
+			for i in 40:
+				await get_tree().physics_frame
+				var y: float = p.rig._shoulder(1).y
+				if y < low: back = 0.0
+				low = minf(low, y)
+				back = maxf(back, y - low)
+			check(back > 0.12 and back < 0.30, "  the legs take the landing, and push back up %.0f cm" % (back * 100.0))
+			var got := []
+			for t in range(1, 25): got.append(await wave.call(t))
+			var highs := got.map(func(o_: Dictionary) -> float: return snappedf(o_.high, 0.01))
+			var longs := got.map(func(o_: Dictionary) -> int: return o_.long)
+			var rising := range(1, got.size()).all(func(n: int) -> bool: return highs[n] >= highs[n - 1] and longs[n] >= longs[n - 1] - 1)
+			check(rising and highs[-1] == 0.8 and longs[-1] in range(35, 38) and highs[7] < 0.65 and longs[7] < 26 and got.all(func(o_: Dictionary) -> bool: return o_.drop < 0.15), "  the longer you hold on, the higher and longer: %s m, %s ticks" % [highs, longs])
+			put(Vector2(0, -600), Vector2.DOWN, 3, 12.0)
+			Input.action_press("hop")
+			await ticks(2)
+			Input.action_release("hop")
+			while p._top == 0.0 or p._hop_t < p._top + p._fall - 0.05: await get_tree().physics_frame
+			Input.action_press("hop")
+			await ticks(2)
+			Input.action_release("hop")
+			await ticks(8)
+			check(p.hop and p._hop_t < 0.2, "  pressed just before touching down, it goes up again")
+			await ticks(40)
+		var ride := func(v: float, early: float, across: bool, them := 0) -> Dictionary:      # early: seconds before we get there that we jump, or -1. them: 0 a bike, 1 a person
+			var at := Vector2(0, -560)
+			o.state = Bike.S.DOWN if them == 0 else Bike.S.GRID
+			o.place_at(at if them == 0 else Vector2(200, -600), PI / 2 if across else 0.0)
+			o.stage = -100.0
+			o._tumble = 5.0
+			r.crowd.peds.clear()
+			if them == 1:
+				at = r.crowd._blocks[0].get_center()
+				var q := Crowd.Ped.new()
+				q.pos = at
+				q.state = Crowd.P.DOWN
+				q.tip = 1.0
+				q.clock = 1.0
+				q.stay = 100.0
+				r.crowd.peds.append(q)
+			var start := at + Vector2(0, -(v * 1.0 + 1.3))
+			p.state = Bike.S.RIDE
+			p.hp = 100.0
+			p.invuln = 0.0
+			p.balance = 100.0
+			p.crashes = 0
+			p._under.clear()
+			put(start, Vector2.DOWN, 3, v)
+			axis(JOY_AXIS_TRIGGER_RIGHT, clampf(v / p.top, 0.0, 1.0))
+			var slow := v
+			for i in 100:
+				p.vel = Vector2.DOWN * maxf(p.speed(), 0.0) if p.state == Bike.S.RIDE else p.vel
+				if early >= 0.0 and i == int((1.0 - early) * 60.0): Input.action_press("hop")
+				if early >= 0.0 and i == int((1.0 - early) * 60.0) + 6: Input.action_release("hop")      # a tap
+				await get_tree().physics_frame
+				slow = minf(slow, p.speed())
+				if p.pos.y > at.y + 2.5 or p.crashes > 0: break
+			axis(JOY_AXIS_TRIGGER_RIGHT, 0.0)
+			Input.action_release("hop")
+			return {"down": p.crashes > 0, "v": slow}
+		for them in 2:
+			var what := "a person" if them else "a bike"
+			var hit: Dictionary = await ride.call(11.0, -1.0, false, them)
+			if k == 0: check(not hit.down and hit.v < 8.5, "%s: %s in the road costs speed (%.1f of 11 m/s left), and does not put you down" % [id, what, hit.v])
+			else: check(hit.down, "%s: riding into %s puts you down" % [id, what])
+			var over: Dictionary = await ride.call(11.0, 0.12, false, them)
+			check(not over.down and over.v > 9.5, "  a hop clears it")
+			var slow_: Dictionary = await ride.call(3.0, -1.0, false, them)
+			check(not slow_.down, "  and so does walking pace")
+		if k == 1:
+			var good := []
+			for i in 13:
+				var e := i * 0.05
+				var a: Dictionary = await ride.call(12.0, e, true)
+				if not a.down: good.append(e)
+			check(good.size() >= 5, "  with a tap, you can jump anywhere from %.2f to %.2f s before it" % [good[0], good[-1]])
+		p.state = Bike.S.RIDE                                      # and the other way round: somebody rides into yours
+		o.is_player = false
+		o.place_at(Vector2(0, -575), PI)
+		o.state = Bike.S.RIDE
+		o.vel = Vector2.DOWN * 11.0
+		o.gate = 3
+		p.crashes = 0
+		put(Vector2(0, -562), Vector2.DOWN, 3)
+		p.state = Bike.S.DOWN
+		p.stage = -100.0
+		p._tumble = 5.0
+		var had := p.bars
+		await until(func() -> bool: return o.crashes > 0, 150)
+		check(o.crashes > 0 and p.bars - had == int(k == 1), "%s: a rival falls over your bike, %s" % [id, "and that is your takedown" if k == 1 else "for nothing"])
+		o.crashes = 0
+	put(Vector2(0, -600), Vector2.DOWN, 3, 11.0)
+	p.state = Bike.S.RIDE
+	p.pass_over(p, true, true)
+	await ticks(2)
+	check(p.state == Bike.S.RIDE, "what has only just gone down is in nobody's way yet")
+
+
+## Drawn between physics steps on fast screens, in the first race and after a restart, without anybody streaking in from somewhere else.
+func fluid() -> void:
+	var main := _switch_on()
+	await ticks(10)
+	for go in 2:
+		main.race(true)
+		await until(func() -> bool: return main.screen is Race and not main._busy and main.screen.age > 1.0)
+		await ticks(10)
+		check(get_tree().physics_interpolation, "%s: smoothing is on" % ("after a restart" if go else "first race"))
+		var q: Race = main.screen
+		check(([q.cam, q.crowd, q.blood, q.city] + q.city.get_children()).all(func(n: Node) -> bool: return not n.is_physics_interpolated()), "  not for what moves every frame anyway, or not at all")
+		check((q.bikes + q.traffic.cars).all(func(n: Node) -> bool: return n.is_physics_interpolated()), "  but for every rider and car")
+		check(q.traffic.cars.all(func(c: Traffic.Car) -> bool: return Vector2(c.position.x, c.position.z).distance_to(c.pos) < 0.1), "  no car is drawn on its way in from nowhere")
+	main.menu("garage")
+	await ticks(5)
+	check(not get_tree().physics_interpolation, "and it is off in the garage")
+	main.free()
+	get_tree().physics_interpolation = true
+	r = Race.new()
+	add_child(r)
+	check(not get_tree().physics_interpolation, "and while a city is built, or its landmarks are drawn in the middle of the map (tests/shots.gd drawn)")

@@ -102,7 +102,7 @@ static func place(city: String, leg: int, along: float) -> float:
 
 static func local(city: String) -> int:
 	for i in Rival.ROSTER.size():
-		if Rival.ROSTER[i][6] == city: return i
+		if Rival.ROSTER[i][5] == city: return i
 	return 0
 
 
@@ -131,12 +131,7 @@ func _ready() -> void:
 	l.add_child(ui)
 	add_child(l)
 	card = CARDS[0][1]
-	get_tree().physics_interpolation = true                 # riders move 60 times a second; the camera, on most screens, twice as often
 	if sync: Game.music("intro", false)
-
-
-func _exit_tree() -> void:
-	get_tree().physics_interpolation = false
 
 
 func _process(dt: float) -> void:
@@ -202,8 +197,6 @@ func _load(scene: int) -> void:
 	race.spot = {"at": at, "speed": fast, "rows": {"race": PACK, "cruise": FRIENDS, "finish": CHASE}[kind]}
 	add_child(race)
 	move_child(race, 0)
-	race.cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF      # we move it every frame ourselves
-	race.crowd.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF       # it draws people in whatever order it finds them: nothing to blend between
 	who = race.player
 	race.player.invuln = INF
 	race.player.ai.upright = true                            # sits up, so you can see who it is
@@ -252,10 +245,13 @@ func _cut(cut: Array) -> void:
 
 
 ## Take away the cars that would end up between us and the riders, or on top of us: our side of the road, and the side streets we are about to cross.
-## And whatever is about to run into one of them:
+## And whatever is about to run into one of them, or into a camera swinging round over the other lane:
 ## the star cannot fall, and would bounce off a bus. On a cut nobody sees them go. The rest of the oncoming traffic stays.
 func _clear_road(behind: float, ahead: float) -> void:
 	var paths := race.bikes.filter(func(o: Bike) -> bool: return o.state == Bike.S.RIDE).map(_path)
+	if shot == "orbit":
+		var ride := _path(who)
+		paths.append(range(ride.size()).map(func(i: int) -> Vector2: return ride[i] + _round(minf(i * 0.1 / (_long * BAR), 1.0), _rail(_s + who.speed() * i * 0.1)[1])))
 	for c in race.traffic.cars.duplicate():
 		if shot.begins_with("pose") and c.pos.distance_to(who.pos) < 130.0:      # nobody drives through the last picture, from any side: it stays up for 5 seconds, behind the logo
 			race.traffic.cars.erase(c)
@@ -383,8 +379,8 @@ func _shoot(k: float) -> void:
 			race.cam.transform = Transform3D(Basis.looking_at(Vector3.DOWN + f * 0.12, f.rotated(Vector3.UP, z * lerpf(0.75, 0.25, k))), here + f * 1.5 + Vector3.UP * lerpf(7.0, 4.5, k))
 		# on the road
 		"orbit":
-			var a := atan2(-along.x, -along.y) + z * lerpf(2.5, 0.45, e)
-			_aim(_clear(me + Vector3(-sin(a), 0, -cos(a)) * lerpf(3.8, 2.5, e) + Vector3.UP * lerpf(1.4, -0.35, e), me), me + Vector3.UP * lerpf(0.0, 0.1, e), 58.0, 0.12 * z)
+			var off := _round(k, along)
+			_aim(_clear(me + Vector3(off.x, 0, off.y) + Vector3.UP * lerpf(1.4, -0.35, e), me), me + Vector3.UP * lerpf(0.0, 0.1, e), 58.0, 0.12 * z)
 		"dolly": _aim(_over(s + lerpf(-1.6, 2.0, k), lat - CityMap.side * 2.5, 0.5), me - Vector3.UP * 0.1, 62.0, 0.14 * z)
 		"lead": _aim(_over(s + lerpf(4.0, 2.3, k), lat + 0.8 * z, 0.4), me, 64.0, -0.16 * z)
 		"curb": _aim(_spot, me, 66.0, 0.2 * z)
@@ -396,6 +392,13 @@ func _shoot(k: float) -> void:
 			var a := b.heading + _turn
 			var at := here + Vector3.UP * 0.9
 			_aim(at + Vector3(-sin(a), 0, -cos(a)) * (2.5 - 0.5 * k) + Vector3.UP * [-0.5, 0.7, -0.3][i], at + Vector3.UP * 0.1, 56.0, [0.25, -0.2, 0.18][i])
+
+
+## Where the orbiting camera is, seen from the rider: from behind them round to the front.
+func _round(k: float, along: Vector2) -> Vector2:
+	var e := smoothstep(0.0, 1.0, k)
+	var a := atan2(-along.x, -along.y) + _side * lerpf(2.5, 0.45, e)
+	return Vector2(-sin(a), -cos(a)) * lerpf(3.8, 2.5, e)
 
 
 ## Closer in rather than inside a building.
