@@ -2794,7 +2794,7 @@ func slipstream() -> void:
 		var a := dummy(Vector2(-134, -900), 11.0)
 		a.ai = Rival.new(1.0, 0.0, 0.0)
 		check(a._rule("draft", Bike.DRAFT_GAP) == Bike.DRAFT_GAP and a._rule("pull", Bike.DRAFT_TOP) == Bike.DRAFT_TOP, "%s: a rival's slipstream is always the same" % Game.DIFFICULTY[k][0])
-	check(got == [[5.8, 0.16], [3.5, 0.14], [2.2, 0.12]], "yours reaches 6, 3.7 and 2.4 m: %s" % [got])
+	check(got == [[5.8, 0.20], [3.5, 0.17], [2.2, 0.14]], "yours reaches 6, 3.7 and 2.4 m, for 20, 17 and 14%%: %s" % [got])
 
 
 ## Hold it, or press it on and off.
