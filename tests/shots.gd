@@ -1379,7 +1379,7 @@ func folk(level: int) -> void:
 	for q in r.crowd.peds:
 		if some.is_empty(): break
 		q.kind = some[randi() % some.size()]
-		q.look = r.crowd._dress(q.kind)
+		q.look = r.crowd._dress()
 		q.phone = 0
 		q.read = 0.0
 	var cam := Camera3D.new()

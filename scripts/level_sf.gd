@@ -3,6 +3,7 @@ class_name LevelSf
 ## the winding road through the Presidio, and across the Golden Gate Bridge into the fog.
 
 const NAME := "SAN FRANCISCO"
+const FOLK := {"STARTUP GUY": 5, "JOGGER": 3, "PUNK": 3, "COWBOY": 0}
 const PLACE := "SAN FRANCISCO, CA"
 const FACTS := "3.3 KM, HILLS UP TO 24%"
 const TERRAIN := "HILLY"

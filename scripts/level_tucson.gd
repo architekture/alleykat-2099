@@ -4,6 +4,7 @@ class_name LevelTucson
 
 const NAME := "TUCSON"
 const CLIMATE := "hot"
+const FOLK := {"COWBOY": 5, "TACO DAD": 3, "POPS": 3, "COMMUTER": 1}
 const PLACE := "TUCSON, AZ"
 const FACTS := "3.1 KM, 58 M FINAL CLIMB"
 const TERRAIN := "ROLLING"

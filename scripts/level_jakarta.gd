@@ -4,6 +4,7 @@ class_name LevelJakarta
 
 const NAME := "JAKARTA"
 const CLIMATE := "hot"
+const FOLK := {"TEACHER": 5, "LINE COOK": 4, "OFFICE GUY": 3, "GOTH": 1, "COWBOY": 0}
 const PLACE := "JAKARTA, ID"
 const FACTS := "2.9 KM, FLAT. KEEP LEFT"
 const FLAVOR := ["THE TRAFFIC JAM STARTED IN", "1998. YOU ARE THE ONLY", "THING MOVING. IT IS ABOUT", "TO RAIN. IT IS RAINING."]

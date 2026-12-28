@@ -505,64 +505,7 @@ def garage():
     t = Tex(64, 96, "#1c5a5c", seed=306).noise(5); t.circle(32, 40, 24, "#ff7a1e"); [t.rect(4, y, 56, 2, "#1c5a5c") for y in (42, 48, 54, 60)]; t.line(8, 76, 24, 56, "#17171c", 3); t.line(24, 56, 42, 70, "#17171c", 3); t.line(42, 70, 56, 52, "#17171c", 3); t.text("CHAIN", 17, 6, "#f4ecd8"); t.text("WITCH", 17, 82, "#f4ecd8"); t.scratches(10, ["#3a8a8c", "#103a3c"], 8); out(t, "poster_b")
     t = Tex(32, 32, "#2a66b8", seed=166).noise(5).shade_v(1.15, .85).scratches(5, ["#7aa8e0", "#1a3a6a"], 5); out(t, "standblue")
 
-def peds():
-    """The plain half of the pedestrians' sheet: 4 x 8 cells of 32 px, mostly greys, so models tint them. tools/crowd_tex.py names them, and paints the rest."""
-    T = Tex(128, 256, "#ffffff", seed=170)
-    def cell(i, t): x, y = i % 4 * 32, i // 4 * 32; T.a[y:y + 32, x:x + 32] = t.a
-    def face(brow="#5a4a44", lip="#b06a5e", old=0, lash=0, glasses=None, stubble=0, visor=0):
-        t = Tex(32, 32, "#f4ece6", seed=171 + old + lash * 2).noise(4)                       # u wraps the head, so the face is the middle third
-        for x in (12, 18): t.rect(x, 14, 3, 2, "#ffffff"); t.rect(x + 1, 14, 1, 2, "#1a1a20"); t.rect(x - (1 if lash else 0), 13 if lash else 12, 4 if lash else 3, 1, brow if not lash else "#1a1414")
-        if lash: [t.rect(x, 11, 3, 1, brow) for x in (12, 18)]
-        t.rect(15, 14, 2, 6, "#d8c4ba"); t.rect(14, 23, 5, 1, lip); t.rect(14, 24, 5, 1, lip, mix=.5 if not lash else 1)
-        if old: [t.rect(x, y, w, 1, "#c4aca0") for x, y, w in ((11, 17, 4), (18, 17, 4), (12, 9, 8), (13, 7, 6), (11, 21, 2), (20, 21, 2), (12, 26, 7))]
-        if stubble: t.rect(10, 21, 13, 7, "#8a7a74", mix=stubble); t.rect(14, 23, 5, 1, lip)
-        if glasses: [(t.rect(x - 1, 13, 5, 4, glasses[0]), t.rect(x, 14, 3, 2, glasses[1])) for x in (12, 18)]; t.rect(8, 14, 16, 1, glasses[0], mix=.8)
-        if visor: t.rect(8, 11, 17, 6, "#1a1a22"); t.rect(10, 13, 13, 2, "#38e8ff", 0)
-        return t
-    cell(0, face()); cell(1, face(lash=1, lip="#c03a4a")); cell(2, face("#d8d4cc", "#a8786e", old=1)); cell(3, face("#b8b0a8", "#b84a54", old=1, lash=1))
-    cell(4, face("#3a2a22", stubble=.75)); cell(5, face(glasses=("#1a1a1e", "#dfe8f0"))); cell(6, face(lash=1, lip="#8a2a4a", glasses=("#141418", "#2a2a34"))); cell(7, face(stubble=.3, visor=1))
-    folds = lambda seed: [t := Tex(32, 32, "#eeeeee", seed=seed).noise(7), [t.rect(t.r.integers(0, 32), t.r.integers(0, 26), 1, t.r.integers(4, 12), "#b8b8b8", mix=.6) for _ in range(9)]][0]
-    cell(8, folds(180)); t = folds(181); [t.rect(0, y, 32, 3, "#6a6a72") for y in range(2, 32, 7)]; cell(9, t)
-    t = folds(182); [t.rect(0, y, 32, 3, "#7a7a7a", mix=.6) for y in range(1, 32, 8)]; [t.rect(x, 0, 3, 32, "#6a6a6a", mix=.6) for x in range(1, 32, 8)]; [t.rect(x + 5, 0, 1, 32, "#fff4c0") for x in range(0, 32, 8)]; cell(10, t)
-    t = folds(183); [(t.circle(x, y, 3, "#fff2b0"), t.circle(x, y, 1.2, "#d85a3a"), t.line(x + 2, y + 2, x + 5, y + 4, "#4a7a4a")) for x, y in ((4, 5), (14, 11), (25, 4), (8, 20), (20, 22), (29, 15), (13, 29), (27, 28))]; cell(11, t)
-    t = Tex(32, 32, "#f4f4f0", seed=184).noise(3); t.rect(14, 3, 4, 26, "#a02a2a"); t.rect(13, 0, 6, 4, "#8a2020"); t.line(1, 0, 11, 12, "#cfcfca", 2); t.line(30, 0, 20, 12, "#cfcfca", 2); cell(12, t)
-    t = Tex(32, 32, "#e8f01e", seed=185).noise(6); [t.rect(0, y, 32, 4, "#e8ecf0") for y in (12, 23)]; [t.rect(x, 0, 3, 32, "#e8ecf0") for x in (9, 20)]; [t.rect(0, y, 32, 1, "#e8641c") for y in (11, 16, 22, 27)]; t.rect(15, 0, 1, 32, "#50540e"); cell(13, t)
-    t = Tex(32, 32, "#e6e6ea", seed=186).noise(12); [t.rect(x, 0, 1, 32, "#b0b0b4") for x in (0, 16)]; t.rect(17, 0, 1, 32, "#fff0c8", mix=.6); cell(14, t)
-    t = Tex(32, 32, "#eeeeee", seed=187).noise(8); [t.rect(x, y, 2, 2, "#b4b4b4") for x in range(0, 32, 4) for y in range(x // 4 % 2 * 2, 32, 4)]; cell(15, t)
-    t = Tex(32, 32, "#e4e4e8", seed=188).noise(6); t.rect(15, 0, 2, 32, "#6a6a72"); [t.rect(15, y, 2, 1, "#ffffff") for y in range(0, 32, 2)]; t.line(3, 6, 13, 14, "#8a8a92"); t.line(28, 6, 18, 14, "#8a8a92"); [t.rect(x, 20, 6, 1, "#8a8a92") for x in (5, 21)]; t.scratches(6, ["#ffffff", "#a0a0a8"], 5); cell(16, t)
-    t = Tex(32, 32, "#f0f0f0", seed=189).noise(5); [(t.rect(0, y, 32, 1, "#8a8a92"), t.rect(0, y + 1, 32, 1, "#ffffff")) for y in range(3, 32, 6)]; t.rect(15, 0, 2, 32, "#5a5a62"); cell(17, t)
-    t = folds(190); t.line(10, 0, 16, 8, "#9a9a9a", 1); t.line(22, 0, 16, 8, "#9a9a9a", 1); t.rect(19, 12, 6, 6, "#d0d0d0"); t.rect(19, 12, 6, 1, "#9a9a9a"); cell(18, t)
-    t = folds(191); [t.circle(x + y % 2 * 4, y * 5 + 2, 1.6, "#ffffff" if (x // 8 + y) % 3 else "#3a3a44") for y in range(7) for x in range(2, 32, 8)]; cell(19, t)
-    t = Tex(32, 32, "#e0e0e0", seed=192); [t.rect(x, 0, 1, 32, ("#a8a8a8", "#ffffff", "#c4c4c4")[x % 3]) for x in range(32)]; cell(20, t.noise(10))
-    t = Tex(32, 32, "#d8d8d8", seed=193).noise(20, 2); [t.circle(t.r.integers(0, 32), t.r.integers(0, 32), 2.4, "#ffffff" if k % 2 else "#a0a0a0", 1.3) for k in range(34)]; cell(21, t.noise(8))
-    t = Tex(32, 32, "#dcdcdc", seed=194).noise(8); t.rect(0, 0, 32, 3, "#ffffff"); t.rect(0, 28, 32, 4, "#7a7a7a"); [t.rect(11, y, 10, 1, "#ffffff") for y in (8, 12, 16)]; cell(22, t)
-    cell(23, Tex(32, 32, "#d8b48a", seed=195).noise(16, 3).noise(8))
-    t = folds(196); t.text("2099", 16, 10, "#22222a", 1, center=True); t.rect(6, 19, 20, 1, "#d8403a"); cell(24, t)
-    t = Tex(32, 32, "#ececec", seed=197).noise(9); [t.rect(x, 0, 1, 32, "#c4c4c4") for x in range(0, 32, 3)]; t.rect(15, 0, 3, 32, "#9a9a9a"); [t.rect(16, y, 1, 1, "#ffe8a0") for y in range(3, 32, 6)]; cell(25, t)
-    t = folds(198); t.rect(7, 16, 18, 10, "#d4d4d4"); t.rect(7, 16, 18, 1, "#9a9a9a"); t.rect(16, 16, 1, 10, "#9a9a9a"); [t.circle(x, y, 1.6, "#a8604a") for x, y in ((9, 6), (21, 11), (13, 28))]; cell(26, t)
-    t = Tex(32, 32, "#ffffff", seed=199); [t.circle(16, 14, r, c, r - 2) for r, c in ((20, "#ffd21e"), (18, "#ff7a1e"), (16, "#ff2a8a"), (14, "#7a2ae0"), (12, "#2a8ae0"), (10, "#18c8a0"), (8, "#ffd21e"), (6, "#ff7a1e"), (4, "#ff2a8a"), (2, "#7a2ae0"))]; cell(27, t.noise(16))
-    t = folds(200); [t.rect(x, 0, 2, 32, "#ffffff") for x in (6, 9, 22, 25)]; [t.rect(x, 0, 1, 32, "#5a5a62") for x in (5, 8, 11, 21, 24, 27)]; cell(28, t)
-    t = Tex(32, 32, "#eeeeee", seed=201).noise(5); [(t.rect(x, 0, 1, 32, "#a4a4a4"), t.rect(x + 1, 0, 1, 32, "#ffffff")) for x in range(0, 32, 4)]; cell(29, t)
-    t = Tex(32, 32, "#d8d8d8", seed=202).noise(10); t.rect(0, 0, 32, 10, "#ececec"); t.rect(0, 10, 32, 1, "#7a7a7a"); t.rect(13, 8, 6, 5, "#c8b46a"); cell(30, t)
-    cell(31, Tex(32, 32, "#bfeaff", 0, seed=203).noise(6))
-    for i in range(31): wear(T.a[i // 4 * 32:i // 4 * 32 + 32, i % 4 * 32:i % 4 * 32 + 32], T.r, i < 8, i != 8)      # 8 is bare arms and legs too
-    out(crowd_tex.sheet(T), "peds")
-
-def wear(s, r, face, creased=True):
-    """One cell of the pedestrians' sheet, after a day in it: hollows under the brow, the cheekbones and the chin, or creases and a grubby hem. Lamps stay as they are."""
-    y, x = np.mgrid[0:32, 0:32]; k = 1 + .05 * walls_tex.cloud(r, 32, 32, 3)
-    if face:
-        for cx, cy, w, h, d in ((13.5, 13.5, 3.4, 2.4, .16), (19.5, 13.5, 3.4, 2.4, .16), (11, 20, 2.6, 3.4, .14), (22, 20, 2.6, 3.4, .14), (16.5, 26, 6, 1.6, .14), (16.5, 20.6, 2.4, 1.2, .16)): k -= d * np.exp(-((x - cx) / w) ** 2 - ((y - cy) / h) ** 2)
-        k += .06 * np.exp(-((x - 16.5) / 6) ** 2 - ((y - 9) / 3) ** 2)
-    else:
-        for _ in range(7 if creased else 0):
-            a, b, lean, long = r.integers(0, 32), r.integers(2, 28), r.uniform(-1.2, 1.2), r.integers(5, 13)
-            for n in range(long): u, v = int(a + n * lean) % 32, min(31, b + n); k[v, u] *= .78; k[v, (u + 1) % 32] *= 1.10
-        k *= 1.05 - (.22 if creased else .1) * (y / 31.) ** 2.5
-        if creased: k[walls_tex.cloud(r, 32, 32, 2) > .85] *= .84
-    on = s[..., 3] == 255; s[on, :3] *= k[on][:, None]
-
-PARTS = (fonts, rider, bike, ground, facades, signs, props, tucson, sanfran, fits, garage, peds, bags_tex.build, tops_tex.build, bottoms_tex.build, hats_tex.build, shoes_tex.build, people_tex.build,
+PARTS = (fonts, rider, bike, ground, facades, signs, props, tucson, sanfran, fits, garage, crowd_tex.build, bags_tex.build, tops_tex.build, bottoms_tex.build, hats_tex.build, shoes_tex.build, people_tex.build,
          cities_tex.build, cities2_tex.build, cities3_tex.build, walls_tex.build, street_art_tex.build, cars_tex.build)      # no two of them write the same file
 if __name__ == "__main__":
     with multiprocessing.get_context("fork").Pool(4) as pool:

@@ -216,6 +216,7 @@ rivals
 looks
 grounded
 states
+folk
 gliders pittsburgh seattle lisbon
 gliders paris barcelona nyc
 seam

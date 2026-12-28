@@ -3,6 +3,7 @@ class_name LevelWarsaw
 ## Przedmiescie and through the Barbican into the old town (built 1953, or 1300, depending who you ask).
 
 const NAME := "WARSAW"
+const FOLK := {"FOREMAN": 3, "NANA": 3, "PUNK": 4, "COWBOY": 0}
 const PLACE := "WARSAW, PL"
 const FACTS := "2.7 KM, FLAT, ONE BRIDGE"
 const FLAVOR := ["KNOCKED DOWN, PUT BACK, AND", "BETTER THAN BEFORE. LIKE", "YOUR FRONT WHEEL. THE PALM", "TREE IS PLASTIC."]

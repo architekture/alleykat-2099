@@ -2,6 +2,7 @@ class_name LevelBarcelona
 ## Barcelona at golden hour: the beach, La Rambla, Gaudi on Passeig de Gracia, Diagonal, under the Arc de Triomf, and a cathedral that is nearly done.
 
 const NAME := "BARCELONA"
+const FOLK := {"TOURIST": 5, "JOGGER": 4, "DJ": 3, "SHOPPER": 3, "COWBOY": 0}
 const PLACE := "BARCELONA, ES"
 const FACTS := "2.8 KM, FLAT, SANDY"
 const FLAVOR := ["DINNER IS AT ELEVEN. THE", "RACE IS NOW. THE CHURCH", "WILL BE FINISHED SOON,", "SAYS EVERYONE, SINCE 1882."]

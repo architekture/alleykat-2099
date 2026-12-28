@@ -10,10 +10,12 @@ const KINDS := [["OFFICE GUY", "b", 1.6, 0.45, 0.8], ["EXECUTIVE", "c", 1.5, 0.3
 	["SHOPPER", "a", 1.1, 0.35, 0.8], ["COMMUTER", "d", 1.4, 0.35, 0.95], ["TEACHER", "c", 1.3, 0.45, 0.7], ["STARTUP GUY", "b", 1.5, 0.30, 0.9], ["TOURIST", "a", 0.9, 0.25, 0.85], ["DJ", "b", 1.3, 0.35, 0.8]]
 const HEADS_DOWN := 0.6      # how much of their chance to jump clear is left with a phone in front of it
 const RIGHT := [1, 5, 12, 13]      # kinds with the phone in the right hand, as in tools/build_models.py
+const LONG := [[10, 0], [10, 2], [12, 1], [14, 0], [14, 1], [14, 2]]      # kinds and looks in a skirt down to the ground
 const BONES := {"Body": 0, "ThighL": 1, "ThighR": 2, "ShinL": 3, "ShinR": 4, "ArmL": 5, "ArmR": 6, "ForeL": 7, "ForeR": 8, "Skirt": 9, "PhoneL": 11, "PhoneR": 10}
-const CLOTH := ["f0ece0", "2e3440", "b8443a", "3a62a8", "e0b040", "4a7a52", "8a4a86", "d87a9a", "6a6e78", "c86a34", "5ab0b0", "7a5238", "a8b86a", "1e1e26", "c8b898", "5a3a5e"]
+const CLOTH := ["f0ece0", "3c4456", "b8443a", "3a62a8", "e0b040", "4a7a52", "8a4a86", "d87a9a", "6a6e78", "c86a34", "5ab0b0", "7a5238", "a8b86a", "34343e", "c8b898", "5a3a5e"]
 # how many go out in their everyday clothes, in something light and in something warm, by a city's CLIMATE
 const LOOKS := {"hot": [2, 3, 0], "mild": [3, 2, 1], "cold": [1, 0, 4]}
+const FEW := 2                # of every kind, out of forty or so, unless a city's FOLK says otherwise. Together they stay about as quick, as nimble and as distracted everywhere
 const FAR := 125.0           # nobody further out than this
 const FRESH := 85.0          # new people turn up at least this far ahead, where they are three pixels tall
 const REACH := 0.58          # sideways distance at which a bike touches somebody
@@ -79,6 +81,7 @@ var _lanes := {}             # the same cells of [piece, side, t, how full], for
 var _cells := {}
 var _draw := []              # for each kind, for each look: everybody who has it
 var _odds := []
+var _who := []               # every kind, as often as it is met here
 var _shade := MultiMesh.new()
 var _tick := 0
 
@@ -90,6 +93,7 @@ func setup(p_race: Race, count: int) -> void:
 	_build_meshes()
 	for k in KINDS.size(): _draw.append(_meshes[k][0].map(func(m: Mesh) -> MultiMesh: return _layer(m, _look, true)))
 	_odds = LOOKS[CityMap.opt("CLIMATE", "mild")]
+	_who = folk()
 	var q := PlaneMesh.new()
 	q.size = Vector2(0.95, 0.95)
 	_shade = _layer(q, Psx.soft("blob", Color(0, 0, 0.02, 0.6)), false)
@@ -186,9 +190,15 @@ func resize(count: int) -> void:
 	_show()
 
 
+## The kinds of people in this city, each as often as it turns up.
+static func folk() -> Array:
+	var out := []
+	for k in KINDS.size(): for n in CityMap.opt("FOLK", {}).get(KINDS[k][0], FEW): out.append(k)
+	return out
+
+
 ## What they have on today.
-func _dress(kind: int) -> int:
-	if _draw[kind].size() == 1: return 0
+func _dress() -> int:
 	var n: int = randi() % (_odds[0] + _odds[1] + _odds[2])
 	return 0 if n < _odds[0] else (1 if n < _odds[0] + _odds[1] else 2)
 
@@ -359,8 +369,8 @@ func _add(b: int, side: int, t: float, most: int) -> int:
 	var n := 0
 	for k in party:
 		var q := Ped.new()
-		q.kind = randi() % KINDS.size()
-		q.look = _dress(q.kind)
+		q.kind = _who[randi() % _who.size()]
+		q.look = _dress()
 		q.block = b
 		q.side = side
 		q.t = t + randf_range(-0.2, 0.2) * k
@@ -543,7 +553,7 @@ func _about(q: Ped) -> void:
 
 func _stride(q: Ped) -> float:
 	var v := absf(q.speed)
-	return (0.55 + 0.35 * minf(1.0, v / 1.4) + maxf(0.0, v - 2.0) * 0.3) * minf(1.0, v / 0.5) * (0.6 if KINDS[q.kind][0] in ["GOTH", "TEACHER"] else 1.0)      # long skirts, short steps
+	return (0.55 + 0.35 * minf(1.0, v / 1.4) + maxf(0.0, v - 2.0) * 0.3) * minf(1.0, v / 0.5) * (0.6 if [q.kind, q.look] in LONG else 1.0)      # long skirts, short steps
 
 
 ## Back to walking from wherever they ended up.

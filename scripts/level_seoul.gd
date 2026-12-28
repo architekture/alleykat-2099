@@ -3,6 +3,7 @@ class_name LevelSeoul
 ## along Jongno and up the Namsan road to the tower. The map is folded to fit it in.
 
 const NAME := "SEOUL"
+const FOLK := {"OFFICE GUY": 4, "STARTUP GUY": 3, "EXECUTIVE": 3, "GOTH": 3, "COWBOY": 0}
 const PLACE := "SEOUL, KR"
 const FACTS := "2.9 KM, TOWER AT THE TOP"
 const TERRAIN := "ROLLING"

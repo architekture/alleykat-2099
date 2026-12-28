@@ -2,6 +2,7 @@ class_name LevelMilan
 ## Milan at aperitivo time: Porta Nuova, straight through the Galleria, the Duomo, the castle, the Arch of Peace, and along the canal.
 
 const NAME := "MILAN"
+const FOLK := {"EXECUTIVE": 5, "SHOPPER": 3, "JOGGER": 3, "COWBOY": 0, "STARTUP GUY": 1}
 const PLACE := "MILAN, IT"
 const FACTS := "3.0 KM, FLAT, TRAM TRACKS"
 const FLAVOR := ["EVERYONE HERE IS BETTER", "DRESSED THAN YOU. RIDE", "THROUGH THE GALLERIA AND", "LAST ONE BUYS THE SPRITZ."]

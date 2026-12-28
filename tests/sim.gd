@@ -3338,3 +3338,19 @@ func states() -> void:
 	var clean: int = seen.get("carpaint_new.png", 0)
 	var rough: int = seen.get("carpaint_old.png", 0) + seen.get("carpaint_old_b.png", 0)
 	check(absi(clean - 400) < 90 and absi(rough - 400) < 90, "one in five just washed (%d of 2000), one in five a wreck (%d), the rest in between" % [clean, rough])
+
+
+## Who you meet depends on the city, but not how hard it is to get past them: they walk, jump clear and stare at phones about as much everywhere.
+func folk() -> void:
+	var mean := func(who: Array, what: int) -> float: return who.reduce(func(sum: float, k: int) -> float: return sum + Crowd.KINDS[k][what], 0.0) / who.size()
+	var even := range(Crowd.KINDS.size())
+	var names := Crowd.KINDS.map(func(k: Array) -> String: return k[0])
+	for l in CityMap.LEVELS.size():
+		CityMap.load_level(l)
+		check(CityMap.opt("FOLK", {}).keys().all(func(k: String) -> bool: return k in names), CityMap.LEVELS[l] + " knows its people")
+		var here := Crowd.folk()
+		var off: Array = [2, 3, 4].map(func(what: int) -> float: return mean.call(here, what) / mean.call(even, what) - 1.0)
+		check(off.all(func(d: float) -> bool: return absf(d) < 0.1), "  pace %+.0f%%, jumps %+.0f%%, phones %+.0f%%" % off.map(func(d: float) -> float: return d * 100.0))
+	Crowd._build_meshes()
+	check(Crowd._meshes.all(func(m: Array) -> bool: return m[0].size() == 3), "everybody has something for any day, for the heat and for the cold")
+	check(Crowd.LOOKS.hot[2] == 0 and Crowd.LOOKS.cold[1] == 0, "no coats in the heat, no bare arms in the snow")

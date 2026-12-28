@@ -3,6 +3,7 @@ class_name LevelBogota
 ## The map is turned round: the mountains, east of the real city, are at -X.
 
 const NAME := "BOGOTA"
+const FOLK := {"LINE COOK": 3, "JOGGER": 3, "NANA": 3, "COWBOY": 1}
 const PLACE := "BOGOTA, CO"
 const FACTS := "3.1 KM, CLIMBS AT 19%"
 const TERRAIN := "HILLY"

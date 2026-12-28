@@ -3,6 +3,7 @@ class_name LevelCdmx
 ## Roma, Coyoacan, and down to the painted boats of Xochimilco.
 
 const NAME := "MEXICO CITY"
+const FOLK := {"TACO DAD": 4, "LINE COOK": 4, "PUNK": 3, "COWBOY": 1}
 const PLACE := "MEXICO CITY, MX"
 const FACTS := "2.8 KM, FLAT, 2240 M UP"
 const FLAVOR := ["22 MILLION PEOPLE ON TOP OF", "A LAKE. THE CITY IS SINKING", "AND YOU ARE NOT HELPING.", "THE GREEN SALSA LIES."]

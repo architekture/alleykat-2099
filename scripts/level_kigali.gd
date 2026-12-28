@@ -4,6 +4,7 @@ class_name LevelKigali
 
 const NAME := "KIGALI"
 const CLIMATE := "hot"
+const FOLK := {"JOGGER": 3, "TEACHER": 3, "OFFICE GUY": 3, "NURSE": 3, "NANA": 3, "COWBOY": 0, "PUNK": 1}
 const PLACE := "KIGALI, RW"
 const FACTS := "3 KM, ROLLER AFTER ROLLER"
 const TERRAIN := "ROLLING"

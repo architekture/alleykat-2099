@@ -3,6 +3,7 @@ class_name LevelLisbon
 ## over the hump of Alfama to the water, and up to the lookout above it all.
 
 const NAME := "LISBON"
+const FOLK := {"TOURIST": 4, "POPS": 3, "JOGGER": 4, "COWBOY": 0}
 const PLACE := "LISBON, PT"
 const FACTS := "2.9 KM, HILLS UP TO 24%"
 const TERRAIN := "HILLY"

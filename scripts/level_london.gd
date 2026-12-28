@@ -3,6 +3,7 @@ class_name LevelLondon
 ## back over Tower Bridge and home below the Shard.
 
 const NAME := "LONDON"
+const FOLK := {"OFFICE GUY": 4, "PUNK": 4, "COMMUTER": 3, "TACO DAD": 1, "COWBOY": 0}
 const PLACE := "LONDON, UK"
 const FACTS := "2.8 KM, BRIDGES. KEEP LEFT"
 const FLAVOR := ["SORRY. EXCUSE ME. SORRY.", "MIND THE GAP BETWEEN THE", "BUS AND THE OTHER BUS.", "TRAFFIC KEEPS LEFT."]

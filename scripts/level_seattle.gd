@@ -2,6 +2,7 @@ class_name LevelSeattle
 ## Seattle in the drizzle: Pioneer Square, the waterfront, straight up Pike past the market, Capitol Hill, under the monorail to the Space Needle.
 
 const NAME := "SEATTLE"
+const FOLK := {"STARTUP GUY": 4, "PUNK": 3, "GOTH": 3, "COWBOY": 0, "NURSE": 3}
 const PLACE := "SEATTLE, WA"
 const FACTS := "2.8 KM, HILLS UP TO 21%"
 const TERRAIN := "HILLY"

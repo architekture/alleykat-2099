@@ -3,6 +3,7 @@ class_name LevelNyc
 ## Central Park, and Broadway down to the big screens of Times Square.
 
 const NAME := "NEW YORK"
+const FOLK := {"DJ": 4, "OFFICE GUY": 3, "FOREMAN": 3, "COWBOY": 1}
 const PLACE := "NEW YORK, NY"
 const FACTS := "2.8 KM, FLAT, ONE BRIDGE"
 const FLAVOR := ["BROOKLYN TO TIMES SQUARE,", "THE LONG WAY, THROUGH THE", "PARK. EVERYONE IS LATE AND", "IT IS YOUR FAULT."]

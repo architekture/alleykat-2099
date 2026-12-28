@@ -2,6 +2,7 @@ class_name LevelTokyo
 ## Tokyo by night, on the left: through the Shibuya scramble, under the torii, the neon of Yasukuni-dori, Ginza, Asakusa, and home to Tokyo Tower.
 
 const NAME := "TOKYO"
+const FOLK := {"OFFICE GUY": 5, "EXECUTIVE": 3, "GOTH": 3, "PUNK": 3, "TACO DAD": 1, "COWBOY": 0}
 const PLACE := "TOKYO, JP"
 const FACTS := "2.9 KM, FLAT. KEEP LEFT"
 const FLAVOR := ["37 MILLION PEOPLE AND ALL", "OF THEM SIGNAL. TRAFFIC", "KEEPS LEFT. THE LIZARD", "HAS RIGHT OF WAY."]

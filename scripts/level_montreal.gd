@@ -4,6 +4,7 @@ class_name LevelMontreal
 
 const NAME := "MONTREAL"
 const CLIMATE := "cold"
+const FOLK := {"LINE COOK": 3, "PUNK": 3, "COWBOY": 0}
 const PLACE := "MONTREAL, QC"
 const FACTS := "3.1 KM, CLIMBS 100 M"
 const TERRAIN := "HILLY"

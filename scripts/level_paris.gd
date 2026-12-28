@@ -3,6 +3,7 @@ class_name LevelParis
 ## back along the quai to finish between the feet of the Eiffel Tower.
 
 const NAME := "PARIS"
+const FOLK := {"EXECUTIVE": 4, "TOURIST": 4, "LINE COOK": 3, "JOGGER": 3, "COWBOY": 0}
 const PLACE := "PARIS, FR"
 const FACTS := "2.7 KM, FLAT, SOME COBBLES"
 const FLAVOR := ["THEY RACE HERE EVERY JULY.", "NOT LIKE THIS. FINISH UNDER", "THE BIG IRON ONE. EVERYONE", "IS ON STRIKE EXCEPT YOU."]

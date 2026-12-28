@@ -3,6 +3,7 @@ class_name LevelMelbourne
 ## Flinders Street, round the Shrine and along the beach at St Kilda.
 
 const NAME := "MELBOURNE"
+const FOLK := {"LINE COOK": 4, "JOGGER": 3, "PUNK": 3, "COWBOY": 1}
 const PLACE := "MELBOURNE, VIC"
 const FACTS := "2.9 KM, FLAT. KEEP LEFT"
 const FLAVOR := ["IT WAS 41 DEGREES WHEN YOU", "GOT ON THE BIKE. BRING A", "COAT. TRAMS HAVE RIGHT OF", "WAY AND THEY KNOW IT."]

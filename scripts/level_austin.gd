@@ -3,6 +3,7 @@ class_name LevelAustin
 
 const NAME := "AUSTIN"
 const CLIMATE := "hot"
+const FOLK := {"STARTUP GUY": 4, "COWBOY": 3, "DJ": 3, "TACO DAD": 3, "COMMUTER": 1}
 const PLACE := "AUSTIN, TX"
 const FACTS := "3.0 KM, DEAD FLAT"
 const FLAVOR := ["THE RENT IS A RUMOR. THE", "BUSES ARE REAL. START AT", "UT, BOMB CONGRESS, DON'T", "STOP UNTIL PEDERNALES."]

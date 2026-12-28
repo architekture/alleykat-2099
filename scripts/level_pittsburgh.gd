@@ -3,6 +3,7 @@ class_name LevelPittsburgh
 ## over another bridge, and up the south side slopes to Canton Avenue, the steepest street in the country. The map is folded to fit it in.
 
 const NAME := "PITTSBURGH"
+const FOLK := {"FOREMAN": 5, "NURSE": 4, "GOTH": 1}
 const PLACE := "PITTSBURGH, PA"
 const FACTS := "2.7 KM, ONE WALL AT 29%"
 const TERRAIN := "HILLY"
