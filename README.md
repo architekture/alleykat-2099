@@ -18,6 +18,10 @@ A PS1-style messenger race through condensed, near-future cities. Godot 4.8 + Bl
 - **Paris:** the Moulin Rouge, the Opera, straight through the Arc de Triomphe, the Champs-Elysees, the Louvre, over the Seine, and a finish under the Eiffel Tower.
 - **New York:** Coney Island, Brooklyn brownstones, over the Brooklyn Bridge, Canal Street, up Fifth Avenue, through Central Park, and down Broadway to Times Square.
 - **Warsaw:** Praga and the stadium, over the Vistula, the Palace of Culture, Krakowskie Przedmiescie, and through the Barbican into the old town. The buses are trams.
+- **Lisbon** (hilly): along the river towards the red bridge, up the Alecrim, down the Calcada da Gloria at 24%, over Alfama, and up to the lookout on cobbles and tram rails.
+- **Pittsburgh** (hilly): the north shore, two yellow bridges, the Strip, the furnace on Carson Street, then Sycamore and the 29% wall of Canton Avenue.
+- **Kigali** (rolling): one long roller after another through town, then the cobbled climb of Kimihurura to the glowing dome.
+- **Seoul** (rolling): out of Gangnam over the rainbow bridge, the hump of Itaewon, the palace gate, Jongno, and up the Namsan road to the tower.
 
 **Play:** open the folder in Godot and press Play, or run
 
