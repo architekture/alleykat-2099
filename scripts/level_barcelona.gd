@@ -19,7 +19,8 @@ const ART := {
 	"floors": {"eixample": [5, 5], "gotic": [3, 4], "born": [3, 5], "beach": [3, 6]},
 	"tint": {"f_eixample": ["ffffff", "ffe0c0", "f0d0c8", "fff0c8", "e0d8d0"], "f_gotic": ["ffffff", "f0d8b8", "e8c8a8"]},
 	"chamfer": ["eixample"], "roof": "tileroof",
-	"signs": [42, 47], "ads": [10, 11], "murals": [18, 20], "neon": ["gotic", "born"], "painted": ["gotic", "born"], "towers": 60.0}
+	"signs": [42, 47], "ads": [10, 11], "murals": [18, 20], "neon": ["gotic", "born"], "painted": ["gotic", "born"], "towers": 60.0, "grime": 0.09, "boards": ["eixample", "beach", "born"],
+	"paint": {"gotic": [0.24, 0.36, 0.1, 0.05, 0.0], "born": [0.24, 0.36, 0.12, 0.06, 0.1], "eixample": [0.08, 0.14, 0.0, 0.05, 0.0], "beach": [0.12, 0.22, 0.1, 0.08, 0.18]}}
 
 const NS := [["PARALLEL", -430.0, -440.0, 300.0, 8.0], ["MALL", -250.0, -440.0, 300.0, 7.0], ["PASSEIG DE GRACIA", -70.0, -440.0, 300.0, 8.0],
 	["PASSEIG SANT JOAN", 120.0, -440.0, 300.0, 8.0], ["MARINA", 320.0, -440.0, 300.0, 8.0]]

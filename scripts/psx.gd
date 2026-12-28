@@ -4,7 +4,8 @@ class_name Psx
 const CUTOUT := ["leaves", "paloverde", "frond", "patch", "carwheel", "bat", "cypress", "euc", "gg_rail", "gg_truss", "lattice", "geodesic", "bare", "fir", "fir_wet", "sakura", "tank", "jersey", "jersey_arm", "stripes", "jacaranda", "maple", "pinheiro", "washing", "ginkgo", "bananaleaf", "flametree", "rustleaf", "papel", "fro_fuzz", "fro_fuzz_pale", "blood_splat", "blood_drip"]
 const COATS := {"satin": [0.5, 0.0, 0.0], "oil": [0.9, 0.75, 0.0], "pearl": [0.7, 0.7, 0.5]}      # lacquered paint, by how its texture begins: polish, film and flake, see psx.gdshaderinc
 const CUTOUTS := ["spokes", "ring_", "cover_", "tag_", "throw_"]      # every texture that begins like this
-const DIRTY := {"f_": 1.0, "s_": 0.8, "attic": 1.0, "zinc": 1.0, "roof": 1.0, "ashlar": 1.0, "mural": 0.7, "throw": 0.7, "shutter": 0.7, "sidewalk": 0.6, "curb": 0.6}      # what stands still outside, by how its texture begins: how much of the city's grime it takes
+const DIRTY := {"f_": 1.0, "s_": 0.8, "attic": 1.0, "zinc": 1.0, "roof": 1.0, "ashlar": 1.0, "mural": 0.7, "gable": 0.7, "throw": 0.7, "shutter": 0.7, "hoard": 0.7, "sidewalk": 0.6, "curb": 0.6}      # what stands still outside, by how its texture begins: how much of the city's grime it takes
+const OLD := ["castello", "catmex", "flinders", "sansiro", "toros", "redsteps", "arctriomf", "basilica", "catedral", "colonnade", "colpatria", "comercio", "empire", "garnier", "galleria", "gatestone", "gothic", "istiqlal", "moorstone", "notredame", "pkin", "sagrada", "santajusta", "schist", "tezontle", "unam", "nativity", "oldmain", "zamek", "pedrera", "chrysler", "theatre", "flatiron", "duomo", "casaazul", "bosco", "mosaic", "batllo", "terraces", "ferry", "beton", "mcg", "wisma", "narodowy", "fedsq", "towershaft", "tinroof", "millrust", "corten", "kccdome", "grille", "pompidou", "tileroof", "kawara", "granite"]      # landmarks and roofs, the same way: all of it
 static var _mats := {}
 static var _scenes := {}
 
@@ -24,11 +25,13 @@ static func mat(id: String, tint := Color.WHITE) -> ShaderMaterial:
 	var tex: Texture2D = load("res://assets/textures/%s.png" % parts[0])
 	m.set_shader_parameter("tex", tex)
 	m.set_shader_parameter("tex_far", tex)
-	if ["mural", "blood", "checker", "shutter", "tag_", "throw_"].any(func(k: String) -> bool: return parts[0].begins_with(k)): m.set_shader_parameter("pull", 0.003)      # painted on something
+	if ["mural", "gable", "blood", "checker", "shutter", "hoard", "tag_", "throw_"].any(func(k: String) -> bool: return parts[0].begins_with(k)): m.set_shader_parameter("pull", 0.003)      # painted on something
+	var dirt := 1.0 if OLD.any(func(k: String) -> bool: return parts[0].begins_with(k)) else 0.0
 	for k in DIRTY:
-		if parts[0].begins_with(k):
-			m.set_shader_parameter("grimemap", load("res://assets/textures/grimemap.png"))
-			m.set_shader_parameter("dirty", DIRTY[k])
+		if parts[0].begins_with(k): dirt = DIRTY[k]
+	if dirt > 0.0:
+		m.set_shader_parameter("grimemap", load("res://assets/textures/grimemap.png"))
+		m.set_shader_parameter("dirty", dirt)
 	m.set_shader_parameter("tint", tint * (Color(parts[1]) if parts.size() > 1 else Color.WHITE))
 	m.set_shader_parameter("cutout", parts[0] in CUTOUT or CUTOUTS.any(func(k: String) -> bool: return parts[0].begins_with(k)) or parts[0].get_slice("_", 0) in ["tank", "cut", "cargo", "run"] and "_" in parts[0])
 	_mats[key] = m

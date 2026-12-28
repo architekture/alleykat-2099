@@ -20,7 +20,8 @@ const ART := {
 	"floors": {"downtown": [5, 12], "socreal": [4, 5], "blok": [7, 11], "praga": [2, 4], "starowka": [2, 3]},
 	"tint": {"f_kamienica": ["f8d078", "e89868", "a8c8a0", "f0b8a8", "d8a070", "a8b8d0", "f4e8c8", "d87860"], "f_blok": ["ffffff", "f0e8d0", "e0e8f0"], "f_praga": ["ffffff", "e8d8d0", "d8c8b8"]},
 	"top": {"f_kamienica": ["Gable"]}, "narrow": ["starowka"],
-	"signs": [96, 101], "ads": [28, 29], "murals": [45, 47], "neon": ["praga", "socreal"], "painted": ["praga"], "towers": 150.0}
+	"signs": [96, 101], "ads": [28, 29], "murals": [45, 47], "neon": ["praga", "socreal"], "painted": ["praga"], "towers": 150.0, "grime": 0.11, "boards": ["socreal"],
+	"paint": {"downtown": [0.04, 0.12, 0.0, 0.1, 0.16], "blok": [0.06, 0.24, 0.1, 0.04, 0.12], "praga": [0.24, 0.42, 0.2, 0.06, 0.18], "socreal": [0.06, 0.16, 0.0, 0.06, 0.12]}}
 
 # only two streets get over the river, so the rest have another name on the far bank
 const COLS := [["", -430.0, 0, 0, 8.0], ["", -250.0, 0, 0, 8.0], ["", -60.0, 0, 0, 8.0], ["", 120.0, 0, 0, 8.0], ["", 310.0, 0, 0, 8.0], ["", 500.0, 0, 0, 8.0]]

@@ -21,7 +21,8 @@ const ART := {
 	"floors": {"town": [3, 9], "market": [1, 3], "hood": [1, 1]},
 	"tint": {"f_painted": ["ffffff", "f8d848", "f07848", "68b8e0", "88cc88", "f0a8b8", "f4e4c0"], "f_clay": ["ffffff", "f0d8c0", "ffe8d0"]},
 	"front": {"f_painted": ["Veranda"], "f_clay": ["Veranda"]}, "top": {"f_clay": ["TinRoof"]}, "narrow": ["hood"], "roof": "ironroof",
-	"signs": [114, 119], "ads": [34, 35], "murals": [54, 56], "neon": ["market"], "painted": ["market", "hood"], "towers": 70.0, "edge": "market"}
+	"signs": [114, 119], "ads": [34, 35], "murals": [54, 56], "neon": ["market"], "painted": ["market", "hood"], "towers": 70.0, "grime": 0.08, "boards": ["town"],
+	"paint": {"market": [0.12, 0.16, 0.08, 0.08, 0.28], "hood": [0.06, 0.12, 0.0, 0.05, 0.12], "town": [0.0, 0.06, 0.0, 0.1, 0.22]}, "edge": "market"}
 
 const NS := [["KN 1", -400.0, -440.0, 300.0, 8.0], ["KG 11", -220.0, -440.0, 300.0, 8.0], ["KG 2", -50.0, -440.0, 300.0, 8.0], ["KG 7", 130.0, -440.0, 300.0, 8.0], ["KG 9", 300.0, -440.0, 300.0, 8.0]]
 const EW := [["KIMIHURURA", -440.0, -480.0, 300.0, 8.0], ["KN 8", -290.0, -400.0, 300.0, 8.0], ["KN 4", -130.0, -400.0, 300.0, 8.0], ["KN 3", 30.0, -400.0, 300.0, 8.0],

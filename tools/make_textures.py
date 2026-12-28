@@ -1,14 +1,15 @@
 """Generates every texture and the bitmap font.  Run via tools/build_assets.sh
 Facade/sign textures store an emission mask in alpha: 255 = unlit, lower = glowing."""
-import os, sys
+import multiprocessing, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 from texlib import Tex, text_mask, glyph
-import bags_tex, bike_tex, cities_tex, cities2_tex, cities3_tex, tops_tex, bottoms_tex, hats_tex, shoes_tex, people_tex, pads_tex
+from walls_tex import shop, weather, win
+import bags_tex, bike_tex, cities_tex, cities2_tex, cities3_tex, tops_tex, bottoms_tex, hats_tex, shoes_tex, people_tex, pads_tex, street_art_tex, cars_tex, walls_tex
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets")
 GLOW = 40
-def out(t, name): t.save(os.path.join(ROOT, "textures", name + ".png"))
+def out(t, name): weather(t, name); t.save(os.path.join(ROOT, "textures", name + ".png"))
 
 # ---------------------------------------------------------------- font
 def fine(m):
@@ -137,8 +138,6 @@ def ground():
     t = asphalt(64, 32, 22)
     for x in range(2, 64, 8): t.rect(x, 3, 4, 26, "#bdbbb2", mix=.85)
     out(t, "crosswalk")
-    t = Tex(64, 64, "#8b8791", seed=23).noise(7).rect(0, 0, 64, 1, "#5f5c66").rect(0, 32, 64, 1, "#5f5c66").rect(0, 0, 1, 64, "#5f5c66").rect(32, 0, 1, 64, "#5f5c66")
-    t.rect(40, 12, 4, 3, "#3f3d44"); out(t, "sidewalk")
     t = Tex(16, 16, "#a29ea6").noise(8).rect(0, 12, 16, 4, "#6d6a72"); out(t, "curb")
     t = Tex(64, 64, "#3f5a34", seed=24).noise(14).noise(8, 3); out(t, "grass")
     t = Tex(64, 64, "#9c5a44", seed=25).noise(8)
@@ -149,58 +148,26 @@ def ground():
     t = Tex(64, 64, "#1d3a4c", seed=26).noise(8, 2)
     for _ in range(26): t.rect(t.r.integers(0, 64), t.r.integers(0, 64), t.r.integers(3, 12), 1, ["#c8587a", "#e89050", "#3f7c90"][t.r.integers(3)])
     out(t, "water")
-    t = Tex(32, 32, "#58545c", seed=27).noise(8).rect(0, 0, 32, 1, "#444048"); out(t, "roof")
     t = Tex(64, 64, "#a84e34", seed=28).noise(8)
     for y in range(0, 64, 8): t.rect(0, y, 64, 2, "#74301f")
     for x in range(0, 64, 8): t.rect(x, 0, 1, 64, "#8a3c28")
     out(t, "tileroof")
 
 def facades():
-    LIT = ["#ffd27a", "#ffe6b0", "#8fe8e0", "#ff9a5c"]
-    def windows(name, base, frame, glass, nx, ny, ww, wh, lit=.25, seed=1, extra=None):
-        t = Tex(64, 64, base, seed=seed).noise(7).noise(5, 4)
-        cw, ch = 64 // nx, 64 // ny
-        for j in range(ny):
-            for i in range(nx):
-                x, y = i * cw + (cw - ww) // 2, j * ch + (ch - wh) // 2
-                on = t.r.random() < lit
-                t.rect(x - 1, y - 1, ww + 2, wh + 2, frame)
-                t.rect(x, y, ww, wh, LIT[t.r.integers(4)] if on else glass, GLOW + t.r.integers(0, 60) if on else 255)
-                if on: t.rect(x, y + wh - 2, ww, 2, "#7a5a3a", 255)
-                else: t.line(x + 1, y + wh - 2, x + ww - 3, y + 1, "#6a86a0")
-        if extra: extra(t)
-        out(t, name)
-    windows("f_glass", "#26384e", "#41566e", "#2e4a66", 4, 4, 14, 13, .22, 31)
-    windows("f_glass2", "#30283f", "#54486a", "#40335c", 8, 4, 6, 13, .3, 32)
-    windows("f_office", "#8a8078", "#5c544e", "#33404e", 4, 4, 9, 9, .28, 33)
-    def bricks(t):
-        m = (np.arange(64) % 4 == 0)[:, None] & (t.a[..., 3] == 255); t.a[m, :3] *= .86
-    windows("f_brick", "#8c4a38", "#d0bfa4", "#27303a", 4, 2, 8, 18, .3, 34, bricks)
-    windows("f_lime", "#c8b48c", "#96805a", "#2c3440", 2, 2, 12, 22, .3, 35, bricks)
-    windows("f_east", "#4f8a86", "#e6dcc0", "#2a2f38", 2, 2, 12, 14, .35, 36)
+    win("f_brick", "#8c4a38", "#d0bfa4", "#27303a", 4, 2, 8, 18, .3, brick=True, sash=True)
+    win("f_lime", "#c8b48c", "#a8946c", "#2c3440", 2, 2, 12, 22, .3, wall="stone", band="#b8a47c", sash=True)
+    win("f_east", "#4f8a86", "#e6dcc0", "#2a2f38", 2, 2, 12, 14, .35, under="#9a8a6a", sash=True)
     t = Tex(64, 64, "#8f9298", seed=37).noise(6)
     for x in range(0, 64, 4): t.rect(x, 0, 1, 64, "#5e6168"); t.rect(x + 1, 0, 1, 64, "#b4b7bd")
     for _ in range(9): t.rect(t.r.integers(0, 60), t.r.integers(0, 40), 2, t.r.integers(6, 24), "#8a5434", mix=.6)
     out(t, "f_metal")
     # ground floors, one texture = one 4 m bay pair
-    def shop(name, wall, awn, sign, seed, inside="#ffcf86"):
-        t = Tex(128, 64, wall, seed=seed).noise(8)
-        t.rect(4, 22, 78, 36, inside, GLOW + 30); t.rect(4, 22, 78, 1, "#ffffff", GLOW)
-        for x in (4, 30, 56, 81): t.rect(x, 22, 2, 36, "#2a2622", 255)
-        for i in range(9): t.rect(8 + i * 8, 44 + t.r.integers(-4, 3), 5, 14, ["#5a3a4a", "#3a4a5a", "#6a4a2a"][i % 3], 200)
-        t.rect(90, 20, 22, 44, "#241c1a"); t.rect(93, 24, 16, 26, inside, GLOW + 50); t.rect(108, 42, 2, 5, "#d8c060")
-        for x in range(0, 128, 8): t.rect(x, 12, 8, 9, awn if x // 8 % 2 else "#e8dfcc")
-        t.rect(0, 0, 128, 11, "#181418"); t.text(sign, 64, 2, "#ffb347", alpha=GLOW, center=True)
-        out(t, name)
-    shop("s_drag1", "#b7a27c", "#b8501e", "VINYL * TEES * BOOKS", 41)
-    shop("s_drag2", "#7a4334", "#2c6a5c", "LATE NIGHT COFFEE", 42, "#ffe0a0")
-    shop("s_bar1", "#3a2230", "#7a1e4a", "DIRTY SIX SALOON", 43, "#ff5a8a")
-    shop("s_bar2", "#22303c", "#1e5a7a", "SHOTS $99", 44, "#58d8e8")
-    shop("s_east1", "#c8683c", "#2a8a7a", "TAQUERIA PEDERNALES", 45)
-    shop("s_east2", "#4a6a4c", "#c89a2c", "FIXED GEAR REPAIR", 46, "#d8f0a0")
-    t = Tex(128, 64, "#4a4854", seed=47).noise(6)
-    for x in range(2, 128, 21): t.rect(x, 8, 18, 50, "#ffe2a8" if x % 2 else "#a8dce8", GLOW + 70); t.rect(x + 8, 8, 1, 50, "#2c2a34", 255)
-    t.rect(0, 0, 128, 6, "#25232c"); out(t, "s_lobby")
+    shop("s_drag1", "#b7a27c", "#b8501e", "VINYL * TEES * BOOKS")
+    shop("s_drag2", "#7a4334", "#2c6a5c", "LATE NIGHT COFFEE", "#ffe0a0")
+    shop("s_bar1", "#3a2230", "#7a1e4a", "DIRTY SIX SALOON", "#ff5a8a")
+    shop("s_bar2", "#22303c", "#1e5a7a", "SHOTS $99", "#58d8e8")
+    shop("s_east1", "#c8683c", "#2a8a7a", "TAQUERIA PEDERNALES")
+    shop("s_east2", "#4a6a4c", "#c89a2c", "FIXED GEAR REPAIR", "#d8f0a0")
     t = Tex(128, 64, "#c8b48c", seed=48).noise(7)
     for x in range(0, 128, 32): t.rect(x + 6, 20, 20, 44, "#4a3a30"); t.circle(x + 16, 21, 10, "#4a3a30"); t.rect(x + 13, 30, 6, 6, "#ffd48a", GLOW + 20)
     t.rect(0, 0, 128, 4, "#96805a"); out(t, "s_campus")
@@ -222,19 +189,6 @@ def signs():
         else:
             t.text(words[0], 32, 6, c, 1, GLOW, True); t.text(words[1], 32, 18, "#ffffff", 1, GLOW, True)
         out(t, "sign_%d" % i)
-    ads = [("DRINK", "LONE STAR-SHIP", "#ff8a3a", "#28164a"), ("MOPAC EXPRESS", "NOW ONLY 4 HOURS", "#38e8ff", "#101c3c"), ("CONDOS", "FROM $99 MILLION", "#ff5ac8", "#1c1030"), ("Y'ALL", "MEANS ALL", "#a8ff48", "#102a24")]
-    for i, (a, b, c, bg) in enumerate(ads):
-        t = Tex(128, 64, bg, GLOW + 40).noise(5)
-        for y in range(0, 64, 4): t.rect(0, y, 128, 1, "#000000", mix=.35)
-        t.circle(108, 40, 26, c, 23, GLOW)
-        t.text(a, 64, 14, c, 2 if len(a) < 10 else 1, GLOW, True); t.text(b, 64, 40, "#ffffff", 1, GLOW, True); out(t, "ad_%d" % i)
-    murals = [("HOLA", "EAST AUSTIN", "#e8562a", "#1f8a8a", "#f4c542"), ("RIDE", "OR CRY", "#5a2a8a", "#ff5a9a", "#38d8c8"), ("DILLO", "FOREVER", "#24489a", "#f07a28", "#f0e0b0")]
-    for i, (a, b, c1, c2, c3) in enumerate(murals):
-        t = Tex(128, 64, c1, seed=60 + i)
-        for k in range(0, 200, 24): t.line(k, 0, k - 64, 64, c2, 9)
-        t.circle(100, 26, 18, c3); t.circle(100, 26, 13, c1); t.circle(100, 26, 7, c3)
-        t.rect(4, 12, 72, 40, "#161218"); t.text(a, 40, 17, c3, 2 if len(a) < 6 else 1, center=True); t.text(b, 40, 38, "#ffffff", center=True)
-        t.noise(8).noise(6, 4); out(t, "mural_%d" % i)
     t = Tex(64, 32, "#1d6b3a").rect(1, 1, 62, 30, "#1d6b3a")
     for i, s in enumerate(["GUADALUPE", "CONGRESS", "E 6TH ST", "CHICON", "E 4TH", "PEDERNALES", "11TH ST", "21ST ST"]):
         t = Tex(64, 16, "#1d6b3a", GLOW + 130); t.rect(0, 0, 64, 1, "#e8e8e0"); t.rect(0, 15, 64, 1, "#e8e8e0"); t.text(s, 32, 5, "#f4f4ec", alpha=GLOW + 60, center=True); out(t, "street_%d" % i)
@@ -261,23 +215,7 @@ def props():
     t = Tex(16, 32, "#54443a").noise(12)
     for x in range(0, 16, 4): t.rect(x, 0, 1, 32, "#3c3028")
     out(t, "bark")
-    t = Tex(32, 32, "#d8d8d8", seed=71).noise(6).shade_v(1.1, .72).rect(0, 15, 32, 1, "#909090"); out(t, "carpaint")
-    t = Tex(32, 32, "#1a2430").noise(4).line(4, 28, 24, 4, "#48627a", 3).rect(0, 0, 32, 1, "#0c1218"); out(t, "carglass")
-    t = Tex(32, 32, "#1a1a1c", 0); t.circle(16, 16, 15, "#1a1a1c", alpha=255); t.circle(16, 16, 9, "#9aa0a8", alpha=255); t.circle(16, 16, 3, "#404448", alpha=255)
-    for a in range(5): t.line(16, 16, 16 + np.cos(a * 1.257) * 8, 16 + np.sin(a * 1.257) * 8, "#404448", 1, 255)
-    out(t, "carwheel")
-    t = Tex(16, 16, "#fff4d0", GLOW); out(t, "headlight")
-    t = Tex(16, 16, "#ff2020", GLOW); out(t, "taillight")
-    t = Tex(32, 16, "#1c1c20").noise(5)
-    for y in range(2, 14, 3): t.rect(3, y, 26, 1, "#6a6e76")
-    t.rect(10, 5, 12, 6, "#e8e4d8").text("TX", 11, 5, "#1c2f66"); out(t, "grille")
-    t = Tex(128, 32, "#dfe3e6", seed=72).noise(5)                                 # bus side
-    t.rect(0, 4, 128, 13, "#1c2834")
-    for x in range(0, 128, 14): t.rect(x, 4, 2, 13, "#c8ccd0")
-    for x in (16, 44, 86, 100): t.rect(x, 6, 9, 9, "#ffe0a0", GLOW + 60)
-    t.rect(0, 20, 128, 5, "#2458b8"); t.rect(0, 26, 128, 2, "#d02c2c"); t.text("CAP CITY", 40, 19, "#ffffff"); out(t, "bus_side")
-    t = Tex(64, 64, "#dfe3e6").noise(5); t.rect(4, 14, 56, 28, "#1c2834"); t.rect(8, 3, 48, 9, "#101010"); t.text("99 DRAG", 32, 4, "#ffa020", alpha=GLOW, center=True)
-    t.rect(4, 50, 9, 6, "#fff4d0", GLOW); t.rect(51, 50, 9, 6, "#fff4d0", GLOW); t.rect(0, 46, 64, 2, "#2458b8"); out(t, "bus_front")
+
     t = Tex(128, 64, "#e8a03a", seed=73).noise(6)                                 # food truck
     t.rect(30, 14, 60, 24, "#ffe6a8", GLOW + 40); t.rect(28, 8, 64, 6, "#c2271f"); t.rect(28, 38, 64, 3, "#8d9298")
     t.text("BREAKFAST", 60, 44, "#7a1e14", center=True); t.text("TACOS", 60, 53, "#7a1e14", center=True); t.rect(100, 16, 16, 14, "#1c2834"); out(t, "foodtruck")
@@ -306,6 +244,7 @@ def props():
             a, d = r.uniform(0, 2 * np.pi), r.uniform(1.1, 2.0) * big; d = min(d, 14); t.line(c + np.cos(a) * big * .7, c + np.sin(a) * big * .7, c + np.cos(a) * d * .8, c + np.sin(a) * d * .8, "#7a0a12", 1, 255); t.circle(c + np.cos(a) * d, c + np.sin(a) * d, r.uniform(.7, 1.9), "#7a0a12", alpha=255)
         t.circle(c - 2, c - 2, big * .45, "#9a1620"); t.noise(5); out(t, name)
     t = Tex(16, 8, "#0a0810", 0); t.line(0, 1, 7, 5, "#0a0810", 2, 255); t.line(15, 1, 8, 5, "#0a0810", 2, 255); out(t, "bat")
+    t = Tex(16, 16, "#fff4d0", GLOW); out(t, "headlight")
 
 def tucson():
     t = Tex(64, 64, "#e6ddcc", seed=80).noise(6).noise(6, 5)                      # plaster adobe, tinted per building
@@ -319,15 +258,8 @@ def tucson():
     t.rect(70, 18, 18, 46, "#8a3a22"); t.rect(73, 22, 12, 38, "#5a2414")
     for x in range(4, 128, 12): t.rect(x, 6, 4, 4, "#5a3c26")
     t.rect(0, 56, 128, 8, "#b88a6a", mix=.5); out(t, "s_adobe")
-    def shop(name, wall, awn, sign, seed, inside):
-        t = Tex(128, 64, wall, seed=seed).noise(8); t.rect(4, 22, 78, 34, inside, GLOW + 30)
-        for x in (4, 42, 81): t.rect(x, 22, 2, 34, "#2a2622", 255)
-        for i in range(9): t.rect(8 + i * 8, 42 + t.r.integers(-4, 3), 5, 14, ["#5a3a4a", "#3a4a5a", "#6a4a2a"][i % 3], 200)
-        t.rect(90, 20, 22, 44, "#241c1a"); t.rect(93, 24, 16, 26, inside, GLOW + 50)
-        for x in range(0, 128, 8): t.rect(x, 12, 8, 9, awn if x // 8 % 2 else "#f0e6d0")
-        t.rect(0, 0, 128, 11, "#181418"); t.text(sign, 64, 2, "#ffd24a", alpha=GLOW, center=True); out(t, name)
-    shop("s_tuc1", "#d88a5a", "#c2271f", "PANADERIA LA LUNA", 82, "#ffdc9a"); shop("s_tuc2", "#3a8a8a", "#e8b02a", "SONORAN DOGS", 83, "#ffcf86")
-    shop("s_tuc3", "#6a3a5a", "#2a6a9a", "RECORDS * TATTOO", 84, "#c89aff"); shop("s_tuc4", "#40302a", "#7a1e2a", "MEZCAL + NEON", 85, "#ff7a5a")
+    shop("s_tuc1", "#d88a5a", "#c2271f", "PANADERIA LA LUNA", "#ffdc9a"); shop("s_tuc2", "#3a8a8a", "#e8b02a", "SONORAN DOGS", "#ffcf86")
+    shop("s_tuc3", "#6a3a5a", "#2a6a9a", "RECORDS * TATTOO", "#c89aff"); shop("s_tuc4", "#40302a", "#7a1e2a", "MEZCAL + NEON", "#ff7a5a")
     t = Tex(128, 64, "#9a4a36", seed=86).noise(8)                                  # red-brick campus arcade
     for y in range(0, 64, 4): t.rect(0, y, 128, 1, "#7a3628")
     for x in range(0, 128, 32): t.rect(x + 6, 22, 20, 42, "#d8c8a8"); t.rect(x + 8, 26, 16, 38, "#3a2a26"); t.rect(x + 13, 32, 6, 6, "#ffd48a", GLOW + 20)
@@ -361,19 +293,9 @@ def tucson():
         t = Tex(64, 32, "#14101c")
         for r in ((1, 1, 62, 1), (1, 30, 62, 1), (1, 1, 1, 30), (62, 1, 1, 30)): t.rect(*r, c, GLOW)
         sc = 2 if len(w) <= 5 else 1; t.text(w, 32, 16 - 4 * sc + (sc == 1), c, sc, GLOW, True); out(t, "sign_%d" % (12 + i))
-    for i, (a, b, c1, c2, c3) in enumerate((("VIVA", "HOLLYWOOD", "#d8482a", "#f0a030", "#2ac0b0"), ("520", "TIL I DIE", "#3a2a7a", "#e85a8a", "#f4c542"), ("AGUA", "ES VIDA", "#1a7a8a", "#58c8c0", "#f0e0b0"))):
-        t = Tex(128, 64, c1, seed=95 + i)
-        for k in range(0, 14): a0 = k * .46; t.line(100, 40, 100 + np.cos(a0) * 90, 40 + np.sin(a0) * 90, c2, 5)
-        t.circle(100, 40, 17, c3); t.circle(100, 40, 12, c1); t.rect(4, 12, 72, 40, "#161218"); t.text(a, 40, 17, c3, 2, center=True); t.text(b, 40, 38, "#ffffff", center=True)
-        t.noise(8).noise(6, 4); out(t, "mural_%d" % (3 + i))
     for i, w in enumerate(["UNIVERSITY", "4TH AVE", "CONGRESS", "GRANDE", "SPEEDWAY", "GATES PASS"]):
         t = Tex(64, 16, "#1d6b3a", GLOW + 130); t.rect(0, 0, 64, 1, "#e8e8e0"); t.rect(0, 15, 64, 1, "#e8e8e0"); t.text(w, 32, 5, "#f4f4ec", alpha=GLOW + 60, center=True); out(t, "street_%d" % (8 + i))
-    t = Tex(128, 32, "#f0ece0", seed=98).noise(5); t.rect(0, 4, 128, 13, "#1c2834")
-    for x in range(0, 128, 14): t.rect(x, 4, 2, 13, "#c8ccd0")
-    for x in (16, 44, 86, 100): t.rect(x, 6, 9, 9, "#ffe0a0", GLOW + 60)
-    t.rect(0, 19, 128, 9, "#e8782a"); t.rect(0, 28, 128, 2, "#f4c542"); t.text("SUN LINE", 40, 20, "#ffffff"); out(t, "bus_side_t")
-    t = Tex(64, 64, "#f0ece0").noise(5); t.rect(4, 14, 56, 28, "#1c2834"); t.rect(8, 3, 48, 9, "#101010"); t.text("4 SPDWY", 32, 4, "#ffa020", alpha=GLOW, center=True)
-    t.rect(4, 50, 9, 6, "#fff4d0", GLOW); t.rect(51, 50, 9, 6, "#fff4d0", GLOW); t.rect(0, 46, 64, 3, "#e8782a"); out(t, "bus_front_t")
+
 
 def sanfran():
     RAINBOW = ["#e8302a", "#f08a24", "#f4d22a", "#3aa84a", "#2a5ac8", "#7a3aa8"]
@@ -399,15 +321,8 @@ def sanfran():
             on = (i + j // 32) % 2; t.rect(x, j + 8, 21, 17, "#8a5a44"); [t.rect(x + 2 + k * 6, j + 10, 5, 13, "#ffcf86" if on else "#2c3642", GLOW + 40 if on else 255) for k in range(3)]
         t.rect(0, j, 64, 2, "#c8b8a0")
     out(t, "f_stucco")
-    def shop(name, wall, awn, sign, seed, inside, alt="#f4ecdc"):
-        t = Tex(128, 64, wall, seed=seed).noise(8); t.rect(4, 22, 78, 34, inside, GLOW + 30)
-        for x in (4, 30, 56, 81): t.rect(x, 22, 2, 34, "#2a2622", 255)
-        for i in range(9): t.rect(8 + i * 8, 42 + t.r.integers(-4, 3), 5, 14, ["#5a3a4a", "#3a4a5a", "#6a4a2a"][i % 3], 200)
-        t.rect(90, 20, 22, 44, "#241c1a"); t.rect(93, 24, 16, 26, inside, GLOW + 50)
-        for x in range(0, 128, 8): t.rect(x, 12, 8, 9, (RAINBOW[x // 8 % 6] if awn == "rainbow" else awn) if awn == "rainbow" or x // 8 % 2 else alt)
-        t.rect(0, 0, 128, 11, "#181418"); t.text(sign, 64, 2, "#ffd24a", alpha=GLOW, center=True); out(t, name)
-    shop("s_sf1", "#4a2a4a", "rainbow", "DISCO DONUTS", 113, "#ff8ac8"); shop("s_sf2", "#2a4a5a", "rainbow", "CAMERAS + COFFEE", 114, "#ffe0a0"); shop("s_sf3", "#6a2a2a", "#c2271f", "BURRITOS TIL 3AM", 115, "#ffcf86")
-    shop("s_sf4", "#c8b48c", "#2a5a9a", "SOURDOUGH + SONS", 116, "#ffe6b0"); shop("s_sf5", "#3a6a6a", "#e86a3a", "CRAB SHACK", 117, "#a8f0e0"); shop("s_sf6", "#28283a", "#38b0c8", "AI JUICE BAR", 118, "#b0ffd0")
+    shop("s_sf1", "#4a2a4a", "rainbow", "DISCO DONUTS", "#ff8ac8"); shop("s_sf2", "#2a4a5a", "rainbow", "CAMERAS + COFFEE", "#ffe0a0"); shop("s_sf3", "#6a2a2a", "#c2271f", "BURRITOS TIL 3AM", "#ffcf86")
+    shop("s_sf4", "#c8b48c", "#2a5a9a", "SOURDOUGH + SONS", "#ffe6b0"); shop("s_sf5", "#3a6a6a", "#e86a3a", "CRAB SHACK", "#a8f0e0"); shop("s_sf6", "#28283a", "#38b0c8", "AI JUICE BAR", "#b0ffd0")
     t = Tex(64, 32, "#3b3a42", seed=119).noise(9)                                  # rainbow crosswalk
     for k, c in enumerate(RAINBOW): t.rect(0, 2 + k * 4.7, 64, 5, c, mix=.88)
     t.noise(8); out(t, "crosswalk_pride")
@@ -443,19 +358,10 @@ def sanfran():
         t = Tex(64, 32, "#14101c")
         for r in ((1, 1, 62, 1), (1, 30, 62, 1), (1, 1, 1, 30), (62, 1, 1, 30)): t.rect(*r, c, GLOW)
         sc = 2 if len(w) <= 5 else 1; t.text(w, 32, 16 - 4 * sc + (sc == 1), c, sc, GLOW, True); out(t, "sign_%d" % (18 + i))
-    for i, (a, b, c1, c2, c3) in enumerate((("KARL", "THE FOG", "#6a7a9a", "#a8b8d0", "#f0f0ff"), ("LOVE", "IS LOVE", "#8a2a7a", "#f08a24", "#f4d22a"), ("BOMB", "THE HILLS", "#1a5a6a", "#e8562a", "#f4c542"))):
-        t = Tex(128, 64, c1, seed=133 + i)
-        for k in range(6): t.circle(104, 74, 60 - k * 8, RAINBOW[k] if i == 1 else (c2 if k % 2 else c1))
-        if i != 1: t.circle(100, 24, 12, c3)
-        t.rect(4, 12, 72, 40, "#161218"); t.text(a, 40, 17, c3, 2, center=True); t.text(b, 40, 38, "#ffffff", center=True); t.noise(8).noise(6, 4); out(t, "mural_%d" % (6 + i))
     for i, w in enumerate(["MARKET ST", "CASTRO ST", "18TH ST", "DIVISADERO", "LOMBARD", "PRESIDIO", "GOLDEN GATE"]):
         w2 = w if len(w) < 11 else "GG BRIDGE"
         t = Tex(64, 16, "#1d6b3a", GLOW + 130); t.rect(0, 0, 64, 1, "#e8e8e0"); t.rect(0, 15, 64, 1, "#e8e8e0"); t.text(w2, 32, 5, "#f4f4ec", alpha=GLOW + 60, center=True); out(t, "street_%d" % (14 + i))
-    t = Tex(128, 32, "#e8dcb8", seed=137).noise(5); t.rect(0, 4, 128, 13, "#1c2834")      # vintage streetcar
-    for x in range(0, 128, 9): t.rect(x, 4, 2, 13, "#e8dcb8")
-    for x in (11, 29, 65, 92, 110): t.rect(x, 6, 7, 9, "#ffe0a0", GLOW + 60)
-    t.rect(0, 18, 128, 14, "#1f5a3a"); t.rect(0, 18, 128, 1, "#c8a03a"); t.text("F MARKET", 40, 21, "#e8c860"); out(t, "bus_side_sf")
-    t = Tex(64, 64, "#e8dcb8").noise(5); [t.rect(x, 14, 17, 26, "#1c2834") for x in (4, 23, 43)]; t.rect(12, 3, 40, 9, "#101010"); t.text("F LINE", 32, 4, "#ffa020", alpha=GLOW, center=True); t.rect(0, 43, 64, 21, "#1f5a3a"); t.circle(32, 52, 5, "#fff4d0", alpha=GLOW); out(t, "bus_front_sf")
+
 
 def fits():
     # ---- tops. Layers over bare skin, so cut-outs are real holes. u=.5 is the chest, u=.25/.75 the sides
@@ -636,5 +542,9 @@ def peds():
     t = Tex(32, 32, "#d8d8d8", seed=202).noise(10); t.rect(0, 0, 32, 10, "#ececec"); t.rect(0, 10, 32, 1, "#7a7a7a"); t.rect(13, 8, 6, 5, "#c8b46a"); cell(30, t)
     cell(31, Tex(32, 32, "#bfeaff", 0, seed=203).noise(6)); out(T, "peds")
 
-for fn in (fonts, rider, bike, ground, facades, signs, props, tucson, sanfran, fits, garage, peds, bags_tex.build, tops_tex.build, bottoms_tex.build, hats_tex.build, shoes_tex.build, people_tex.build, cities_tex.build, cities2_tex.build, cities3_tex.build): fn()
-print("textures:", len(os.listdir(os.path.join(ROOT, "textures"))))
+PARTS = (fonts, rider, bike, ground, facades, signs, props, tucson, sanfran, fits, garage, peds, bags_tex.build, tops_tex.build, bottoms_tex.build, hats_tex.build, shoes_tex.build, people_tex.build,
+         cities_tex.build, cities2_tex.build, cities3_tex.build, walls_tex.build, street_art_tex.build, cars_tex.build)      # no two of them write the same file
+if __name__ == "__main__":
+    with multiprocessing.get_context("fork").Pool(4) as pool:
+        for job in [pool.apply_async(fn) for fn in PARTS]: job.get()
+    print("textures:", len(os.listdir(os.path.join(ROOT, "textures"))))

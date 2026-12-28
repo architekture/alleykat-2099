@@ -21,7 +21,8 @@ const ART := {
 	"floors": {"downtown": [6, 13], "ruko": [2, 4], "glodok": [2, 3], "kampung": [1, 2], "kota": [1, 2]},
 	"tint": {"f_kampung": ["ffffff", "a8e0c8", "ffc8a0", "a8c8f0", "f8e0a0"], "f_ruko": ["ffffff", "f8e0c0", "e0f0e8", "f8d0c8"]},
 	"top": {"f_ruko": ["Toren"], "f_kampung": ["Toren"]}, "narrow": ["kampung", "glodok"], "roof": "tinroof",
-	"signs": [72, 77], "ads": [20, 21], "murals": [33, 35], "neon": ["glodok", "ruko"], "painted": ["kampung", "kota"], "towers": 170.0}
+	"signs": [72, 77], "ads": [20, 21], "murals": [33, 35], "neon": ["glodok", "ruko"], "painted": ["kampung", "kota"], "towers": 170.0, "grime": 0.1, "gable": ["kampung", "kota", "glodok"],
+	"paint": {"kampung": [0.12, 0.3, 0.1, 0.05, 0.18], "kota": [0.12, 0.24, 0.0, 0.05, 0.0], "glodok": [0.2, 0.28, 0.12, 0.06, 0.26], "ruko": [0.16, 0.24, 0.12, 0.08, 0.3], "downtown": [0.0, 0.1, 0.0, 0.12, 0.2]}}
 
 const NS := [["TOMANG", -460.0, -560.0, 370.0, 8.0], ["HAYAM WURUK", -250.0, -560.0, 370.0, 8.0], ["SUDIRMAN", -40.0, -560.0, 370.0, 8.0],
 	["GAMBIR", 170.0, -560.0, 370.0, 8.0], ["SENEN", 370.0, -560.0, 370.0, 8.0]]

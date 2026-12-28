@@ -20,7 +20,8 @@ const ART := {
 	"floors": {"downtown": [5, 12], "centro": [2, 4], "roma": [2, 5], "coyo": [1, 2]},
 	"tint": {"f_vecindad": ["ffb84a", "f07858", "58a8d8", "f0a0b8", "78c890", "e85a6a", "f8e090", "b088d8"], "f_roma": ["ffffff", "f0d0c0", "d8e0d0", "f8e0a8"], "f_porfir": ["ffffff", "f0d8c8"]},
 	"top": {"f_vecindad": ["Tinaco"], "f_roma": ["Tinaco"]}, "narrow": ["coyo"],
-	"signs": [78, 83], "ads": [22, 23], "murals": [36, 38], "neon": ["roma"], "painted": ["roma", "coyo", "centro"], "towers": 130.0}
+	"signs": [78, 83], "ads": [22, 23], "murals": [36, 38], "neon": ["roma"], "painted": ["roma", "coyo", "centro"], "towers": 130.0, "grime": 0.1,
+	"paint": {"roma": [0.16, 0.3, 0.12, 0.06, 0.14], "coyo": [0.06, 0.18, 0.0, 0.0, 0.0], "centro": [0.18, 0.28, 0.1, 0.06, 0.12], "downtown": [0.08, 0.18, 0.0, 0.1, 0.22]}}
 
 const NS := [["CHAPULTEPEC", -440.0, -400.0, 280.0, 8.0], ["INSURGENTES", -250.0, -400.0, 280.0, 8.0], ["BUCARELI", -60.0, -400.0, 280.0, 8.0],
 	["EJE CENTRAL", 120.0, -400.0, 280.0, 8.0], ["PINO SUAREZ", 310.0, -400.0, 280.0, 8.0]]

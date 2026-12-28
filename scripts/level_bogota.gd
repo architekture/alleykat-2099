@@ -19,7 +19,8 @@ const ART := {
 	"floors": {"norte": [3, 7], "downtown": [4, 9], "barrio": [2, 4], "candelaria": [1, 1]},
 	"tint": {"f_colonial": ["ffffff", "ffc84a", "58a8d8", "f07858", "78c890", "f0a0b8", "e85a4a", "f8e090"], "f_ladrillo": ["ffffff", "f0d8c8", "e8c0a8"]},
 	"narrow": ["candelaria"], "roof": "tileroof",
-	"signs": [60, 65], "ads": [16, 17], "murals": [27, 29], "neon": ["barrio"], "painted": ["barrio", "candelaria", "norte", "downtown"], "towers": 100.0}
+	"signs": [60, 65], "ads": [16, 17], "murals": [27, 29], "neon": ["barrio"], "painted": ["barrio", "candelaria", "norte", "downtown"], "towers": 100.0, "grime": 0.1, "boards": ["norte"],
+	"paint": {"barrio": [0.24, 0.42, 0.22, 0.06, 0.2], "candelaria": [0.1, 0.3, 0.0, 0.0, 0.0], "norte": [0.1, 0.26, 0.12, 0.08, 0.2], "downtown": [0.14, 0.32, 0.16, 0.1, 0.2]}}
 
 const NS := [["CARRERA 3", -430.0, -450.0, 290.0, 8.0], ["CARRERA 7", -260.0, -450.0, 290.0, 8.0], ["CARRERA 10", -90.0, -450.0, 290.0, 8.0],
 	["CARACAS", 80.0, -450.0, 290.0, 10.0], ["CARRERA 30", 270.0, -450.0, 290.0, 8.0]]

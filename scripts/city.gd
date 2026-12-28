@@ -10,6 +10,7 @@ var _chunks := {}
 var _paved: Array[Rect2] = []      # ground already covered, so nothing is laid underneath it
 var _bridges: Array[Rect2] = []
 var _props := {}
+var _tall := 0.0                # height above sea level of the roof of the building put up last
 var terrain: Callable         # ground height beside the off-grid road
 var _flush_ids := false     # tests/shots.gd: remember which texture each surface uses
 var pave := "sidewalk"      # some cities have their own paving, tarmac and lawns
@@ -341,6 +342,9 @@ func _frontage(lot: Rect2, side: String, from: float, to: float, depth: float, z
 		var c := r.get_center()
 		if zone == "downtown" and art.floors.has("sixth") and absf(c.y) < 26.0 and c.x > 0: z = "sixth"
 		_building(r, z, side)
+		if side in "NS" and z in art.get("gable", art.painted):                # the last house in the row shows its bare side to the cross street
+			if is_equal_approx(r.position.x, lot.position.x): _gable(r, Vector3.LEFT, _tall)
+			if is_equal_approx(r.end.x, lot.end.x): _gable(r, Vector3.RIGHT, _tall)
 		at += w
 		if zone in ["campus", "ua"]: at += rng.randf_range(14, 24)
 		elif rng.randf() < 0.12 and to - at > 20: at += 5.0
@@ -366,6 +370,7 @@ func _building(r: Rect2, zone: String, side: String) -> void:
 	box(r, g + 0.15, h, shop, Vector2(8, 4.2), "" if floors > 0 else "roof", tint)
 	if parapet > 0: box(r, g + h + 0.15, parapet, "f_metal", Vector2(8, 8), "roof", tint * 0.9)
 	if floors > 0: box(r, g + h + 0.15, floors * 4.0, up, TILE.get(up, Vector2(8, 8)), "tileroof" if zone in ["campus", "ua"] else art.get("roof", "roof"), tint, tint * Color(1.05, 0.9, 0.98))
+	_tall = g + 0.15 + h + parapet + floors * 4.0
 	# street-facing dressing
 	var out: Vector3 = {"N": Vector3.FORWARD, "S": Vector3.BACK, "E": Vector3.RIGHT, "W": Vector3.LEFT}[side]
 	var along := Vector3(-out.z, 0, out.x)
@@ -407,7 +412,9 @@ func _building(r: Rect2, zone: String, side: String) -> void:
 		quad(p, q, q + Vector3.UP * 1.3, p + Vector3.UP * 1.3, id)
 		quad(q, p, p + Vector3.UP * 1.3, q + Vector3.UP * 1.3, id)
 	var mural: bool = zone in art.painted and rng.randf() < 0.45 and width >= 16.0
-	if art.get("paint", {}).has(zone): _paint(face, out, width, h, floors, art.paint[zone], mural)
+	if art.get("paint", {}).has(zone):
+		_paint(face, out, width, h, floors, art.paint[zone], mural)
+		if floors in [1, 2, 3, 4] and width >= 15.0 and not art.get("attic", {}).has(up) and not art.get("top", {}).has(up): _roof_ad(Vector3(face.x, _tall, face.z), out, art.paint[zone][4])
 	if mural:                                                            # painted walls
 		var id := "mural_%d" % rng.randi_range(art.murals[0], art.murals[1])
 		var o := face + out * 0.06 + Vector3.UP * 0.15
@@ -415,19 +422,35 @@ func _building(r: Rect2, zone: String, side: String) -> void:
 		var b := o - along * 7.0
 		if (b - a).cross(Vector3.UP).dot(out) < 0: var t := a; a = b; b = t
 		_wall(a, b, 4.4, id, Vector2(14, 4.4), 3.5)
-	if zone == "downtown" and floors > 4 and rng.randf() < 0.45 and width > 12.5:           # holo billboards
-		var o := face + out * 0.8 + Vector3.UP * 11.0
-		var a := o + along * 6.0
-		var b := o - along * 6.0
-		if (b - a).cross(Vector3.UP).dot(out) < 0: var t := a; a = b; b = t
-		quad(a, b, b + Vector3.UP * 6, a + Vector3.UP * 6, "ad_%d" % rng.randi_range(art.get("ads", [0, 3])[0], art.get("ads", [0, 3])[1]))
+	if zone == "downtown" and floors > 4 and rng.randf() < 0.45 and width > 12.5:
+		_billboard(face, out, _ad(_dice(face), rng.randi_range(art.get("ads", [0, 3])[0], art.get("ads", [0, 3])[1])))
+	elif zone in art.get("boards", []) and floors > 3 and width > 12.5 and _dice(face + out).randf() < 0.3:
+		_billboard(face, out, _ad(_dice(face), int(art.ads[0])))
 
 
-## Street art on the front of a building. odds: a shop shut for good behind painted steel (each bay), a tag (each bay), big letters above the shop (each building).
-## It rolls its own dice, so that a city's houses and lamp posts stay where they are whatever is sprayed on them.
-func _paint(face: Vector3, out: Vector3, width: float, h: float, floors: int, odds: Array, mural: bool) -> void:
+func _billboard(face: Vector3, out: Vector3, id: String) -> void:
+	var a := face + out * 0.8 + Vector3.UP * 11.0 - Vector3.UP.cross(out) * 6.0
+	var b := a + Vector3.UP.cross(out) * 12.0
+	quad(a, b, b + Vector3.UP * 6, a + Vector3.UP * 6, id)
+
+
+## Paint and paper roll their own dice, so that a city's houses and lamp posts stay where they are whatever gets stuck on them.
+func _dice(at: Vector3) -> RandomNumberGenerator:
 	var dice := RandomNumberGenerator.new()
-	dice.seed = hash(Vector2i(roundi(face.x), roundi(face.z)))
+	dice.seed = hash(Vector2i(roundi(at.x), roundi(at.z)))
+	return dice
+
+
+## An advert: the city's own (which) or one of the seven or so everywhere-brands that are running a campaign here.
+func _ad(dice: RandomNumberGenerator, which: int) -> String:
+	if dice.randf() < 0.35: return "ad_%d" % which
+	return "ad_%d" % (40 + (int(art.murals[0]) / 3 * 7 + dice.randi_range(0, 6)) % 20)
+
+
+## Street art on the front of a building. odds: a shop shut for good behind painted steel (each bay), a tag (each bay), big letters above the shop (each
+## building), a shop behind builders' boards full of posters (each bay), a billboard on the roof (each low building).
+func _paint(face: Vector3, out: Vector3, width: float, h: float, floors: int, odds: Array, mural: bool) -> void:
+	var dice := _dice(face)
 	var right := Vector3.UP.cross(out)
 	var left := face - right * width * 0.5 + Vector3.UP * 0.15
 	var put := func(id: String, x: float, y: float, w: float, tall: float, off: float) -> void:
@@ -435,9 +458,43 @@ func _paint(face: Vector3, out: Vector3, width: float, h: float, floors: int, od
 		quad(p, p + right * w, p + right * w + Vector3.UP * tall, p + Vector3.UP * tall, id)
 	if not mural:
 		for bay in floori(width / 8.0):
+			if dice.randf() < odds[3]:
+				put.call("hoard_%d" % dice.randi_range(0, 7), bay * 8.0 + 0.05, 0.0, 7.9, 2.95, 0.1)
+				continue
 			if dice.randf() < odds[0]: put.call("shutter_%d" % dice.randi_range(0, 3), bay * 8.0 + 0.18, 0.3, 5.0, 2.5, 0.05)
 			if dice.randf() < odds[1]: put.call("tag_%d" % dice.randi_range(0, 7), bay * 8.0 + dice.randf_range(0.3, 5.6), dice.randf_range(0.35, 1.1), 2.0, 1.0, 0.08)
 	if floors > 1 and width > 11.0 and dice.randf() < odds[2]: put.call("throw_%d" % dice.randi_range(0, 2), dice.randf_range(0.5, width - 9.5), h + 0.1, 7.2, 2.8, 0.05)
+
+
+## A painting over the whole blind side of a house: the city's own, or one of six that turn up everywhere.
+func _gable(r: Rect2, out: Vector3, top: float) -> void:
+	var dice := _dice(Vector3(r.position.x, 0, r.position.y) + out)
+	if dice.randf() > 0.6: return
+	var x := r.position.x if out.x < 0 else r.end.x
+	var low := 0.4
+	if CityMap.hilly: low += maxf(CityMap.hill(Vector2(x, r.position.y)), CityMap.hill(Vector2(x, r.end.y)))
+	var size := minf(minf(14.0, r.size.y - 1.0), top - low - 0.3)
+	if size < 7.0: return
+	var right := Vector3.UP.cross(out)
+	var p := Vector3(x, low, r.get_center().y) + out * 0.06 - right * size * 0.5
+	var id := "gable_%d" % (int(art.murals[0]) / 3 if dice.randf() < 0.5 else dice.randi_range(20, 25))
+	_wall(p, p + right * size, size, id, Vector2(size, size), 5.0)
+
+
+## Two adverts back to back on posts, sideways on to the street so that they face whoever is coming.
+func _roof_ad(edge: Vector3, out: Vector3, odds: float) -> void:
+	var dice := _dice(edge + out)
+	if dice.randf() > odds: return
+	var local := int(art.get("ads", [0, 3])[0])
+	var side := Vector3.UP.cross(out)
+	var a := edge - out * 1.0 + Vector3.UP * 1.3
+	var b := a - out * 10.0
+	for p in [a - out * 1.5, b + out * 1.5]: beam(p + Vector3.DOWN * 1.4, p + Vector3.UP * 5.0, 0.3, "taillight#2a2830")
+	for k in [[a, b, side], [b, a, -side]]:
+		var u: Vector3 = k[0] + k[2] * 0.18
+		var v: Vector3 = k[1] + k[2] * 0.18
+		if (v - u).cross(Vector3.UP).dot(k[2]) < 0: var t := u; u = v; v = t
+		quad(u, v, v + Vector3.UP * 5.0, u + Vector3.UP * 5.0, _ad(dice, local + dice.randi_range(0, 1)))
 
 
 ## One of a kind. For anything a city has several of use prop(): each of these is drawn on its own, from any distance.

@@ -88,7 +88,27 @@ def hill(m, humps, soil, rock, seed=1, n=14):
 def coach(m, l, w, h, side, front, roof, z=.45):
     m.box((0, 0, z + (h - z) / 2), (w, l, h - z), side, mats={"+y": front, "-y": front, "+z": roof, "-z": N + "202020"}); m.box((0, 0, z * .55), (w * .8, l * .92, z * .9), N + "17171c")
 def tyres(m, w, ys, r=.45):
-    for y in ys: [m.tube((s * (w / 2 - .22), y, r), (s * (w / 2 + .03), y, r), r, N + "17171c", n=10, caps=True) for s in (-1, 1)]
+    for y in ys:
+        for s in (-1, 1):
+            x = s * (w / 2 + .034); m.tube((s * (w / 2 - .22), y, r), (s * (w / 2 + .03), y, r), r, N + "17171c", n=10, caps=True)
+            m.quad((x, y - s * r, 0), (x, y + s * r, 0), (x, y + s * r, 2 * r), (x, y - s * r, 2 * r), "carwheel")
+SIDES = ("saloon", "pickup", "hatch", "van")
+def car_skin(m, wheels, z0, z1, side="saloon"):
+    """Lays "carpaint" and "carglass" (tools/cars_tex.py) over everything painted so far, by where each face points.
+    wheels: how far back and how far forward, so the arches land on them; z0, z1: sill and shoulder."""
+    mid, half = (wheels[0] + wheels[-1]) / 2, (wheels[-1] - wheels[0]) / 2; row = SIDES.index(side); w = max(abs(p[0]) for p in m.v)
+    clip = lambda a, lo=.02, hi=.98: min(hi, max(lo, a))
+    for k, f in enumerate(m.f):
+        mat = m.mats[m.m[k]].partition("#")[0]
+        if mat not in ("carpaint", "carglass"): continue
+        P = [Vector(m.v[i]) for i in f]; n = sum(((P[i] - P[0]).cross(P[i + 1] - P[0]) for i in range(1, len(P) - 1)), Vector()).normalized(); aside = abs(n.x) > max(abs(n.y), abs(n.z) * .7)
+        if mat == "carglass":
+            m.uv[k] = [((u % 1.0001) * .5 + (.5 if aside else 0), v) for u, v in m.uv[k]]; continue
+        along = [clip(.5 + (p.y - mid) / half * .3) for p in P]; up = [clip((p.z - z0) / (z1 - z0), .03, .93) for p in P]; across = [clip(.5 + p.x / w * .5) for p in P]
+        if n.z < -.6: m.uv[k] = [(.2, 1 - (row * 48 + 40) / 256)] * len(P)
+        elif aside: m.uv[k] = [(u, 1 - (row + 1 - v) * 48 / 256) for u, v in zip(along, up)]
+        elif n.z > .6: m.uv[k] = [(u * .5, v * .25) for u, v in zip(along, across)]
+        else: m.uv[k] = [((.5 if n.y > 0 else .75) + u * .25, v * .25) for u, v in zip(across, up)]
 
 # ---------------------------------------------------------------- Montreal
 def montreal():
@@ -322,7 +342,7 @@ def london():
     m = Mesh(); dome(m, [(15, -1), (15, 9)], "f_craft#fff8e8", 16, 14); dome(m, [(16.4, 8.4), (11, 13.4), (10.6, 12), (10.6, 8)], N + "a88a54", 16, 10); m.box((0, 5, 12), (9, 6, 7), "f_craft#fff8e8"); gable(m, 0, 5, 9, 6, 15.5, 3, N + "a88a54", N + "f0e8d8"); m.build("Playhouse")
     m = Mesh(); m.box((0, 0, 1.2), (.92, .92, 2.4), "phonebox"); m.box((0, 0, 2.46), (1.0, 1.0, .16), N + "b81a1c", taper=(.8, .8)); m.build("PhoneBox")
     m = Mesh(); coach(m, 10.9, 2.5, 4.35, "bus_side_ldn", "bus_front_ldn", N + "a81418"); tyres(m, 2.5, (-3.2, 3.4), .5); m.box((0, 5.5, 1.0), (1.9, .1, .3), "headlight"); m.box((0, -5.5, 1.1), (2.1, .1, .3), "taillight"); m.build("DoubleDecker")
-    m = Mesh(); K = N + "1c1c22"; m.box((0, .05, .72), (1.68, 3.8, .82), K, taper=(.97, .97)); m.box((0, -.3, 1.42), (1.5, 2.3, .66), "carglass", taper=(.88, .76)); m.box((0, -.3, 1.78), (1.34, 1.8, .08), K); m.box((0, .35, 1.88), (.62, .16, .16), "headlight#ffb020"); tyres(m, 1.7, (-1.15, 1.25), .32); [m.box((s * .6, 1.95, .72), (.26, .06, .22), "headlight") for s in (-1, 1)]; [m.box((s * .66, -1.86, .8), (.2, .06, .22), "taillight") for s in (-1, 1)]; m.box((0, 1.95, .72), (.6, .05, .4), "grille"); m.build("BlackCab")
+    m = Mesh(); K = "carpaint#2c2c36"; m.box((0, .05, .72), (1.68, 3.8, .82), K, taper=(.97, .97)); m.box((0, -.3, 1.42), (1.5, 2.3, .66), "carglass", taper=(.88, .76)); m.box((0, -.3, 1.78), (1.34, 1.8, .08), K); m.box((0, .35, 1.88), (.62, .16, .16), "headlight#ffb020"); car_skin(m, (-1.15, 1.25), .31, 1.13); tyres(m, 1.7, (-1.15, 1.25), .32); [m.box((s * .6, 1.95, .72), (.26, .06, .22), "carlight") for s in (-1, 1)]; [m.box((s * .66, -1.86, .8), (.2, .06, .22), "taillight") for s in (-1, 1)]; m.box((0, 1.95, .72), (.6, .05, .4), "grille"); m.build("BlackCab")
     export("london")
 
 # ---------------------------------------------------------------- Milan

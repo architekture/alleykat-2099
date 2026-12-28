@@ -18,7 +18,8 @@ const ART := {
 	"shop": {"pioneer": ["s_sea3", "s_sea6", "s_sea5", "s_sea1"], "downtown": ["s_lobby", "s_sea1", "s_lobby", "s_sea4"], "hill": ["s_sea1", "s_sea6", "s_sea4", "s_sea3"], "belltown": ["s_sea1", "s_sea2", "s_sea4", "s_lobby"]},
 	"floors": {"pioneer": [2, 5], "downtown": [4, 11], "hill": [1, 3], "belltown": [3, 7]},
 	"tint": {"f_craft": ["ffffff", "e8a890", "f0dca0", "a8b8d8", "d8d8d0", "c8a0a8"]},
-	"signs": [30, 35], "ads": [6, 7], "murals": [12, 14], "neon": ["pioneer", "hill"], "painted": ["hill", "pioneer", "belltown"], "towers": 130.0}
+	"signs": [30, 35], "ads": [6, 7], "murals": [12, 14], "neon": ["pioneer", "hill"], "painted": ["hill", "pioneer", "belltown"], "towers": 130.0, "grime": 0.09, "boards": ["belltown", "pioneer"],
+	"paint": {"pioneer": [0.16, 0.3, 0.14, 0.06, 0.16], "hill": [0.12, 0.3, 0.1, 0.05, 0.14], "belltown": [0.1, 0.24, 0.1, 0.1, 0.2], "downtown": [0.04, 0.12, 0.0, 0.1, 0.18]}}
 
 const NS := [["ALASKAN WAY", -400.0, -560.0, 350.0, 8.0], ["1ST AVE", -270.0, -560.0, 350.0, 8.0], ["3RD AVE", -130.0, -560.0, 350.0, 8.0],
 	["5TH AVE", 20.0, -560.0, 350.0, 8.0], ["BROADWAY", 200.0, -560.0, 350.0, 8.0]]

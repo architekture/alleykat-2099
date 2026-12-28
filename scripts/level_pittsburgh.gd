@@ -20,7 +20,8 @@ const ART := {
 	"floors": {"downtown": [4, 12], "strip": [2, 4], "north": [1, 3], "slopes": [1, 2], "carson": [2, 3]},
 	"tint": {"f_siding": ["ffffff", "c8dcd0", "f4e4b8", "d8b8a8", "b8c8dc", "e8e8e0"], "f_pghbrick": ["ffffff", "e8d0c0", "f8e0c8"], "f_terra": ["ffffff", "f0e0c8", "e0d8d0"]},
 	"front": {"f_siding": ["Awning"], "f_pghbrick": ["Awning"]}, "top": {"f_siding": ["Attic"]}, "narrow": ["slopes", "north"],
-	"signs": [108, 113], "ads": [32, 33], "murals": [51, 53], "neon": ["carson", "strip"], "painted": ["strip", "carson", "north"], "towers": 135.0, "edge": "slopes"}
+	"signs": [108, 113], "ads": [32, 33], "murals": [51, 53], "neon": ["carson", "strip"], "painted": ["strip", "carson", "north"], "towers": 135.0, "grime": 0.11, "boards": ["strip"],
+	"paint": {"strip": [0.18, 0.32, 0.18, 0.08, 0.26], "carson": [0.16, 0.32, 0.16, 0.06, 0.22], "north": [0.12, 0.24, 0.1, 0.06, 0.16], "slopes": [0.04, 0.14, 0.0, 0.03, 0.0], "downtown": [0.06, 0.14, 0.0, 0.1, 0.18]}, "edge": "slopes"}
 
 const COLS := [["", -380.0, 0, 0, 8.0], ["", -230.0, 0, 0, 8.0], ["", -90.0, 0, 0, 8.0], ["", 50.0, 0, 0, 8.0], ["", 200.0, 0, 0, 8.0], ["", 360.0, 0, 0, 8.0]]
 const NS := [["ALLEGHENY", -380.0, -460.0, -330.0, 8.0], ["COMMONWEALTH", -380.0, -180.0, 80.0, 8.0], ["WOODRUFF", -380.0, 250.0, 470.0, 8.0], ["FEDERAL", -230.0, -460.0, -330.0, 8.0], ["STANWIX", -230.0, -180.0, 80.0, 8.0],

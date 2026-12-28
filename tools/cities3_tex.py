@@ -5,7 +5,7 @@ import sys
 import numpy as np
 import cities_tex
 from texlib import Tex
-from cities_tex import GLOW, LIT, out, new, shop, win, signs, murals, ads, streets, bus, blob, neon
+from cities_tex import GLOW, LIT, out, new, shop, tower, win, signs, streets, blob, neon
 
 
 def tiles(name, base, one, two, frame="#ece4d4", glass="#28303a", rail="#1c2a24", lit=.35):
@@ -21,15 +21,6 @@ def tiles(name, base, one, two, frame="#ece4d4", glass="#28303a", rail="#1c2a24"
             t.rect(x + 5, y + 8, 2, 20, frame, 255); t.rect(x, y + 14, 12, 1, frame, 255)
             t.rect(x - 4, y + 22, 20, 1, rail, 255); [t.rect(k, y + 22, 1, 7, rail, 255) for k in range(x - 4, x + 16, 2)]; t.rect(x - 4, y + 29, 20, 2, frame, 255)
     out(t, name)
-
-
-def tram(suffix, body, low, line, side, number, roof="#e8e0c8"):
-    """Side and front of a little old tram"""
-    t = new(128, 32, body).noise(4); t.rect(0, 0, 128, 2, roof); t.rect(0, 4, 128, 12, "#1c2834")
-    for x in range(0, 128, 14): t.rect(x, 4, 3, 12, roof)
-    [t.rect(x, 5, 9, 9, "#ffe0a0", GLOW + 60) for x in (18, 46, 74, 102)]; t.rect(0, 17, 128, 1, line); t.rect(0, 29, 128, 3, low); t.rect(0, 28, 128, 1, line); t.text(side, 64, 19, "#1c1c24", center=True); out(t, "bus_side_" + suffix)
-    t = new(64, 64, body).noise(4); t.rect(0, 0, 64, 4, roof); [(t.rect(x, 14, 16, 24, roof), t.rect(x + 2, 16, 12, 20, "#1c2834")) for x in (4, 24, 44)]; t.rect(18, 3, 28, 10, "#101010"); t.text(number, 32, 4, "#ffe0a0", alpha=GLOW, center=True)
-    t.circle(32, 47, 5, "#fff4d0", alpha=GLOW); t.circle(32, 47, 6.4, "#8a8a80", 5); t.rect(0, 40, 64, 1, line); t.rect(0, 56, 64, 8, low); out(t, "bus_front_" + suffix)
 
 
 def setts(name, tones, gap, rails=False):
@@ -53,10 +44,7 @@ def lisbon():
     shop("s_lis3", "#d8c89a", "#c8281c", "CONSERVAS & CONVERSAS", "#fff0c0", alt="#f0c83a"); shop("s_lis4", "#2a4a3a", "#1c4a34", "TASCA DO TRAVAO", "#ffcf86", style="arches")
     shop("s_lis5", "#f0d8c0", "#f0a83a", "BICA * TOSTA * BICA", "#ffe6b0"); shop("s_lis6", "#1c1c24", "#17171c", "FADO E ENFADO", "#ff9a5c", alt="#6a1c2a", style="shutters")
     signs(102, [("FADO", "#ff5a8a"), ("GINJA", "#ff4a3a"), ("PASTEIS", "#ffe08a"), ("SARDINHA/FRESCA", "#38e8ff"), ("BICA", "#ffb03a"), ("TASCA", "#a8ff48")])
-    murals(48, [("SAUDADE", "DE TRAVOES", "#1c3a7a", "#e8c83a", "#f4f0e0"), ("SUBIR", "OUTRA VEZ", "#2a6a5a", "#f07a4a", "#fff0c8"), ("CRAVO", "SEMPRE", "#1c2a3a", "#e8283a", "#ff6a7a")])
     streets(141, ["RIB NAUS", "R ALECRIM", "R GLORIA", "R DA PRATA", "CONCEICAO", "ALFAMA", "APOLONIA", "GRACA", "ROSSIO", "CHIADO"], "#f0f4f8", "#1a3a8a", "#1a3a8a", 120)
-    ads(30, [("TUK TUK", "CHEAPER THAN KNEES", "#a8ff48", "#102a3a"), ("AZULEJO", "YOUR WALL BUT LOUDER", "#38a8ff", "#101c3c")])
-    tram("lis", "#f0c02a", "#c89a1c", "#f8f0dc", "28 * A SUBIR", "28 E")
     t = new(64, 64, "#e4dfd2").noise(9)                                         # calcada: little cubes of limestone, and a wave of basalt
     X, Y = np.meshgrid(np.arange(64), np.arange(64)); w = np.sin(X / 64 * 2 * np.pi) * 6
     t.a[((Y + w) % 32 < 11), :3] = np.array([62, 62, 70]) + t.r.uniform(-9, 9, (((Y + w) % 32 < 11).sum(), 1))
@@ -91,14 +79,11 @@ def pittsburgh():
     win("f_pghbrick", "#7a4034", "#e8e0d0", "#28303a", 3, 2, 9, 17, .35, brick=True, band="#b8a088", sash=True)
     win("f_siding", "#f0ece4", "#ffffff", "#2c3440", 2, 2, 11, 16, .4, sash=True, extra=lambda t: [t.rect(x, y, w, 1, "#000000", 255, .16) for y in range(0, 64, 4) for x, w in ((0, 9), (22, 20), (55, 9))])
     win("f_ware", "#84503e", "#4a3a34", "#30404a", 3, 2, 16, 19, .3, brick=True, band="#a87a60", extra=lambda t: [t.rect(x, y, 1, 19, "#4a3a34", 255) for y in (7, 39) for x in (5, 10, 26, 31, 47, 52)])
-    win("f_terra", "#d8ccb4", "#efe6d0", "#2c3440", 4, 2, 8, 19, .4, band="#b8a888")
+    win("f_terra", "#d8ccb4", "#efe6d0", "#2c3440", 4, 2, 8, 19, .4, wall="stone", band="#b8a888")
     shop("s_pit1", "#8a4a3a", "#f0f0e8", "PIEROGIES+PIEROGIES", "#ffe0a0"); shop("s_pit2", "#e8c83a", "#1c1c22", "FRIES INSIDE", "#fff0b0", alt="#e8b83a"); shop("s_pit3", "#3a2a24", "#1c4a34", "JAGOFF'S TAVERN", "#ffb868", style="shutters")
     shop("s_pit4", "#e8d8d0", "#e87a9a", "COOKIE TABLE BAKERY", "#fff0d8"); shop("s_pit5", "#5a6068", "#c8281c", "STEEL + DEAL HARDWARE", "#ffe6b0"); shop("s_pit6", "#2a2c30", "#f0c020", "COFFEE N'AT", "#ffdca0", alt="#17171c")
     signs(108, [("N'AT", "#ffe83a"), ("PIEROGI/BINGO", "#ff5ac8"), ("FRIES", "#ffb03a"), ("TAVERN", "#ff4a3a"), ("BOWL", "#38e8ff"), ("CHIPPED/HAM", "#a8ff48")])
-    murals(51, [("YINZ", "ARE LATE", "#17171c", "#f0c020", "#fff6d0"), ("STEEL", "YOURSELF", "#3a4a5a", "#e8842a", "#ffd890"), ("446", "BRIDGES", "#1c4a6a", "#f0c020", "#f4f0e0")])
     streets(151, ["N SHORE DR", "6TH ST BR", "PENN AVE", "16TH ST", "BLVD ALLYS", "SMITHFIELD", "E CARSON", "SYCAMORE", "BEECHVIEW", "CANTON AVE", "GRANDVIEW", "GRANT ST"], "#17305a", "#f0c020", "#f0c020", 140)
-    ads(32, [("KETCHUP", "NOW FOR YOUR HANDS", "#ff4a3a", "#2a0c10"), ("KNEES 2", "RENT TO OWN", "#ffe83a", "#1c2430")])
-    bus("pit", "#e8e4d8", "#f0b81c", "61C * YINZ LATE", "61C", ink="#17171c")
     t = new(64, 64, "#5a3a2c").noise(5)                                         # the tallest tower, in steel that is meant to rust
     for x in range(0, 64, 8): t.rect(x, 0, 2, 64, "#7a4c38"); [t.rect(x + 3, y + 2, 4, 4, "#ffd890" if t.r.random() < .4 else "#2a2624", GLOW + 60) for y in range(0, 64, 8)]
     [t.rect(0, y, 64, 1, "#442a20") for y in range(0, 64, 8)]; out(t, "corten")
@@ -129,15 +114,12 @@ def kigali():
     setts("setts_lava", ["#5a5450", "#4c4844", "#68605a", "#443e3c"], "#7a4a34")
     win("f_clay", "#b4623e", "#e8d0b0", "#2c3034", 2, 2, 12, 14, .4, brick=True, band="#d8b48c")
     win("f_painted", "#f4efe2", "#ffffff", "#2c3a40", 3, 2, 11, 13, .4, band="#d8d0be", extra=lambda t: t.rect(0, 57, 64, 7, "#a8583a", 255, .45))
-    win("f_newglass", "#4a7a86", "#d8e4e0", "#2a4a58", 4, 4, 12, 9, .3, band="#e8ece8")
+    tower("f_newglass", "#4a7a86", "#c8d8d6", "#2a4a58", 4, 4, .3, "#8ab0b4")
     zigzag("imigongo", "#1c1816", "#f0e8d8", "#a83a24"); zigzag("basket", "#4a2a5a", "#f0dcae", "#c8702a", 8, 32)
     shop("s_kig1", "#e8c83a", "#2a6a3a", "THOUSAND HILLS CYCLES", "#ffe6a0", alt="#f0d02a"); shop("s_kig2", "#5a3424", "#a83a24", "IKAWA * COFFEE", "#ffd890"); shop("s_kig3", "#2a7ab0", "#1c4a7a", "MILK BAR", "#fff4e0", alt="#f8f8f4")
     shop("s_kig4", "#c84a3a", "#7a2418", "BROCHETTES & BRAKES", "#ffb868", style="shutters"); shop("s_kig5", "#3a9a5a", "#f0c83a", "SALOON DE LUXE", "#ffe0b0"); shop("s_kig6", "#e8e0d0", "#2a8aa8", "MOTO SPARES + PRAYERS", "#ffdca0", style="open")
     signs(114, [("IKAZE", "#ffe83a"), ("IKAWA", "#ffb03a"), ("MILK/BAR", "#f0f8ff"), ("MOTO", "#ff5a3a"), ("SALOON", "#ff5ac8"), ("BROCHETTE/NOW", "#a8ff48")])
-    murals(54, [("KOMERA", "HOLD ON", "#1c5a4a", "#f0c02a", "#f4f0e0"), ("1000", "HILLS", "#2a6ab0", "#58b858", "#ffe07a"), ("IKAZE", "ALL OF YOU", "#5a2418", "#e8783a", "#ffe0b0")])
     streets(163, ["KN 5 RD", "KG 11 AVE", "KN 3 RD", "KG 7 AVE", "KN 8 AVE", "KG 2 AVE", "KIMIHURURA", "KG 624 ST"], "#1c5a3a", "#f4f4ec", "#e8c83a", 130)
-    ads(34, [("GEARS?", "WE HAVE HILLS INSTEAD", "#58e878", "#0e2a24"), ("MOTO!", "TWO SEATS. ONE PRAYER", "#ffb03a", "#2c1410")])
-    bus("kgl", "#f4f4ee", "#2a8a5a", "UP * THEN UP AGAIN", "302 UP")
     t = new(64, 64, "#a4502e").noise(11).noise(9, 5)                            # the red earth, with whatever has taken root in it
     [t.circle(t.r.integers(0, 64), t.r.integers(0, 64), t.r.uniform(1, 3.4), ["#4a7a34", "#5c8a3a", "#3a6430"][t.r.integers(3)]) for _ in range(15)]; t.scratches(10, ["#7a3820", "#c06a40"], 7); out(t, "redearth")
     t = new(64, 64, "#4c8038").noise(9).noise(8, 6)                             # hillsides cut into steps, each with something growing on it
@@ -165,9 +147,9 @@ def kigali():
 
 # ---------------------------------------------------------------- Seoul
 def seoul():
-    win("f_gangnam", "#1c2c40", "#3a5470", "#16222e", 8, 8, 6, 6, .42)
+    tower("f_gangnam", "#1c2c40", "#3a5470", "#16222e", 8, 8, .42)
     win("f_villa", "#98503c", "#e0d0bc", "#28303a", 2, 2, 13, 14, .45, brick=True, band="#c8b09a", balcony="#c0c4c8")
-    win("f_seoul", "#c4c0b8", "#ece8e0", "#28323e", 3, 2, 14, 15, .5, band="#a09c94", extra=lambda t: [(t.rect(x, y, 7, 5, "#e8e8e4", 255), t.circle(x + 3, y + 2, 1.6, "#5a5e64", 255)) for x, y in ((2, 27), (44, 27), (23, 58))])
+    win("f_seoul", "#c4c0b8", "#ece8e0", "#28323e", 3, 2, 14, 15, .5, wall="concrete", band="#a09c94", extra=lambda t: [(t.rect(x, y, 7, 5, "#e8e8e4", 255), t.circle(x + 3, y + 2, 1.6, "#5a5e64", 255)) for x, y in ((2, 27), (44, 27), (23, 58))])
     t = new(64, 64, "#f0e8d8").noise(5)                                         # hanok: plaster between dark posts, paper windows with a light behind
     for x in (0, 30, 60): t.rect(x, 0, 4, 64, "#4a2e20")
     t.rect(0, 0, 64, 5, "#4a2e20"); t.rect(0, 52, 64, 12, "#8a8078"); [t.rect(x, 56 + (x // 8 % 2) * 3, 7, 1, "#5c5650") for x in range(0, 64, 8)]
@@ -182,10 +164,7 @@ def seoul():
     shop("s_seo1", "#2a2c34", "#e83a5a", "FRIED CHICKEN 24H", "#ffe0a0", alt="#f0c83a"); shop("s_seo2", "#e8e4da", "#3a8a5a", "GIMBAP HEAVEN", "#fff0d0"); shop("s_seo3", "#1c2a4a", "#38c8ff", "PC BANG * NO SUN", "#a8d8ff", alt="#17171c")
     shop("s_seo4", "#4a3024", "#7a2418", "MAKGEOLLI & MISTAKES", "#ffb868", style="shutters"); shop("s_seo5", "#f0d8dc", "#f07a9a", "TEN STEP SKINCARE", "#ffe8f0"); shop("s_seo6", "#5a5048", "#e8842a", "KOGI KOGI GRILL", "#ffb060", style="open")
     signs(120, [("SOJU", "#48e878"), ("NORAEBANG", "#ff5ac8"), ("CHICKEN/BEER", "#ffb03a"), ("PC/BANG", "#38c8ff"), ("SAUNA/24H", "#ff5a3a"), ("BBQ", "#ffe83a")])
-    murals(57, [("PALLI", "PALLI", "#1c1c3a", "#e83a7a", "#f8f0e0"), ("AJUMMA", "POWER", "#5a2a6a", "#f0a02a", "#ffe0f0"), ("FIGHTING", "ON A BIKE", "#1c4a5a", "#38c8a8", "#f0f4e0")])
     streets(171, ["TEHERAN-RO", "BANPO BRDG", "ITAEWON-RO", "NAMDAEMUN", "EULJIRO", "SEJONG-DRO", "JONGNO", "NAMSAN"], "#1c4a8a", "#ffffff", "#f4f4f4", 140)
-    ads(36, [("K-LEGS", "DEBUT ALBUM: LACTIC", "#ff5ac8", "#1c1030"), ("OFFICE", "LIVE. LAUGH. LOG IN.", "#38e8ff", "#0c1c30")])
-    bus("seo", "#2a62c8", "#1c4aa0", "402 * STAND UP", "402", low="#2456b4")
     t = new(64, 64, "#b8c0c8").noise(3)                                         # a design museum that landed: panels, no two the same
     for y in range(0, 64, 8): t.rect(0, y, 64, 1, "#7c868f"); [(t.rect(x, y, 1, 8, "#8a949c"), t.rect(x + 2, y + 3, 2, 1, "#ffffff", GLOW + 40) if t.r.random() < .3 else None) for x in range((y // 8 % 2) * 6, 64, 12)]
     out(t, "ddp")

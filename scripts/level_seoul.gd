@@ -20,7 +20,8 @@ const ART := {
 	"floors": {"gangnam": [6, 16], "jongno": [3, 8], "itaewon": [2, 4], "hanok": [1, 1]},
 	"tint": {"f_seoul": ["ffffff", "e8d8c8", "d0dce4"], "f_villa": ["ffffff", "e8d0c0", "f0e0d0"]},
 	"front": {"f_hanok": ["Lanterns"]}, "top": {"f_hanok": ["HanokRoof"]}, "narrow": ["jongno", "itaewon", "hanok"],
-	"signs": [120, 125], "ads": [36, 37], "murals": [57, 59], "neon": ["jongno", "itaewon", "gangnam"], "painted": ["itaewon", "jongno"], "towers": 90.0}
+	"signs": [120, 125], "ads": [36, 37], "murals": [57, 59], "neon": ["jongno", "itaewon", "gangnam"], "painted": ["itaewon", "jongno"], "towers": 90.0, "grime": 0.07, "boards": ["gangnam", "itaewon"],
+	"paint": {"itaewon": [0.16, 0.3, 0.12, 0.06, 0.18], "jongno": [0.12, 0.2, 0.0, 0.06, 0.12], "gangnam": [0.02, 0.08, 0.0, 0.1, 0.16]}}
 
 const NS := [["HANGANG", -380.0, -500.0, 340.0, 8.0], ["NAMDAEMUN", -210.0, -500.0, 340.0, 8.0], ["SEJONG", -40.0, -500.0, 340.0, 10.0], ["BANPO", 130.0, -500.0, 340.0, 8.0], ["DONGHO", 300.0, -500.0, 340.0, 8.0]]
 const EW := [["JONGNO", -500.0, -460.0, 300.0, 8.0], ["EULJIRO", -360.0, -380.0, 300.0, 8.0], ["TOEGYERO", -220.0, -380.0, 300.0, 8.0], ["ITAEWON", -80.0, -380.0, 300.0, 8.0],

@@ -23,7 +23,8 @@ const ART := {
 	"tint": {"f_pombal": ["f8dc98", "ffffff", "f4c8b0", "f0e4c8", "d8e4e8"], "f_alfama": ["ffffff", "f8d878", "f4b8a8", "a8c8e0", "f0a878", "ffffff"], "f_azulejo": ["ffffff", "e0ecff"]},
 	"front": {"f_alfama": ["Estendal"], "f_azulejo3": ["Estendal"]}, "top": {"f_alfama": ["Telhado"], "f_azulejo": ["Telhado"], "f_azulejo2": ["Telhado"], "f_azulejo3": ["Telhado"]},
 	"narrow": ["alfama", "bairro"], "roof": "tileroof",
-	"signs": [102, 107], "ads": [30, 31], "murals": [48, 50], "neon": ["bairro"], "painted": ["alfama", "bairro"], "towers": 60.0, "edge": "baixa"}
+	"signs": [102, 107], "ads": [30, 31], "murals": [48, 50], "neon": ["bairro"], "painted": ["alfama", "bairro"], "towers": 60.0, "grime": 0.09, "boards": ["baixa"],
+	"paint": {"alfama": [0.1, 0.3, 0.0, 0.03, 0.0], "bairro": [0.2, 0.4, 0.12, 0.05, 0.0], "baixa": [0.04, 0.12, 0.0, 0.06, 0.0]}, "edge": "baixa"}
 
 const COLS := [["", -440.0, 0, 0, 8.0], ["", -290.0, 0, 0, 8.0], ["", -140.0, 0, 0, 8.0], ["", -65.0, 0, 0, 6.0], ["", 10.0, 0, 0, 8.0], ["", 170.0, 0, 0, 8.0], ["", 330.0, 0, 0, 8.0]]
 const NS := [["SAO BENTO", -440.0, -450.0, 290.0, 8.0], ["ALECRIM", -290.0, -450.0, 290.0, 8.0], ["RUA DO OURO", -140.0, -450.0, 290.0, 8.0], ["MALL", -65.0, -300.0, 150.0, 6.0],

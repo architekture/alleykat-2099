@@ -14,7 +14,8 @@ const ART := {
 	"upper": {"downtown": ["f_glass", "f_glass2", "f_office", "f_brick"], "drag": ["f_brick", "f_lime", "f_east"], "sixth": ["f_brick", "f_lime"], "east": ["f_east", "f_metal", "f_brick"], "campus": ["f_lime"]},
 	"shop": {"downtown": ["s_lobby", "s_lobby", "s_drag2"], "drag": ["s_drag1", "s_drag2", "s_bar2"], "sixth": ["s_bar1", "s_bar2", "s_drag1"], "east": ["s_east1", "s_east2", "s_ware"], "campus": ["s_campus"]},
 	"floors": {"downtown": [3, 11], "drag": [1, 3], "sixth": [1, 2], "east": [0, 1], "campus": [2, 3]},
-	"signs": [0, 11], "murals": [0, 2], "neon": ["sixth", "drag"], "painted": ["east"], "towers": 120.0}
+	"signs": [0, 11], "murals": [0, 2], "neon": ["sixth", "drag"], "painted": ["east"], "towers": 120.0, "grime": 0.09, "gable": ["drag", "sixth", "east"],
+	"paint": {"sixth": [0.16, 0.32, 0.18, 0.06, 0.16], "drag": [0.14, 0.3, 0.14, 0.08, 0.16], "east": [0.18, 0.34, 0.0, 0.08, 0.12], "downtown": [0.06, 0.16, 0.06, 0.08, 0.22]}}
 
 # name, position on the cross axis, start, end, half width (, where cars turn back)
 const NS := [["MALL", 0.0, -1290.0, -1180.0, 7.0], ["GUADALUPE", -130.0, -1180.0, 260.0, 8.0], ["CONGRESS", 0.0, -420.0, 500.0, 10.0, 260.0],

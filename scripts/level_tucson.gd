@@ -16,7 +16,8 @@ const ART := {
 	"upper": {"downtown": ["f_brick", "f_office", "f_adobe", "f_glass"], "fourth": ["f_brick", "f_adobe", "f_east"], "barrio": ["f_adobe"], "ua": ["f_brick"]},
 	"shop": {"downtown": ["s_tuc4", "s_tuc3", "s_lobby", "s_tuc2"], "fourth": ["s_tuc3", "s_tuc2", "s_drag2", "s_tuc4"], "barrio": ["s_adobe", "s_adobe", "s_tuc1", "s_tuc2"], "ua": ["s_uabrick"]},
 	"floors": {"downtown": [1, 5], "fourth": [0, 2], "barrio": [0, 0], "ua": [2, 3]},
-	"signs": [9, 17], "murals": [3, 5], "neon": ["fourth", "downtown"], "painted": ["barrio", "fourth"], "towers": 62.0}
+	"signs": [9, 17], "murals": [3, 5], "neon": ["fourth", "downtown"], "painted": ["barrio", "fourth"], "towers": 62.0, "grime": 0.1, "gable": ["fourth", "downtown"],
+	"paint": {"fourth": [0.18, 0.32, 0.16, 0.06, 0.18], "barrio": [0.0, 0.14, 0.0, 0.0, 0.0], "downtown": [0.1, 0.22, 0.1, 0.08, 0.24]}}
 
 const NS := [["GRANDE", -560.0, -440.0, 140.0, 8.0], ["I-10", -400.0, -440.0, 140.0, 13.0], ["STONE", -180.0, -440.0, 140.0, 8.0],
 	["4TH AVE", 0.0, -440.0, 140.0, 8.0], ["PARK", 240.0, -440.0, 140.0, 8.0]]

@@ -17,7 +17,8 @@ const ART := {
 	"shop": {"neon": ["s_tyo1", "s_tyo2", "s_tyo3", "s_tyo4", "s_tyo5"], "ginza": ["s_tyo6", "s_lobby", "s_tyo2", "s_tyo6"], "downtown": ["s_lobby", "s_tyo2", "s_tyo6"], "shita": ["s_tyo4", "s_tyo1", "s_tyo6", "s_tyo2"]},
 	"floors": {"neon": [3, 8], "ginza": [4, 8], "downtown": [6, 12], "shita": [1, 3]},
 	"front": {"f_tokyo1": ["Blade0", "Blade1", "Blade2", "Blade3"], "f_tokyo2": ["Blade1", "Blade2", "Blade3"], "f_tokyo3": ["Blade0", "Blade2"]}, "narrow": ["neon", "shita"],
-	"signs": [36, 41], "ads": [8, 9], "murals": [15, 17], "neon": ["neon", "ginza", "shita"], "painted": ["shita"], "towers": 150.0, "scramble": Vector2(-420, 10)}
+	"signs": [36, 41], "ads": [8, 9], "murals": [15, 17], "neon": ["neon", "ginza", "shita"], "painted": ["shita"], "towers": 150.0, "grime": 0.08, "boards": ["ginza", "neon"],
+	"paint": {"downtown": [0.0, 0.06, 0.0, 0.1, 0.18], "shita": [0.18, 0.22, 0.08, 0.04, 0.12], "neon": [0.1, 0.2, 0.0, 0.08, 0.22], "ginza": [0.0, 0.04, 0.0, 0.06, 0.12]}, "scramble": Vector2(-420, 10)}
 
 const NS := [["MEIJI-DORI", -420.0, -430.0, 310.0, 8.0], ["GAIEN-DORI", -240.0, -430.0, 310.0, 8.0], ["SAKURADA-DORI", -60.0, -430.0, 310.0, 8.0],
 	["CHUO-DORI", 130.0, -430.0, 310.0, 8.0], ["ASAKUSA-DORI", 320.0, -430.0, 310.0, 8.0]]

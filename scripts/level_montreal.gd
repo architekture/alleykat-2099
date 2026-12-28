@@ -22,7 +22,8 @@ const ART := {
 	"floors": {"plateau": [2, 2], "downtown": [3, 9], "oldport": [2, 4]},
 	"tint": {"f_triplex": ["ffffff", "e8d0c0", "ffd8b8", "c8c0c8", "f0b8a0"], "f_greystone": ["ffffff", "e8e0d8", "d8dce4"]},
 	"front": {"f_triplex": ["Stairs"]}, "narrow": ["plateau"], "roof": "snow",
-	"signs": [24, 29], "ads": [4, 5], "murals": [9, 11], "neon": ["downtown"], "painted": ["plateau", "downtown"], "towers": 95.0, "edge": "downtown"}
+	"signs": [24, 29], "ads": [4, 5], "murals": [9, 11], "neon": ["downtown"], "painted": ["plateau", "downtown"], "towers": 95.0, "grime": 0.09, "boards": ["oldport"],
+	"paint": {"plateau": [0.0, 0.16, 0.0, 0.0, 0.0], "downtown": [0.14, 0.26, 0.12, 0.1, 0.22], "oldport": [0.05, 0.12, 0.0, 0.05, 0.0]}, "edge": "downtown"}
 
 const NS := [["PARC", -420.0, -450.0, 290.0, 8.0], ["UNIVERSITY", -200.0, -450.0, 290.0, 8.0], ["SAINT-LAURENT", 0.0, -450.0, 290.0, 8.0],
 	["SAINT-DENIS", 200.0, -450.0, 290.0, 8.0], ["BERRI", 400.0, -450.0, 290.0, 8.0]]
