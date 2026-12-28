@@ -11,7 +11,7 @@ def melbourne():
     win("f_terrace", "#c8a888", "#f0ece0", "#2a3038", 4, 2, 8, 19, .35, extra=lace)
     win("f_boom", "#c0a070", "#e8d4a8", "#2c3038", 4, 2, 7, 18, .35, wall="stone", arch=True, band="#e4cc98")                # gold-rush money
     win("f_wool", "#8a4a38", "#d8c8b0", "#28323a", 3, 2, 11, 17, .3, brick=True, band="#c8b898", sash=True)
-    win("f_lane", "#5a4038", "#3a3432", "#28303a", 3, 2, 8, 13, .35, brick=True, extra=lambda t: [t.line(t.r.integers(0, 64), t.r.integers(0, 64), t.r.integers(0, 64), t.r.integers(0, 64), c, 2, 255) for c in ("#ff4a8a", "#38e8d8", "#ffd83a", "#8a5af0", "#f0f0f0")])
+    win("f_lane", "#5a4038", "#3a3432", "#28303a", 3, 2, 8, 13, .35, brick=True)
     shop("s_mel1", "#2a2c30", "#17171c", "FLAT WHITE ONLY", "#ffdca0", alt="#3a3c44"); shop("s_mel2", "#c8b898", "#2a6a4a", "PIE SHOP * EST. 1880", "#ffe0a8"); shop("s_mel3", "#e0d8c8", "#d8a02a", "BRUNCH TIL LATE", "#fff0d0")
     shop("s_mel4", "#4a2a2a", "#7a1c24", "THE DROP BEAR HOTEL", "#ffb868", style="shutters"); shop("s_mel5", "#3a5a6a", "#e8e0d0", "SOUVLAKI + LAMINGTONS", "#ffe6b0"); shop("s_mel6", "#b8885a", "#3a4a8a", "FOOTY TIPS + VINYL", "#d8f0ff")
     signs(66, [("PIES", "#ffb03a"), ("TRAMS", "#a8ff48"), ("LANEWAY/BAR", "#ff5ac8"), ("SMASHED/AVO", "#38ffb0"), ("COFFEE", "#ffe83a"), ("DIM SIMS", "#ff4a3a")])

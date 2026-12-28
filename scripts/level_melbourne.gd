@@ -18,7 +18,7 @@ const BUS := {"ad_0": "ad_18"}
 const CARS := {"Bus": "Tram"}
 const ART := {
 	"upper": {"cbd": ["f_boom", "f_wool", "f_boom", "f_office"], "downtown": ["f_boom", "f_glass", "f_glass2", "f_office"], "fitz": ["f_terrace", "f_terrace", "f_wool"], "lane": ["f_lane"], "stkilda": ["f_terrace", "f_boom", "f_stucco"]},
-	"shop": {"cbd": ["s_mel1", "s_mel2", "s_mel4", "s_mel6"], "downtown": ["s_lobby", "s_mel1", "s_mel3"], "fitz": ["s_mel3", "s_mel4", "s_mel1", "s_mel6"], "lane": ["s_lane1", "s_lane2", "s_lane3", "s_lane2"], "stkilda": ["s_mel5", "s_mel3", "s_mel4", "s_mel1"]},
+	"shop": {"cbd": ["s_mel1", "s_mel2", "s_mel4", "s_mel6"], "downtown": ["s_lobby", "s_mel1", "s_mel3"], "fitz": ["s_mel3", "s_mel4", "s_mel1", "s_mel6"], "lane": ["s_lane1"], "stkilda": ["s_mel5", "s_mel3", "s_mel4", "s_mel1"]},
 	"floors": {"cbd": [2, 6], "downtown": [4, 11], "fitz": [1, 2], "lane": [2, 4], "stkilda": [1, 3]},
 	"tint": {"f_terrace": ["ffffff", "e8c8b0", "d8e0e8", "f4e0b8", "e0b8a8"], "f_boom": ["ffffff", "f0e0d0", "e0d0c0"]},
 	"narrow": ["fitz"], "signs": [66, 71], "ads": [18, 19], "murals": [30, 32], "neon": ["lane", "stkilda"], "painted": ["fitz", "stkilda"], "towers": 140.0, "grime": 0.09, "gable": ["fitz", "stkilda", "cbd"], "boards": ["cbd"],

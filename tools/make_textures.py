@@ -174,7 +174,6 @@ def facades():
     t = Tex(128, 64, "#8f9298", seed=49).noise(6)
     t.rect(8, 12, 52, 52, "#5a5e68")
     for y in range(12, 64, 5): t.rect(8, y, 52, 1, "#3c4048")
-    t.text("NO", 16, 26, "#e8641c", 2); t.text("BRAKES", 16, 44, "#28e0d0")
     t.rect(76, 22, 20, 42, "#3a3230"); t.rect(104, 20, 18, 14, "#ffcf86", GLOW + 40); out(t, "s_ware")
 
 def signs():

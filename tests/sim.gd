@@ -3345,6 +3345,40 @@ func _in_the_way(box: AABB, hull: AABB, way: Vector3) -> bool:
 
 
 ## Every vehicle of every city, in every state it can be in, has all of its pictures; and the washed and the wrecked are the few.
+## No picture hangs next to itself: posters, letters, tags, shutters, murals, whole house ends and adverts, on every wall of every city.
+func pictures() -> void:
+	var used := {}
+	for l in CityMap.LEVELS.size():
+		CityMap.load_level(l)
+		var c := City.new()
+		add_child(c)
+		c.build()
+		var twins := []
+		var count := 0
+		for kind: String in c.hung:
+			var up: Array = c.hung[kind]
+			count += up.size()
+			for one: Array in up:
+				used["%s_%d" % [kind, one[0]]] = true
+				var next := INF
+				var twin := INF
+				for other: Array in up:
+					if is_same(one, other): continue
+					var d: float = one[1].distance_to(other[1])
+					next = minf(next, d)
+					if other[0] == one[0]: twin = minf(twin, d)
+				if twin < {"gable": 200.0, "lane": 40.0}.get(kind, 50.0) or (twin <= next and twin < 150.0): twins.append("%s_%d, %d m" % [kind, one[0], int(twin)])
+		check(twins.is_empty(), "%s: %d pictures, none next to itself or within 50 m of itself (a whole house end 200, a wall in the lane 40) %s" % [CityMap.LEVELS[l], count, twins.slice(0, 5)])
+		c.free()
+	var missing := []
+	for kind: String in ["mural", "gable", "lane"]: for i in {"mural": 72, "gable": 34, "lane": 14}[kind]:
+		if not used.has("%s_%d" % [kind, i]): missing.append("%s_%d" % [kind, i])
+	for kind: String in City.SHEET: for i: int in City.SHEET[kind][1]:
+		if not used.has("%s_%d" % [kind, i]): missing.append("%s_%d" % [kind, i])
+	check(missing.is_empty(), "every picture hangs somewhere %s" % [missing])
+	CityMap.load_level(0)
+
+
 func states() -> void:
 	var gone := {}
 	for l in CityMap.LEVELS.size():

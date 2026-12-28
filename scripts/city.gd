@@ -2,13 +2,15 @@ class_name City extends Node3D
 ## Builds a level from its data file (level_*.gd): roads, blocks, filler buildings, props. Seeded, so it is the same every run.
 
 ## Paint on walls: which picture, how many of them are on it, its size, where they start, how many to a row, the size of one. See SHEETS in tools/street_art_tex.py
-const SHEET := {"hoard": ["hoard_sheet", 8, Vector2i(256, 268), Vector2i(0, 0), 2, Vector2i(128, 48)], "shutter": ["hoard_sheet", 4, Vector2i(256, 268), Vector2i(0, 192), 2, Vector2i(78, 38)],
-	"throw": ["throw_sheet", 3, Vector2i(144, 240), Vector2i(0, 0), 1, Vector2i(144, 56)], "tag": ["throw_sheet", 8, Vector2i(144, 240), Vector2i(0, 168), 3, Vector2i(48, 24)]}
+const SHEET := {"hoard": ["hoard_sheet", 8, Vector2i(256, 344), Vector2i(0, 0), 2, Vector2i(128, 48)], "shutter": ["hoard_sheet", 10, Vector2i(256, 344), Vector2i(0, 192), 3, Vector2i(78, 38)],
+	"throw": ["throw_sheet", 8, Vector2i(288, 296), Vector2i(0, 0), 2, Vector2i(144, 56)], "tag": ["throw_sheet", 14, Vector2i(288, 296), Vector2i(0, 224), 6, Vector2i(48, 24)]}
+const REPEAT := {"gable": 450.0, "mural": 250.0}      # metres before the same picture may turn up again; 150 for what is not here
 const WALK := 4.5
 const CHUNK := 80.0
 var map := CityMap.new()
 var rng := RandomNumberGenerator.new()
 var art: Dictionary
+var hung := {}                  # kind of picture -> [which, where] for every one put up so far
 var _chunks := {}
 var _paved: Array[Rect2] = []      # ground already covered, so nothing is laid underneath it
 var _bridges: Array[Rect2] = []
@@ -427,14 +429,20 @@ func _building(r: Rect2, zone: String, side: String, ends: Array[Vector3]) -> vo
 			walled.append(Rect2(0, 0, wide, h))
 			var right := Vector3.UP.cross(out)
 			var a := face + right * (wide * 0.5 - width * 0.5 - 7.0) + out * 0.06 + Vector3.UP * 0.15
-			_wall(a, a + right * 14.0, 4.1, "mural_%d" % picture, Vector2(14, 4.1), 3.5)
-		walled += _paint(face, out, width, art.paint[zone], free and not mural)
+			_wall(a, a + right * 14.0, 4.1, _mural(face, _dice(face), picture), Vector2(14, 4.1), 3.5)
+		walled += _paint(face, out, width, art.paint[zone], free and not mural, zone in art.painted and zone in art.get("narrow", []))
 		if floors in [1, 2, 3, 4] and width >= 15.0 and not art.get("attic", {}).has(up) and not art.get("top", {}).has(up): _roof_ad(Vector3(face.x, _tall, face.z), out, art.paint[zone][4])
+	if shop in ["s_ware", "s_lane1"]:                                     # a garage door that somebody has been at, or a lane where no two walls are the same
+		var right := Vector3.UP.cross(out)
+		for bay in floori(width / 8.0):
+			var p := face + right * (bay * 8.0 - width * 0.5) + out * 0.02 + Vector3.UP * 0.15
+			if shop == "s_lane1": quad(p, p + right * 8.0, p + right * 8.0 + Vector3.UP * h, p + Vector3.UP * h, "s_lane%d" % (1 + _fresh("lane", p, _dice(p), range(14))), Rect2(0, 0, 1, 1))
+			elif _dice(p).randf() < 0.6 and not walled.any(func(q: Rect2) -> bool: return q.has_point(Vector2(bay * 8.0 + 2.0, 1.0))): _picture("throw", p + right * 0.55 + Vector3.UP * 0.9, right * 3.1, 1.2, _dice(p))
 	var ad := ""
 	if zone == "downtown" and floors > 4 and rng.randf() < 0.45 and width > 12.5:
-		ad = _ad(_dice(face), rng.randi_range(art.get("ads", [0, 3])[0], art.get("ads", [0, 3])[1]))
+		ad = _ad(face, _dice(face), rng.randi_range(art.get("ads", [0, 3])[0], art.get("ads", [0, 3])[1]))
 	elif zone in art.get("boards", []) and floors > 3 and width > 12.5 and _dice(face + out).randf() < 0.3:
-		ad = _ad(_dice(face), int(art.ads[0]))
+		ad = _ad(face, _dice(face), int(art.ads[0]))
 	if ad != "":
 		var wide := _bays(width, tile.x, 12.5)
 		walled_up.append(Rect2(0, 4, wide, 8))
@@ -500,25 +508,49 @@ func _dice(at: Vector3) -> RandomNumberGenerator:
 	return dice
 
 
-## An advert: the city's own (which) or one of the seven or so everywhere-brands that are running a campaign here.
-func _ad(dice: RandomNumberGenerator, which: int) -> String:
-	if dice.randf() < 0.35: return "ad_%d" % which
-	return "ad_%d" % (40 + (int(art.murals[0]) / 3 * 7 + dice.randi_range(0, 6)) % 20)
+## Which of these pictures to put up here: any, as long as the same one is not already up within REPEAT. If they all are, the one that is furthest off.
+## first: the one to take if it can be had, half the time.
+func _fresh(kind: String, at: Vector3, dice: RandomNumberGenerator, all: Array, first := -1) -> int:
+	var up: Array = hung.get_or_add(kind, [])
+	var gap := {}
+	for i: int in all: gap[i] = INF
+	for one: Array in up:
+		if gap.has(one[0]): gap[one[0]] = minf(gap[one[0]], at.distance_to(one[1]))
+	var free := all.filter(func(i: int) -> bool: return gap[i] > REPEAT.get(kind, 150.0))
+	var luck := dice.randi()
+	var pick: int = free[luck % free.size()] if not free.is_empty() else all.reduce(func(a: int, b: int) -> int: return a if gap[a] >= gap[b] else b)
+	if first in free and luck >> 16 & 1: pick = first
+	up.append([pick, at])
+	return pick
+
+
+## A mural: one of the city's own, or one of the twelve that turn up everywhere.
+func _mural(at: Vector3, dice: RandomNumberGenerator, first: int) -> String:
+	return "mural_%d" % _fresh("mural", at, dice, range(art.murals[0], art.murals[1] + 1) + range(60, 72), first)
+
+
+## An advert: the city's own (which) or one of the ten or so everywhere-brands that are running a campaign here.
+func _ad(at: Vector3, dice: RandomNumberGenerator, which: int) -> String:
+	return "ad_%d" % _fresh("ad", at, dice, [which] + range(10).map(func(k: int) -> int: return 40 + (int(art.murals[0]) / 3 * 7 + k) % 20), which)
+
+
+## One picture off a sheet. p: its lower left corner. along: its lower edge.
+func _picture(kind: String, p: Vector3, along: Vector3, tall: float, dice: RandomNumberGenerator) -> void:
+	var k: Array = SHEET[kind]
+	var i := _fresh(kind, p, dice, range(k[1]))
+	var cell := Vector2(k[5]) / Vector2(k[2])
+	var at := Vector2(k[3]) / Vector2(k[2]) + cell * Vector2(i % k[4], i / k[4])
+	quad(p, p + along, p + along + Vector3.UP * tall, p + Vector3.UP * tall, k[0], Rect2(at.x, 1.0 - at.y - cell.y, cell.x, cell.y))
 
 
 ## Street art on the front of a building, and the bays of it that are bare wall for that. odds: a painted garage door (each bay), a tag (each bay, on anything),
 ## big letters (each bay), a wall of posters (each bay), a billboard on the roof (each low building). A front of two bays or more keeps at least one shop.
-func _paint(face: Vector3, out: Vector3, width: float, odds: Array, bays: bool) -> Array[Rect2]:
+## small: these houses are too narrow for a mural of the usual size, so half of the bare bays get one that fits
+func _paint(face: Vector3, out: Vector3, width: float, odds: Array, bays: bool, small: bool) -> Array[Rect2]:
 	var dice := _dice(face)
 	var right := Vector3.UP.cross(out)
 	var left := face - right * width * 0.5 + Vector3.UP * 0.15
-	var put := func(kind: String, x: float, y: float, w: float, tall: float, off: float) -> void:
-		var p := left + right * x + Vector3.UP * y + out * off
-		var k: Array = SHEET[kind]
-		var i := dice.randi_range(0, k[1] - 1)
-		var cell := Vector2(k[5]) / Vector2(k[2])
-		var at := Vector2(k[3]) / Vector2(k[2]) + cell * Vector2(i % k[4], i / k[4])
-		quad(p, p + right * w, p + right * w + Vector3.UP * tall, p + Vector3.UP * tall, k[0], Rect2(at.x, 1.0 - at.y - cell.y, cell.x, cell.y))
+	var put := func(kind: String, x: float, y: float, w: float, tall: float, off: float) -> void: _picture(kind, left + right * x + Vector3.UP * y + out * off, right * w, tall, dice)
 	var walled: Array[Rect2] = []
 	var count := floori(width / 8.0)
 	for bay in count:
@@ -526,7 +558,10 @@ func _paint(face: Vector3, out: Vector3, width: float, odds: Array, bays: bool) 
 		var luck := dice.randf()
 		if bays and luck < odds[3] + odds[0] * 0.7 + odds[2] * 0.6 and walled.size() < maxi(1, count - 1):
 			walled.append(Rect2(x, 0, 8, 4.2))
-			if luck < odds[3]: put.call("hoard", x + 0.2, 0.25, 7.6, 2.85, 0.05)
+			if small and dice.randf() < 0.5:
+				var p := left + right * (x + 0.2) + Vector3.UP * 0.2 + out * 0.05
+				_wall(p, p + right * 7.6, 2.4, _mural(face, dice, art.murals[0] + dice.randi_range(0, 2)), Vector2(7.6, 2.4), 3.8)
+			elif luck < odds[3]: put.call("hoard", x + 0.2, 0.25, 7.6, 2.85, 0.05)
 			elif luck < odds[3] + odds[0] * 0.7:
 				var p := left + right * (x + 1.3) + out * 0.03
 				quad(p, p + right * 5.4, p + right * 5.4 + Vector3.UP * 2.85, p + Vector3.UP * 2.85, "curb", Rect2(0, 0, 0.7, 0.7), Color(0.5, 0.5, 0.52))
@@ -536,7 +571,7 @@ func _paint(face: Vector3, out: Vector3, width: float, odds: Array, bays: bool) 
 	return walled
 
 
-## A painting over the whole blind side of a house: the city's own, or one of six that turn up everywhere. False if this side has windows instead.
+## A painting over the whole blind side of a house: the city's own, or one of those that turn up everywhere. False if this side has windows instead.
 func _gable(r: Rect2, out: Vector3, top: float) -> bool:
 	var dice := _dice(Vector3(r.position.x, 0, r.position.y) + out)
 	if dice.randf() > 0.6: return false
@@ -547,7 +582,8 @@ func _gable(r: Rect2, out: Vector3, top: float) -> bool:
 	if size < 7.0: return false
 	var right := Vector3.UP.cross(out)
 	var p := Vector3(x, low, r.get_center().y) + out * 0.06 - right * size * 0.5
-	var id := "gable_%d" % (int(art.murals[0]) / 3 if dice.randf() < 0.5 else dice.randi_range(20, 25))
+	var own := int(art.murals[0]) / 3
+	var id := "gable_%d" % _fresh("gable", p, dice, [own] + range(20, 34), own)
 	_wall(p, p + right * size, size, id, Vector2(size, size), 5.0)
 	return true
 
@@ -565,7 +601,7 @@ func _roof_ad(edge: Vector3, out: Vector3, odds: float) -> void:
 		var u: Vector3 = k[0] + k[2] * 0.18
 		var v: Vector3 = k[1] + k[2] * 0.18
 		if (v - u).cross(Vector3.UP).dot(k[2]) < 0: var t := u; u = v; v = t
-		quad(u, v, v + Vector3.UP * 5.0, u + Vector3.UP * 5.0, _ad(dice, local + dice.randi_range(0, 1)))
+		quad(u, v, v + Vector3.UP * 5.0, u + Vector3.UP * 5.0, _ad(a + k[2], dice, local + dice.randi_range(0, 1)))
 
 
 ## One of a kind. For anything a city has several of use prop(): each of these is drawn on its own, from any distance.
