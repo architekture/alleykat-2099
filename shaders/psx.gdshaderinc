@@ -20,6 +20,9 @@ uniform float film = 0.0;        // a clear coat like oil on water: its color de
 uniform float flake = 0.0;       // glitter in the paint, a flake every 8 mm, each lit from its own angle
 varying vec3 spot;
 #endif
+#ifdef NEON
+varying float lying;
+#endif
 varying vec3 warped;
 
 void vertex() {
@@ -29,6 +32,9 @@ void vertex() {
 	UV += scroll * TIME;
 #ifdef SHINY
 	spot = VERTEX;
+#endif
+#ifdef NEON
+	lying = step(0.9, abs(NORMAL.y));
 #endif
 	float w = max(-view.z, 0.05);
 	warped = vec3(UV * w, w);
@@ -59,6 +65,10 @@ void fragment() {
 	vec3 glint = mix(oil, vec3(1.0), 0.5) * flake * smoothstep(0.91, 1.0, lit) * (1.0 - smoothstep(1.2, 2.6, length(fwidth(spot)) * 125.0));
 	c *= mix(1.0, sky, polish);
 	EMISSION = (c * 0.35 + mix(c, vec3(1.0), 0.65) * spark * 1.1) * polish + glint;
+#endif
+#ifdef NEON
+	vec2 part = max(abs(dFdx(UV)), abs(dFdy(UV)));          // how much of the sheet one pixel covers
+	c *= 1.0 - lying * smoothstep(0.3, 0.7, max(part.x, part.y));
 #endif
 	if (cutout) { if (t.a < 0.45) discard; }
 	else { EMISSION += c * (1.0 - t.a) * glow; }

@@ -136,5 +136,3 @@ static func _boundaries(c: City) -> void:
 	for r in [Rect2(-260, -1400, 60, 1980), Rect2(1066, -300, 60, 640), Rect2(-200, -1400, 500, 60), Rect2(250, -1400, 60, 915), Rect2(-60, -1300, 27, 10), Rect2(33, -1300, 27, 10),
 			Rect2(255, -520, 270, 62), Rect2(480, -430, 40, 180), Rect2(480, -300, 640, 50), Rect2(420, 300, 700, 40), Rect2(-7, -1302, 14, 6)]:
 		c.map.add_rect(r)
-	for i in 6: c.prop("Barrier", Vector3(1033.5 + i * 2.6, 0, -196))
-	c.map.add_rect(Rect2(1032, -197, 16, 1.5))

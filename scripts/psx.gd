@@ -44,6 +44,19 @@ static func face(id: String, mask: String, tint: Color, dye: Color) -> ShaderMat
 	return _mats[key]
 
 
+## The lights of a vehicle, see neon.gdshader.
+static func neon(mi: MeshInstance3D) -> MeshInstance3D:
+	for i in mi.mesh.get_surface_count():
+		var id: String = mi.mesh.surface_get_material(i).resource_name
+		if not id.begins_with("headlight#"): continue
+		var key := "neon " + id
+		if not _mats.has(key):
+			_mats[key] = mat(id).duplicate()
+			_mats[key].shader = load("res://shaders/neon.gdshader")
+		mi.set_surface_override_material(i, _mats[key])
+	return mi
+
+
 static func soft(shader: String, tint: Color) -> ShaderMaterial:
 	var key := "%s %s" % [shader, tint]
 	if not _mats.has(key):

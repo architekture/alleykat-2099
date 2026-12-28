@@ -717,7 +717,10 @@ func _route_markers() -> void:
 		var left := d.cross(e) < 0
 		var named: bool = CityMap.LEG_NAMES[i] != CityMap.LEG_NAMES[i - 1]
 		if named:
-			_gantry(v3.call(CityMap.ROUTE[i] - d * 21.0), v3.call(d) * Vector3(1, 0, 1), CityMap.LEG_HALF[i - 1], "arrows", ["street_%d" % CityMap.LEG_SIGNS[i]], left)
+			var at: Vector2 = CityMap.ROUTE[i] - d * 21.0
+			var half: float = CityMap.LEG_HALF[i - 1]
+			while CityMap.on_road(at + d.orthogonal() * (half + 0.5)): half += 1.0      # the street can be wider here than where the leg began
+			_gantry(v3.call(at), v3.call(d) * Vector3(1, 0, 1), half, "arrows", ["street_%d" % CityMap.LEG_SIGNS[i]], left)
 		elif absf(d.angle_to(e)) < 0.5: continue
 		for k in 3:                                                      # chevrons on the outside of the corner
 			var c: Vector2 = CityMap.ROUTE[i] + d * 11.5 + e * (k * 3.4 - 3.4) if named else CityMap.ROUTE[i] + (d - e).normalized() * 7.5 + (d + e).normalized() * (k - 1) * 4.5

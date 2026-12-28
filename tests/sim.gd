@@ -1405,7 +1405,7 @@ func draft() -> void:
 	boot()
 	axis(JOY_AXIS_TRIGGER_RIGHT, 1.0)
 	var got := {}
-	for gap in [INF, 1.5, 2.8, 3.4, -99.0]:                   # alone, tucked in, just near enough, just too far, riding alongside
+	for gap in [INF, 1.5, 3.5, 3.9, -99.0]:                   # alone, tucked in, just near enough, just too far, riding alongside
 		put(Vector2(-134, -1100), Vector2.DOWN, 3, 11.0)
 		p.draft = 0.0
 		var o: Bike = null
@@ -1425,9 +1425,9 @@ func draft() -> void:
 		if o:
 			r.bikes.erase(o)
 			o.queue_free()
-	check(got[2.8] > got[INF] * 1.08, "  and at 2.8 m on NORMAL")
+	check(got[3.5] > got[INF] * 1.08, "  and at 3.5 m on NORMAL")
 	check(got[1.5] > got[INF] * 1.08, "draft is faster: %.1f vs %.1f m/s alone" % [got[1.5], got[INF]])
-	check(absf(got[3.4] - got[INF]) < 0.2 and absf(got[-99.0] - got[INF]) < 0.4, "no draft at 3.4 m (%.1f) or side by side (%.1f)" % [got[3.4], got[-99.0]])
+	check(absf(got[3.9] - got[INF]) < 0.2 and absf(got[-99.0] - got[INF]) < 0.4, "no draft at 3.9 m (%.1f) or side by side (%.1f)" % [got[3.9], got[-99.0]])
 	put(Vector2(-134, -1100), Vector2.DOWN, 3, 11.0)             # and for real: ride up behind someone slower and sit there
 	var o := dummy(Vector2(-134, -1094), 9.0)
 	var n := 0
@@ -1722,29 +1722,31 @@ func traffic() -> void:
 	r.traffic.target = r.rules.traffic
 	r.traffic.setup(r.city, p.pos)
 	var met := {}
+	var known := {}
+	var popped := []
+	var astray := 0
 	var t := 0
 	while t < 60 * 400 and p.racing():
 		await get_tree().physics_frame
 		t += 1
 		p.hp = 100.0
 		p.invuln = 1.0
+		for c in r.traffic.cars:
+			if Vector2(c.position.x, c.position.z).distance_to(c.pos) > 0.1: astray += 1
+			if t > 5 and not known.has(c.get_instance_id()) and r.traffic._seen(c.pos): popped.append("%s in at %s" % [c.kind, c.pos.round()])
+		var now := {}
+		for c in r.traffic.cars: now[c.get_instance_id()] = c.pos
+		for id in known:
+			if t > 5 and not now.has(id) and r.traffic._seen(known[id]): popped.append("one out at %s" % known[id].round())
+		known = now
 		if t % 6: continue
 		for c in r.traffic.near(p.pos, 100.0):
 			for o in r.traffic.near(c.pos, 7.0):
 				if o.get_instance_id() > c.get_instance_id() and _bumped(c, o) and not met.has([c, o]): met[[c, o]] = "%s and %s at %s" % [c.kind, o.kind, c.pos.round()]
 	check(p.place > 0, "round the course in %d s" % (t / 60))
+	check(astray == 0, "every car is drawn where it is (%d times not)" % astray)
+	check(popped.size() <= 8, "%d cars came or went in plain sight: %s" % [popped.size(), popped])
 	check(met.size() <= 12, "%d cars drove into each other: %s" % [met.size(), met.values()])
-	var there := {}
-	for k in r.city.map._hash: for s in r.city.map._hash[k]: there[s] = s if s is Rect2 else Rect2(s.x - s.z, s.y - s.z, s.z * 2.0, s.z * 2.0)
-	var stray := []
-	for ns in [true, false]:
-		for s in (CityMap.NS if ns else CityMap.EW):
-			if s[0] == "MALL": continue
-			var a := Vector2(s[1] - s[4] + 0.5, s[2])
-			var b := Vector2(s[1] + s[4] - 0.5, Traffic._end(s))
-			var road := Rect2(a, b - a) if ns else Rect2(a.y, a.x, b.y - a.y, b.x - a.x)
-			for box in there.values(): if road.intersects(box): stray.append("%s %s" % [s[0], box])
-	check(stray.is_empty(), "nothing stands in the road: %s" % [stray])
 
 func _bumped(a: Traffic.Car, b: Traffic.Car) -> bool:
 	for k in [[a, b], [b, a]]:
@@ -1770,6 +1772,21 @@ func _ghosts(c: City) -> Dictionary:
 					var up := p.y - CityMap.height(q)
 					if up > 0.5 and up < 3.0 and CityMap.on_road(q) and c.map.push_out(q, 0.35) == Vector2.ZERO: out[String(m.name)] = q.round()
 	return out
+
+## Things to bump into that reach into a street. Freeway pillars may: they stand between the two directions.
+func _strays(c: City) -> Array:
+	var there := {}
+	for k in c.map._hash: for s in c.map._hash[k]: there[s] = s if s is Rect2 else Rect2(s.x - s.z, s.y - s.z, s.z * 2.0, s.z * 2.0)
+	var stray := []
+	for ns in [true, false]:
+		for s in (CityMap.NS if ns else CityMap.EW):
+			if s[0] == "MALL": continue
+			var a := Vector2(s[1] - s[4] + 0.5, s[2])
+			var b := Vector2(s[1] + s[4] - 0.5, Traffic._end(s))
+			var road := Rect2(a, b - a) if ns else Rect2(a.y, a.x, b.y - a.y, b.x - a.x)
+			var middle := Rect2(s[1] - 1.5, s[2], 3.0, b.y - a.y) if ns else Rect2(s[2], s[1] - 1.5, b.y - a.y, 3.0)
+			for box in there.values(): if road.intersects(box) and not middle.encloses(box): stray.append("%s %s" % [s[0], box])
+	return stray
 
 func levels() -> void:                                     # all of them, or the ones named
 	for i in CityMap.LEVELS.size():
@@ -1802,6 +1819,8 @@ func levels() -> void:                                     # all of them, or the
 		check(steep < {"tucson": 0.10, "sf": 0.27, "montreal": 0.14, "seattle": 0.26, "bogota": 0.21}.get(CityMap.LEVELS[i], 0.01), "%s: steepest grade %.1f%%" % [n, steep * 100.0])
 		var ghosts := _ghosts(c)
 		check(ghosts.is_empty(), "%s: no landmark stands in a road without something to bump into %s" % [n, ghosts])
+		var stray := _strays(c)
+		check(stray.is_empty(), "%s: nothing to bump into in the road %s" % [n, stray])
 		c.queue_free()
 	var heard := {}
 	var last := ""
@@ -2756,7 +2775,7 @@ func seam() -> void:
 		r = null
 
 
-## The slipstream reaches further, and pulls harder, the easier it is. For you: the others get what everybody gets on HARD.
+## The slipstream reaches further, and pulls harder, the easier it is. For you: the others always get the same.
 func slipstream() -> void:
 	var got := []
 	for k in 3:
@@ -2764,7 +2783,7 @@ func slipstream() -> void:
 		if r: r.free()
 		boot()
 		var far := 0.0
-		for gap in [1.8, 2.2, 2.8, 3.2, 3.8, 4.2]:
+		for gap in [2.2, 2.6, 3.5, 3.9, 5.8, 6.2]:
 			put(Vector2(-134, -1100), Vector2.DOWN, 3, 11.0)
 			var o := dummy(p.pos + Vector2(0, Bike.LENGTH + gap), 11.0)
 			await get_tree().physics_frame
@@ -2775,7 +2794,7 @@ func slipstream() -> void:
 		var a := dummy(Vector2(-134, -900), 11.0)
 		a.ai = Rival.new(1.0, 0.0, 0.0)
 		check(a._rule("draft", Bike.DRAFT_GAP) == Bike.DRAFT_GAP and a._rule("pull", Bike.DRAFT_TOP) == Bike.DRAFT_TOP, "%s: a rival's slipstream is always the same" % Game.DIFFICULTY[k][0])
-	check(got == [[3.8, 0.16], [2.8, 0.14], [1.8, 0.12]], "yours reaches 4, 3 and 2 m: %s" % [got])
+	check(got == [[5.8, 0.20], [3.5, 0.17], [2.2, 0.14]], "yours reaches 6, 3.7 and 2.4 m, for 20, 17 and 14%%: %s" % [got])
 
 
 ## Hold it, or press it on and off.
@@ -2985,7 +3004,7 @@ func fluid() -> void:
 		var q: Race = main.screen
 		check(([q.cam, q.crowd, q.blood, q.city] + q.city.get_children()).all(func(n: Node) -> bool: return not n.is_physics_interpolated()), "  not for what moves every frame anyway, or not at all")
 		check((q.bikes + q.traffic.cars).all(func(n: Node) -> bool: return n.is_physics_interpolated()), "  but for every rider and car")
-		check(q.traffic.cars.all(func(c: Traffic.Car) -> bool: return not c.fresh), "  no car is drawn on its way in from nowhere")
+		check(q.traffic.cars.all(func(c: Traffic.Car) -> bool: return Vector2(c.position.x, c.position.z).distance_to(c.pos) < 0.1), "  no car is drawn on its way in from nowhere")
 	main.menu("garage")
 	await ticks(5)
 	check(not get_tree().physics_interpolation, "and it is off in the garage")
