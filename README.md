@@ -60,7 +60,7 @@ A PS1-style messenger race through condensed, near-future cities. Godot 4.8 + Bl
 - **Controls:** remapping.
 
 - **The finish:** everybody skids to a stop sideways past the line, each to a spot of their own. Steer as you cross to choose which way you come round.
-- **Draft:** sit close behind the wheel ahead for more speed, for as long as you stay there: within 4 m for 16% on EASY, 3 m for 14% on NORMAL, 2 m for 12% on HARD. Opponents always get what HARD gives you.
+- **Draft:** sit close behind the wheel ahead for more speed, for as long as you stay there: within 6 m for 16% on EASY, 3.7 m for 14% on NORMAL, 2.4 m for 12% on HARD. Opponents always get 2 m and 12%.
 - **Gearing:** the 46T climbs steep hills about 8% faster than the 53T, and is about 7% slower on the flat and more than that downhill. The 48T is in between.
 - **Nutrition bars:** start with 3 on Easy, 1 on Normal, 0 on Hard. Taking a rider down with the U-lock earns one, up to 3. They work best when you are losing: 20% more speed for 4 s in the lead, up to 40% for 9 s when far behind. Swinging your lock, powersliding, getting hit by a rival or crashing ends the boost. Shoulder bumps and glancing scrapes do not.
 - **Aero tuck:** hold it for 4.5% more top speed. Steering is 14% slower and grip 12% lower. Skidding, swinging or eating sits you up.

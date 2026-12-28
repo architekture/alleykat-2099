@@ -1405,7 +1405,7 @@ func draft() -> void:
 	boot()
 	axis(JOY_AXIS_TRIGGER_RIGHT, 1.0)
 	var got := {}
-	for gap in [INF, 1.5, 2.8, 3.4, -99.0]:                   # alone, tucked in, just near enough, just too far, riding alongside
+	for gap in [INF, 1.5, 3.5, 3.9, -99.0]:                   # alone, tucked in, just near enough, just too far, riding alongside
 		put(Vector2(-134, -1100), Vector2.DOWN, 3, 11.0)
 		p.draft = 0.0
 		var o: Bike = null
@@ -1425,9 +1425,9 @@ func draft() -> void:
 		if o:
 			r.bikes.erase(o)
 			o.queue_free()
-	check(got[2.8] > got[INF] * 1.08, "  and at 2.8 m on NORMAL")
+	check(got[3.5] > got[INF] * 1.08, "  and at 3.5 m on NORMAL")
 	check(got[1.5] > got[INF] * 1.08, "draft is faster: %.1f vs %.1f m/s alone" % [got[1.5], got[INF]])
-	check(absf(got[3.4] - got[INF]) < 0.2 and absf(got[-99.0] - got[INF]) < 0.4, "no draft at 3.4 m (%.1f) or side by side (%.1f)" % [got[3.4], got[-99.0]])
+	check(absf(got[3.9] - got[INF]) < 0.2 and absf(got[-99.0] - got[INF]) < 0.4, "no draft at 3.9 m (%.1f) or side by side (%.1f)" % [got[3.9], got[-99.0]])
 	put(Vector2(-134, -1100), Vector2.DOWN, 3, 11.0)             # and for real: ride up behind someone slower and sit there
 	var o := dummy(Vector2(-134, -1094), 9.0)
 	var n := 0
@@ -2775,7 +2775,7 @@ func seam() -> void:
 		r = null
 
 
-## The slipstream reaches further, and pulls harder, the easier it is. For you: the others get what everybody gets on HARD.
+## The slipstream reaches further, and pulls harder, the easier it is. For you: the others always get the same.
 func slipstream() -> void:
 	var got := []
 	for k in 3:
@@ -2783,7 +2783,7 @@ func slipstream() -> void:
 		if r: r.free()
 		boot()
 		var far := 0.0
-		for gap in [1.8, 2.2, 2.8, 3.2, 3.8, 4.2]:
+		for gap in [2.2, 2.6, 3.5, 3.9, 5.8, 6.2]:
 			put(Vector2(-134, -1100), Vector2.DOWN, 3, 11.0)
 			var o := dummy(p.pos + Vector2(0, Bike.LENGTH + gap), 11.0)
 			await get_tree().physics_frame
@@ -2794,7 +2794,7 @@ func slipstream() -> void:
 		var a := dummy(Vector2(-134, -900), 11.0)
 		a.ai = Rival.new(1.0, 0.0, 0.0)
 		check(a._rule("draft", Bike.DRAFT_GAP) == Bike.DRAFT_GAP and a._rule("pull", Bike.DRAFT_TOP) == Bike.DRAFT_TOP, "%s: a rival's slipstream is always the same" % Game.DIFFICULTY[k][0])
-	check(got == [[3.8, 0.16], [2.8, 0.14], [1.8, 0.12]], "yours reaches 4, 3 and 2 m: %s" % [got])
+	check(got == [[5.8, 0.16], [3.5, 0.14], [2.2, 0.12]], "yours reaches 6, 3.7 and 2.4 m: %s" % [got])
 
 
 ## Hold it, or press it on and off.
