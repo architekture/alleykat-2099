@@ -1171,6 +1171,8 @@ func shop() -> void:
 	check(bought == 221 and Save.mine.money == 0 and Save.count(Save.read(1)) == Save.total(), "all %d of them come to $28,445 (%d left)" % [bought, Save.mine.money])
 	Save.erase(1)
 	Save.open(1)
+	var cranks := Shop.price("CRANKS", Game.variants("CRANKS", "alloy")[0])
+	check(Save.CASH + Shop.purse(1) + Shop.purse(3) >= cranks and Save.CASH + 2 * Shop.purse(2) < cranks, "a win and any other podium buy the first alloy cranks, two seconds do not")
 	var m := Menu.new()
 	m.page = "garage"
 	m.section = Menu.BIKE
@@ -1198,7 +1200,7 @@ func shop() -> void:
 	await ticks(30)
 	check(m.pick == 0 and m.rack.size() == 6 and m.trial.size() == 1, "Enter opens the keirin rack on it")
 	await key("accept")
-	check(m.buying < 0 and m.short > 0.0 and Save.mine.money == 20 and m.pick == 0, "$500 with $20 in your pocket: no")
+	check(m.buying < 0 and m.short > 0.0 and Save.mine.money == Save.CASH and m.pick == 0, "$500 with $45 in your pocket: no")
 	await key("spin")
 	check(m.showing and m.pick == 0, "V: the whole bike")
 	await key("back")
@@ -1266,7 +1268,7 @@ func saves() -> void:
 	await key("menu_up")
 	check(m.card == 2, "up from the first is the last")
 	await key("accept")
-	check(m.page == "garage" and Save.slot == 3 and Save.read(3).money == 20, "somebody new in slot 3, with $20")
+	check(m.page == "garage" and Save.slot == 3 and Save.read(3).money == 45, "somebody new in slot 3, with $45")
 	Game.level = 11                                           # what they get up to
 	Game.difficulty = 2
 	Game.rider = "sol"
@@ -1280,13 +1282,13 @@ func saves() -> void:
 	q.player.place = 1
 	q._finish_race()
 	q._finish_race()
-	check(Save.read(3).wins == 1 and Save.read(3).money == 120 and q.purse == 100 and Save.read(3).races == 1 and Save.read(3).log[0].city == "jakarta", "a win is on file the moment you cross the line, once")
+	check(Save.read(3).wins == 1 and Save.read(3).money == 145 and q.purse == 100 and Save.read(3).races == 1 and Save.read(3).log[0].city == "jakarta", "a win is on file the moment you cross the line, once")
 	main.race()
 	await until(func() -> bool: return main.screen != q and main.screen is Race and not main._busy)
 	main.screen.player.hp = 0.5
 	main.screen.player.crash("WALL", Vector2.LEFT, 9.0)
 	await until(func() -> bool: return main.screen.over)
-	check(Save.read(3).wins == 1 and Save.read(3).races == 2 and Save.read(3).money == 120 and Save.read(3).log[1].place == 0, "a totaled bike is a race, not a win, and pays nothing")
+	check(Save.read(3).wins == 1 and Save.read(3).races == 2 and Save.read(3).money == 145 and Save.read(3).log[1].place == 0, "a totaled bike is a race, not a win, and pays nothing")
 	main.menu("garage")
 	await ticks(20)
 	m = main.screen

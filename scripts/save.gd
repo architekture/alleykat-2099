@@ -3,7 +3,7 @@ class_name Save
 ## A slot is a JSON file. Items go by their key in Game.PARTS and cities by their id, so adding or moving some never mixes up what anybody has.
 
 const SLOTS := 3
-const CASH := 20                             # what a new rider has in their pocket
+const CASH := 45                             # what a new rider has in their pocket
 
 static var slot := 0                         # the one you are playing, from 1. 0: none, and nothing is kept (demos, tests, --race)
 static var mine := {}                        # what is in it
