@@ -1074,16 +1074,13 @@ func demos() -> void:
 		print("DEMO %s %s: %.0f s, place %d of %d, %d crashes, finished %d, %s" % [c, r.player.racer, r.age, r.standings().find(r.player) + 1, r.bikes.size(), r.player.crashes, r.player.place, Bike.S.keys()[r.player.state]])
 		r.free()
 
-## fonts: every small font, in the places with the most to read
+## fonts: the small text, in the places with the most to read
 func fonts() -> void:
 	post()
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var each := func(what: String) -> void:
-		for i in PixelUI.SMALL.size():
-			PixelUI.wear(i)
-			for n in 3: await get_tree().process_frame
-			await snap("fonts_%s_%d" % [what, i])
-		PixelUI.wear(0)
+		for n in 3: await get_tree().process_frame
+		await snap("fonts_" + what)
 	Save.open(1)
 	load(Menu.CHEATS).few()
 	var m := _menu()
@@ -1110,6 +1107,11 @@ func fonts() -> void:
 	get_tree().paused = true
 	await each.call("race")
 	get_tree().paused = false
+	r.voices.captions = {"ann": ["RIDER DOWN! RIDER DOWN!", PixelUI.YEL, 99.0, true], "street": ["DRIVER: GET ON THE SIDEWALK!", Color("ffb03a"), 99.0, true]}
+	r.player.balance = 40.0
+	for words in [["DOORED!", Color("ff3a3a")], ["NUTRITION!", Color("ffb03a")], ["WRONG WAY", PixelUI.HOT], ["SEINE LANGUAGE TAKEN DOWN!", Color("a8ff48")], ["SEINE LANGUAGE DOWN! +1 BAR", Color("a8ff48")]]:
+		r.hud.flash(words[0], 9.0, words[1])
+		await each.call("popup_" + words[0].get_slice("!", 0).replace(" ", "_").to_lower())
 
 ## scenic <cities>: a small picture of every leg from the saddle, to pick good stretches from (scripts/film.gd)
 func scenic() -> void:

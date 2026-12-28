@@ -366,7 +366,6 @@ func _exit_tree() -> void:                                  # drop static caches
 	Psx._scenes.clear()
 	Voices.lines = {}
 	PixelUI.font = null
-	PixelUI.font_fine = null
 	PixelUI._files.clear()
 	PixelUI._sheets.clear()
 	PixelUI._fits.clear()

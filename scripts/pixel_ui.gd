@@ -10,17 +10,15 @@ const YEL := Color("ffe83a")
 
 ## The fonts, by what they are for: [file in assets/fonts, size compared with the space the text has]. Text of scale 1 and 2 is "small", 3 and up is "loud"
 ## (numbers alone are "number"); the logo asks for "logo", the film for "card" and "name", and "name" is also anything written by hand.
-const FACES := {"number": ["Bangers", 1.15], "loud": ["Bangers", 1.15], "card": ["RubikGlitch", 1.0], "name": ["PermanentMarker", 1.1], "logo": ["FasterOne", 1.1]}
-## What the small text could be in, to choose from with Tab: [what we call it, file, size]. "" is our own 5x7 one. tools/cut_fonts.py made the others.
-const SMALL := [["ALLEY", "", 1.0], ["ARIMO", "Arimo", 0.9], ["NUNITO 500", "Nunito500", 0.94], ["NUNITO 600", "Nunito600", 0.94], ["NUNITO 700", "Nunito700", 0.94], ["SONO", "Sono", 0.96],
-	["M PLUS ROUNDED", "MPlusRounded", 0.98], ["CHAKRA PETCH", "ChakraPetch", 1.0], ["RUBIK", "Rubik", 0.95]]
-static var plain := false            # our own letters whatever was chosen: the laptop has too few pixels for any others
-static var look := 0
+## Small text comes in two: "small" for what is always there, what you pick from, figures and keys; "accent" for labels, headers, one-liners, subtitles,
+## longer messages, and splashes of colour. tools/cut_fonts.py made both.
+const FACES := {"number": ["Bangers", 1.15], "loud": ["Bangers", 1.15], "card": ["RubikGlitch", 1.0], "name": ["PermanentMarker", 1.1], "logo": ["FasterOne", 1.1],
+	"small": ["Nunito700", 0.94], "accent": ["Sono", 0.96]}
+static var plain := false            # our own letters for all small text: the laptop has too few pixels for any others
 const FINE := 4
-const DETAIL := {"small": 2, "number": 2, "loud": 2, "card": 4, "name": 4, "logo": 4}      # pixels of text to a pixel of the world: 1, 2 or 4. Our own letters stop at 2
+const DETAIL := {"small": 4, "accent": 4, "number": 2, "loud": 2, "card": 4, "name": 4, "logo": 4}      # pixels of text to a pixel of the world
 var fine := FINE                     # 1 for a screen inside the world: the laptop
 static var font: Font                # our own letters
-static var font_fine: Font           # the same, twice as fine
 ## Controller buttons, as they stand in assets/fonts/pads*.png (tools/pads_tex.py). In a string each is one character, see `buttons`. Named like Game.name_of.
 const PADS := ["A", "B", "X", "Y", "LB", "RB", "LT", "RT", "BACK", "START", "GUIDE", "L3", "R3", "D-PAD UP", "D-PAD DOWN", "D-PAD LEFT", "D-PAD RIGHT", "D-PAD", "D-PAD UP/DOWN", "D-PAD LEFT/RIGHT",
 	"L-STICK", "L-STICK UP", "L-STICK DOWN", "L-STICK LEFT", "L-STICK RIGHT", "R-STICK", "R-STICK UP", "R-STICK DOWN", "R-STICK LEFT", "R-STICK RIGHT"]
@@ -76,16 +74,6 @@ static func _pieces(s: String) -> Array:
 	return all
 
 
-## [file, size] for a role.
-static func _of(role: String) -> Array:
-	return SMALL[0 if plain else look].slice(1) if role == "small" else FACES[role]
-
-
-## Pixels of text to a pixel of the world, for that role.
-static func _detail(role: String) -> int:
-	return 4 if role == "small" and _of(role)[0] != "" else DETAIL[role]
-
-
 static func _role(s: String, scale_: int) -> String:
 	return "small" if scale_ < 3 else ("number" if s.is_valid_int() else "loud")
 
@@ -93,11 +81,9 @@ static func _role(s: String, scale_: int) -> String:
 ## The font for a role, how big to set it so its capitals are as tall as ours at this scale, and how wide the text comes out.
 static func _fit(s: String, scale_: int, role: String) -> Array:
 	if role == "": role = _role(s, scale_)
-	var f := _of(role)
-	if f[0] == "":
-		if font == null:
-			font = load("res://assets/fonts/alley.fnt")
-			font_fine = load("res://assets/fonts/alley2.fnt")
+	var f: Array = FACES[role]
+	if plain and role in ["small", "accent"]:
+		if font == null: font = load("res://assets/fonts/alley.fnt")
 		return [null, 8, _letters(s) * 6 * scale_ - scale_]
 	var key := [s, scale_, role]
 	if _fits.has(key): return _fits[key]
@@ -105,7 +91,7 @@ static func _fit(s: String, scale_: int, role: String) -> Array:
 	var k := face(f[0])
 	var room := _letters(s) * 6.0 * scale_                        # never wider than our own letters would be
 	if role == "logo": room = minf(room * 1.25, 452.0)             # nothing beside it to bump into but the edge of the screen
-	var d := _detail(role)
+	var d: int = DETAIL[role]
 	var words := _pieces(s)
 	var pads := (_letters(s) - "".join(words.filter(func(w: String) -> bool: return w == "" or not _is_pad(w.unicode_at(0)))).length()) * 6.0 * scale_
 	var wide := func(size_: int) -> float:
@@ -141,12 +127,6 @@ static func _capital(file: FontFile) -> float:
 	return maxf(ts.font_get_glyph_size(rid, at, g).y - 2.0, 30.0) / 100.0
 
 
-## Try another small font on. Everything drawn after this uses it.
-static func wear(i: int) -> void:
-	look = posmod(i, SMALL.size())
-	_fits.clear()
-
-
 static func width(s: String, scale_ := 1, role := "") -> float:
 	return _fit(s, scale_, role)[2]
 
@@ -160,16 +140,16 @@ static func _drop(scale_: int, d: int) -> float:
 func txt(s: String, x: float, y: float, col := INK, scale_ := 1, align := 0, role := "") -> void:
 	var f := _fit(s, scale_, role)
 	var kind := role if role != "" else _role(s, scale_)
-	var d := mini(fine, _detail(kind))
+	var d := mini(fine, DETAIL[kind])
 	var ox := floorf((x - f[2] * align * 0.5) * d) / d
 	var oy := floorf(y * d) / d
 	for pass_ in 2:
 		var ink := Color(0.03, 0.01, 0.06, col.a * 0.9) if pass_ == 0 else col
 		var at := Vector2(ox, oy) + (Vector2.ONE * _drop(scale_, d) if pass_ == 0 else Vector2.ZERO)
 		if f[0] == null:
-			draw_set_transform(at, 0, Vector2.ONE * scale_ / d)
-			_letter(s, d, ink, pass_ == 0)
-		elif kind == "small": _typeset(s, at, f, scale_, d, ink, pass_ == 0)
+			draw_set_transform(at, 0, Vector2.ONE * scale_)
+			_letter(s, ink, pass_ == 0)
+		elif kind in ["small", "accent"]: _typeset(s, at, f, scale_, d, ink, pass_ == 0)
 		else:
 			draw_set_transform(at + Vector2(0, 8 * scale_), 0, Vector2.ONE / d)
 			draw_string(f[0], Vector2.ZERO, s, HORIZONTAL_ALIGNMENT_LEFT, -1, f[1], ink)
@@ -216,22 +196,21 @@ func tape(s: String, at: Vector2, scale_: float, tilt := 0.0, out := 1.0, room :
 	if some != "": big(some, at + Vector2(-half.x + 7, 0).rotated(tilt), scale_, Color("1c1226"), 0, "name", tilt, false)
 
 
-## Our own letters, and buttons between them. d: 1 or 2, how fine.
-func _letter(s: String, d: int, ink: Color, shadow: bool) -> void:
+## Our own letters, and buttons between them.
+func _letter(s: String, ink: Color, shadow: bool) -> void:
 	var x := 0
 	for words in _pieces(s):
 		if words == "": continue
 		var c: int = words.unicode_at(0)
 		if not _is_pad(c):
-			draw_string(font if d == 1 else font_fine, Vector2(x * d, 8 * d), words, HORIZONTAL_ALIGNMENT_LEFT, -1, 8 * d, ink)
+			draw_string(font, Vector2(x, 8), words, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, ink)
 			x += words.length() * 6
 			continue
-		var size_ := CELL * d
-		draw_texture_rect_region(_sheet(d), Rect2(Vector2(x, -1) * d, size_), Rect2(Vector2((c - PADS_AT) * size_.x, 0), size_), ink if shadow else Color(1, 1, 1, ink.a))
+		draw_texture_rect_region(_sheet(1), Rect2(Vector2(x, -1), CELL), Rect2(Vector2((c - PADS_AT) * CELL.x, 0), CELL), ink if shadow else Color(1, 1, 1, ink.a))
 		x += _span(c) * 6
 
 
-## The same with one of the other small fonts.
+## The same in one of the fonts for small text.
 func _typeset(s: String, at: Vector2, f: Array, scale_: int, d: int, ink: Color, shadow: bool) -> void:
 	for words in _pieces(s):
 		if words == "": continue

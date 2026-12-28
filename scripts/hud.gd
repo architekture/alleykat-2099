@@ -94,48 +94,48 @@ class Panel_ extends PixelUI:
 				draw_rect(Rect2(35 + i * 13, H - 42, 11, 7), Color(0.03, 0.01, 0.06, 0.9))
 				draw_rect(Rect2(36 + i * 13, H - 41, 9, 5), Color("8a3ae0") if have else Color(0.2, 0.14, 0.28))
 				if have: draw_rect(Rect2(39 + i * 13, H - 41, 3, 5), PixelUI.YEL)
-			if p.bars > 0 and p.state == Bike.S.RIDE and r.off_lead(p) > 60.0 and fmod(r.time, 0.8) < 0.5: txt("%s TO EAT" % Game.label("eat"), 38 + Bike.MAX_BARS * 13, H - 42, PixelUI.YEL)
+			if p.bars > 0 and p.state == Bike.S.RIDE and r.off_lead(p) > 60.0 and fmod(r.time, 0.8) < 0.5: txt("%s TO EAT" % Game.label("eat"), 38 + Bike.MAX_BARS * 13, H - 42, PixelUI.YEL, 1, 0, "accent")
 		if p.balance < 99.0:
 			txt("BALANCE", 112, H - 26, PixelUI.DIM)
 			meter(Rect2(112, H - 13, 42, 4), p.balance / 100.0, PixelUI.HOT)
 		var mph := str(int(p.speed() * 2.237))
 		txt(mph, W - 32, H - 34, PixelUI.CYAN if p.boost > 0.0 or p.draft > 0.3 else (Color("ffb03a") if p.fuel > 0.0 else PixelUI.INK), 4, 2)
 		txt("MPH", W - 8, H - 15, PixelUI.DIM, 1, 2)
-		if p.skidding: txt("SKID", W - 8, H - 27, PixelUI.HOT, 1, 2)
-		if p.drafting: txt("DRAFTING", W - 8, H - 46, PixelUI.CYAN, 1, 2)
-		if p.tuck > 0.5: txt("AERO", W - 8 - (54 if p.drafting else 0), H - 46, PixelUI.YEL, 1, 2)
+		if p.skidding: txt("SKID", W - 8, H - 27, PixelUI.HOT, 1, 2, "accent")
+		if p.drafting: txt("DRAFTING", W - 8, H - 46, PixelUI.CYAN, 1, 2, "accent")
+		if p.tuck > 0.5: txt("AERO", W - 8 - (54 if p.drafting else 0), H - 46, PixelUI.YEL, 1, 2, "accent")
 		if r.countdown > 1.0:
 			txt(str(int(r.countdown)), W / 2, H * 0.30, PixelUI.YEL, 8, 1)
 			txt("%s PEDAL   %s SKID   %s STEER   %s HOP   %s SWING U-LOCK" % [Game.label("throttle"), Game.label("skid"), Game.steer_label(), Game.label("hop"), Game.label("attack")], W / 2, H * 0.62, PixelUI.INK, 1, 1)
 			txt("%s %s AERO TUCK   %s NUTRITION BAR   %s LOOK BACK" % ["PRESS" if Game.aero_toggle else "HOLD", Game.label("aero"), Game.label("eat"), Game.label("look_back")], W / 2, H * 0.62 + 13, PixelUI.CYAN, 1, 1)
-			txt("DRAFT BEHIND RACERS.  KNOCK ONE DOWN TO EARN A NUTRITION BAR", W / 2, H * 0.62 + 26, Color("a8ff48"), 1, 1)
+			txt("DRAFT BEHIND RACERS.  KNOCK ONE DOWN TO EARN A NUTRITION BAR", W / 2, H * 0.62 + 26, Color("a8ff48"), 1, 1, "accent")
 		elif msg_t > 0.0:
 			var sc := 3 if msg.length() < 18 else 2
-			txt(msg, W / 2, H * 0.27, msg_col, sc, 1)
+			txt(msg, W / 2, H * 0.27, msg_col, sc, 1, "loud" if sc == 3 else "accent")
 		if p.state in [Bike.S.DOWN, Bike.S.GETUP, Bike.S.RUN, Bike.S.LIFT] and int(r.time * 8.0) % 2 == 0:
-			txt(buttons("MASH {A}!") if Game.has_pad() else "MASH %s!" % Game.label("attack"), W / 2, H * 0.68, PixelUI.YEL, 2, 1)
+			txt(buttons("MASH {A}!") if Game.has_pad() else "MASH %s!" % Game.label("attack"), W / 2, H * 0.68, PixelUI.YEL, 2, 1, "accent")
 		_captions(W, H - 57)
 		if r.age > 0.5 and r.age < 6.5 and r.countdown <= 0.0 and not hud.paused:
 			var w := hud.now_playing.length() * 6 + 14
 			var x := W / 2 - w / 2
 			panel(Rect2(x, H - 44, w, 24), Color(0.05, 0.02, 0.10, 0.8), PixelUI.CYAN)
-			txt("NOW PLAYING", W / 2, H - 42, PixelUI.CYAN, 1, 1)
-			txt(hud.now_playing, W / 2, H - 32, PixelUI.INK, 1, 1)
+			txt("NOW PLAYING", W / 2, H - 42, PixelUI.CYAN, 1, 1, "accent")
+			txt(hud.now_playing, W / 2, H - 32, PixelUI.INK, 1, 1, "accent")
 		if r.mode == Race.DEMO:
 			var lead := int(r.age * 1.1) % 2 == 0
 			txt("DEMO" if lead else "PRESS ANY BUTTON", W / 2, 50, PixelUI.HOT if lead else PixelUI.YEL, 2, 1)
 			var tips := ["%s: PEDAL    %s: SKID" % [Game.label("throttle"), Game.label("skid")], "%s: SWING YOUR U-LOCK" % Game.label("attack"), "WRECK A RIDER, EARN A NUTRITION BAR", "%s: EAT A NUTRITION BAR AND FLY" % Game.label("eat"),
 				"DRAFT A RIDER FOR FREE SPEED", "%s: AERO TUCK. FAST, CAN'T TURN" % Game.label("aero"), "%s: LOOK BACK. CARS ARE FASTER" % Game.label("look_back")]
-			txt(tips[int(r.age / 5.0) % tips.size()], 278, H - 14, PixelUI.CYAN, 1, 1)
+			txt(tips[int(r.age / 5.0) % tips.size()], 278, H - 14, PixelUI.CYAN, 1, 1, "accent")
 		if hud.paused:
 			ask("PAUSED", Hud.PAUSE, hud.row, hud.picked.emit, "{B} RESUME" if Game.has_pad() else "ESC RESUME")
-			txt(hud.now_playing, W / 2, 108, PixelUI.CYAN, 1, 1)
+			txt(hud.now_playing, W / 2, 108, PixelUI.CYAN, 1, 1, "accent")
 
 	## Crushed speech needs subtitles. The street has the line at y, the announcer always the one above it.
 	func _captions(W: float, y: float) -> void:
 		for who in (hud.race.voices.captions if Game.subtitles else {}):
 			var c: Array = hud.race.voices.captions[who]
-			txt(c[0], W / 2, y - (11 if who == "ann" else 0), c[1], 1, 1)
+			txt(c[0], W / 2, y - (11 if who == "ann" else 0), c[1], 1, 1, "accent")
 
 	## Over the flyover: where we are, on a banner that comes in fast and leaves faster.
 	func _way_in(f: Flyover, W: float, H: float) -> void:
@@ -189,7 +189,7 @@ class Panel_ extends PixelUI:
 		draw_rect(Rect2(X - 124.0, 0, 248, H), Color(0.03, 0.01, 0.06, 0.62))
 		if p.place == 0:
 			txt("BIKE TOTALED", X, 36, PixelUI.HOT, 3, 1)
-			txt("YOU ARE NOW A PEDESTRIAN", X, 72, PixelUI.INK, 1, 1)
+			txt("YOU ARE NOW A PEDESTRIAN", X, 72, PixelUI.INK, 1, 1, "accent")
 		else:
 			txt("WINNER!" if p.place == 1 else ("DEAD LAST" if p.place == r.bikes.size() else "%d%s PLACE" % [p.place, {2: "ND", 3: "RD"}.get(p.place, "TH")]), X, 34, PixelUI.YEL, 4, 1)
 			txt("TIME " + PixelUI.clock(p.finish_time) + "   CRASHES %d   BIKE %d%%" % [p.crashes, int(p.hp)], X, 72, PixelUI.INK, 1, 1)
@@ -206,8 +206,8 @@ class Panel_ extends PixelUI:
 		if Save.slot > 0:                                      # what it paid, and your money counting up to it
 			if r.purse > 0: _payday(r.purse, r.over_time - r.results_at() - Race.PAID, X)
 			else:
-				txt("ONLY THE TOP THREE GET PAID.", X, 224, PixelUI.DIM, 1, 1)
-				txt("YOU HAVE " + Shop.cash(Save.mine.money), X, 238, PixelUI.CYAN, 1, 1)
+				txt("ONLY THE TOP THREE GET PAID.", X, 224, PixelUI.DIM, 1, 1, "accent")
+				txt("YOU HAVE " + Shop.cash(Save.mine.money), X, 238, PixelUI.CYAN, 1, 1, "accent")
 		var pad := Game.has_pad()
 		prompts([["{A} RACE AGAIN" if pad else "ENTER RACE AGAIN", r.done.emit.bind("retry")], ["{B} GARAGE" if pad else "ESC GARAGE", r.done.emit.bind("garage")]], 204, PixelUI.CYAN, X)
 

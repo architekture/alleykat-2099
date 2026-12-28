@@ -146,7 +146,7 @@ class Panel_ extends PixelUI:
 				big(motto[k], Vector2(W / 2, H - 56) + Vector2(from, 0).rotated(-0.015), 1.6, [PixelUI.INK, PixelUI.HOT][k], 0, "name", -0.015)
 				from += big_width(motto[k], 1.6, "name")
 			if fmod(menu.t, 1.0) < 0.65: txt("PRESS ANY BUTTON", W / 2, H - 42, PixelUI.YEL, 2, 1, "loud")
-			txt("TWENTY CITIES  *  ONE GEAR", W / 2, H - 18, PixelUI.DIM, 1, 1)
+			txt("TWENTY CITIES  *  ONE GEAR", W / 2, H - 18, PixelUI.DIM, 1, 1, "accent")
 			return
 		if menu.page == "slots":
 			_slots(W, H, pad)
@@ -159,7 +159,7 @@ class Panel_ extends PixelUI:
 			var it: int = menu.rack[menu.pick]
 			var cost := Shop.price(menu.cat(), it)
 			ask("BUY IT?", Menu.BUY, menu.buying, menu._bought, "{B} NOT NOW" if pad else "ESC NOT NOW")
-			txt("%s FOR %s. THAT LEAVES YOU %s." % [Game.PARTS[menu.cat()][it][0], Shop.cash(cost), Shop.cash(Save.mine.money - cost)], W / 2, 107, PixelUI.INK, 1, 1)
+			txt("%s FOR %s. THAT LEAVES YOU %s." % [Game.PARTS[menu.cat()][it][0], Shop.cash(cost), Shop.cash(Save.mine.money - cost)], W / 2, 107, PixelUI.INK, 1, 1, "accent")
 			return
 		live = menu.pick < 0 and not menu.showing
 		_tabs(W, pad)
@@ -217,7 +217,7 @@ class Panel_ extends PixelUI:
 		if menu.wipe >= 0:
 			var what := "NOBODY CAN READ IT ANY MORE." if it.has("broken") else "%s, %s AND %s. GONE FOR GOOD." % [Shop.cash(it.money), _some(Save.count(it), "ITEM"), _some(int(it.wins), "WIN")]
 			ask("ERASE %s?" % _rider(it), Menu.WIPE, menu.wipe, menu._wiped, "{B} KEEP IT" if pad else "ESC KEEP IT")
-			txt(what, W / 2, 107, PixelUI.INK, 1, 1)
+			txt(what, W / 2, 107, PixelUI.INK, 1, 1, "accent")
 			return
 		txt("WHO'S RIDING?", W / 2, 10, PixelUI.YEL, 4, 1)
 		for i in menu.saves.size():
@@ -243,10 +243,10 @@ class Panel_ extends PixelUI:
 		var mid := glass.get_center()
 		if it.is_empty():
 			txt("?", mid.x, mid.y - 44, PixelUI.HOT, 7, 1)
-			txt("ONE BIKE. %s. NO EXCUSES." % Shop.cash(Save.CASH), mid.x, mid.y + 28, PixelUI.INK, 1, 1)
+			txt("ONE BIKE. %s. NO EXCUSES." % Shop.cash(Save.CASH), mid.x, mid.y + 28, PixelUI.INK, 1, 1, "accent")
 		elif it.has("broken"):
-			txt("THIS FILE IS DAMAGED, AND SO IS", mid.x, mid.y - 8, PixelUI.INK, 1, 1)
-			txt("ITS BACKUP. ERASE IT TO START OVER.", mid.x, mid.y + 4, PixelUI.INK, 1, 1)
+			txt("THIS FILE IS DAMAGED, AND SO IS", mid.x, mid.y - 8, PixelUI.INK, 1, 1, "accent")
+			txt("ITS BACKUP. ERASE IT TO START OVER.", mid.x, mid.y + 4, PixelUI.INK, 1, 1, "accent")
 		else:
 			var tall := glass.size.x * GearView.WIDE.y / GearView.WIDE.x
 			draw_texture_rect(menu.turntable.get_texture(), Rect2(glass.position.x, glass.end.y - tall - 4, glass.size.x, tall), false)
@@ -281,7 +281,7 @@ class Panel_ extends PixelUI:
 		var i: int = same[maxi(menu.pick, 0)]
 		var item: Array = Game.PARTS[cat][i]
 		draw_rect(Rect2(box.position.x, 33, box.size.x, 13), Color(1.0, 0.23, 0.6, 0.35))
-		txt(Game.KINDS.get(Game.kind(cat, i), cat), 18, 35, PixelUI.INK)
+		txt(Game.KINDS.get(Game.kind(cat, i), cat), 18, 35, PixelUI.INK, 1, 0, "accent")
 		txt("%d/%d" % [menu.pick + 1, same.size()], 314, 35, PixelUI.INK, 1, 2)
 		var top := clampi(menu.pick - 3, 0, maxi(same.size() - 8, 0))      # eight fit, the rest scroll
 		if same.size() > 8:
@@ -304,27 +304,27 @@ class Panel_ extends PixelUI:
 		var w := 146.0 * slide                                         # slides out from behind the big one
 		panel(Rect2(324, 32, w, 192), Color(0.07, 0.03, 0.14, 0.97), PixelUI.CYAN)
 		if slide < 1.0: return
-		txt(item[0], 332, 40, PixelUI.YEL)
+		txt(item[0], 332, 40, PixelUI.YEL, 1, 0, "accent")
 		draw_rect(Rect2(332, 53, 130, 1), PixelUI.DIM)
 		var lines: Array = fold(item[3], 21)
-		for k in lines.size(): txt(lines[k], 332, 61 + k * 12)
+		for k in lines.size(): txt(lines[k], 332, 61 + k * 12, PixelUI.INK, 1, 0, "accent")
 		if part: _change(cat, i)
 		var button := buttons("{A} " if Game.has_pad() else "ENTER  ")
 		spot(Rect2(326, 203, 142, 17), menu._take)
 		if Save.slot > 0:
-			txt("YOU OWN", 332, 164, PixelUI.DIM)
+			txt("YOU OWN", 332, 164, PixelUI.DIM, 1, 0, "accent")
 			txt("%d/%d" % [Save.count(Save.mine, [cat]), Save.total([cat])], 462, 164, PixelUI.DIM, 1, 2)
-			txt("YOU HAVE", 332, 175, PixelUI.DIM)
+			txt("YOU HAVE", 332, 175, PixelUI.DIM, 1, 0, "accent")
 			txt(Shop.cash(Save.mine.money), 462, 175, PixelUI.CYAN, 1, 2)
-		if i == Game.loadout[cat]: txt("RIDING IT" if part else "WEARING IT", 332, 208, PixelUI.CYAN)
+		if i == Game.loadout[cat]: txt("RIDING IT" if part else "WEARING IT", 332, 208, PixelUI.CYAN, 1, 0, "accent")
 		elif Save.owns(i, cat): txt(button + ("FIT IT" if part else "WEAR IT"), 332, 208)
 		else:
 			var cost := Shop.price(cat, i)
 			var lack: int = cost - Save.mine.money
-			txt("PRICE", 332, 191, PixelUI.DIM)
+			txt("PRICE", 332, 191, PixelUI.DIM, 1, 0, "accent")
 			tape(Shop.cash(cost), Vector2(433, 194), 1.6, -0.05, 1.0, 64, Color("ffe83a") if lack <= 0 else Color("ff8ac4"))
 			if lack <= 0: txt(button + "BUY IT", 332, 208)
-			else: txt("YOU NEED %s MORE" % Shop.cash(lack), 332, 208, PixelUI.INK if menu.short > 0.0 and fmod(menu.t, 0.2) < 0.1 else PixelUI.HOT)
+			else: txt("YOU NEED %s MORE" % Shop.cash(lack), 332, 208, PixelUI.INK if menu.short > 0.0 and fmod(menu.t, 0.2) < 0.1 else PixelUI.HOT, 1, 0, "accent")
 
 	## What this part would do to the bike you have: from what to what. Green is better.
 	func _change(cat: String, i: int) -> void:
@@ -340,9 +340,9 @@ class Panel_ extends PixelUI:
 			_step("CLIMBING", "%+d%%" % a if a else "0%", "%+d%%" % b if b else "0%", b - a, y + 44)
 
 	func _step(what: String, from: String, to: String, better: int, y: float) -> void:
-		txt(what, 332, y, PixelUI.INK if better else PixelUI.DIM)
-		txt(to, 462, y, PixelUI.DIM if better == 0 else Color("a8ff48") if better > 0 else Color("ff6a5a"), 1, 2)
-		if better: txt(from + " >", 462 - width(to) - 6, y, PixelUI.DIM, 1, 2)
+		txt(what, 332, y, PixelUI.INK if better else PixelUI.DIM, 1, 0, "accent")
+		txt(to, 462, y, PixelUI.DIM if better == 0 else Color("a8ff48") if better > 0 else Color("ff6a5a"), 1, 2, "accent")
+		if better: txt(from + " >", 462 - width(to, 1, "accent") - 6, y, PixelUI.DIM, 1, 2, "accent")
 
 	## All of it, turning in the middle of the screen.
 	func _show(W: float, H: float) -> void:
@@ -355,7 +355,7 @@ class Panel_ extends PixelUI:
 		live = menu.showing
 		spot(Rect2(0, 0, W, H), menu._close, false)
 		draw_rect(Rect2(box.position + Vector2(0, 1), Vector2(box.size.x, 13)), Color(1.0, 0.23, 0.6, 0.35))
-		txt({Menu.BIKE: "THE BIKE", Menu.WHO: Riders.of(Game.rider).name, Menu.FITS: "THE FIT"}.get(menu.section, ""), W / 2, box.position.y + 4, PixelUI.INK, 1, 1)
+		txt({Menu.BIKE: "THE BIKE", Menu.WHO: Riders.of(Game.rider).name, Menu.FITS: "THE FIT"}.get(menu.section, ""), W / 2, box.position.y + 4, PixelUI.INK, 1, 1, "accent")
 		var glass := Rect2(box.position + Vector2(4, 16), Vector2(GearView.WIDE) / 2)
 		draw_rect(glass, Color(0.13, 0.08, 0.22))
 		for k in 5: draw_rect(Rect2(glass.position.x, glass.end.y - 40 + k * 8, glass.size.x, 8), Color(1.0, 0.23, 0.6, 0.03 + k * 0.03))
@@ -407,7 +407,7 @@ class Panel_ extends PixelUI:
 		var on: bool = i == menu.row
 		if on: _bar("row", Rect2(8, y - 4, 176, 14))
 		spot(Rect2(8, y - 4, 176, 14), menu._touch.bind(i))
-		txt(name_, 14, y, PixelUI.YEL if on else PixelUI.DIM)
+		txt(name_, 14, y, PixelUI.YEL if on else PixelUI.DIM, 1, 0, "accent")
 		txt(value, 178, y, PixelUI.YEL if on else PixelUI.INK, 1, 2)
 		if on and turns:
 			var nudge := 1.0 if fmod(menu.t, 0.8) < 0.4 else 0.0
@@ -439,13 +439,13 @@ class Panel_ extends PixelUI:
 		var top := 38 + step * tall
 		panel(Rect2(8, top, 176, 71), Color(0.05, 0.02, 0.10, 0.78), PixelUI.CYAN)
 		var land := CityMap.terrain(Game.level)
-		txt(info.PLACE, 14, top + 3, PixelUI.CYAN)
-		txt(land, 178, top + 3, GROUND[land], 1, 2)
-		_ground(land, Vector2(169 - width(land), top + 7))
-		for i in info.FLAVOR.size(): txt(info.FLAVOR[i], 14, top + 12 + i * 9)
+		txt(info.PLACE, 14, top + 3, PixelUI.CYAN, 1, 0, "accent")
+		txt(land, 178, top + 3, GROUND[land], 1, 2, "accent")
+		_ground(land, Vector2(169 - width(land, 1, "accent"), top + 7))
+		for i in info.FLAVOR.size(): txt(info.FLAVOR[i], 14, top + 12 + i * 9, PixelUI.INK, 1, 0, "accent")
 		txt(info.FACTS, 14, top + 49, PixelUI.YEL)
 		spot(Rect2(8, top + 58, 176, 13), menu._to_difficulty)
-		txt("DIFFICULTY", 14, top + 60, PixelUI.DIM)
+		txt("DIFFICULTY", 14, top + 60, PixelUI.DIM, 1, 0, "accent")
 		txt(Game.DIFFICULTY[Game.difficulty][0], 178, top + 60, PixelUI.YEL, 1, 2)
 		var banner := Rect2(296, 203, 176, 28)
 		draw_rect(banner, PixelUI.HOT)
@@ -496,11 +496,11 @@ class Panel_ extends PixelUI:
 		var y := 30 + show * 14 + 10
 		var lines: Array = fold(it.words, 27)
 		panel(Rect2(8, y, 176, 42 + lines.size() * 9), Color(0.05, 0.02, 0.10, 0.78), PixelUI.CYAN)
-		txt(it.from, 14, y + 6, PixelUI.CYAN)
-		txt("%d  %s" % [it.age, Riders.feet(it.body)], 178, y + 6, PixelUI.CYAN, 1, 2)
-		txt(it.job, 14, y + 18, PixelUI.YEL)
+		txt(it.from, 14, y + 6, PixelUI.CYAN, 1, 0, "accent")
+		txt("%d  %s" % [it.age, Riders.feet(it.body)], 178, y + 6, PixelUI.CYAN, 1, 2, "accent")
+		txt(it.job, 14, y + 18, PixelUI.YEL, 1, 0, "accent")
 		draw_rect(Rect2(14, y + 29, 164, 1), PixelUI.DIM)
-		for i in lines.size(): txt(lines[i], 14, y + 35 + i * 9)
+		for i in lines.size(): txt(lines[i], 14, y + 35 + i * 9, PixelUI.INK, 1, 0, "accent")
 		var at := Vector2(246, 56)                                         # the sticker everybody knows
 		var tilt := -0.07 + 0.25 * (1.0 - _slap())
 		draw_set_transform(at, tilt, Vector2.ONE * lerpf(1.35, 1.0, _slap()))
@@ -540,15 +540,15 @@ class Panel_ extends PixelUI:
 			var s: Array = Game.stats(fit)
 			panel(Rect2(8, 149, 176, 58), Color(0.05, 0.02, 0.10, 0.78), PixelUI.CYAN)
 			for i in 4:
-				txt(Game.STATS[i], 14, 155 + i * 13)
+				txt(Game.STATS[i], 14, 155 + i * 13, PixelUI.INK, 1, 0, "accent")
 				meter(Rect2(84, 157 + i * 13, 94, 5), _slide("stat%d" % i, s[i] / 12.0), PixelUI.CYAN, 12)
 		draw_rect(Rect2(0, 209, W, 14), Color(0.05, 0.02, 0.10, 0.6))
 		if menu.trial.has(cat):
 			var cost := Shop.price(cat, fit[cat])
 			var tag := "%s  %s" % [Game.PARTS[cat][fit[cat]][0], Shop.cash(cost)]
-			if width(tag, 1) + width(Game.option(cat, fit)[3], 1) > W - 36: tag = Shop.cash(cost)      # no room for the name
+			if width(tag, 1) + width(Game.option(cat, fit)[3], 1, "accent") > W - 36: tag = Shop.cash(cost)      # no room for the name
 			txt(tag, W - 12, 213, PixelUI.YEL if cost <= Save.mine.money else PixelUI.HOT, 1, 2)
-		txt(Game.option(cat, fit)[3] if cat != "RESET" else ("THE BIKE YOU STARTED WITH, PART FOR PART." if menu.section == Menu.BIKE else "THE CLOTHES YOU CAME IN. WHO YOU ARE STAYS."), 12, 213, PixelUI.INK)
+		txt(Game.option(cat, fit)[3] if cat != "RESET" else ("THE BIKE YOU STARTED WITH, PART FOR PART." if menu.section == Menu.BIKE else "THE CLOTHES YOU CAME IN. WHO YOU ARE STAYS."), 12, 213, PixelUI.INK, 1, 0, "accent")
 
 
 ## What is on the laptop: the settings, or the key list. Drawn at its own resolution and shown on the lid.

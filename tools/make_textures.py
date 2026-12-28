@@ -22,28 +22,26 @@ def fine(m):
     return f
 
 
-def font(name="alley", k=1):
-    """alley: 5x7 dots, for screens inside the world. alley2: the same letters on a grid twice as fine, for text over it."""
-    cols, cw, ch = 16, 6 * k, 9 * k
+def font():
+    """Our own letters, 5x7 dots, for screens inside the world."""
+    cols, cw, ch = 16, 6, 9
     t = Tex(cols * cw, 4 * ch + 4, "#ffffff", 0)
-    lines = ['info face="%s" size=%d bold=0 italic=0 charset="" unicode=1 stretchH=100 smooth=0 aa=1 padding=0,0,0,0 spacing=0,0' % (name, 8 * k),
-             'common lineHeight=%d base=%d scaleW=%d scaleH=%d pages=1 packed=0' % (10 * k, 8 * k, t.w, t.h), 'page id=0 file="%s.png"' % name]
+    lines = ['info face="alley" size=8 bold=0 italic=0 charset="" unicode=1 stretchH=100 smooth=0 aa=1 padding=0,0,0,0 spacing=0,0',
+             'common lineHeight=10 base=8 scaleW=%d scaleH=%d pages=1 packed=0' % (t.w, t.h), 'page id=0 file="alley.png"']
     chars = []
     for i in range(64):
         x, y = (i % cols) * cw, (i // cols) * ch
-        g = glyph(chr(32 + i))
-        t.mask(fine(g) if k == 2 else g, x, y, "#ffffff", 255)
+        t.mask(glyph(chr(32 + i)), x, y, "#ffffff", 255)
         ids = [32 + i] + ([64 + i] if 33 <= i <= 58 else [])   # lowercase reuses caps
         for c in ids:
-            chars.append("char id=%d x=%d y=%d width=%d height=%d xoffset=0 yoffset=%d xadvance=%d page=0 chnl=15" % (c, x, y, 5 * k, 7 * k, k, 6 * k))
+            chars.append("char id=%d x=%d y=%d width=5 height=7 xoffset=0 yoffset=1 xadvance=6 page=0 chnl=15" % (c, x, y))
     lines += ["chars count=%d" % len(chars)] + chars
-    t.save(os.path.join(ROOT, "fonts", name + ".png"))
-    open(os.path.join(ROOT, "fonts", name + ".fnt"), "w").write("\n".join(lines) + "\n")
+    t.save(os.path.join(ROOT, "fonts", "alley.png"))
+    open(os.path.join(ROOT, "fonts", "alley.fnt"), "w").write("\n".join(lines) + "\n")
 
 
 def fonts():
     font()
-    font("alley2", 2)
     pads_tex.sheet(1, lambda g: g).save(os.path.join(ROOT, "fonts", "pads.png"))
     pads_tex.sheet(2, fine).save(os.path.join(ROOT, "fonts", "pads2.png"))
 
