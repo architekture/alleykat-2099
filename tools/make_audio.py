@@ -37,12 +37,6 @@ for d, k, a, b, g in [(.0, 26, 2500, 9000, .8), (.07, 30, 2500, 9000, .6), (.26,
     i = int(d * SR); x = env(bp(r.uniform(-1, 1, int(SR * .2)), a, b), k); munch[i:i + len(x)] += x * g
 save("munch", munch, .7)
 
-r = np.random.default_rng(6); till = np.zeros(int(SR * .95))     # ka, the drawer, ching
-for d, k, a, b, g in [(.0, 90, 900, 6000, .8), (.05, 60, 300, 2400, .9), (.16, 9, 3500, 9000, .25)]:
-    i = int(d * SR); x = env(bp(r.uniform(-1, 1, int(SR * .3)), a, b), k); till[i:i + len(x)] += x * g
-t = t_(.8); till[int(.13 * SR):][:len(t)] += sum(np.sin(2 * np.pi * f * t) * np.exp(-t * k) for f, k in ((2093, 6), (2637, 7), (3136, 8), (4186, 11))) * .30
-save("cash", till, .6)
-
 # ---- music: a small pop-punk band. Major key, I-V-vi-IV, palm-muted verses, open choruses, octave lead, gang vocals.
 _cache = {}
 

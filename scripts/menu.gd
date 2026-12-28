@@ -92,6 +92,9 @@ var wipe := -1             # selected row of WIPE, or -1: nobody is asking
 var trial := {}             # what you are trying on but do not own: {category: place}. Off again when you leave its row
 var buying := -1           # selected row of BUY, or -1
 var short := 0.0           # seconds left of telling you that you cannot pay
+var wallet := 0.0          # your money as shown: runs after what you really have
+var spent := [0, -9.0]     # the last thing you paid, and when
+var fresh_t := 0.0         # seconds since another section, city or rider came up
 var cheats: GDScript = load(CHEATS) if ResourceLoader.exists(CHEATS) else null
 var _worn := {}             # the variant you last had on of each type, to come back to
 var _eye := Vector3.ZERO
@@ -102,6 +105,7 @@ var _placed := false
 class Panel_ extends PixelUI:
 	var menu: Menu
 	var _scraps := {}                                      # texture name -> texture, for the variants
+	var _slid := {}                                        # what slides from place to place: name -> [where it is, when it was last drawn]
 
 	func _process(_dt: float) -> void:
 		queue_redraw()
@@ -111,6 +115,24 @@ class Panel_ extends PixelUI:
 		_page()
 		pointer()
 
+	## Something on its way to `to`, a Rect2 or a number. It starts there if it was not on the screen just now.
+	func _slide(id: String, to: Variant) -> Variant:
+		var was: Array = _slid.get(id, [to, -9.0])
+		var dt: float = menu.t - was[1]
+		var k := 1.0 if dt > 0.1 else 1.0 - exp(-26.0 * dt)
+		var now: Variant = Rect2(was[0].position.lerp(to.position, k), was[0].size.lerp(to.size, k)) if to is Rect2 else lerpf(was[0], to, k)
+		_slid[id] = [now, menu.t]
+		return now
+
+	## The bar behind the picked row.
+	func _bar(id: String, r: Rect2) -> void:
+		var now: Rect2 = _slide(id, r)
+		draw_rect(Rect2(now.position.round(), now.size.round()), Color(1.0, 0.23, 0.6, 0.40))
+
+	## Something slapped on: 0..1 within a fifth of a second.
+	func _slap() -> float:
+		return smoothstep(0.0, 0.2, menu.fresh_t)
+
 	func _page() -> void:
 		var W := size.x
 		var H := size.y
@@ -119,7 +141,7 @@ class Panel_ extends PixelUI:
 			txt("ALLEYKAT", W / 2, 8, PixelUI.HOT, 7, 1, "logo")
 			txt("2099", W / 2 + 204, 68, PixelUI.CYAN, 3, 2, "logo")
 			txt("NO BRAKES. NO MASTERS. ONE U-LOCK.", W / 2, H - 58, PixelUI.INK, 1, 1)
-			if fmod(menu.t, 1.0) < 0.65: txt("PRESS ANY BUTTON", W / 2, H - 42, PixelUI.YEL, 2, 1)
+			if fmod(menu.t, 1.0) < 0.65: txt("PRESS ANY BUTTON", W / 2, H - 42, PixelUI.YEL, 2, 1, "loud")
 			txt("SIXTEEN CITIES  *  ONE GEAR", W / 2, H - 18, PixelUI.DIM, 1, 1)
 			return
 		if menu.page == "slots":
@@ -147,10 +169,13 @@ class Panel_ extends PixelUI:
 		elif menu.section == Menu.WHO: _riders()
 		else: _parts(W)
 		if Save.slot > 0 and menu.section != Menu.WHO:
-			var money := Shop.cash(Save.mine.money)
-			var wide := width(money, 2) + 14
-			panel(Rect2(W - 8 - wide, 29, wide, 24), Color(0.05, 0.02, 0.10, 0.78), PixelUI.CYAN)
-			txt(money, W - 15, 33, PixelUI.CYAN, 2, 2)
+			var money := Shop.cash(roundi(menu.wallet))
+			var wide := big_width(money, 2.4) + 16
+			var since: float = menu.t - menu.spent[1]
+			var jolt := exp(-since * 7.0)
+			panel(Rect2(W - 8 - wide, 29, wide, 24), Color(0.05, 0.02, 0.10, 0.78), PixelUI.CYAN.lerp(PixelUI.HOT, jolt))
+			big(money, Vector2(W - 16 + sin(since * 80.0) * 3.0 * jolt, 41), 2.4, PixelUI.CYAN.lerp(PixelUI.HOT, jolt), 2)
+			if since < 1.6: big("-" + Shop.cash(menu.spent[0]), Vector2(W - 16, 64 + 5.0 * smoothstep(0.0, 1.6, since)), 2.0 + jolt, Color(PixelUI.HOT, 1.0 - smoothstep(1.1, 1.6, since)), 2, "name", -0.05)
 			if menu.cheats: txt(menu.cheats.hint(menu), W - 10, 57, PixelUI.DIM, 1, 2)
 		if menu.open_t > 0.0: _rack(W, H)
 		if menu.show_t > 0.0: _show(W, H)
@@ -200,10 +225,10 @@ class Panel_ extends PixelUI:
 			txt(str(i + 1), 22, box.position.y + 11, PixelUI.YEL if on else PixelUI.DIM, 4, 1)
 			var y := box.position.y + 7
 			if d.is_empty() or d.has("broken"):
-				txt(_rider(d), 46, y + 12, PixelUI.YEL if on else PixelUI.DIM, 2)
+				txt(_rider(d), 46, y + 12, PixelUI.YEL if on else PixelUI.DIM, 2, 0, "name")
 				continue
-			txt(_rider(d), 46, y, PixelUI.YEL if on else PixelUI.INK, 2)
-			txt(Shop.cash(d.money), 216, y, PixelUI.CYAN, 2, 2)
+			txt(_rider(d), 46, y, PixelUI.YEL if on else PixelUI.INK, 2, 0, "name")
+			txt(Shop.cash(d.money), 216, y, PixelUI.CYAN, 2, 2, "loud")
 			txt("%d/%d ITEMS" % [Save.count(d), Save.total()], 46, y + 20)
 			txt(_some(int(d.wins), "WIN"), 216, y + 20, PixelUI.INK, 1, 2)
 			txt(CityMap.info(maxi(CityMap.LEVELS.find(d.city), 0)).NAME, 46, y + 32, PixelUI.DIM)
@@ -261,7 +286,7 @@ class Panel_ extends PixelUI:
 		for k in range(top, mini(top + 8, same.size())):
 			var y := 53 + (k - top) * 21
 			var on: bool = k == menu.pick
-			if on: draw_rect(Rect2(14, y - 2, 128, 20), Color(1.0, 0.23, 0.6, 0.40))
+			if on: _bar("rack", Rect2(14, y - 2, 128, 20))
 			spot(Rect2(14, y - 2, 128, 20), menu._see.bind(k))
 			var r := Rect2(17, y, 24, 16)
 			draw_rect(r.grow(1), PixelUI.YEL if on else Color(0.35, 0.28, 0.45))
@@ -292,8 +317,8 @@ class Panel_ extends PixelUI:
 		else:
 			var cost := Shop.price(cat, i)
 			var lack: int = cost - Save.mine.money
-			txt("PRICE", 332, 188, PixelUI.DIM)
-			txt(Shop.cash(cost), 462, 184, PixelUI.YEL if lack <= 0 else PixelUI.HOT, 2, 2)
+			txt("PRICE", 332, 191, PixelUI.DIM)
+			tape(Shop.cash(cost), Vector2(433, 194), 1.6, -0.05, 1.0, 64, Color("ffe83a") if lack <= 0 else Color("ff8ac4"))
 			if lack <= 0: txt(button + "BUY IT", 332, 208)
 			else: txt("YOU NEED %s MORE" % Shop.cash(lack), 332, 208, PixelUI.INK if menu.short > 0.0 and fmod(menu.t, 0.2) < 0.1 else PixelUI.HOT)
 
@@ -363,8 +388,10 @@ class Panel_ extends PixelUI:
 			var on: bool = i == menu.section
 			var wide: float = 12.0 * Menu.TABS[i].length()
 			if not on: spot(Rect2(x - 8, 0, wide + 16, 24), menu._pan.bind(i - menu.section))
-			txt(Menu.TABS[i], x + wide / 2, 5, PixelUI.YEL if on else PixelUI.DIM, 2, 1)
-			if on: draw_rect(Rect2(x - 5, 21, wide + 10, 3), PixelUI.HOT)
+			if on:
+				var line: Rect2 = _slide("tab", Rect2(x - 5, 21, wide + 10, 3))
+				draw_rect(Rect2(line.position.round(), line.size.round()), PixelUI.HOT)
+			txt(Menu.TABS[i], x + wide / 2, 4, PixelUI.YEL if on else PixelUI.DIM, 2, 1, "loud")
 			x += wide + 24
 		var nudge := 1.0 if fmod(menu.t, 0.8) < 0.4 else 0.0
 		spot(Rect2(2, 0, 36, 24), menu._pan.bind(-1))
@@ -374,7 +401,7 @@ class Panel_ extends PixelUI:
 
 	func _row(i: int, y: float, name_: String, value: String, turns := true) -> void:
 		var on: bool = i == menu.row
-		if on: draw_rect(Rect2(8, y - 4, 176, 14), Color(1.0, 0.23, 0.6, 0.40))
+		if on: _bar("row", Rect2(8, y - 4, 176, 14))
 		spot(Rect2(8, y - 4, 176, 14), menu._touch.bind(i))
 		txt(name_, 14, y, PixelUI.YEL if on else PixelUI.DIM)
 		txt(value, 178, y, PixelUI.YEL if on else PixelUI.INK, 1, 2)
@@ -387,7 +414,7 @@ class Panel_ extends PixelUI:
 
 	func _star(c: Vector2, r: float) -> void:
 		var p := PackedVector2Array()
-		for i in 10: p.append(c + Vector2(0, -r * (1.0 if i % 2 == 0 else 0.45)).rotated(TAU * i / 10))
+		for i in 10: p.append(c + Vector2(0, -r * (1.0 if i % 2 == 0 else 0.45)).rotated(TAU * i / 10 + 0.35 * sin(menu.t * 2.6)))
 		draw_colored_polygon(p, PixelUI.YEL)
 
 	func _races(pad: bool) -> void:
@@ -398,9 +425,10 @@ class Panel_ extends PixelUI:
 			var x := 8 + (i / tall) * 91
 			var y := 34 + (i % tall) * 12
 			var bar := Rect2(x, y - 3, 91 if i < tall else 85, 12)
-			if i == menu.row: draw_rect(bar, Color(1.0, 0.23, 0.6, 0.40))
+			if i == menu.row: _bar("city", bar)
 			else: spot(bar, menu._touch.bind(i))
-			txt(CityMap.info(i).NAME, x + 13, y, PixelUI.YEL if i == Game.level else PixelUI.INK)
+			var name_: String = CityMap.info(i).NAME
+			big(name_, Vector2(x + 13, y + 4), minf(1.0, (76.0 if i < tall else 67.0) / big_width(name_, 1.0, "name")), PixelUI.YEL if i == Game.level else PixelUI.INK, 0, "name")
 			if i == Game.level: _star(Vector2(x + 7, y + 3), 4.5)
 		panel(Rect2(8, 134, 176, 61), Color(0.05, 0.02, 0.10, 0.78), PixelUI.CYAN)
 		txt(info.PLACE, 14, 137, PixelUI.CYAN)
@@ -408,8 +436,21 @@ class Panel_ extends PixelUI:
 		txt(info.FACTS, 14, 183, PixelUI.YEL)
 		var banner := Rect2(296, 203, 176, 28)
 		draw_rect(banner, PixelUI.HOT)
+		for k in 9:                                                      # hazard stripes, on the move
+			var from := banner.position.x - 28 + fmod(menu.t * 14.0, 24.0) + k * 24
+			var stripe := PackedVector2Array()
+			for q in [Vector2(from + 28, 203), Vector2(from + 40, 203), Vector2(from + 12, 231), Vector2(from, 231)]: stripe.append(q)
+			for part in Geometry2D.intersect_polygons(stripe, PackedVector2Array([banner.position, Vector2(banner.end.x, 203), banner.end, Vector2(296, 231)])):
+				if not Geometry2D.triangulate_polygon(part).is_empty(): draw_colored_polygon(part, Color("d81f80"))
 		spot(banner, menu._race)
-		if fmod(menu.t, 1.0) < 0.7: txt(buttons("{A} TO RACE") if pad else "ENTER TO RACE", 384, banner.get_center().y - 9, PixelUI.YEL, 2, 1)      # 9: from the top of the line to the middle of the letters
+		if fmod(menu.t, 1.0) < 0.7:
+			var key := buttons("{A}") if pad else "ENTER"
+			var words := " TO RACE"
+			var wide := width(key, 2, "" if pad else "loud") + width(words, 2, "loud")
+			var x := banner.get_center().x - wide / 2                # 9: from the top of the line to the middle of the letters
+			txt(key, x, banner.get_center().y - 9, PixelUI.YEL, 2, 0, "" if pad else "loud")
+			txt(words, x + wide, banner.get_center().y - 9, PixelUI.YEL, 2, 2, "loud")
+		tape(info.NAME, Vector2(294, 48), 3.0, -0.045, _slap(), 196)
 		panel(Rect2(8, 198, 176, 31))
 		spot(Rect2(8, 198, 176, 31), menu._to_difficulty)
 		txt("DIFFICULTY", 14, 204, PixelUI.DIM)
@@ -425,7 +466,7 @@ class Panel_ extends PixelUI:
 		for k in range(top, top + show):
 			var y := 37 + (k - top) * 14
 			var on: bool = k == menu.row
-			if on: draw_rect(Rect2(8, y - 4, 176, 14), Color(1.0, 0.23, 0.6, 0.40))
+			if on: _bar("who", Rect2(8, y - 4, 176, 14))
 			spot(Rect2(8, y - 4, 176, 14), menu._touch.bind(k))
 			txt(Riders.all[k].name, 14, y, PixelUI.YEL if on else PixelUI.INK)
 		if n > show:
@@ -440,6 +481,16 @@ class Panel_ extends PixelUI:
 		txt(it.job, 14, y + 18, PixelUI.YEL)
 		draw_rect(Rect2(14, y + 29, 164, 1), PixelUI.DIM)
 		for i in lines.size(): txt(lines[i], 14, y + 35 + i * 9)
+		var at := Vector2(246, 56)                                         # the sticker everybody knows
+		var tilt := -0.07 + 0.25 * (1.0 - _slap())
+		draw_set_transform(at, tilt, Vector2.ONE * lerpf(1.35, 1.0, _slap()))
+		draw_rect(Rect2(-46.5, -22.5, 96, 48), Color(0.03, 0.01, 0.06, 0.6))
+		draw_rect(Rect2(-48, -24, 96, 48), PixelUI.HOT)
+		draw_rect(Rect2(-45, -7, 90, 27), Color("f8f2e4"))
+		draw_set_transform(Vector2.ZERO)
+		big("HELLO MY NAME IS", at + Vector2(0, -15.5).rotated(tilt), 1.1, Color("f8f2e4"), 1, "loud", tilt, false)
+		var first := String(it.name).get_slice(" ", 0)
+		big(first, at + Vector2(0, 6.5).rotated(tilt), minf(2.7, 2.7 * 82.0 / big_width(first, 2.7, "name")), Color("1c1226"), 1, "name", tilt, false)
 
 	## As many words as fit, then the next line.
 	static func fold(words: String, room: int) -> Array:
@@ -470,7 +521,7 @@ class Panel_ extends PixelUI:
 			panel(Rect2(8, 149, 176, 58), Color(0.05, 0.02, 0.10, 0.78), PixelUI.CYAN)
 			for i in 4:
 				txt(Game.STATS[i], 14, 155 + i * 13)
-				meter(Rect2(84, 157 + i * 13, 94, 5), s[i] / 12.0, PixelUI.CYAN, 12)
+				meter(Rect2(84, 157 + i * 13, 94, 5), _slide("stat%d" % i, s[i] / 12.0), PixelUI.CYAN, 12)
 		draw_rect(Rect2(0, 209, W, 14), Color(0.05, 0.02, 0.10, 0.6))
 		if menu.trial.has(cat):
 			var cost := Shop.price(cat, fit[cat])
@@ -640,6 +691,7 @@ class Laptop_ extends PixelUI:
 
 
 func _ready() -> void:
+	wallet = Save.mine.get("money", 0) if Save.slot > 0 else 0
 	CityMap.load_level(Game.level)
 	CityMap.hilly = false                                   # the workshop is built like a street, but its floor is level in every city
 	add_child(Psx.environment(CityMap.level.MOOD))
@@ -792,6 +844,8 @@ func _process(dt: float) -> void:
 	t += dt
 	hold = maxf(0.0, hold - dt)
 	short = maxf(0.0, short - dt)
+	fresh_t += dt
+	if Save.slot > 0: wallet = move_toward(wallet, Save.mine.money, dt * maxf(60.0, absf(Save.mine.money - wallet) * 6.0))
 	_scroll = maxf(0.0, _scroll - dt)
 	if waiting > 0.0: waiting = maxf(0.0, waiting - dt)
 	elif hold <= 0.0: _navigate()
@@ -1176,7 +1230,7 @@ func _take() -> void:
 	if not Save.owns(rack[pick], cat()):
 		if Shop.price(cat(), rack[pick]) > Save.mine.money:
 			short = 0.8
-			Game.sfx("blip", -6.0, 0.5)
+			Game.sfx("broke", -5.0)
 			return
 		buying = 0
 		hold = 0.25                                           # pressing twice by accident must not spend anything
@@ -1189,11 +1243,13 @@ func _take() -> void:
 
 func _bought(i: int) -> void:
 	buying = -1
+	var had: int = Save.mine.get("money", 0)
 	if i != 0 or not Save.buy(cat(), rack[pick]):
 		Game.sfx("blip", -8.0)
 		return
-	Game.sfx("cash", -4.0)
-	_wear(cat(), rack[pick])
+	Game.sfx("spend", -3.0)
+	spent = [had - Save.mine.money, t]
+	_wear(cat(), rack[pick], false)
 	pick = -1
 
 
@@ -1256,6 +1312,7 @@ func _pan(d: int) -> void:
 	sure = false
 	var was := section
 	section = posmod(section + d, TABS.size())              # goes round: right from OPTIONS is RACES
+	fresh_t = 0.0
 	row = _rows[section]
 	if WHO in [was, section]: _dress()
 	_arrive = 0.75 if section == OPTIONS else 0.0
@@ -1332,6 +1389,8 @@ func settle(where := RACES) -> void:
 	folder = ""
 	section = where
 	trial = {}
+	fresh_t = 0.0
+	wallet = Save.mine.get("money", 0)
 	_worn.clear()
 	_rows = [Game.level, 0, maxi(Riders.ids().find(Game.rider), 0), 0, 0]
 	row = _rows[section]
@@ -1362,6 +1421,7 @@ func _welcome() -> void:
 ## Pick a city: the globe turns the short way round, just far enough to face it.
 func _travel(level: int) -> void:
 	Game.level = level
+	fresh_t = 0.0
 	spin_goal += wrapf(_facing(level) - spin_goal, -PI, PI)
 
 
@@ -1380,6 +1440,7 @@ func _outfit() -> Dictionary:
 func _be(id: String) -> void:
 	if id == Game.rider: return
 	Game.rider = id
+	fresh_t = 0.0
 	_dress()
 	_picked = 0.0
 	_idle = t + Poses.LENGTH[id]
@@ -1439,10 +1500,10 @@ func _browse(d: int) -> void:
 	Game.sfx("blip", -8.0)
 
 
-func _wear(what: String, i: int) -> void:
+func _wear(what: String, i: int, heard := true) -> void:
 	Game.loadout[what] = i
 	trial = {}
-	_change()
+	_change(heard)
 
 
 ## Only to look at: you do not own it.
@@ -1451,12 +1512,12 @@ func _try(what: String, i: int) -> void:
 	_change()
 
 
-func _change() -> void:
+func _change(heard := true) -> void:
 	if section == BIKE:
-		Game.sfx("clang", -16.0, 1.4)
+		if heard: Game.sfx("clang", -16.0, 1.4)
 		bike.setup(fit())
 	else:
-		Game.sfx("blip", -8.0)
+		if heard: Game.sfx("blip", -8.0)
 		_dress()
 		_inspect()
 

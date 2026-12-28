@@ -645,6 +645,37 @@ func finish() -> void:
 		r.queue_free()
 		await _wait(3)
 
+## Being paid, moment by moment, and what a purchase does to the money box.
+func payday() -> void:
+	post()
+	Save.open(1)
+	Game.level = CityMap.LEVELS.find("paris")
+	CityMap.load_level(Game.level)
+	var r := await _stage(CityMap.FINISH, CityMap.ROUTE[CityMap.FINISH] - CityMap.leg_dir(CityMap.FINISH) * 30.0, 13.5)
+	while r.player.state == Bike.S.RIDE: await _wait(1)
+	r.player.place = 1
+	r.purse = Save.raced(1, 200.0)
+	while r.over_time < r.results_at() + Race.PAID: await _wait(1)
+	for k in 14:
+		await snap("payday_%02d" % k)
+		await _wait([11, 4, 8, 3, 5, 12, 12, 12, 28, 22, 12, 30, 44, 1][k])
+	r.queue_free()
+	await _wait(3)
+	Save.mine.money = 1240
+	var m := _menu(Menu.FITS)
+	m.cheats = null
+	m._move(1)
+	m._swap(1)
+	m._open_rack()
+	await frames(70)
+	m._take()
+	m._bought(0)
+	for k in 5:
+		await frames([3, 9, 14, 20, 40][k])
+		await snap("spent_%d" % k)
+	Save.erase(1)
+
+
 ## Each closing pose, in the slide and at rest, close up.
 func stops() -> void:
 	post()

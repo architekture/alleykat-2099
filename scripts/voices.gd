@@ -109,7 +109,7 @@ func _physics_process(dt: float) -> void:
 		if captions[k][2] <= 0.0: captions.erase(k)
 	var heard := func(k: String) -> bool: return captions.has(k) and captions[k][3]      # no dip in the music for a voice you turned off
 	if hush: return
-	Game.duck(6.0 if heard.call("ann") else (3.0 if heard.call("street") else 0.0))
+	Game.duck(9.0 if race.paying() else 6.0 if heard.call("ann") else (3.0 if heard.call("street") else 0.0))
 	_quiet = maxf(0.0, _quiet - dt)
 	_place_cd = maxf(0.0, _place_cd - dt)
 	for l in _later.duplicate():

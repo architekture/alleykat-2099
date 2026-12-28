@@ -1149,6 +1149,14 @@ func binds() -> void:
 	Game.reset_binds()
 	check(Game.name_of(Game.binds.attack.key[0]) == "E" and Game.binds.skid.key.size() == 2, "reset restores defaults")
 
+## Tests outrun the sounds they start: room for the next one.
+func _silence() -> void:
+	for a in Game._pool: a.stop()
+
+## Is this sound on right now?
+func _playing(id: String) -> bool:
+	return Game._pool.any(func(p: AudioStreamPlayer) -> bool: return p.playing and p.stream == Game.stream(id))
+
 ## Three slots that keep out of each other's way, survive anything short of ERASE, and never touch what 0.4 left in the settings.
 ## Whoever has the save open owns everything.
 func _rich() -> void:
@@ -1219,9 +1227,13 @@ func shop() -> void:
 	check(m.buying < 0 and Save.mine.money == 900, "  nor with NOT NOW")
 	await key("accept")
 	await ticks(20)
+	_silence()
 	await key("accept")
 	var frame: int = Game.loadout.FRAME
 	check(Save.mine.money == 400 and Game.PARTS.FRAME[frame][0] == "PHOTO FINISH" and m.pick < 0 and m.trial.is_empty() and Save.read(1).money == 400, "BUY IT: $500 gone, on the bike, on file")
+	check(m.spent[0] == 500 and _playing("spend") and m.wallet > 400.0, "  you hear it, and the money box runs down to it")
+	await ticks(120)
+	check(m.wallet == 400.0, "  all the way")
 	check(Shop.price("FRAME", frame + 1) == 375, "the next keirin is $375")
 	await ticks(20)
 	await key("opt_prev")
@@ -1283,6 +1295,14 @@ func saves() -> void:
 	q._finish_race()
 	q._finish_race()
 	check(Save.read(3).wins == 1 and Save.read(3).money == 145 and q.purse == 100 and Save.read(3).races == 1 and Save.read(3).log[0].city == "jakarta", "a win is on file the moment you cross the line, once")
+	await until(func() -> bool: return q.over_time > q.results_at() + Race.PAID - 0.05)
+	_silence()
+	await ticks(6)
+	check(_playing("paid") and not _playing("count") and q.paying(), "the purse lands first")
+	await until(func() -> bool: return q.over_time > q.results_at() + Race.COUNTS - 0.05)
+	_silence()
+	await ticks(6)
+	check(_playing("count"), "then your total counts up to it")
 	main.race()
 	await until(func() -> bool: return main.screen != q and main.screen is Race and not main._busy)
 	main.screen.player.hp = 0.5

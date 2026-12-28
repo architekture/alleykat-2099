@@ -3,6 +3,9 @@
 [Semantic versioning](https://semver.org), before 1.0: the middle number is for milestones that change what the game is (0.2.0 was pedestrians). Everything else, features, cities and fixes alike, bumps the last.
 The number also lives in `project.godot` (`config/version`), and each version from 0.2.9 on has a git tag. Earlier ones were counted afterwards from the request history and have no save point.
 
+## 2026-12-28
+- **0.5.3** Money you can feel. A podium pays out on two dirty power chords: the amount slams in, swells once and steps aside, and only then does your total rattle up to it. Buying has a sound of its own, a crunch and a clack, the price flies off your cash while it runs down, and not having enough gets a dull thud. The garage is livelier too: city names in permanent marker, the city you picked on a strip of tape, HELLO MY NAME IS for the rider, price tags on tape, the loud font on the tabs and buttons, and bars that slide instead of jump. Subtitles no longer land on top of the results
+
 ## 2026-12-27
 - **0.5.2** A new rider starts with $45 instead of $20: one win and one more podium, and the $150 alloy cranks are yours
 - **0.5.1** The shop is open. The first three across the line get paid, $100, $50 and $25 on any difficulty, and everything you do not start with has a price. Left and right in the garage show you what you do not own yet, on your bike or your rider with the price next to it, and it comes off again when you move on. Enter opens the rack, where you buy it: a frame, wheel, bar or crank says what it would do to your bike first. The first of a type costs the most, more of the same are cheaper. Bars and chains have racks of their own, the chains folded up in the color you are looking at. V in the rack shows the whole bike or outfit with the new piece on. A totaled bike pays nothing and costs nothing. Whatever a 0.5.0 save was wearing without owning it is back on the shelf

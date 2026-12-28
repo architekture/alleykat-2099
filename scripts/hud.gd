@@ -11,6 +11,8 @@ var ui: Panel_
 
 
 class Panel_ extends PixelUI:
+	const HITS := [0.15, 0.36]      # the two chords in paid.wav,
+	const COUNT := 1.2              # and how long count.wav rattles before it locks: both from tools/make_money.py
 	var hud: Hud
 	var msg := ""
 	var msg_t := 0.0
@@ -40,7 +42,7 @@ class Panel_ extends PixelUI:
 		if hurt > 0.0: draw_rect(Rect2(0, 0, W, H), Color(0.9, 0.1, 0.1, hurt * 0.25))
 		if r.over:
 			if r.over_time > r.results_at(): _results(r, W, H)
-			_captions(W, H - 24)
+			_captions(W if r.over_time <= r.results_at() else (W * 1.5 if p.stop_turn > 0.0 else W * 0.5), H - 24)      # with the results up: in the other half
 			if r.over_time <= r.results_at(): txt("BIKE TOTALED" if p.place == 0 else "FINISH!", W / 2, H * (0.36 if p.place == 0 else 0.10), PixelUI.HOT if p.place == 0 else PixelUI.YEL, 4, 1)
 			return
 		# standing and clock
@@ -202,15 +204,35 @@ class Panel_ extends PixelUI:
 			txt("PRESS ANY BUTTON", X, 204, PixelUI.YEL if fmod(r.over_time, 0.8) < 0.5 else PixelUI.DIM, 1, 1)
 			return
 		if Save.slot > 0:                                      # what it paid, and your money counting up to it
-			var over := smoothstep(0.5, 1.7, r.over_time - r.results_at())
-			if r.purse > 0:
-				txt("+" + Shop.cash(r.purse), X - 100, 226, PixelUI.YEL, 3)
-				txt(Shop.cash(Save.mine.money - r.purse + int(r.purse * over)), X + 100, 226, PixelUI.CYAN, 3, 2)
+			if r.purse > 0: _payday(r.purse, r.over_time - r.results_at() - Race.PAID, X)
 			else:
 				txt("ONLY THE TOP THREE GET PAID.", X, 224, PixelUI.DIM, 1, 1)
 				txt("YOU HAVE " + Shop.cash(Save.mine.money), X, 238, PixelUI.CYAN, 1, 1)
 		var pad := Game.has_pad()
 		prompts([["{A} RACE AGAIN" if pad else "ENTER RACE AGAIN", r.done.emit.bind("retry")], ["{B} GARAGE" if pad else "ESC GARAGE", r.done.emit.bind("garage")]], 204, PixelUI.CYAN, X)
+
+	## The purse lands on two chords and swells once. Then it steps aside, and your total counts up to it. t: since the sound started.
+	func _payday(won: int, t: float, X: float) -> void:
+		var roll := Race.COUNTS - Race.PAID
+		var aside := smoothstep(roll - 0.35, roll - 0.05, t)
+		if aside > 0.0:
+			var over := clampf((t - roll) / COUNT, 0.0, 1.0)
+			var lock := exp(-(t - roll - COUNT) * 9.0) if over == 1.0 else 0.0
+			big(Shop.cash(Save.mine.money - won + int(won * over)), Vector2(X + 100, 240), 3.0 + 0.7 * lock, Color(PixelUI.CYAN.lerp(PixelUI.INK, lock), aside), 2)
+		if t < HITS[0]: return
+		var hit: float = HITS[int(t >= HITS[1])]
+		var jolt := exp(-(t - hit) * 13.0)
+		var size_ := 4.2 + 2.0 * jolt
+		if hit == HITS[1]:
+			size_ = 4.9 + 2.0 * jolt + 0.5 * maxf(sin(clampf(t - hit - 0.35, 0.0, 0.5) * TAU), 0.0)
+			var burst := PackedVector2Array()
+			var wide := (1.0 - exp(-(t - hit) * 20.0)) * (1.0 - aside)
+			var beat := int(t * 9.0)                               # redrawn by a nervous hand nine times a second
+			for k in 28: burst.append(Vector2(X, 243) + Vector2(98, 25).lerp(Vector2(76, 19), float(k % 2)) * wide * (1.0 + 0.07 * sin(k * 7.3 + beat * 2.1)) * Vector2.from_angle(TAU * (k + 0.3 * sin(beat * 1.7)) / 28))
+			if wide > 0.05: draw_colored_polygon(burst, PixelUI.HOT)
+		var at := Vector2(X, 243).lerp(Vector2(X - 100 + big_width("+" + Shop.cash(won), 3.0) / 2, 240), aside)
+		at += Vector2(sin(t * 91.0), cos(t * 77.0)) * 3.0 * jolt
+		big("+" + Shop.cash(won), at, lerpf(size_, 3.0, aside), PixelUI.YEL.lerp(Color.WHITE, jolt), 1, "loud", -0.06 * (1.0 - aside))
 
 
 func _init() -> void:

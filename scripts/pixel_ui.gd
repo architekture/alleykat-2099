@@ -151,6 +151,49 @@ func txt(s: String, x: float, y: float, col := INK, scale_ := 1, align := 0, rol
 	draw_set_transform(Vector2.ZERO)
 
 
+## The same round a point, for what moves or was put there by hand: any size in between, any angle. align as in `txt`, both ways round the middle of the letters.
+func big(s: String, at: Vector2, scale_: float, col := INK, align := 1, role := "loud", tilt := 0.0, shadow := true) -> void:
+	var f: Array = LOOKS[look][1][role]
+	if f[0] == "":
+		txt(s, at.x, at.y - 4.0 * scale_, col, maxi(roundi(scale_), 1), align, role)
+		return
+	var d: int = mini(fine, DETAIL[role])
+	var tall := _points(scale_, f, d)
+	var foot := Vector2(big_width(s, scale_, role) * -0.5 * align, 3.5 * scale_)
+	for pass_ in 2 if shadow else 1:
+		var under := shadow and pass_ == 0
+		draw_set_transform(at + (Vector2.ONE * _drop(maxi(roundi(scale_), 1), d) if under else Vector2.ZERO), tilt, Vector2.ONE / d)
+		draw_string(face(f[0])[0], foot * d, s, HORIZONTAL_ALIGNMENT_LEFT, -1, tall, Color(0.03, 0.01, 0.06, col.a * 0.9) if under else col)
+	draw_set_transform(Vector2.ZERO)
+
+
+static func _points(scale_: float, f: Array, d: int) -> int:
+	return maxi(6, roundi(7.0 * scale_ * f[1] / face(f[0])[1] * d))
+
+
+static func big_width(s: String, scale_: float, role := "loud") -> float:
+	var f: Array = LOOKS[look][1][role]
+	return width(s, maxi(roundi(scale_), 1), role) if f[0] == "" else face(f[0])[0].get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, _points(scale_, f, FINE)).x / FINE
+
+
+## A strip of tape with something written on it in marker. No wider than `room`. `out`: how much of it is off the roll yet, 0..1.
+func tape(s: String, at: Vector2, scale_: float, tilt := 0.0, out := 1.0, room := 999.0, paper := Color("efe3bd")) -> void:
+	scale_ = minf(scale_, scale_ * (room - 14.0) / big_width(s, scale_, "name"))
+	var half := Vector2(big_width(s, scale_, "name") / 2 + 7, 3.5 * scale_ + 4)
+	var end := lerpf(-half.x, half.x, clampf(out, 0.2, 1.0))
+	var strip := PackedVector2Array([Vector2(-half.x, -half.y), Vector2(end, -half.y)])
+	for k in 5: strip.append(Vector2(end + (2.0 if k % 2 else -1.0), lerpf(-half.y, half.y, (k + 0.5) / 5)))      # torn off by hand
+	strip.append_array([Vector2(end, half.y), Vector2(-half.x, half.y)])
+	for k in 5: strip.append(Vector2(-half.x + (2.0 if k % 2 else -1.0), lerpf(half.y, -half.y, (k + 0.5) / 5)))
+	draw_set_transform(at + Vector2(1.5, 1.5), tilt)
+	draw_colored_polygon(strip, Color(0.03, 0.01, 0.06, 0.6))
+	draw_set_transform(at, tilt)
+	draw_colored_polygon(strip, paper)
+	draw_set_transform(Vector2.ZERO)
+	var some := s.left(floori(s.length() * out))
+	if some != "": big(some, at + Vector2(-half.x + 7, 0).rotated(tilt), scale_, Color("1c1226"), 0, "name", tilt, false)
+
+
 ## Our own letters, and buttons between them. d: 1 or 2, how fine.
 func _letter(s: String, d: int, ink: Color, shadow: bool) -> void:
 	if _sheets.is_empty(): _sheets = [load("res://assets/fonts/pads.png"), load("res://assets/fonts/pads2.png")]
@@ -250,7 +293,7 @@ func ask(title: String, items: Array, row: int, choose: Callable, back := "") ->
 	for i in items.size():
 		if i == row: draw_rect(Rect2(mid - 88, 122 + i * 24, 176, 22), HOT)
 		spot(Rect2(mid - 88, 122 + i * 24, 176, 22), choose.bind(i))
-		txt(items[i], mid, 125 + i * 24, YEL if i == row else INK, 2, 1)
+		txt(items[i], mid, 125 + i * 24, YEL if i == row else INK, 2, 1, "loud")
 	prompts([["{D-PAD UP/DOWN} PICK", null], ["{A} CHOOSE", choose.bind(row)]] if Game.has_pad() else [["W/S PICK", null], ["ENTER CHOOSE", choose.bind(row)]], 136 + items.size() * 24, CYAN)
 	if back != "": prompts([[back, choose.bind(-1)]], 152 + items.size() * 24, CYAN)
 

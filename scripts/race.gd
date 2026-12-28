@@ -7,6 +7,8 @@ var city := City.new()
 var traffic := Traffic.new()
 var crowd := Crowd.new()
 var truce := 0.0               # seconds until a rival may swing at you again
+const PAID := 0.5              # seconds after the results: the purse lands,
+const COUNTS := 2.5            # and your total starts counting up to it
 const PHOTO := Vector3(0.66, 4.5, 1.6)      # the finish: camera angle off the road ahead of you, metres away, metres to the side to leave half the screen for the results
 const SLOT := 6               # riders in front of you on the grid
 const FILES := [0.48, 0.20, 0.76]      # across the road, as a share of our half: 0 is the centre line, 1 the kerb
@@ -226,8 +228,10 @@ func _physics_process(dt: float) -> void:
 		time += dt                        # keeps running after you finish so rivals get real times
 	if over:
 		over_time += dt
-		var paid_at := results_at() + 0.5
-		if purse > 0 and over_time >= paid_at and over_time - dt < paid_at: Game.sfx("cash", -4.0)
+		if purse > 0:
+			for cue in [[PAID, "paid", -3.0], [COUNTS, "count", -5.0]]:
+				var at: float = results_at() + cue[0]
+				if over_time >= at and over_time - dt < at: Game.sfx(cue[1], cue[2])
 	truce = maxf(0.0, truce - dt)
 	traffic.focus = player.pos
 	_passing()
@@ -325,6 +329,11 @@ func _takedown(b: Bike) -> void:
 ## Seconds from the end of your race to the results: long enough to see the skid.
 func results_at() -> float:
 	return 2.8 if player.place > 0 else 1.2
+
+
+## While you are being paid the music steps back.
+func paying() -> bool:
+	return purse > 0 and over_time > results_at() + PAID - 0.3 and over_time < results_at() + COUNTS + 1.3
 
 
 func _finish_race() -> void:
