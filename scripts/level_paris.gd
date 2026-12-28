@@ -12,7 +12,7 @@ const VIEW := 480.0
 const LIT := 2000.0
 const ROADS := {"CHAMPS ELYSEES": "cobble", "RIVOLI": "cobble"}
 const TREES := ["Oak", "Terrasse", "Morris", "Oak"]
-const BUS := {"bus_side": "bus_side_par", "bus_front": "bus_front_par", "ad_0": "ad_24", "ad_1": "ad_25"}
+const BUS := {"bus_side": "bus_side_par", "bus_front": "bus_front_par", "ad_0": "ad_24"}
 const CARS := {"Robotaxi": "Deuche"}
 const ART := {
 	"upper": {"luxe": ["f_haussmann"], "faubourg": ["f_haussmann", "f_faubourg", "f_brique", "f_faubourg"]},

@@ -587,7 +587,7 @@ def shutters():
         t.rect(70, 66, 16, 4, "#c8a83a")
         t.rect(0, 0, 156, 3, "#3a3a40")
         foot(t, 16, 0.4)
-        out(t, n)
+        keep(t, n)
 
 
 def tags():
@@ -625,7 +625,7 @@ def tags():
         t.a[~on] = blank[~on]
         t.a[on, 3] = 255
         [run(t, int(t.r.integers(4, 44)), 12, 8, 0.2) for _ in range(2)]
-        out(t, n, False)
+        keep(t, n, False)
     for i, (w, a, b, d) in enumerate(
         (
             ("ROAM", "#f4f0ec", "#b8c8d8", "#17131f"),
@@ -641,7 +641,7 @@ def tags():
         on = t.a[..., 0] >= 0
         t.a[~on] = blank[~on]
         t.a[on, 3] = 255
-        out(t, n, False)
+        keep(t, n, False)
 
 
 # ---------------------------------------------------------------- billboards, 12 x 6 m
@@ -1198,7 +1198,7 @@ def hoardings():
         for _ in range(3):
             tag(t, int(t.r.integers(4, 190)), int(t.r.integers(30, 70)), int(t.r.integers(30, 50)), int(t.r.integers(8, 14)), ["#f4f0ec", INK, "#ff3a7a", "#38e8d8"][t.r.integers(4)], 1.8)
         foot(t, 18, 0.4)
-        out(t, name)
+        keep(t, name)
 
 
 # ---------------------------------------------------------------- the lane: brick that nobody has seen for twenty years, 8 x 4.2 m
@@ -1238,8 +1238,31 @@ def lanes():
         out(t, name)
 
 
+# ---------------------------------------------------------------- small pictures share a sheet, so a whole street of them is drawn in one go
+SHEETS = {  # size, then for each kind: where it starts, how many to a row, the size of one. SHEET in city.gd reads them back
+    "hoard_sheet": (256, 268, {"hoard": (0, 0, 2, 128, 48), "shutter": (0, 192, 2, 78, 38)}),
+    "throw_sheet": (144, 240, {"throw": (0, 0, 1, 144, 56), "tag": (0, 168, 3, 48, 24)}),
+}
+KEPT = {}
+
+
+def keep(t, name, crush=True):
+    """The sheet is halved as a whole, so what is already small enough goes in at double size."""
+    KEPT[name] = t.a if crush else t.a.repeat(2, 0).repeat(2, 1)
+
+
+def sheets():
+    for name, (w, h, kinds) in SHEETS.items():
+        s = new(w * 2, h * 2, "#808080", name, 0)
+        for kind, (x0, y0, n, cw, ch) in kinds.items():
+            for i in range(sum(k.startswith(kind + "_") for k in KEPT)):
+                x, y = (x0 + i % n * cw) * 2, (y0 + i // n * ch) * 2
+                s.a[y : y + ch * 2, x : x + cw * 2] = KEPT["%s_%d" % (kind, i)]
+        out(s, name)
+
+
 def build():
-    for fn in (shutters, tags, murals, murals_nyc, murals_paris, gables, boards, boards_nyc, boards_paris, hoardings, lanes):
+    for fn in (shutters, tags, murals, murals_nyc, murals_paris, gables, boards, boards_nyc, boards_paris, hoardings, lanes, sheets):
         fn()
 
 

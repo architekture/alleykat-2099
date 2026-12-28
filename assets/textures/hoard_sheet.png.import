@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ckqxfl4qkhgp3"
-path="res://.godot/imported/shutter_0.png-2d54276f0a776e50bf929caaed14e1cf.ctex"
+uid="uid://wdflxpwqy3l7"
+path="res://.godot/imported/hoard_sheet.png-cdf2df00018e6cc55dace03e1dcce8c1.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/shutter_0.png"
-dest_files=["res://.godot/imported/shutter_0.png-2d54276f0a776e50bf929caaed14e1cf.ctex"]
+source_file="res://assets/textures/hoard_sheet.png"
+dest_files=["res://.godot/imported/hoard_sheet.png-cdf2df00018e6cc55dace03e1dcce8c1.ctex"]
 
 [params]
 

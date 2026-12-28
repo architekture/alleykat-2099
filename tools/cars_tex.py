@@ -50,11 +50,11 @@ def dust(t, x, y, w, h, high, k=0.55):
     t.a[..., :3] = t.a[..., :3] * (1 - f) + rgb(DUST) * 0.55 * f
 
 
-def arch(t, cx, cy, r, top, bottom):
+def arch(t, cx, cy, r, top, bottom, high=1.0):
     """What a wheel sits in, and a rolled edge around it."""
     y = np.arange(t.h)[:, None]
-    put(t, ellipse(t, cx, cy, r + 3, r + 3) & (y >= top) & (y < bottom), "#8a8a8a", 0.5)
-    put(t, ellipse(t, cx, cy, r, r) & (y >= top) & (y < bottom), "#141416")
+    put(t, ellipse(t, cx, cy, r + 3, r * high + 3) & (y >= top) & (y < bottom), "#8a8a8a", 0.5)
+    put(t, ellipse(t, cx, cy, r, r * high) & (y >= top) & (y < bottom), "#141416")
 
 
 def sheen(t, x, y, w, h):
@@ -112,7 +112,7 @@ def carpaint():
         for x in (52, 206, 88, 170):
             put(t, ellipse(t, x + t.r.integers(-20, 20), y + 38, t.r.integers(2, 5), t.r.integers(2, 4)) & box(t, 0, y, 256, 48), "#7a4426", 0.55)
         for cx in (51, 205):
-            arch(t, cx, y + 42, 26 if kind != "van" else 20, y + 4, y + 48)
+            arch(t, cx, y + 42, *((20, y + 4, y + 48, 0.62) if kind == "van" else (26, y + 4, y + 48)))
         for x in t.r.integers(0, 256, 12):
             run(t, x, y + 3, int(t.r.integers(8, 26)), 0.18)
         dust(t, 0, y, 256, 48, 22)

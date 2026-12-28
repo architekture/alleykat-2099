@@ -13,7 +13,7 @@ const VIEW := 480.0
 const LIT := 2000.0
 const ROADS := {"ELIZABETH ST": "road_tram", "SWANSTON ST": "road_tram", "COLLINS ST": "road_tram", "FLINDERS ST": "road_tram", "ESPLANADE": "road_tram", "MALL": "cobble"}
 const TREES := ["Oak", "CoffeeCart", "Oak"]
-const BUS := {"ad_0": "ad_18", "ad_1": "ad_19"}
+const BUS := {"ad_0": "ad_18"}
 const CARS := {"Bus": "Tram"}
 const ART := {
 	"upper": {"cbd": ["f_boom", "f_wool", "f_boom", "f_office"], "downtown": ["f_boom", "f_glass", "f_glass2", "f_office"], "fitz": ["f_terrace", "f_terrace", "f_wool"], "lane": ["f_lane"], "stkilda": ["f_terrace", "f_boom", "f_stucco"]},

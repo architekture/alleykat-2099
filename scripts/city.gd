@@ -1,6 +1,9 @@
 class_name City extends Node3D
 ## Builds a level from its data file (level_*.gd): roads, blocks, filler buildings, props. Seeded, so it is the same every run.
 
+## Paint on walls: which picture, how many of them are on it, its size, where they start, how many to a row, the size of one. See SHEETS in tools/street_art_tex.py
+const SHEET := {"hoard": ["hoard_sheet", 8, Vector2i(256, 268), Vector2i(0, 0), 2, Vector2i(128, 48)], "shutter": ["hoard_sheet", 4, Vector2i(256, 268), Vector2i(0, 192), 2, Vector2i(78, 38)],
+	"throw": ["throw_sheet", 3, Vector2i(144, 240), Vector2i(0, 0), 1, Vector2i(144, 56)], "tag": ["throw_sheet", 8, Vector2i(144, 240), Vector2i(0, 168), 3, Vector2i(48, 24)]}
 const WALK := 4.5
 const CHUNK := 80.0
 var map := CityMap.new()
@@ -453,17 +456,21 @@ func _paint(face: Vector3, out: Vector3, width: float, h: float, floors: int, od
 	var dice := _dice(face)
 	var right := Vector3.UP.cross(out)
 	var left := face - right * width * 0.5 + Vector3.UP * 0.15
-	var put := func(id: String, x: float, y: float, w: float, tall: float, off: float) -> void:
+	var put := func(kind: String, x: float, y: float, w: float, tall: float, off: float) -> void:
 		var p := left + right * x + Vector3.UP * y + out * off
-		quad(p, p + right * w, p + right * w + Vector3.UP * tall, p + Vector3.UP * tall, id)
+		var k: Array = SHEET[kind]
+		var i := dice.randi_range(0, k[1] - 1)
+		var cell := Vector2(k[5]) / Vector2(k[2])
+		var at := Vector2(k[3]) / Vector2(k[2]) + cell * Vector2(i % k[4], i / k[4])
+		quad(p, p + right * w, p + right * w + Vector3.UP * tall, p + Vector3.UP * tall, k[0], Rect2(at.x, 1.0 - at.y - cell.y, cell.x, cell.y))
 	if not mural:
 		for bay in floori(width / 8.0):
 			if dice.randf() < odds[3]:
-				put.call("hoard_%d" % dice.randi_range(0, 7), bay * 8.0 + 0.05, 0.0, 7.9, 2.95, 0.1)
+				put.call("hoard", bay * 8.0 + 0.05, 0.0, 7.9, 2.95, 0.1)
 				continue
-			if dice.randf() < odds[0]: put.call("shutter_%d" % dice.randi_range(0, 3), bay * 8.0 + 0.18, 0.3, 5.0, 2.5, 0.05)
-			if dice.randf() < odds[1]: put.call("tag_%d" % dice.randi_range(0, 7), bay * 8.0 + dice.randf_range(0.3, 5.6), dice.randf_range(0.35, 1.1), 2.0, 1.0, 0.08)
-	if floors > 1 and width > 11.0 and dice.randf() < odds[2]: put.call("throw_%d" % dice.randi_range(0, 2), dice.randf_range(0.5, width - 9.5), h + 0.1, 7.2, 2.8, 0.05)
+			if dice.randf() < odds[0]: put.call("shutter", bay * 8.0 + 0.18, 0.3, 5.0, 2.5, 0.05)
+			if dice.randf() < odds[1]: put.call("tag", bay * 8.0 + dice.randf_range(0.3, 5.6), dice.randf_range(0.35, 1.1), 2.0, 1.0, 0.08)
+	if floors > 1 and width > 11.0 and dice.randf() < odds[2]: put.call("throw", dice.randf_range(0.5, width - 9.5), h + 0.1, 7.2, 2.8, 0.05)
 
 
 ## A painting over the whole blind side of a house: the city's own, or one of six that turn up everywhere.

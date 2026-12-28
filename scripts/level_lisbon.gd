@@ -14,7 +14,7 @@ const LIT := 2000.0
 const PAVE := "calcada"
 const ROADS := {"MALL": "calcada", "ALECRIM": "road_tram", "CONCEICAO": "setts_tram", "GRACA": "setts_tram", "SAO JOAO": "setts", "GLORIA": "setts"}
 const TREES := ["Jacaranda", "Pinheiro", "Quiosque"]
-const BUS := {"ad_0": "ad_30", "ad_1": "ad_31"}
+const BUS := {"ad_0": "ad_30"}
 const CARS := {"Bus": "Eletrico", "Robotaxi": "TukTuk"}
 const ART := {
 	"upper": {"baixa": ["f_pombal", "f_pombal", "f_azulejo"], "bairro": ["f_azulejo", "f_azulejo2", "f_azulejo3", "f_pombal"], "alfama": ["f_alfama", "f_alfama", "f_azulejo", "f_azulejo3"]},

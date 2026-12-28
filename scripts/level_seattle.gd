@@ -12,7 +12,7 @@ const WEATHER := "rain"
 const VIEW := 520.0
 const LIT := 2000.0
 const TREES := ["Fir", "Oak", "Fir"]
-const BUS := {"bus_side": "bus_side_sea", "bus_front": "bus_front_sea", "ad_0": "ad_6", "ad_1": "ad_7"}
+const BUS := {"bus_side": "bus_side_sea", "bus_front": "bus_front_sea", "ad_0": "ad_6"}
 const ART := {
 	"upper": {"pioneer": ["f_seabrick", "f_seabrick", "f_brick"], "downtown": ["f_glass", "f_condo", "f_office", "f_glass2"], "hill": ["f_craft", "f_craft", "f_condo", "f_seabrick"], "belltown": ["f_condo", "f_condo", "f_seabrick", "f_glass"]},
 	"shop": {"pioneer": ["s_sea3", "s_sea6", "s_sea5", "s_sea1"], "downtown": ["s_lobby", "s_sea1", "s_lobby", "s_sea4"], "hill": ["s_sea1", "s_sea6", "s_sea4", "s_sea3"], "belltown": ["s_sea1", "s_sea2", "s_sea4", "s_lobby"]},

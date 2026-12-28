@@ -12,7 +12,7 @@ const LEFT := true
 const VIEW := 480.0
 const LIT := 2000.0
 const TREES := ["Oak", "PhoneBox", "Oak"]
-const BUS := {"ad_0": "ad_12", "ad_1": "ad_13"}
+const BUS := {"ad_0": "ad_12"}
 const CARS := {"Bus": "DoubleDecker", "Robotaxi": "BlackCab"}
 const ART := {
 	"upper": {"westend": ["f_portland", "f_portland", "f_georgian", "f_redbrick"], "city": ["f_portland", "f_glass", "f_office", "f_redbrick"], "downtown": ["f_portland", "f_glass", "f_glass2", "f_office"], "south": ["f_georgian", "f_redbrick", "f_council", "f_georgian"]},

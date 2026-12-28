@@ -12,7 +12,7 @@ const LIT := 2000.0
 const PAVE := "panot"
 const ROADS := {"MALL": "ramblapave"}
 const TREES := ["Oak", "Palm", "Oak"]
-const BUS := {"bus_side": "bus_side_bcn", "bus_front": "bus_front_bcn", "ad_0": "ad_10", "ad_1": "ad_11"}
+const BUS := {"bus_side": "bus_side_bcn", "bus_front": "bus_front_bcn", "ad_0": "ad_10"}
 const ART := {
 	"upper": {"eixample": ["f_eixample", "f_eixample", "f_moderna"], "gotic": ["f_gotic", "f_gotic", "f_eixample"], "born": ["f_gotic", "f_moderna", "f_eixample"], "beach": ["f_eixample", "f_condo", "f_gotic"]},
 	"shop": {"eixample": ["s_bcn3", "s_bcn5", "s_bcn1", "s_bcn3"], "gotic": ["s_bcn4", "s_bcn1", "s_bcn2", "s_bcn6"], "born": ["s_bcn6", "s_bcn4", "s_bcn2", "s_bcn5"], "beach": ["s_bcn2", "s_bcn1", "s_bcn5"]},

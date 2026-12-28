@@ -122,6 +122,15 @@ func rooms() -> void:
 		m.queue_free()
 		await frames(2)
 
+## The workshop from every station, without the menus.
+func workshop() -> void:
+	var m := _menu()
+	m.ui.visible = false
+	for i in 5:
+		m._pan(i)
+		await frames(110)
+		await snap("workshop_%d" % i)
+
 ## The race list with each city picked.
 func globe() -> void:
 	var m := _menu()
@@ -1281,6 +1290,31 @@ func tris() -> void:
 		for o in Psx._scenes[m]:
 			var mesh: Mesh = Psx._scenes[m][o]
 			dump.call(f, m + "/" + o, mesh, Transform3D.IDENTITY, func(s: int) -> String: return mesh.surface_get_material(s).resource_name)
+
+## Everything that drives, from in front and from behind.
+func cars() -> void:
+	var root := Node3D.new()
+	add_child(root)
+	root.add_child(Psx.environment())
+	root.add_child(Psx.sun())
+	var cam := Camera3D.new()
+	cam.fov = 34
+	root.add_child(cam)
+	var all := []
+	for l in ["austin", "cdmx", "jakarta", "kigali", "lisbon", "london", "melbourne", "nyc", "paris", "seoul", "seattle", "bogota"]:
+		CityMap.load_level(CityMap.LEVELS.find(l))
+		var local: Dictionary = CityMap.opt("CARS", {})
+		for kind in Traffic.KINDS:
+			if local.has(kind) or l == "austin" or kind == "Bus": all.append(Psx.neon(Psx.part(CityMap.city if local.has(kind) else "vehicles", local.get(kind, kind), CityMap.level.BUS, {"carpaint": Color(Traffic.PAINT[all.size() % 8])})))
+	for i in all.size():
+		all[i].position.x = i * 40.0
+		root.add_child(all[i])
+		var long: float = all[i].mesh.get_aabb().size.z
+		for back in 2:
+			cam.position = Vector3(i * 40.0 + long * 0.9 + 1.4, 2.0 + long * 0.08, (long * 0.95 + 1.6) * (1 if back else -1))
+			cam.look_at(Vector3(i * 40.0, 0.8 + long * 0.05, 0))
+			for w in 2: await get_tree().process_frame
+			await snap("cars_%02d_%d" % [i, back])
 
 ## Everybody in the crowd, front and back, standing and mid-stride; then on the street.
 func peds() -> void:

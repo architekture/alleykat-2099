@@ -11,7 +11,7 @@ const LEFT := true
 const VIEW := 480.0
 const LIT := 2000.0
 const TREES := ["Sakura", "Vending", "Lantern"]
-const BUS := {"bus_side": "bus_side_tyo", "bus_front": "bus_front_tyo", "ad_0": "ad_8", "ad_1": "ad_9"}
+const BUS := {"bus_side": "bus_side_tyo", "bus_front": "bus_front_tyo", "ad_0": "ad_8"}
 const ART := {
 	"upper": {"neon": ["f_tokyo1", "f_tokyo2", "f_tokyo3"], "ginza": ["f_panel", "f_glass", "f_tokyo1", "f_ribbon"], "downtown": ["f_glass", "f_panel", "f_glass2", "f_ribbon"], "shita": ["f_panel", "f_tokyo3", "f_craft"]},
 	"shop": {"neon": ["s_tyo1", "s_tyo2", "s_tyo3", "s_tyo4", "s_tyo5"], "ginza": ["s_tyo6", "s_lobby", "s_tyo2", "s_tyo6"], "downtown": ["s_lobby", "s_tyo2", "s_tyo6"], "shita": ["s_tyo4", "s_tyo1", "s_tyo6", "s_tyo2"]},

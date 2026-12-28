@@ -13,7 +13,7 @@ const LEFT := true
 const VIEW := 480.0
 const LIT := 2000.0
 const TREES := ["Banana", "Warung", "Palm", "Ojek"]
-const BUS := {"bus_side": "bus_side_jkt", "bus_front": "bus_front_jkt", "ad_0": "ad_20", "ad_1": "ad_21"}
+const BUS := {"bus_side": "bus_side_jkt", "bus_front": "bus_front_jkt", "ad_0": "ad_20"}
 const CARS := {"Robotaxi": "Bajaj", "Van": "Angkot"}
 const ART := {
 	"upper": {"downtown": ["f_menara", "f_glass", "f_glass2", "f_menara"], "ruko": ["f_ruko", "f_ruko", "f_menara"], "glodok": ["f_ruko", "f_kampung", "f_ruko"], "kampung": ["f_kampung"], "kota": ["f_batavia", "f_batavia", "f_ruko"]},

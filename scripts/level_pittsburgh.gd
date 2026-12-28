@@ -13,7 +13,7 @@ const VIEW := 520.0
 const LIT := 2000.0
 const ROADS := {"CANTON": "setts_worn", "SYCAMORE": "setts_red", "SMITHFIELD": "road_tram"}
 const TREES := ["RustTree", "RustTree", "ParkingChair"]
-const BUS := {"bus_side": "bus_side_pit", "bus_front": "bus_front_pit", "ad_0": "ad_32", "ad_1": "ad_33"}
+const BUS := {"bus_side": "bus_side_pit", "bus_front": "bus_front_pit", "ad_0": "ad_32"}
 const ART := {
 	"upper": {"downtown": ["f_terra", "f_office", "f_glass", "f_terra"], "strip": ["f_ware", "f_ware", "f_pghbrick"], "north": ["f_pghbrick", "f_pghbrick", "f_siding"], "slopes": ["f_siding", "f_siding", "f_pghbrick"], "carson": ["f_pghbrick", "f_ware", "f_terra"]},
 	"shop": {"downtown": ["s_lobby", "s_pit6", "s_pit2", "s_lobby"], "strip": ["s_pit1", "s_pit2", "s_pit5", "s_pit4"], "north": ["s_pit3", "s_pit4", "s_pit6"], "slopes": ["s_pit3", "s_pit1", "s_pit4", "s_pit5"], "carson": ["s_pit3", "s_pit2", "s_pit6", "s_pit1"]},

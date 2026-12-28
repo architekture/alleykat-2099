@@ -12,7 +12,7 @@ const LIT := 2000.0
 const PAVE := "ashlar"
 const ROADS := {"VIA DANTE": "road_tram", "PIAZZA DEL DUOMO": "road_tram", "CORSO SEMPIONE": "road_tram", "GIOIA": "road_tram", "MALL": "cobble"}
 const TREES := ["Oak", "Oak", "Scooter"]
-const BUS := {"ad_0": "ad_14", "ad_1": "ad_15"}
+const BUS := {"ad_0": "ad_14"}
 const CARS := {"Bus": "Tram"}
 const ART := {
 	"upper": {"centro": ["f_palazzo", "f_milano", "f_palazzo"], "brera": ["f_milano", "f_ringhiera", "f_milano"], "navigli": ["f_ringhiera", "f_milano", "f_ringhiera"], "porta": ["f_glass", "f_palazzo", "f_office", "f_glass2"]},

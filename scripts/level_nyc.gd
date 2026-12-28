@@ -12,7 +12,7 @@ const VIEW := 480.0
 const LIT := 2000.0
 const ROADS := {"MALL": "asphalt"}
 const TREES := ["Oak", "HotDogs", "Hydrant", "Steam"]
-const BUS := {"bus_side": "bus_side_nyc", "bus_front": "bus_front_nyc", "ad_0": "ad_26", "ad_1": "ad_27"}
+const BUS := {"bus_side": "bus_side_nyc", "bus_front": "bus_front_nyc", "ad_0": "ad_26"}
 const CARS := {"Robotaxi": "YellowCab", "Sedan": "YellowCab"}
 const ART := {
 	"upper": {"downtown": ["f_setback", "f_glass", "f_limestone", "f_office"], "timessq": ["f_glass2", "f_setback", "f_glass"], "uptown": ["f_limestone", "f_limestone", "f_setback"], "brownstone": ["f_brownstone"], "shops": ["f_tenement", "f_tenement", "f_brownstone"]},

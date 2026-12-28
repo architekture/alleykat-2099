@@ -12,7 +12,7 @@ const MOOD := 19
 const VIEW := 520.0
 const LIT := 2000.0
 const TREES := ["Ginkgo", "Ginkgo", "Scooter"]
-const BUS := {"bus_side": "bus_side_seo", "bus_front": "bus_front_seo", "ad_0": "ad_36", "ad_1": "ad_37"}
+const BUS := {"bus_side": "bus_side_seo", "bus_front": "bus_front_seo", "ad_0": "ad_36"}
 const CARS := {"Robotaxi": "OrangeTaxi"}
 const ART := {
 	"upper": {"gangnam": ["f_gangnam", "f_gangnam", "f_glass", "f_office"], "jongno": ["f_seoul", "f_seoul", "f_gangnam", "f_office"], "itaewon": ["f_villa", "f_villa", "f_seoul"], "hanok": ["f_hanok"]},

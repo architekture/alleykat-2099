@@ -12,7 +12,7 @@ const VIEW := 480.0
 const LIT := 2000.0
 const ROADS := {"JEROZOLIMSKIE": "road_tram", "TARGOWA": "road_tram", "JANA PAWLA": "road_tram", "MALL": "cobble", "KRAKOWSKIE": "cobble"}
 const TREES := ["Maple", "Kiosk", "Maple"]
-const BUS := {"ad_0": "ad_28", "ad_1": "ad_29"}
+const BUS := {"ad_0": "ad_28"}
 const CARS := {"Bus": "Tramwaj"}
 const ART := {
 	"upper": {"downtown": ["f_socreal", "f_glass", "f_office", "f_glass2"], "socreal": ["f_socreal"], "blok": ["f_blok"], "praga": ["f_praga", "f_praga", "f_socreal"], "starowka": ["f_kamienica"]},

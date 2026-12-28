@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b8aiup0l47mer"
-path="res://.godot/imported/tag_0.png-85624caa919630b2f5babc9b0cdc6952.ctex"
+uid="uid://biv5udakwibb8"
+path="res://.godot/imported/carlight.png-146a1e4fde540061f0f2d66f932817c1.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/tag_0.png"
-dest_files=["res://.godot/imported/tag_0.png-85624caa919630b2f5babc9b0cdc6952.ctex"]
+source_file="res://assets/textures/carlight.png"
+dest_files=["res://.godot/imported/carlight.png-146a1e4fde540061f0f2d66f932817c1.ctex"]
 
 [params]
 

@@ -12,7 +12,7 @@ const VIEW := 480.0
 const LIT := 2000.0
 const ROADS := {"MALL": "cobble"}
 const TREES := ["Jacaranda", "Puesto", "Jacaranda", "PricklyPear"]
-const BUS := {"bus_side": "bus_side_mex", "bus_front": "bus_front_mex", "ad_0": "ad_22", "ad_1": "ad_23"}
+const BUS := {"bus_side": "bus_side_mex", "bus_front": "bus_front_mex", "ad_0": "ad_22"}
 const CARS := {"Sedan": "Vocho", "Robotaxi": "Taxi", "Van": "Microbus"}
 const ART := {
 	"upper": {"downtown": ["f_espejo", "f_glass", "f_office", "f_porfir"], "centro": ["f_porfir", "f_porfir", "f_vecindad"], "roma": ["f_roma", "f_porfir", "f_roma"], "coyo": ["f_vecindad"]},

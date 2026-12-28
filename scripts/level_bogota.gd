@@ -12,7 +12,7 @@ const MOOD := 9
 const VIEW := 520.0
 const LIT := 2000.0
 const TREES := ["WaxPalm", "Oak", "FruitCart", "Eucalyptus"]
-const BUS := {"bus_side": "bus_side_bog", "bus_front": "bus_front_bog", "ad_0": "ad_16", "ad_1": "ad_17"}
+const BUS := {"bus_side": "bus_side_bog", "bus_front": "bus_front_bog", "ad_0": "ad_16"}
 const ART := {
 	"upper": {"norte": ["f_ladrillo", "f_ladrillo", "f_glass", "f_concreto"], "downtown": ["f_ladrillo", "f_concreto", "f_glass", "f_office"], "barrio": ["f_ladrillo", "f_concreto", "f_stucco"], "candelaria": ["f_colonial"]},
 	"shop": {"norte": ["s_bog4", "s_bog2", "s_lobby", "s_bog5"], "downtown": ["s_lobby", "s_bog2", "s_bog6", "s_bog3"], "barrio": ["s_bog1", "s_bog5", "s_bog6", "s_bog4"], "candelaria": ["s_bog1", "s_bog2", "s_bog3", "s_adobe"]},

@@ -454,18 +454,22 @@ def garage():
     t.rect(40, 26, 16, 8, "#ffd21e"); t.text("99", 43, 26, "#17171c"); t.scratches(16, ["#a87a4c", "#33200f"], 10); out(t, "drawers")
     t = Tex(128, 64, "#b08a58", seed=163).noise(6)                                                                                     # pegboard with tools
     for y in range(4, 64, 6): [t.rect(x, y, 1, 1, "#4a3620") for x in range(3, 128, 6)]
+    bare = t.a.copy()
     for x, L in ((12, 26), (20, 30), (28, 22), (36, 34)): t.rect(x, 12, 3, L, "#9aa2aa"); t.circle(x + 1.5, 12, 4, "#9aa2aa", 1.8); t.circle(x + 1.5, 12 + L, 3.4, "#9aa2aa", 1.4)
-    t.circle(66, 26, 14, "#3a3e46", 11.5); t.circle(66, 26, 10, "#8a9098", 8.6); t.line(92, 14, 104, 44, "#2458b8", 3); t.line(104, 14, 94, 44, "#2458b8", 3); t.rect(112, 12, 4, 30, "#d8a040"); t.rect(108, 10, 12, 6, "#5a5e66"); out(t, "pegboard")
-    t = Tex(128, 128, "#a2947c", seed=167).noise(7).noise(6, 5)                                                                        # workshop wall: painted brick, two tone, never repainted
-    t.rect(0, 72, 128, 56, "#2c5558"); t.rect(0, 70, 128, 2, "#d8a040"); t.noise(6)
-    for k, y in enumerate(range(0, 128, 6)): t.rect(0, y, 128, 1, "#2a2424", mix=.32); [t.rect(x, y, 1, 6, "#2a2424", mix=.28) for x in range(k % 2 * 8, 128, 16)]
-    for k in range(26): x, y = t.r.integers(0, 8) * 16, t.r.integers(0, 21) * 6; t.rect(x + y // 6 % 2 * 8 + 1, y + 1, t.r.integers(4, 15), 5, "#7c3a2c", mix=.75)
-    for k in range(9): t.rect(t.r.integers(0, 128), 0, 1, t.r.integers(14, 66), "#4a3c30", mix=.35)
-    t.rect(0, 118, 128, 10, "#17171c", mix=.4); out(t, "workshop")
+    t.circle(66, 26, 14, "#3a3e46", 11.5); t.circle(66, 26, 10, "#8a9098", 8.6); t.line(92, 14, 104, 44, "#2458b8", 3); t.line(104, 14, 94, 44, "#2458b8", 3); t.rect(112, 12, 4, 30, "#d8a040"); t.rect(108, 10, 12, 6, "#5a5e66")
+    tools = np.abs(t.a - bare).max(2) > 1; under = np.roll(tools, (2, 1), (0, 1)) & ~tools; lit = tools & ~np.roll(tools, 1, 0)
+    walls_tex.mul(t, .55, under); walls_tex.mul(t, 1.25, lit); walls_tex.mul(t, 1 + .09 * walls_tex.cloud(t.r, 64, 128, 6)); walls_tex.tone(t, (walls_tex.cloud(t.r, 64, 128, 4) > .8) & ~tools, "#4a3420", .35); out(t, "pegboard")
+    W = walls_tex; t = W.new(256, 252, "#a2947c", "workshop"); y, x = np.mgrid[0:252, 0:256]                                          # workshop wall: painted brick, two tone, never repainted
+    t.rect(0, 144, 256, 108, "#2c5558"); t.rect(0, 140, 256, 4, "#d8a040"); bare = W.Tex(256, 252, "#7c3a2c", 255, 8); W.brick(bare, 32, 12, .3, .14)
+    W.brick(t, 32, 12, .36, .035); W.mul(t, 1 + .08 * W.cloud(t.r, 252, 256, 14) + .04 * W.cloud(t.r, 252, 256, 3))
+    col = (x + y // 12 % 2 * 16) // 32 % 8; gone = t.r.random((21, 8))[y // 12, col] < .07
+    edge = gone & ~np.roll(gone, 1, 0); t.a[gone, :3] = bare.a[gone, :3] * .7 + t.a[gone, :3] * .3; W.mul(t, .62, edge); W.mul(t, 1.16, np.roll(gone, 1, 0) & ~gone)
+    [W.run(t, int(t.r.integers(0, 256)), int(t.r.choice([0, 0, 144])), int(t.r.integers(24, 110)), t.r.uniform(.15, .4), w=int(t.r.integers(1, 4))) for _ in range(22)]
+    W.foot(t, 40, .5); W.out(t, "workshop")
     t = Tex(64, 64, "#efe6d0", seed=164).noise(5)                                                                                      # paper: hand-drawn route map
     for k in range(5): t.line(4, 8 + k * 12, 60, 6 + k * 12, "#b8ab90"); t.line(8 + k * 12, 3, 6 + k * 12, 60, "#b8ab90")
     for a, b in zip([(8, 52), (20, 50), (22, 30), (44, 28), (46, 12)], [(20, 50), (22, 30), (44, 28), (46, 12), (56, 10)]): t.line(*a, *b, "#c2271f", 2)
-    t.text("X", 53, 6, "#c2271f"); t.text("NO COPS", 5, 40, "#1c2f66"); t.circle(48, 48, 8, "#b89a6a", 6.8); out(t, "routemap")
+    t.text("X", 53, 6, "#c2271f"); t.text("NO COPS", 5, 40, "#1c2f66"); t.circle(48, 48, 8, "#b89a6a", 6.8); walls_tex.mul(t, 1 + .05 * walls_tex.cloud(t.r, 64, 64, 5)); [(walls_tex.mul(t, .84, walls_tex.box(t, *f)), walls_tex.mul(t, 1.06, walls_tex.box(t, f[0] + (f[2] == 1), f[1] + (f[3] == 1), f[2], f[3]))) for f in ((21, 0, 1, 64), (42, 0, 1, 64), (0, 32, 64, 1))]; out(t, "routemap")      # folded twice, then once more
     t = Tex(64, 64, "#3a2230", seed=165).noise(8)                                                                                      # threadbare rug
     for k, c in enumerate(("#a8442a", "#d8a040", "#2a6a6a", "#a8442a")): t.rect(4 + k * 6, 4 + k * 6, 56 - k * 12, 56 - k * 12, c); t.rect(6 + k * 6, 6 + k * 6, 52 - k * 12, 52 - k * 12, "#3a2230")
     t.noise(14).scratches(20, ["#6a5a50"], 6); out(t, "rug")
@@ -540,7 +544,23 @@ def peds():
     t = folds(200); [t.rect(x, 0, 2, 32, "#ffffff") for x in (6, 9, 22, 25)]; [t.rect(x, 0, 1, 32, "#5a5a62") for x in (5, 8, 11, 21, 24, 27)]; cell(28, t)
     t = Tex(32, 32, "#eeeeee", seed=201).noise(5); [(t.rect(x, 0, 1, 32, "#a4a4a4"), t.rect(x + 1, 0, 1, 32, "#ffffff")) for x in range(0, 32, 4)]; cell(29, t)
     t = Tex(32, 32, "#d8d8d8", seed=202).noise(10); t.rect(0, 0, 32, 10, "#ececec"); t.rect(0, 10, 32, 1, "#7a7a7a"); t.rect(13, 8, 6, 5, "#c8b46a"); cell(30, t)
-    cell(31, Tex(32, 32, "#bfeaff", 0, seed=203).noise(6)); out(T, "peds")
+    cell(31, Tex(32, 32, "#bfeaff", 0, seed=203).noise(6))
+    for i in range(31): wear(T.a[i // 4 * 32:i // 4 * 32 + 32, i % 4 * 32:i % 4 * 32 + 32], T.r, i < 8, i != 8)      # 8 is bare arms and legs too
+    out(T, "peds")
+
+def wear(s, r, face, creased=True):
+    """One cell of the pedestrians' sheet, after a day in it: hollows under the brow, the cheekbones and the chin, or creases and a grubby hem. Lamps stay as they are."""
+    y, x = np.mgrid[0:32, 0:32]; k = 1 + .05 * walls_tex.cloud(r, 32, 32, 3)
+    if face:
+        for cx, cy, w, h, d in ((13.5, 13.5, 3.4, 2.4, .16), (19.5, 13.5, 3.4, 2.4, .16), (11, 20, 2.6, 3.4, .14), (22, 20, 2.6, 3.4, .14), (16.5, 26, 6, 1.6, .14), (16.5, 20.6, 2.4, 1.2, .16)): k -= d * np.exp(-((x - cx) / w) ** 2 - ((y - cy) / h) ** 2)
+        k += .06 * np.exp(-((x - 16.5) / 6) ** 2 - ((y - 9) / 3) ** 2)
+    else:
+        for _ in range(7 if creased else 0):
+            a, b, lean, long = r.integers(0, 32), r.integers(2, 28), r.uniform(-1.2, 1.2), r.integers(5, 13)
+            for n in range(long): u, v = int(a + n * lean) % 32, min(31, b + n); k[v, u] *= .78; k[v, (u + 1) % 32] *= 1.10
+        k *= 1.05 - (.22 if creased else .1) * (y / 31.) ** 2.5
+        if creased: k[walls_tex.cloud(r, 32, 32, 2) > .85] *= .84
+    on = s[..., 3] == 255; s[on, :3] *= k[on][:, None]
 
 PARTS = (fonts, rider, bike, ground, facades, signs, props, tucson, sanfran, fits, garage, peds, bags_tex.build, tops_tex.build, bottoms_tex.build, hats_tex.build, shoes_tex.build, people_tex.build,
          cities_tex.build, cities2_tex.build, cities3_tex.build, walls_tex.build, street_art_tex.build, cars_tex.build)      # no two of them write the same file

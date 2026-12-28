@@ -15,7 +15,7 @@ const LIT := 2000.0
 const LAWN := "snow"
 const PAVE := "pave_snow"
 const TREES := ["BareTree", "BareTree", "Cone"]
-const BUS := {"bus_side": "bus_side_mtl", "bus_front": "bus_front_mtl", "ad_0": "ad_4", "ad_1": "ad_5"}
+const BUS := {"bus_side": "bus_side_mtl", "bus_front": "bus_front_mtl", "ad_0": "ad_4"}
 const ART := {
 	"upper": {"plateau": ["f_triplex", "f_triplex", "f_triplex", "f_greystone"], "downtown": ["f_office", "f_glass", "f_greystone", "f_ribbon"], "oldport": ["f_greystone", "f_greystone", "f_brick"]},
 	"shop": {"plateau": ["s_mtl1", "s_mtl1", "s_mtl1", "s_mtl3", "s_mtl5"], "downtown": ["s_lobby", "s_mtl2", "s_mtl4", "s_mtl6"], "oldport": ["s_mtl5", "s_mtl6", "s_mtl4", "s_mtl2"]},
