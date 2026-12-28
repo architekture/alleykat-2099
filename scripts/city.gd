@@ -23,6 +23,7 @@ const TILE := {"f_glass": Vector2(16, 16), "f_glass2": Vector2(16, 16), "f_offic
 func build() -> void:
 	rng.seed = 2099
 	art = CityMap.level.ART
+	RenderingServer.global_shader_parameter_set("grime", art.get("grime", 0.0))
 	pave = CityMap.opt("PAVE", pave)
 	lawn_ = CityMap.opt("LAWN", lawn_)
 	lamp_ns = Psx.mat("headlight", Color(0.99, 1, 1)).duplicate()
@@ -405,7 +406,9 @@ func _building(r: Rect2, zone: String, side: String) -> void:
 		var q := p + out * 2.6
 		quad(p, q, q + Vector3.UP * 1.3, p + Vector3.UP * 1.3, id)
 		quad(q, p, p + Vector3.UP * 1.3, q + Vector3.UP * 1.3, id)
-	if zone in art.painted and rng.randf() < 0.45 and width >= 16.0:           # painted walls
+	var mural: bool = zone in art.painted and rng.randf() < 0.45 and width >= 16.0
+	if art.get("paint", {}).has(zone): _paint(face, out, width, h, floors, art.paint[zone], mural)
+	if mural:                                                            # painted walls
 		var id := "mural_%d" % rng.randi_range(art.murals[0], art.murals[1])
 		var o := face + out * 0.06 + Vector3.UP * 0.15
 		var a := o + along * 7.0
@@ -418,6 +421,23 @@ func _building(r: Rect2, zone: String, side: String) -> void:
 		var b := o - along * 6.0
 		if (b - a).cross(Vector3.UP).dot(out) < 0: var t := a; a = b; b = t
 		quad(a, b, b + Vector3.UP * 6, a + Vector3.UP * 6, "ad_%d" % rng.randi_range(art.get("ads", [0, 3])[0], art.get("ads", [0, 3])[1]))
+
+
+## Street art on the front of a building. odds: a shop shut for good behind painted steel (each bay), a tag (each bay), big letters above the shop (each building).
+## It rolls its own dice, so that a city's houses and lamp posts stay where they are whatever is sprayed on them.
+func _paint(face: Vector3, out: Vector3, width: float, h: float, floors: int, odds: Array, mural: bool) -> void:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = hash(Vector2i(roundi(face.x), roundi(face.z)))
+	var right := Vector3.UP.cross(out)
+	var left := face - right * width * 0.5 + Vector3.UP * 0.15
+	var put := func(id: String, x: float, y: float, w: float, tall: float, off: float) -> void:
+		var p := left + right * x + Vector3.UP * y + out * off
+		quad(p, p + right * w, p + right * w + Vector3.UP * tall, p + Vector3.UP * tall, id)
+	if not mural:
+		for bay in floori(width / 8.0):
+			if dice.randf() < odds[0]: put.call("shutter_%d" % dice.randi_range(0, 3), bay * 8.0 + 0.18, 0.3, 5.0, 2.5, 0.05)
+			if dice.randf() < odds[1]: put.call("tag_%d" % dice.randi_range(0, 7), bay * 8.0 + dice.randf_range(0.3, 5.6), dice.randf_range(0.35, 1.1), 2.0, 1.0, 0.08)
+	if floors > 1 and width > 11.0 and dice.randf() < odds[2]: put.call("throw_%d" % dice.randi_range(0, 2), dice.randf_range(0.5, width - 9.5), h + 0.1, 7.2, 2.8, 0.05)
 
 
 ## One of a kind. For anything a city has several of use prop(): each of these is drawn on its own, from any distance.

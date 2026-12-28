@@ -31,6 +31,13 @@ scene={
 "meshes/light_baking": 0
 }
 
+[shader_globals]
+
+grime={
+"type": "float",
+"value": 0.09
+}
+
 [rendering]
 scaling_3d/mode=5
 scaling_3d/mode.macos=5
