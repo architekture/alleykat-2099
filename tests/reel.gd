@@ -589,7 +589,7 @@ func _trailer() -> void:
 
 	_music("race_20", 160.0)
 	_add(2, "menu", {"load": _open_up})
-	_add(3, "menu", {"do": func() -> void: menu.enter(), "beats": 6, "beat": func(n: int) -> void: if n > 0: menu._move([0, 5, 1, 3, 2, 3][n])})
+	_add(3, "menu", {"do": func() -> void: menu.settle(), "beats": 6, "beat": func(n: int) -> void: if n > 0: menu._move([0, 5, 1, 3, 2, 3][n])})
 	_add(6, "menu", {"do": func() -> void: menu._pan(2), "beats": 6, "beat": func(n: int) -> void: if n > 0: menu._move(1)})
 	_add(1, "card", {"text": "NINETEEN FRAMES", "ink": PixelUI.CYAN, "sfx": "clang"})
 	_add(1, "menu", {"do": func() -> void: menu._pan(-1), "beats": 2, "beat": func(n: int) -> void: if n > 0: menu._swap(-1)})
@@ -623,7 +623,7 @@ func _trailer() -> void:
 
 ## The title, with everything as the game gives it to you.
 func _open_up() -> void:
-	for k in Game.loadout: Game.loadout[k] = 0
+	Game.loadout = Save.starters()
 	Game.rider = "gus"
 	Game.level = 0
 	_garage("title")

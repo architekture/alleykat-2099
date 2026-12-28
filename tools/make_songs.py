@@ -164,7 +164,19 @@ def elevator():        # WARM WARM WEATHER: a cheap organ in a hurry, a beat tha
     s.write()
 
 
-SONGS = {"race_9": tank, "race_10": grease, "race_11": rites, "race_12": headwind, "race_13": kisses, "race_14": pennies, "race_15": crash_, "race_16": avalanche, "race_17": flights, "race_18": dock, "race_19": velodrome, "race_20": elevator}
+# ---- not a race: the save slots
+def slots():           # the shop before anybody else is up: a guitar that will not sit down, a music box, somebody tapping on the bench
+    s = Band("slots", 112, 20, 55, "major", 920, levels=dict(arp=0, lead=-3, bass=-3, drums=-9, keys=-11, gtr=-8), kit=dict(kick=54, snare=240, ring=44, dead=True), room=.2)
+    pick = ["0.2.31.2", "0.2.3.12", "0.2.31.2", "0.2.3.5."]; walk = ["x-----5---x-3---", "x-----5---3-2---"]
+    tap = dict(k="x.......x.......", s="....g.......g..g", j="..x...x...x...x."); skip = dict(k="x.....x.x.......", p="....x.......x...", s="..g....g..g....g", j="..x...x...x...x.")
+    box = "5 - 8 - r 7 8 - | 10 - - 9 8 - r - | 6 - 8 - r 7 8 - | 9 - - - r - - -"; tune = "5 5 6 5 r 3 5 - | 8 - 7 5 r 3 - - | 4 4 6 4 r 6 8 - | 7 - 5 - r - 2 - | 5 5 6 5 r 8 10 - | 9 - 8 7 r 5 - - | 6 - 8 - 7 - 6 - | 5 - - - r - - -"
+    s.part("1 6 4 5", arp=pick, crash=0, fill=False, tunes=[(box, dict(tone="bell", up=12, gain=.8))])
+    s.part("1 3 4 5 1 6 4 1", arp=pick, bass=walk, beat=tap, crash=0, fill=False, tunes=[(tune, dict(tone="twang", up=0, echo=.2))])
+    s.part("6 3 4 1 6 3 4 5", arp=pick, bass=walk, beat=skip, keys="..x...x...x...x.", crash=0, fill=False, tunes=[(box, dict(tone="bell", up=12, gain=.7, bars=(0, 4))), (tune, dict(tone="twang", up=0, echo=.2, bars=(4, 8)))])
+    s.write(drive=1.2, rms=-17.5)
+
+
+SONGS = {"slots": slots, "race_9": tank, "race_10": grease, "race_11": rites, "race_12": headwind, "race_13": kisses, "race_14": pennies, "race_15": crash_, "race_16": avalanche, "race_17": flights, "race_18": dock, "race_19": velodrome, "race_20": elevator}
 if __name__ == "__main__":
     jobs = [mp.get_context("fork").Process(target=SONGS[n]) for n in sys.argv[1:] or SONGS]      # each song renders on its own core
     for j in jobs: j.start()

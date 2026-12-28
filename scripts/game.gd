@@ -1,5 +1,5 @@
 extends Node
-## Autoload: input map, garage catalogue, saved loadout, one-shot audio.
+## Autoload: input map, garage catalogue, settings, one-shot audio. What you own and have done is in scripts/save.gd.
 
 # action: name, keyboard defaults, pad defaults. The first entry of each list is the main one: it is shown in prompts and replaced by remapping.
 const ACTIONS := {
@@ -29,6 +29,7 @@ const FIXED := {
 	"opt_prev": ["k:%d" % KEY_A, "k:%d" % KEY_LEFT, "b:%d" % JOY_BUTTON_DPAD_LEFT, "a:%d:-1" % JOY_AXIS_LEFT_X],      # change what is on it
 	"opt_next": ["k:%d" % KEY_D, "k:%d" % KEY_RIGHT, "b:%d" % JOY_BUTTON_DPAD_RIGHT, "a:%d:1" % JOY_AXIS_LEFT_X],
 	"spin": ["k:%d" % KEY_V, "b:%d" % JOY_BUTTON_Y],                                    # look at it from all sides
+	"erase": ["k:%d" % KEY_X, "k:%d" % KEY_DELETE, "b:%d" % JOY_BUTTON_X],                   # a save slot
 	"go": ["k:%d" % KEY_R, "b:%d" % JOY_BUTTON_START],
 	"quit_race": ["k:%d" % KEY_BACKSPACE]}
 const PAD_NAMES := {JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY_BUTTON_Y: "Y", JOY_BUTTON_BACK: "BACK", JOY_BUTTON_START: "START",
@@ -41,7 +42,7 @@ const GEAR := {"steel": 1.0, "alloy": 0.0, "disc": -1.0}      # per type of CRAN
 const MUSIC_DB := -13.0
 const BUSES := ["ANNOUNCER", "OPPONENTS", "DRIVERS", "AMBIENT", "MUSIC"]      # one volume each. DRIVERS has the people on the sidewalk too, AMBIENT every sound effect
 const LOUDEST := 10
-# each option: display name, model/material key, stat deltas, blurb
+# each option: display name, model/material key, stat deltas, blurb. Save files go by the key: never change one that players may own
 const PARTS := {
 	# bike. Key = models named <What>_<key> in bike.blend, a chain's is its material, a tire's is in BikeVisual.TIRES. Every variant of a type rides the same: same numbers.
 	"FRAME": [["RUST BUCKET", "beater", [0, 1, 1, 3], "PULLED FROM A CREEK. WILL OUTLIVE YOU."],
@@ -288,7 +289,7 @@ const ON_ROW := {"beater": "BEATER", "keirin": "KEIRIN", "lopro": "CARBON", "box
 	"plain": "JUST A TEE", "tee": "GRAPHIC TEE", "league": "VINTAGE TEE", "tank": "TANK TOP", "hoodie": "ZIP-UP HOODIE", "surplus": "SURPLUS JACKET", "jersey": "CYCLING JERSEY", "wind": "CYCLING WINDBREAKER",
 	"cap": "CYCLING CAP", "beanie": "BEANIE", "bucket": "BUCKET HAT", "cone": "TRAFFIC CONE", "helmet": "HELMET", "racer": "RACE HELMET", "cutoffs": "CUTOFFS", "cargo": "CARGO SHORTS", "work": "WORK PANTS", "runner": "RUNNING SHORTS", "lycra": "CYCLING SHORTS",
 	"hitop": "HIGH-TOPS", "lowtop": "LOW-TOPS", "slipon": "SLIP-ONS", "road": "CYCLING SHOES", "messenger": "MESSENGER BAG", "sling": "SLING BAG", "rolltop": "ROLLTOP PACK", "none": "NONE"}      # what the main menu calls a type. Bars and chains go by their own names
-const RENAMED := {"TOP": "TEE", "HEADWEAR": "HAT"}      # what older save files call them
+const FREE := {"TOP": "plain/shirt_white"}      # what you start with, by key, where that is not the first of its kind
 
 # damage: bike damage taken. stall: time spent off the bike. grace: seconds of protection after remounting.
 # bump: m/s of impact you can shrug off. traffic: cars nearby. pace / temper: rival speed and aggression. shove: how hard their hits unbalance you.
@@ -313,7 +314,7 @@ var song := -1
 var tune := ""                 # the file that is on, whatever it is
 var _deck := []                # songs still to come
 var difficulty := 1
-var loadout := {"FRAME": 0, "BARS": 0, "RIMS": 0, "CRANKS": 0, "CHAIN": 0, "TIRES": 0, "HEADWEAR": 0, "TOP": 0, "BOTTOM": 0, "SHOES": 0, "BAG": 0}
+var loadout := {}               # category -> place in PARTS
 var rider := "gus"            # who you are: an id in assets/characters.json. The outfit is the same for everybody
 var binds := {}
 var volumes := {}             # bus -> 0..LOUDEST
@@ -329,6 +330,7 @@ var _music: AudioStreamPlayer
 
 func _enter_tree() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	loadout = Save.starters()
 	for a in ACTIONS:
 		InputMap.add_action(a, 0.12)
 	for a in FIXED:
@@ -355,6 +357,10 @@ func _enter_tree() -> void:
 	add_child(_music)
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST: save_settings()      # the window was closed on you
+
+
 func _exit_tree() -> void:                                  # drop static caches so shutdown is clean
 	Psx._mats.clear()
 	Psx._scenes.clear()
@@ -370,11 +376,6 @@ func load_settings() -> void:
 	var cfg := ConfigFile.new()
 	if cfg.load(save_path) != OK:
 		return
-	for k in loadout:
-		loadout[k] = clampi(int(cfg.get_value("garage", k, cfg.get_value("garage", RENAMED.get(k, k), 0))), 0, PARTS[k].size() - 1)
-	difficulty = clampi(int(cfg.get_value("garage", "DIFFICULTY", 1)), 0, DIFFICULTY.size() - 1)
-	level = clampi(int(cfg.get_value("garage", "LEVEL", 0)), 0, CityMap.LEVELS.size() - 1)
-	rider = Riders.of(str(cfg.get_value("garage", "RIDER", ""))).id
 	for b in BUSES: volumes[b] = clampi(int(cfg.get_value("sound", b, LOUDEST)), 0, LOUDEST)
 	subtitles = bool(cfg.get_value("sound", "SUBTITLES", true))
 	blood = bool(cfg.get_value("display", "BLOOD", true))
@@ -405,13 +406,11 @@ func load_settings() -> void:
 	apply_binds()
 
 
+## Your slot goes with it.
 func save_settings() -> void:
+	Save.write()
 	var cfg := ConfigFile.new()
-	for k in loadout:
-		cfg.set_value("garage", k, loadout[k])
-	cfg.set_value("garage", "DIFFICULTY", difficulty)
-	cfg.set_value("garage", "LEVEL", level)
-	cfg.set_value("garage", "RIDER", rider)
+	cfg.load(save_path)                                     # [garage] in there belongs to 0.4, which reads the same file
 	for b in BUSES: cfg.set_value("sound", b, volumes[b])
 	cfg.set_value("sound", "SUBTITLES", subtitles)
 	cfg.set_value("display", "BLOOD", blood)
@@ -571,7 +570,8 @@ func steer_label() -> String:
 
 ## What the game gives you to start with, for some of the categories.
 func reset_parts(cats: Array) -> void:
-	for cat in cats: loadout[cat] = 0
+	var free := Save.starters()
+	for cat in cats: loadout[cat] = free[cat]
 
 
 ## You: what you wear and ride, and who is in it.

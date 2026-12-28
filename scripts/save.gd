@@ -1,0 +1,124 @@
+class_name Save
+## The save slots: who rides, what they own and what they have done. Sound, controls and display belong to all of them, see Game.save_settings.
+## A slot is a JSON file. Items go by their key in Game.PARTS and cities by their id, so adding or moving some never mixes up what anybody has.
+
+const SLOTS := 3
+const CASH := 20                             # what a new rider has in their pocket
+
+static var slot := 0                         # the one you are playing, from 1. 0: none, and nothing is kept (demos, tests, --race)
+static var mine := {}                        # what is in it
+
+
+static func path(n: int) -> String:
+	return Game.save_path.get_basename() + "_slot_%d.json" % n
+
+
+## What everybody starts in, as places in Game.PARTS.
+static func starters() -> Dictionary:
+	var fit := {}
+	for cat in Game.PARTS: fit[cat] = maxi(place(cat, Game.FREE.get(cat, "")), 0)
+	return fit
+
+
+## Where an item is in Game.PARTS[cat], or -1 if there is no such thing.
+static func place(cat: String, key: String) -> int:
+	for i in Game.PARTS[cat].size(): if Game.PARTS[cat][i][1] == key: return i
+	return -1
+
+
+static func _keys(fit: Dictionary) -> Dictionary:
+	var keys := {}
+	for cat in Game.PARTS: keys[cat] = Game.PARTS[cat][fit[cat]][1]
+	return keys
+
+
+static func fresh() -> Dictionary:
+	var fit := _keys(starters())
+	var owned := {}
+	for cat in fit: owned[cat] = [fit[cat]]
+	return {"version": 1, "money": CASH, "rider": Riders.all[0].id, "city": CityMap.LEVELS[0], "difficulty": "NORMAL", "loadout": fit, "owned": owned, "races": 0, "wins": 0, "log": []}
+
+
+## What is in a slot, from its backup if need be. Empty if nobody is there, and {"broken": true} if somebody was but neither file can be read.
+static func read(n: int) -> Dictionary:
+	var files := [path(n), path(n) + ".bak"]
+	for f in files:
+		var d := _parse(f)
+		if not d.is_empty(): return d
+	return {"broken": true} if files.any(FileAccess.file_exists) else {}
+
+
+static func _parse(file: String) -> Dictionary:
+	var json := JSON.new()
+	if json.parse(FileAccess.get_file_as_string(file)) != OK or not json.data is Dictionary: return {}
+	for k in ["loadout", "owned"]: if not json.data.get(k) is Dictionary: return {}
+	var d: Dictionary = json.data.merged(fresh())
+	for k in ["money", "races", "wins"]: d[k] = int(d[k])      # JSON only knows fractions
+	return d
+
+
+## The outfit in a slot, with who is in it. Whatever the game no longer has is back to what you started with.
+static func outfit(d: Dictionary) -> Dictionary:
+	var fit := starters()
+	for cat in fit:
+		var i := place(cat, str(d.loadout.get(cat, "")))
+		if i >= 0: fit[cat] = i
+	return fit.merged({"WHO": Riders.of(d.rider).id})
+
+
+## Everything there is to own, and how much of it is in a slot. Going without a hat or a bag is not a thing you own.
+static func total() -> int:
+	var n := 0
+	for cat in Game.PARTS: for o in Game.PARTS[cat]: n += int(o[1] != "none")
+	return n
+
+
+static func count(d: Dictionary) -> int:
+	var n := 0
+	for cat in Game.PARTS: for o in Game.PARTS[cat]: n += int(o[1] != "none" and o[1] in d.owned.get(cat, []))
+	return n
+
+
+## Play this slot. With nobody in it, a new rider starts there. A broken one stays as it is: false.
+static func open(n: int) -> bool:
+	var d := read(n)
+	if d.has("broken"): return false
+	mine = d if d else fresh()
+	slot = n
+	var fit := outfit(mine)
+	Game.rider = fit.WHO
+	fit.erase("WHO")
+	Game.loadout = fit
+	Game.level = maxi(CityMap.LEVELS.find(mine.city), 0)
+	Game.difficulty = maxi(Game.DIFFICULTY.map(func(o: Array) -> String: return o[0]).find(mine.difficulty), 0)
+	write()
+	return true
+
+
+## The new file is finished before the old one makes way, and the old one stays as a backup: a power cut costs you nothing.
+static func write() -> void:
+	if slot == 0: return
+	mine.merge({"rider": Game.rider, "city": CityMap.LEVELS[Game.level], "difficulty": Game.DIFFICULTY[Game.difficulty][0], "loadout": _keys(Game.loadout)}, true)
+	var p := path(slot)
+	var f := FileAccess.open(p + ".new", FileAccess.WRITE)
+	if f == null: return
+	var whole := f.store_string(JSON.stringify(mine, "\t"))
+	f.close()
+	if not whole: return
+	if not _parse(p).is_empty(): DirAccess.rename_absolute(p, p + ".bak")
+	DirAccess.rename_absolute(p + ".new", p)
+
+
+static func erase(n: int) -> void:
+	for end in ["", ".bak", ".new"]:
+		if FileAccess.file_exists(path(n) + end): DirAccess.remove_absolute(path(n) + end)
+	if slot == n: slot = 0
+
+
+## You crossed the line, or totaled the bike: then the place is 0.
+static func raced(won_place: int, time: float) -> void:
+	if slot == 0: return
+	mine.races += 1
+	if won_place == 1: mine.wins += 1
+	mine.log.append({"at": Time.get_datetime_string_from_system(), "city": CityMap.LEVELS[Game.level], "difficulty": Game.DIFFICULTY[Game.difficulty][0], "place": won_place, "time": snappedf(time, 0.01)})
+	write()

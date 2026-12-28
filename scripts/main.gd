@@ -148,7 +148,9 @@ func _input(e: InputEvent) -> void:
 	if _busy or not (title or showing or _attracting()): return
 	if e is InputEventJoypadMotion: _calm = 0.6
 	get_viewport().set_input_as_handled()
-	if title: screen.enter()
+	if title:
+		idle = 0.0
+		screen.enter()
 	elif screen is Credits: screen.skip()
 	elif showing: screen.land()
 	else: _curtain(PATIENCE)

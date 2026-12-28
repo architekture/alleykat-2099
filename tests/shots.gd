@@ -312,6 +312,35 @@ func riders() -> void:
 	await frames(120)
 	await snap("rider_title")
 
+func slots() -> void:                                       # who is riding: two riders with something to show for it, and room for a third
+	for k in [["odarka", 28445, 31, 9, "jakarta", "HARD", {"FRAME": 14, "RIMS": 8, "TOP": 24, "HEADWEAR": 27, "BOTTOM": 14, "BAG": 6}], ["mina", 35, 2, 1, "tokyo", "NORMAL", {}]]:
+		Save.open(2 if k[0] == "mina" else 1)
+		Game.rider = k[0]
+		Game.level = CityMap.LEVELS.find(k[4])
+		Game.difficulty = 2 if k[5] == "HARD" else 1
+		Game.loadout.merge(k[6], true)
+		Save.mine.merge({"money": k[1], "wins": k[2]}, true)
+		for cat in Game.PARTS: Save.mine.owned[cat] = Game.PARTS[cat].slice(0, k[3]).map(func(o: Array) -> String: return o[1])
+		Save.write()
+	var m := _menu(Menu.RACES)
+	m.enter()
+	for k in ["odarka", "mina", "new"]:
+		await frames(60)
+		await snap("slots_" + k)
+		m._deal((m.card + 1) % Save.SLOTS)
+	m._ask_wipe()
+	await frames(10)
+	await snap("slots_erase")
+	m._wiped(0)
+	var f := FileAccess.open(Save.path(3), FileAccess.WRITE)
+	f.store_string("{")
+	f.close()
+	m._look_in()
+	m._deal(2)
+	await frames(10)
+	await snap("slots_damaged")
+	for n in Save.SLOTS: Save.erase(n + 1)
+
 func station() -> void:                                     # the repair stand, row by row
 	var m := _menu(1)
 	for i in 5:

@@ -59,7 +59,8 @@ func _ready() -> void:
 	seed(int(Game.args[1]) if Game.args.size() > 2 else 1)
 	AudioServer.set_bus_mute(0, true)
 	await call(Game.args[0])
-	DirAccess.remove_absolute(Game.save_path)              # --test gives each run its own save file
+	DirAccess.remove_absolute(Game.save_path)              # --test gives each run its own save files
+	for n in Save.SLOTS: Save.erase(n + 1)
 	print("%s %s" % ["FAIL" if fails else "PASS", " ".join(Game.args)])
 	get_tree().quit(1 if fails else 0)
 
@@ -390,11 +391,6 @@ func _pick_rider(m: Menu) -> void:
 		await get_tree().process_frame
 		check(g._shown[2] == Game.rider, "  and is who wears it in the rack")
 		g.free()
-		Game.save_settings()
-		var was := Game.rider
-		Game.rider = ""
-		Game.load_settings()
-		check(Game.rider == was, "  and is remembered")
 	var tall := Riders.all.map(func(o: Dictionary) -> float: return Riders.height(o.body))
 	check(tall.min() > 1.60 and tall.max() < 1.88 and tall.max() - tall.min() > 0.08, "nobody is the same height, nobody too tall for the bike (%.2f to %.2f m)" % [tall.min(), tall.max()])
 	check(m.row == first and looks.size() == ids.size(), "the list goes round, and nobody looks like anybody else")
@@ -560,13 +556,6 @@ func garage() -> void:
 		var out: Vector3 = (m.stars[i].global_position - m.globe.global_position).normalized()
 		check(out.z > 0.6 and m.stars[i].get_meta("size") > 0.0, "globe turns %s to the front (%.2f)" % [CityMap.info(i).NAME, out.z])
 	Game.level = 0
-	var old := ConfigFile.new()                                # a save from before the outfit sections
-	old.set_value("garage", "TEE", 2)
-	old.set_value("garage", "HAT", 3)
-	old.save(Game.save_path)
-	Game.load_settings()
-	check(Game.loadout.TOP == 2 and Game.loadout.HEADWEAR == 3 and Game.loadout.BAG == 0, "old saves keep their shirt and hat")
-	DirAccess.remove_absolute(Game.save_path)
 	var b := Bike.new()
 	b.setup({"FRAME": 2, "BARS": 2, "RIMS": 2, "CRANKS": 2, "TIRES": 0})
 	var c := Bike.new()
@@ -679,8 +668,13 @@ func flow() -> void:
 	check(main.screen is Menu and main.screen.page == "title", "a button skips it to the title screen, and no further")
 	await ticks(20)
 	await key("accept")
-	check(main.screen.page == "garage", "another opens the garage")
-	check(main.screen.section == Menu.RACES, "opens on the races")
+	check(main.screen.page == "slots" and Game.tune == "slots", "another asks who is riding")
+	await key("accept")
+	check(main.screen.page == "garage" and Game.tune == "menu", "and one more opens the garage")
+	check(main.screen.section == Menu.WHO, "somebody new starts by picking a rider")
+	await key("menu_left")
+	await key("menu_left")
+	check(main.screen.section == Menu.RACES, "two over are the races")
 	var city := Game.level
 	await key("menu_down")
 	check(Game.level == city + 1, "down picks the next city")
@@ -837,7 +831,14 @@ func mouse() -> void:
 	check(main.screen is Menu and main.screen.page == "title", "a click ends the film")
 	await click(Vector2(240, 135))
 	var m: Menu = main.screen
-	check(m.page == "garage" and m.section == Menu.RACES and Game.level == 0, "a click opens the garage, and that is all it does")
+	check(m.page == "slots" and m.card == 0, "a click asks who is riding, and that is all it does")
+	await click(Vector2(100, 137))
+	check(m.page == "slots" and m.card == 1, "a card: only looking")
+	await click(Vector2(100, 77))
+	await click(Vector2(100, 77))
+	check(m.page == "garage" and Save.slot == 1, "the first, and again: ride")
+	await click(tab(Menu.RACES))
+	check(m.section == Menu.RACES and Game.level == 0, "on to the races")
 	await click(Vector2(40, 34 + 12 * 2 + 3))
 	check(Game.level == 2 and m.row == 2, "a city")
 	await click(Vector2(40, 34 + 12 * 2 + 3))
@@ -993,7 +994,7 @@ func reset() -> void:
 		check(m.cat() == "RESET" and not m.sure, "  moving away means no")
 		await press(KEY_ENTER)
 		await press(KEY_ENTER)
-		check(Menu.CATS[section].all(func(c: String) -> bool: return Game.loadout[c] == 0) and _look(m) != look, "  Enter twice: back to the defaults, and you see it")
+		check(Menu.CATS[section].all(func(c: String) -> bool: return Game.loadout[c] == Save.starters()[c]) and _look(m) != look, "  Enter twice: back to the defaults, and you see it")
 		check(rest == str(Menu.CATS[other].map(func(c: String) -> int: return Game.loadout[c])) and Game.rider == "vik", "  and nothing else")
 		await press(KEY_ENTER)
 		check(m.stock() and not m.sure, "  nothing left to reset")
@@ -1067,7 +1068,8 @@ func binds() -> void:
 	await press(KEY_ENTER)
 	await ticks(20)                                          # a new menu is deaf for a moment
 	await press(KEY_ENTER)
-	await press(KEY_Q)
+	await press(KEY_ENTER)                                   # slot 1: somebody new, at the height chart
+	for i in 3: await press(KEY_Q)
 	await press(KEY_UP)
 	await press(KEY_ENTER)
 	var m: Menu = main.screen
@@ -1144,6 +1146,118 @@ func binds() -> void:
 	Game.reset_binds()
 	check(Game.name_of(Game.binds.attack.key[0]) == "E" and Game.binds.skid.key.size() == 2, "reset restores defaults")
 
+## Three slots that keep out of each other's way, survive anything short of ERASE, and never touch what 0.4 left in the settings.
+func saves() -> void:
+	var old := ConfigFile.new()
+	old.set_value("garage", "TOP", 4)
+	old.save(Game.save_path)
+	Game.load_settings()
+	check(Game.PARTS.TOP[Game.loadout.TOP][0] == "JUST A SHIRT" and Save.starters().values().count(0) == 10, "everybody starts from nothing, in a white shirt")
+	check(Save.total() == 232 and Save.count(Save.fresh()) == 11, "232 things to own, 11 of them free")
+	for cat in Game.PARTS:
+		var keys: Array = Game.PARTS[cat].map(func(o: Array) -> String: return o[1])
+		check(keys.all(func(k: String) -> bool: return keys.count(k) == 1), "%s: every item is saved under a name of its own" % cat)
+	var main := _switch_on()
+	await ticks(20)
+	await key("accept")
+	await ticks(20)
+	await key("accept")
+	var m: Menu = main.screen
+	check(m.page == "slots" and m.saves == [{}, {}, {}], "three empty slots")
+	await key("erase")
+	check(m.wipe < 0, "nothing to erase")
+	await key("back")
+	check(m.page == "title" and Game.tune == "menu", "Esc: back to the title")
+	await key("accept")
+	await key("menu_up")
+	check(m.card == 2, "up from the first is the last")
+	await key("accept")
+	check(m.page == "garage" and Save.slot == 3 and Save.read(3).money == 20, "somebody new in slot 3, with $20")
+	Game.level = 11                                           # what they get up to
+	Game.difficulty = 2
+	Game.rider = "sol"
+	for cat in Game.loadout: Game.loadout[cat] = Game.PARTS[cat].size() - 1
+	var had := str([Game.loadout, Game.rider, Game.level, Game.difficulty])
+	await key("go")
+	await until(func() -> bool: return main.screen is Race and not main._busy)
+	var q: Race = main.screen
+	q.land()
+	q.player.place = 1
+	q._finish_race()
+	q._finish_race()
+	check(Save.read(3).wins == 1 and Save.read(3).races == 1 and Save.read(3).log[0].city == "jakarta", "a win is on file the moment you cross the line, once")
+	main.race()
+	await until(func() -> bool: return main.screen != q and main.screen is Race and not main._busy)
+	main.screen.player.hp = 0.5
+	main.screen.player.crash("WALL", Vector2.LEFT, 9.0)
+	await until(func() -> bool: return main.screen.over)
+	check(Save.read(3).wins == 1 and Save.read(3).races == 2 and Save.read(3).log[1].place == 0, "a totaled bike is a race, not a win")
+	main.menu("garage")
+	await ticks(20)
+	m = main.screen
+	check(m.page == "garage" and str([Game.loadout, Game.rider, Game.level, Game.difficulty]) == had, "back in the garage, nothing has changed")
+	await key("back")
+	await key("menu_down")
+	await key("accept")
+	await ticks(5)
+	await key("accept")
+	check(m.page == "slots" and m.saves[2].rider == "sol" and m.saves[0].is_empty(), "by way of the title: they are in slot 3")
+	await key("accept")
+	check(Save.slot == 1 and Game.rider == "gus" and Game.level == 0 and Game.difficulty == 1 and Game.loadout == Save.starters(), "somebody new in slot 1 has none of that")
+	check(m.bike.get_child_count() > 0 and m.rig.who == "gus" and m.row == 0, "  and it is them in the garage")
+	Game.save_settings()
+	check(Save.open(3) and str([Game.loadout, Game.rider, Game.level, Game.difficulty]) == had, "slot 3 is as it was: city, difficulty, rider and all eleven pieces")
+	for id in Riders.ids():
+		Game.rider = id
+		Save.write()
+		check(Save.read(3).rider == id, "%s is remembered" % id)
+	old = ConfigFile.new()
+	old.load(Game.save_path)
+	check(old.get_value("garage", "TOP", 0) == 4 and old.has_section_key("sound", "MUSIC"), "the settings still have what 0.4 put there")
+	# files that got hurt
+	Save.mine.money = 777
+	Save.write()
+	Save.write()
+	var spoil := func(end: String, what: String) -> void:
+		var f := FileAccess.open(Save.path(3) + end, FileAccess.WRITE)
+		f.store_string(what)
+		f.close()
+	for what in ["", "{\"money\": 5", "[1, 2]", "{\"money\": 5}"]:
+		spoil.call("", what)
+		check(Save.read(3).get("money") == 777, "a file with '%s' in it: the backup is there" % what)
+	check(Save.open(3) and Save._parse(Save.path(3)).money == 777, "  and mends it")
+	DirAccess.remove_absolute(Save.path(3))
+	check(Save.read(3).get("money") == 777, "no file at all, as after a power cut between the two: the backup again")
+	var d := Save.read(3)
+	d.loadout.TOP = "gone/for_good"
+	d.owned.TOP.append("gone/for_good")
+	d.erase("wins")
+	spoil.call("", JSON.stringify(d))
+	check(Save.open(3) and Game.PARTS.TOP[Game.loadout.TOP][0] == "JUST A SHIRT" and Save.mine.wins == 0 and "gone/for_good" in Save.read(3).owned.TOP, "a shirt the game no longer has: back in the white one, and still theirs if it returns")
+	spoil.call("", "?")
+	spoil.call(".bak", "?")
+	Save.slot = 0
+	m.enter()
+	m._deal(2)
+	check(m.saves[2] == {"broken": true} and not Save.open(3) and FileAccess.get_file_as_string(Save.path(3)) == "?", "both files spoiled: it says so, and leaves them alone")
+	await ticks(5)
+	await key("accept")
+	check(m.page == "slots" and m.wipe == 0, "Enter on it asks to erase, with NO picked")
+	await key("accept")
+	check(m.wipe < 0 and not Save.read(3).is_empty(), "NO keeps it")
+	await key("erase")
+	await key("menu_down")
+	await key("back")
+	check(m.wipe < 0 and not Save.read(3).is_empty(), "Esc keeps it, even with YES picked")
+	await key("erase")
+	await key("menu_down")
+	await key("accept")
+	check(m.saves[2].is_empty() and not FileAccess.file_exists(Save.path(3) + ".bak") and not Save.read(1).is_empty(), "YES erases it, backup and all, and nobody else")
+	Save.slot = 0
+	Game.save_settings()
+	Save.raced(1, 60.0)
+	check(Save.read(3).is_empty(), "with no slot open nothing is written")
+
 ## The laptop: every slider moves its own sounds and nothing else, subtitles go off and on, and it is all remembered.
 ## Left alone it goes round like an arcade cabinet, any button gets you out, and none of it touches your things.
 func attract() -> void:
@@ -1194,15 +1308,19 @@ func attract() -> void:
 	await ticks(2)
 	check(main.screen is Menu and main.screen.page == "title", "a shove of the stick: title, and no further")
 	main.screen._shout.stop()
-	await press(KEY_ESCAPE)
-	check(main.screen.page == "garage", "any key: garage")
-	check(not main.screen._shout.playing, "no announcer on the way in")
-	await ticks(60 * 35)
-	check(main.screen is Menu and main.screen.page == "garage", "no demo starts while you are in the garage")
 	check(str([Game.level, Game.difficulty, Game.loadout, Game.binds, Game.volumes]) == mine, "your city, difficulty, bike and settings are as you left them")
+	await press(KEY_ESCAPE)
+	check(main.screen.page == "slots", "any key: who is riding")
+	check(not main.screen._shout.playing, "no announcer on the way in")
+	check(range(1, Save.SLOTS + 1).all(func(n: int) -> bool: return Save.read(n).is_empty()), "no slot was touched")
+	await ticks(60 * 35)
+	check(main.screen is Menu and main.screen.page == "slots", "no demo starts while you make up your mind")
+	await key("accept")
+	await ticks(60 * 35)
+	check(main.screen is Menu and main.screen.page == "garage", "or while you are in the garage")
 	get_tree().node_added.disconnect(built)
 	check(rooms.size() > 3 and not true in rooms, "no room was built with the film's smoothing on (%d built): the rug would stand up" % rooms.size())
-	check(not FileAccess.file_exists(Game.save_path), "nothing was saved")
+	check(not FileAccess.file_exists(Game.save_path), "no settings were saved")
 	await key("back")
 	await key("menu_down")
 	await key("accept")
@@ -1289,7 +1407,8 @@ func options() -> void:
 	await press(KEY_ENTER)
 	await ticks(20)                                          # a new menu is deaf for a moment
 	await press(KEY_ENTER)
-	await press(KEY_Q)
+	await press(KEY_ENTER)                                   # slot 1: somebody new, at the height chart
+	for i in 3: await press(KEY_Q)
 	var m: Menu = main.screen
 	check(m.section == Menu.OPTIONS, "options are one step left of the races")
 	var db := func(b: String) -> float: return AudioServer.get_bus_volume_db(AudioServer.get_bus_index(b))

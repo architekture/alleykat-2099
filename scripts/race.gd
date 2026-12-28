@@ -329,6 +329,7 @@ func _finish_race() -> void:
 		return
 	over = true
 	if player.place > 0 and mode != FILM: Game.sfx("go", -3.0)
+	if mode == PLAY: Save.raced(player.place, time)
 
 
 # ---------------------------------------------------------------- presentation

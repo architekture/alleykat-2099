@@ -36,7 +36,9 @@ A PS1-style messenger race through condensed, near-future cities. Godot 4.8 + Bl
 | Look back / reset / pause | D-pad down / Back / Start | Q / R / Esc |
 | Fullscreen | | F11 |
 
-**Menu:** any button gets you off the title screen. Q / E (LB / RB) pans between Races, Bike, Rider, Fits and Options, and goes round at the ends. Up / down (W / S) picks a row. Left / right (A / D, D-pad) changes it, and in Fits, Enter (A) opens the rack: every variant of what you have on, turning slowly. Enter (A) there puts it on, Esc (B) leaves things as they were. V (Y) on Bike, Rider and Fits opens the whole thing in the middle of the screen, turning at the same speed: the bare bike, the rider pedaling it, or the rider standing around in the outfit; V (Y) or Esc (B) closes it. On Races, left / right crosses to the other column. Enter on a city, or R (Start) anywhere, starts the race. Esc (B) asks whether to go back to the title screen or exit the game.
+**Saves:** any button on the title screen leads to three slots, each with its own rider, outfit, bike, money, wins, city and difficulty. Enter (A) rides, X (X) or Delete erases, after asking. To switch, leave the garage for the title screen. Sound, controls and display are the same for all three. Each slot is a file in the game's user folder (`garage_slot_1.json`, with a `.bak` beside it that takes over if the file is damaged). It saves when you race, cross the line, leave the garage or close the window.
+
+**Menu:** Q / E (LB / RB) pans between Races, Bike, Rider, Fits and Options, and goes round at the ends. Up / down (W / S) picks a row. Left / right (A / D, D-pad) changes it, and in Fits, Enter (A) opens the rack: every variant of what you have on, turning slowly. Enter (A) there puts it on, Esc (B) leaves things as they were. V (Y) on Bike, Rider and Fits opens the whole thing in the middle of the screen, turning at the same speed: the bare bike, the rider pedaling it, or the rider standing around in the outfit; V (Y) or Esc (B) closes it. On Races, left / right crosses to the other column. Enter on a city, or R (Start) anywhere, starts the race. Esc (B) asks whether to go back to the title screen or exit the game.
 
 **Mouse:** everything in the menu can be clicked: sections, rows, arrows, sliders (drag them), and the prompts along the bottom. The first click on a row picks it, the second does what Enter does. On the clothes rack that is look, then wear. The wheel scrolls. Pause and results work too. Any key or button puts the pointer away.
 
@@ -71,7 +73,7 @@ A PS1-style messenger race through condensed, near-future cities. Godot 4.8 + Bl
 - **Pedestrians:** 40 / 60 / 80 of them on the sidewalks around you on Easy / Normal / Hard. Two in three walk with their head in a phone and notice you less. Hit one squarely and you both go down, boost and all. Clip a shoulder and you lose about a quarter of your speed but keep the boost. Below about 10 mph you just bump them. Some jump clear, more often if they can see you coming; NANA rarely does. A dash along the sidewalk can work, a whole street of it will not.
 - **Car-free streets:** La Rambla, Central Park, the Galleria, Hosier Lane, Madero, Stare Miasto and the malls of Austin and Tucson have no cars but are full of people, curb to curb. They leave a gap that winds down the street, 4 / 3.4 / 2.8 m wide on Easy / Normal / Hard. A few stand in it anyway. Near a start or a finish the street is open.
 
-These are the defaults. Remap them in the game under **Options > Controls** in the main menu; choices are saved with your bike.
+These are the defaults. Remap them in the game under **Options > Controls** in the main menu; choices are the same for every save slot.
 
 **Rebuild assets:** `tools/build_assets.sh` (needs Blender). Hand edits to `assets/blend/*.blend` are overwritten by this. To keep one, export it to `assets/models/*.glb` yourself and stop running the script for it. Material names (`denim`, `noise#ff0000`) map to `assets/textures/` through `scripts/psx.gd`.
 
@@ -97,8 +99,10 @@ These are the defaults. Remap them in the game under **Options > Controls** in t
 | What hills do to each gear, nutrition bar boost | constants at the top of `scripts/bike.gd`, `GEAR` in `scripts/game.gd` |
 | Top speed, acceleration | `setup()` in `scripts/bike.gd` |
 | Blood: how much, how big, how long it stays | `scripts/blood.gd` |
-| Songs | 1 to 8: `tools/make_audio.py`. 9 to 20: `tools/make_songs.py`, played by `tools/band.py` (name songs to render only those). List in `SONGS` in `scripts/game.gd` |
+| Songs | 1 to 8: `tools/make_audio.py`. 9 to 20, and `slots` for the save screen: `tools/make_songs.py`, played by `tools/band.py` (name songs to render only those). List in `SONGS` in `scripts/game.gd` |
 | Controller button pictures | `tools/pads_tex.py`, in text as `{A}`, `{LB}`, `{D-PAD UP}` (`buttons()` in `scripts/pixel_ui.gd`) |
+| Save slots: what is kept, starting money | `scripts/save.gd` (screen: `_slots` in `scripts/menu.gd`). Items are saved by the key in `PARTS`, so never change a key once a version is out |
+| Free starting outfit | the first item of each kind in `PARTS`, or `FREE`, in `scripts/game.gd` |
 | Voice lines, voices | `assets/voice/lines.json`, `VOICES` in `tools/make_voices.py` |
 | When people speak | `scripts/voices.gd` |
 | Default controls | `ACTIONS` in `scripts/game.gd` |
