@@ -8,15 +8,13 @@ const HOT := Color("ff3a9a")
 const CYAN := Color("38e8ff")
 const YEL := Color("ffe83a")
 
-## Every font in the game, as a few looks to choose from: [file in assets/fonts, size compared with the space the text has]. "" is our own 5x7 one,
-## the only one that reads at the smallest sizes. Text of scale 1 and 2 is "small", 3 and up is "loud" (numbers alone are "number"); the logo asks for "logo", and the film for "card" and "name".
-const LOOKS := [
-	["HOUSE MIX", {"small": ["", 1.0], "number": ["Bangers", 1.15], "loud": ["Bangers", 1.15], "card": ["RubikGlitch", 1.0], "name": ["PermanentMarker", 1.1], "logo": ["FasterOne", 1.1]}],
-	["PAINT MARKER", {"small": ["", 1.0], "number": ["PermanentMarker", 1.1], "loud": ["PermanentMarker", 1.1], "card": ["PermanentMarker", 1.1], "name": ["PermanentMarker", 1.1], "logo": ["PermanentMarker", 1.1]}],
-	["GRAFFITI", {"small": ["", 1.0], "number": ["Bangers", 1.15], "loud": ["Bangers", 1.15], "card": ["Bangers", 1.15], "name": ["Bangers", 1.15], "logo": ["SedgwickAveDisplay", 1.1]}],
-	["WET PAINT", {"small": ["", 1.0], "number": ["BowlbyOne", 1.0], "loud": ["BowlbyOne", 1.0], "card": ["BowlbyOne", 1.0], "name": ["BowlbyOne", 1.0], "logo": ["RubikWetPaint", 1.1]}],
-	["ARCADE RACER", {"small": ["", 1.0], "number": ["RacingSansOne", 1.1], "loud": ["RacingSansOne", 1.1], "card": ["RacingSansOne", 1.1], "name": ["RacingSansOne", 1.1], "logo": ["RacingSansOne", 1.15]}],
-	["ORIGINAL", {"small": ["", 1.0], "number": ["", 1.0], "loud": ["", 1.0], "card": ["", 1.0], "name": ["", 1.0], "logo": ["", 1.0]}]]
+## The fonts, by what they are for: [file in assets/fonts, size compared with the space the text has]. Text of scale 1 and 2 is "small", 3 and up is "loud"
+## (numbers alone are "number"); the logo asks for "logo", the film for "card" and "name", and "name" is also anything written by hand.
+const FACES := {"number": ["Bangers", 1.15], "loud": ["Bangers", 1.15], "card": ["RubikGlitch", 1.0], "name": ["PermanentMarker", 1.1], "logo": ["FasterOne", 1.1]}
+## What the small text could be in, to choose from with Tab: [what we call it, file, size]. "" is our own 5x7 one. tools/cut_fonts.py made the others.
+const SMALL := [["ALLEY", "", 1.0], ["ARIMO", "Arimo", 0.9], ["NUNITO 500", "Nunito500", 0.94], ["NUNITO 600", "Nunito600", 0.94], ["NUNITO 700", "Nunito700", 0.94], ["SONO", "Sono", 0.96],
+	["M PLUS ROUNDED", "MPlusRounded", 0.98], ["CHAKRA PETCH", "ChakraPetch", 1.0], ["RUBIK", "Rubik", 0.95]]
+static var plain := false            # our own letters whatever was chosen: the laptop has too few pixels for any others
 static var look := 0
 const FINE := 4
 const DETAIL := {"small": 2, "number": 2, "loud": 2, "card": 4, "name": 4, "logo": 4}      # pixels of text to a pixel of the world: 1, 2 or 4. Our own letters stop at 2
@@ -69,6 +67,25 @@ static func _letters(s: String) -> int:
 	return n
 
 
+## Text cut up where the buttons are: words and buttons in turn, starting with words.
+static func _pieces(s: String) -> Array:
+	var all := [""]
+	for c in s:
+		if _is_pad(c.unicode_at(0)): all.append_array([c, ""])
+		else: all[-1] += c
+	return all
+
+
+## [file, size] for a role.
+static func _of(role: String) -> Array:
+	return SMALL[0 if plain else look].slice(1) if role == "small" else FACES[role]
+
+
+## Pixels of text to a pixel of the world, for that role.
+static func _detail(role: String) -> int:
+	return 4 if role == "small" and _of(role)[0] != "" else DETAIL[role]
+
+
 static func _role(s: String, scale_: int) -> String:
 	return "small" if scale_ < 3 else ("number" if s.is_valid_int() else "loud")
 
@@ -76,7 +93,7 @@ static func _role(s: String, scale_: int) -> String:
 ## The font for a role, how big to set it so its capitals are as tall as ours at this scale, and how wide the text comes out.
 static func _fit(s: String, scale_: int, role: String) -> Array:
 	if role == "": role = _role(s, scale_)
-	var f: Array = LOOKS[look][1][role]
+	var f := _of(role)
 	if f[0] == "":
 		if font == null:
 			font = load("res://assets/fonts/alley.fnt")
@@ -86,12 +103,18 @@ static func _fit(s: String, scale_: int, role: String) -> Array:
 	if _fits.has(key): return _fits[key]
 	if _fits.size() > 300: _fits.clear()
 	var k := face(f[0])
-	var room := s.length() * 6.0 * scale_                         # never wider than our own letters would be
+	var room := _letters(s) * 6.0 * scale_                        # never wider than our own letters would be
 	if role == "logo": room = minf(room * 1.25, 452.0)             # nothing beside it to bump into but the edge of the screen
-	var d: int = DETAIL[role]
+	var d := _detail(role)
+	var words := _pieces(s)
+	var pads := (_letters(s) - "".join(words.filter(func(w: String) -> bool: return w == "" or not _is_pad(w.unicode_at(0)))).length()) * 6.0 * scale_
+	var wide := func(size_: int) -> float:
+		var sum := 0.0
+		for w in words: if w != "" and not _is_pad(w.unicode_at(0)): sum += k[0].get_string_size(w, HORIZONTAL_ALIGNMENT_LEFT, -1, size_).x
+		return pads * d + sum
 	var size_ := maxi(6, roundi(7.0 * scale_ * f[1] / k[1] * d))      # in pixels of text
-	while size_ > 6 and k[0].get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size_).x > room * d: size_ -= 1
-	_fits[key] = [k[0], size_, k[0].get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size_).x / d]
+	while size_ > 6 and wide.call(size_) > room * d: size_ -= 1
+	_fits[key] = [k[0], size_, wide.call(size_) / d]
 	return _fits[key]
 
 
@@ -118,9 +141,9 @@ static func _capital(file: FontFile) -> float:
 	return maxf(ts.font_get_glyph_size(rid, at, g).y - 2.0, 30.0) / 100.0
 
 
-## Try another look on. Everything drawn after this uses it.
+## Try another small font on. Everything drawn after this uses it.
 static func wear(i: int) -> void:
-	look = posmod(i, LOOKS.size())
+	look = posmod(i, SMALL.size())
 	_fits.clear()
 
 
@@ -136,7 +159,8 @@ static func _drop(scale_: int, d: int) -> float:
 ## align: 0 left, 1 centre, 2 right. Capitals stand 7 * scale_ tall with their feet 8 * scale_ below y, whatever the font.
 func txt(s: String, x: float, y: float, col := INK, scale_ := 1, align := 0, role := "") -> void:
 	var f := _fit(s, scale_, role)
-	var d: int = mini(fine, DETAIL[role if role != "" else _role(s, scale_)])
+	var kind := role if role != "" else _role(s, scale_)
+	var d := mini(fine, _detail(kind))
 	var ox := floorf((x - f[2] * align * 0.5) * d) / d
 	var oy := floorf(y * d) / d
 	for pass_ in 2:
@@ -145,6 +169,7 @@ func txt(s: String, x: float, y: float, col := INK, scale_ := 1, align := 0, rol
 		if f[0] == null:
 			draw_set_transform(at, 0, Vector2.ONE * scale_ / d)
 			_letter(s, d, ink, pass_ == 0)
+		elif kind == "small": _typeset(s, at, f, scale_, d, ink, pass_ == 0)
 		else:
 			draw_set_transform(at + Vector2(0, 8 * scale_), 0, Vector2.ONE / d)
 			draw_string(f[0], Vector2.ZERO, s, HORIZONTAL_ALIGNMENT_LEFT, -1, f[1], ink)
@@ -153,10 +178,7 @@ func txt(s: String, x: float, y: float, col := INK, scale_ := 1, align := 0, rol
 
 ## The same round a point, for what moves or was put there by hand: any size in between, any angle. align as in `txt`, both ways round the middle of the letters.
 func big(s: String, at: Vector2, scale_: float, col := INK, align := 1, role := "loud", tilt := 0.0, shadow := true) -> void:
-	var f: Array = LOOKS[look][1][role]
-	if f[0] == "":
-		txt(s, at.x, at.y - 4.0 * scale_, col, maxi(roundi(scale_), 1), align, role)
-		return
+	var f: Array = FACES[role]
 	var d: int = mini(fine, DETAIL[role])
 	var tall := _points(scale_, f, d)
 	var foot := Vector2(big_width(s, scale_, role) * -0.5 * align, 3.5 * scale_)
@@ -172,8 +194,8 @@ static func _points(scale_: float, f: Array, d: int) -> int:
 
 
 static func big_width(s: String, scale_: float, role := "loud") -> float:
-	var f: Array = LOOKS[look][1][role]
-	return width(s, maxi(roundi(scale_), 1), role) if f[0] == "" else face(f[0])[0].get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, _points(scale_, f, FINE)).x / FINE
+	var f: Array = FACES[role]
+	return face(f[0])[0].get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, _points(scale_, f, FINE)).x / FINE
 
 
 ## A strip of tape with something written on it in marker. No wider than `room`. `out`: how much of it is off the roll yet, 0..1.
@@ -196,20 +218,37 @@ func tape(s: String, at: Vector2, scale_: float, tilt := 0.0, out := 1.0, room :
 
 ## Our own letters, and buttons between them. d: 1 or 2, how fine.
 func _letter(s: String, d: int, ink: Color, shadow: bool) -> void:
-	if _sheets.is_empty(): _sheets = [load("res://assets/fonts/pads.png"), load("res://assets/fonts/pads2.png")]
 	var x := 0
-	var from := 0
-	for i in s.length() + 1:
-		var c := s.unicode_at(i) if i < s.length() else PADS_AT
-		if not _is_pad(c): continue
-		var words := s.substr(from, i - from)
-		if words != "": draw_string(font if d == 1 else font_fine, Vector2(x * d, 8 * d), words, HORIZONTAL_ALIGNMENT_LEFT, -1, 8 * d, ink)
-		x += words.length() * 6
-		from = i + 1
-		if i == s.length(): return
+	for words in _pieces(s):
+		if words == "": continue
+		var c: int = words.unicode_at(0)
+		if not _is_pad(c):
+			draw_string(font if d == 1 else font_fine, Vector2(x * d, 8 * d), words, HORIZONTAL_ALIGNMENT_LEFT, -1, 8 * d, ink)
+			x += words.length() * 6
+			continue
 		var size_ := CELL * d
-		draw_texture_rect_region(_sheets[d - 1], Rect2(Vector2(x, -1) * d, size_), Rect2(Vector2((c - PADS_AT) * size_.x, 0), size_), ink if shadow else Color(1, 1, 1, ink.a))
+		draw_texture_rect_region(_sheet(d), Rect2(Vector2(x, -1) * d, size_), Rect2(Vector2((c - PADS_AT) * size_.x, 0), size_), ink if shadow else Color(1, 1, 1, ink.a))
 		x += _span(c) * 6
+
+
+## The same with one of the other small fonts.
+func _typeset(s: String, at: Vector2, f: Array, scale_: int, d: int, ink: Color, shadow: bool) -> void:
+	for words in _pieces(s):
+		if words == "": continue
+		var c: int = words.unicode_at(0)
+		if _is_pad(c):
+			draw_set_transform(at)
+			draw_texture_rect_region(_sheet(2), Rect2(Vector2(0, -scale_), CELL * scale_), Rect2(Vector2((c - PADS_AT) * CELL.x * 2, 0), CELL * 2), ink if shadow else Color(1, 1, 1, ink.a))
+			at.x += _span(c) * 6 * scale_
+			continue
+		draw_set_transform(at + Vector2(0, 8 * scale_), 0, Vector2.ONE / d)
+		draw_string(f[0], Vector2.ZERO, words, HORIZONTAL_ALIGNMENT_LEFT, -1, f[1], ink)
+		at.x += f[0].get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, f[1]).x / d
+
+
+static func _sheet(d: int) -> Texture2D:
+	if _sheets.is_empty(): _sheets = [load("res://assets/fonts/pads.png"), load("res://assets/fonts/pads2.png")]
+	return _sheets[d - 1]
 
 
 ## Something to click. Lights up under the pointer: call it before drawing what is on it.
@@ -244,6 +283,7 @@ func fresh() -> void:
 	spots.clear()
 	live = true
 	aim = _aimed()
+	plain = fine == 1
 
 
 ## At the end of it: the arrow.

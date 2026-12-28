@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://fsdar472fnol"
-path="res://.godot/imported/BowlbyOne.ttf-2dea137315a15d0f58382291c4af3763.fontdata"
+uid="uid://bmfkwpx5fufrk"
+path="res://.godot/imported/ChakraPetch.ttf-4af2ecb041cb8c5a56056df7a6ff9f98.fontdata"
 
 [deps]
 
-source_file="res://assets/fonts/BowlbyOne.ttf"
-dest_files=["res://.godot/imported/BowlbyOne.ttf-2dea137315a15d0f58382291c4af3763.fontdata"]
+source_file="res://assets/fonts/ChakraPetch.ttf"
+dest_files=["res://.godot/imported/ChakraPetch.ttf-4af2ecb041cb8c5a56056df7a6ff9f98.fontdata"]
 
 [params]
 

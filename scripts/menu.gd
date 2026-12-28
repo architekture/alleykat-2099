@@ -140,7 +140,11 @@ class Panel_ extends PixelUI:
 		if menu.page == "title":
 			txt("ALLEYKAT", W / 2, 8, PixelUI.HOT, 7, 1, "logo")
 			txt("2099", W / 2 + 204, 68, PixelUI.CYAN, 3, 2, "logo")
-			big("NO BRAKES. NO MASTERS. ONE U-LOCK.", Vector2(W / 2, H - 56), 1.6, PixelUI.INK, 1, "name", -0.015)
+			var motto := ["NO BRAKES. NO MASTERS. ", "ONE U-LOCK."]
+			var from := big_width(motto[0] + motto[1], 1.6, "name") / -2
+			for k in 2:
+				big(motto[k], Vector2(W / 2, H - 56) + Vector2(from, 0).rotated(-0.015), 1.6, [PixelUI.INK, PixelUI.HOT][k], 0, "name", -0.015)
+				from += big_width(motto[k], 1.6, "name")
 			if fmod(menu.t, 1.0) < 0.65: txt("PRESS ANY BUTTON", W / 2, H - 42, PixelUI.YEL, 2, 1, "loud")
 			txt("SIXTEEN CITIES  *  ONE GEAR", W / 2, H - 18, PixelUI.DIM, 1, 1)
 			return
@@ -338,7 +342,7 @@ class Panel_ extends PixelUI:
 	func _step(what: String, from: String, to: String, better: int, y: float) -> void:
 		txt(what, 332, y, PixelUI.INK if better else PixelUI.DIM)
 		txt(to, 462, y, PixelUI.DIM if better == 0 else Color("a8ff48") if better > 0 else Color("ff6a5a"), 1, 2)
-		if better: txt(from + " >", 462 - (to.length() + 1) * 6, y, PixelUI.DIM, 1, 2)
+		if better: txt(from + " >", 462 - width(to) - 6, y, PixelUI.DIM, 1, 2)
 
 	## All of it, turning in the middle of the screen.
 	func _show(W: float, H: float) -> void:
@@ -407,9 +411,9 @@ class Panel_ extends PixelUI:
 		txt(value, 178, y, PixelUI.YEL if on else PixelUI.INK, 1, 2)
 		if on and turns:
 			var nudge := 1.0 if fmod(menu.t, 0.8) < 0.4 else 0.0
-			spot(Rect2(158 - value.length() * 6, y - 4, 16, 14), menu._swap.bind(-1))
+			spot(Rect2(158 - width(value), y - 4, 16, 14), menu._swap.bind(-1))
 			spot(Rect2(179, y - 4, 13, 14), menu._swap.bind(1))
-			txt("<", 170 - value.length() * 6 - nudge, y, PixelUI.CYAN, 1, 2)
+			txt("<", 170 - width(value) - nudge, y, PixelUI.CYAN, 1, 2)
 			txt(">", 183 + nudge, y, PixelUI.CYAN)
 
 	func _star(c: Vector2, r: float) -> void:
@@ -575,6 +579,7 @@ class Laptop_ extends PixelUI:
 				draw_line(from, c + q, crack, 1.0)
 				from = c + q
 		draw_rect(Rect2(W - 32, 13, 1, H), Color(0.2, 1.0, 0.9, 0.28))                                          # and one column that never came back
+		plain = false
 
 	func _slider(x: float, y: float, v: int, on: bool) -> void:
 		for i in Game.LOUDEST:

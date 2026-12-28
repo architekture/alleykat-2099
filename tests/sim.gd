@@ -1032,28 +1032,34 @@ func glyphs() -> void:
 		m._pan(1)
 	check(true, "the prompts fit in every section")
 
-## Every look has its fonts, no text comes out wider than the room our own letters take, and Tab flips through them without skipping the film.
+## Every font is there, no text comes out wider than the room our own letters take or much smaller than the rest, and Tab flips through the small ones without skipping the film.
 func fonts() -> void:
-	for i in PixelUI.LOOKS.size():
+	var wide := []
+	for f in PixelUI.FACES.values() + PixelUI.SMALL.map(func(o: Array) -> Array: return o.slice(1)):
+		if f[0] != "" and not ResourceLoader.exists("res://assets/fonts/%s.ttf" % f[0]): wide.append("no " + f[0])
+	var words: Array = Rival.ROSTER.map(func(o: Array) -> String: return o[0]) + Film.CARDS.map(func(o: Array) -> String: return o[1]) + ["10", "88", "FINISH!", "BIKE TOTALED", "DEAD LAST", "3RD PLACE", "WRONG WAY", "SIDEWALKS ARE FOR WALKING!"]
+	for w in words:
+		for k in [3, 4, 7]:
+			for role in ["", "card", "name"]:
+				if PixelUI.width(w, k, role) > w.length() * 6 * k: wide.append("%s at %d %s" % [w, k, role])
+				if PixelUI.width(w, k, role) < w.length() * 1.5 * k: wide.append("%s at %d %s is tiny" % [w, k, role])
+	for k in [7, 9]: if PixelUI.width("ALLEYKAT", k, "logo") > 456: wide.append("logo at %d" % k)
+	check(wide.is_empty(), "the big fonts fit everywhere %s" % [wide])
+	words += Game.PARTS.values().reduce(func(all: Array, cat: Array) -> Array: return all + cat.map(func(o: Array) -> String: return o[0]) + cat.map(func(o: Array) -> String: return o[3]), [])
+	for i in PixelUI.SMALL.size():
 		PixelUI.wear(i)
-		var wide := []
-		for role in ["small", "number", "loud", "card", "name", "logo"]:
-			var file: String = PixelUI.LOOKS[i][1][role][0]
-			if file != "" and not ResourceLoader.exists("res://assets/fonts/%s.ttf" % file): wide.append("no " + file)
-		var words: Array = Rival.ROSTER.map(func(o: Array) -> String: return o[0]) + Film.CARDS.map(func(o: Array) -> String: return o[1]) + ["10", "88", "FINISH!", "BIKE TOTALED", "DEAD LAST", "3RD PLACE", "WRONG WAY", "SIDEWALKS ARE FOR WALKING!"]
+		wide = []
 		for w in words:
-			for k in [3, 4, 7]:
-				for role in ["", "card", "name"]:
-					if PixelUI.width(w, k, role) > w.length() * 6 * k: wide.append("%s at %d %s" % [w, k, role])
-					if PixelUI.width(w, k, role) < w.length() * 1.5 * k: wide.append("%s at %d %s is tiny" % [w, k, role])
-		for k in [7, 9]: if PixelUI.width("ALLEYKAT", k, "logo") > 456: wide.append("logo at %d" % k)
-		check(wide.is_empty(), "%s fits everywhere %s" % [PixelUI.LOOKS[i][0], wide])
+			for k in [1, 2]:
+				if PixelUI.width(w, k) > w.length() * 6 * k: wide.append("%s at %d" % [w, k])
+				if i > 0 and PixelUI._fit(w, k, "small")[1] < PixelUI._fit("I", k, "small")[1] * 0.8: wide.append("%s at %d is tiny" % [w, k])
+		check(wide.is_empty() and PixelUI.width(PixelUI.buttons("{A} RACE")) < 8 * 6, "%s fits everywhere %s" % [PixelUI.SMALL[i][0], wide.slice(0, 5)])
 	PixelUI.wear(0)
 	var main := _switch_on()
 	await ticks(20)
-	for i in PixelUI.LOOKS.size():
+	for i in PixelUI.SMALL.size():
 		await press(KEY_TAB)
-		check(PixelUI.look == (i + 1) % PixelUI.LOOKS.size() and main.screen is Film, "Tab: %s, and the film plays on" % PixelUI.LOOKS[PixelUI.look][0])
+		check(PixelUI.look == (i + 1) % PixelUI.SMALL.size() and main.screen is Film, "Tab: %s, and the film plays on" % PixelUI.SMALL[PixelUI.look][0])
 
 func press(k: Key) -> void:
 	for down in [true, false]:

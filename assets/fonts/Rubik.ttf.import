@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://q41yr7b76cl"
-path="res://.godot/imported/RubikWetPaint.ttf-7744d8a86b918e052dc57e32391b609e.fontdata"
+uid="uid://djmii0hh0pgh5"
+path="res://.godot/imported/Rubik.ttf-dd823a89773b021ea57a561d07694502.fontdata"
 
 [deps]
 
-source_file="res://assets/fonts/RubikWetPaint.ttf"
-dest_files=["res://.godot/imported/RubikWetPaint.ttf-7744d8a86b918e052dc57e32391b609e.fontdata"]
+source_file="res://assets/fonts/Rubik.ttf"
+dest_files=["res://.godot/imported/Rubik.ttf-dd823a89773b021ea57a561d07694502.fontdata"]
 
 [params]
 
