@@ -56,7 +56,7 @@ static func rail_profile(s: float, finish: float) -> float:
 
 
 static func dress(c: City) -> void:
-	c._slab_around(Rect2(-768, -640, 1498, 1000), c._paved + [Rect2(-496, -448, 34, 600), Rect2(-770, -455, 10, 30)], 0.0, "desert", 8.0, 60.0)      # open ground, not under the streets, the wash or the start of the mountain road
+	c._slab_around(Rect2(-768, -640, 1498, 1000), c._paved + [Rect2(-496, -448, 34, 600), Rect2(-770, -455, 10, 30)], 0.0, "desert", 14.0, 60.0)      # open ground, not under the streets, the wash or the start of the mountain road
 	c._landmark("OldMain", Vector3(520, 0.15, -340), Vector2(32, 54), 1.0, -PI / 2)
 	c._landmark("Courthouse", Vector3(-287, 0.15, -24), Vector2(62, 27))
 	c._landmark("Hotel", Vector3(-90, 0.15, 70), Vector2(37, 26), 1.6)
@@ -80,7 +80,7 @@ static func dress(c: City) -> void:
 
 ## The Santa Cruz: a river in name, a sandy wash in practice. Streets cross it on low bridges.
 static func _wash(c: City) -> void:
-	c._slab(Rect2(-496, -448, 34, 600), -3.2, "sand", 12.0, 17.0)
+	c._slab(Rect2(-496, -448, 34, 600), -3.2, "sand", 17.0, 17.0)
 	c._wall(Vector3(-496, -3.2, 148), Vector3(-496, -3.2, -448), 3.2, "rock", Vector2(8, 4), 12.0)
 	c._wall(Vector3(-462, -3.2, -448), Vector3(-462, -3.2, 148), 3.2, "rock", Vector2(8, 4), 12.0)
 	var edges := [[-432.0, -178.0], [-162.0, -8.0], [8.0, 132.0]]

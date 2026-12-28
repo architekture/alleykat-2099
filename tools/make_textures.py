@@ -5,7 +5,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 from texlib import Tex, text_mask, glyph
 from walls_tex import shop, weather, win
-import bags_tex, bike_tex, cities_tex, cities2_tex, cities3_tex, tops_tex, bottoms_tex, hats_tex, shoes_tex, people_tex, pads_tex, street_art_tex, cars_tex, walls_tex, crowd_tex
+import bags_tex, bike_tex, cities_tex, cities2_tex, cities3_tex, tops_tex, bottoms_tex, hats_tex, shoes_tex, people_tex, pads_tex, street_art_tex, cars_tex, walls_tex, crowd_tex, nature_tex
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets")
 GLOW = 40
@@ -139,15 +139,11 @@ def ground():
     for x in range(2, 64, 8): t.rect(x, 3, 4, 26, "#bdbbb2", mix=.85)
     out(t, "crosswalk")
     t = Tex(16, 16, "#a29ea6").noise(8).rect(0, 12, 16, 4, "#6d6a72"); out(t, "curb")
-    t = Tex(64, 64, "#3f5a34", seed=24).noise(14).noise(8, 3); out(t, "grass")
     t = Tex(64, 64, "#9c5a44", seed=25).noise(8)
     for y in range(0, 64, 8):
         t.rect(0, y, 64, 1, "#87503e")
         for x in range((y // 8 % 2) * 8, 64, 16): t.rect(x, y, 1, 8, "#87503e")
     out(t, "brickpath")
-    t = Tex(64, 64, "#1d3a4c", seed=26).noise(8, 2)
-    for _ in range(26): t.rect(t.r.integers(0, 64), t.r.integers(0, 64), t.r.integers(3, 12), 1, ["#c8587a", "#e89050", "#3f7c90"][t.r.integers(3)])
-    out(t, "water")
     t = Tex(64, 64, "#a84e34", seed=28).noise(8)
     for y in range(0, 64, 8): t.rect(0, y, 64, 2, "#74301f")
     for x in range(0, 64, 8): t.rect(x, 0, 1, 64, "#8a3c28")
@@ -206,14 +202,6 @@ def signs():
     out(t, "barrier")
 
 def props():
-    t = Tex(64, 64, "#35502c", 0, seed=70)                                        # live-oak foliage cutout
-    for _ in range(70):
-        a, d = t.r.uniform(0, 6.28), t.r.uniform(0, 21)
-        t.circle(32 + np.cos(a) * d * 1.25, 32 + np.sin(a) * d, t.r.uniform(3, 7), ["#2c4626", "#3d5c30", "#4c6c38", "#263c24"][t.r.integers(4)], alpha=255)
-    t.a[..., :3] += t.r.uniform(-10, 10, (64, 64))[..., None]; out(t, "leaves")
-    t = Tex(16, 32, "#54443a").noise(12)
-    for x in range(0, 16, 4): t.rect(x, 0, 1, 32, "#3c3028")
-    out(t, "bark")
 
     t = Tex(128, 64, "#e8a03a", seed=73).noise(6)                                 # food truck
     t.rect(30, 14, 60, 24, "#ffe6a8", GLOW + 40); t.rect(28, 8, 64, 6, "#c2271f"); t.rect(28, 38, 64, 3, "#8d9298")
@@ -263,23 +251,6 @@ def tucson():
     for y in range(0, 64, 4): t.rect(0, y, 128, 1, "#7a3628")
     for x in range(0, 128, 32): t.rect(x + 6, 22, 20, 42, "#d8c8a8"); t.rect(x + 8, 26, 16, 38, "#3a2a26"); t.rect(x + 13, 32, 6, 6, "#ffd48a", GLOW + 20)
     t.rect(0, 0, 128, 4, "#d8c8a8"); out(t, "s_uabrick")
-    t = Tex(64, 64, "#b07a52", seed=87).noise(12).noise(9, 4)                      # desert floor
-    for _ in range(46): t.rect(t.r.integers(0, 62), t.r.integers(0, 62), t.r.integers(1, 4), t.r.integers(1, 3), ["#7a7a42", "#8a5a3a", "#d0a074", "#5a6a38"][t.r.integers(4)])
-    out(t, "desert")
-    t = Tex(64, 64, "#8a5442", seed=88).noise(12).noise(12, 5)
-    for y in range(0, 64, 7): t.rect(0, y + int(t.r.integers(0, 3)), 64, 1, "#5e3830"); t.rect(t.r.integers(0, 40), y + 3, 22, 1, "#b0745a")
-    t.scratches(18, ["#4e2e2a", "#b87c60"], 10); out(t, "rock")
-    t = Tex(64, 64, "#c4a07a", seed=89).noise(7).noise(6, 6); t.scratches(20, ["#a8845e", "#d8b896"], 14); out(t, "sand")
-    t = Tex(32, 64, "#4e7a44", seed=90).noise(8)
-    for x in range(0, 32, 4): t.rect(x, 0, 1, 64, "#2f5230"); t.rect(x + 2, 0, 1, 64, "#76a060"); [t.rect(x + 2, y, 1, 1, "#e8e0b8") for y in range(x % 8 // 2, 64, 5)]
-    out(t, "saguaro")
-    t = Tex(64, 64, "#7a9a3a", 0, seed=91)                                         # airy palo verde / palm cutouts
-    for _ in range(150):
-        a, d = t.r.uniform(0, 6.28), t.r.uniform(0, 27); t.circle(32 + np.cos(a) * d, 32 + np.sin(a) * d * .8, t.r.uniform(1, 2.8), ["#8aa844", "#a8b84a", "#6a8a38", "#d8c848"][t.r.integers(4)], alpha=255)
-    out(t, "paloverde")
-    t = Tex(64, 32, "#5a7a3a", 0, seed=92); t.line(0, 14, 40, 8, "#6a5a30", 2, 255); t.line(40, 8, 62, 20, "#6a5a30", 2, 255)
-    for x in range(4, 62, 3): y = 14 - 6 * min(x, 40) / 40 + max(0, x - 40) * .55; t.line(x, y, x + 3, y + 11, "#4e7a3a", 1, 255); t.line(x, y, x + 3, y - 6, "#6a963e", 1, 255)
-    out(t, "frond")
     t = Tex(32, 32, "#2a9aa0", seed=93)                                            # tiled courthouse dome
     for y in range(0, 32, 4):
         for x in range(0, 32, 4): t.rect(x, y, 3, 3, ["#2a9aa0", "#e8b83a", "#d8603a", "#58c0b8", "#2a6a9a"][t.r.integers(5)])
@@ -326,15 +297,6 @@ def sanfran():
     for k, c in enumerate(RAINBOW): t.rect(0, 2 + k * 4.7, 64, 5, c, mix=.88)
     t.noise(8); out(t, "crosswalk_pride")
     t = Tex(64, 32, "#ffffff", 0, seed=120); [t.rect(0, 2 + k * 4.7, 64, 5, c, 255) for k, c in enumerate(RAINBOW)]; out(t, "prideflag")
-    t = Tex(64, 64, "#6a7a3e", seed=121).noise(12).noise(9, 4)                     # presidio meadow and coastal cliff
-    for _ in range(60): t.rect(t.r.integers(0, 62), t.r.integers(0, 62), 1, t.r.integers(1, 4), ["#9aa04e", "#4e6432", "#c0b060", "#e88a30"][t.r.integers(4)])
-    out(t, "meadow")
-    t = Tex(64, 64, "#77705a", seed=122).noise(12).noise(12, 5); t.scratches(26, ["#4c4a3c", "#9a9478", "#5e6e44"], 10); out(t, "cliff")
-    for name, cols, sx, sy, n, seed in (("cypress", ["#20382a", "#2c4a34", "#182c22", "#3a5a3c"], 1.35, .62, 90, 123), ("euc", ["#5a7058", "#6e866a", "#465a48", "#88987a"], .8, 1.15, 75, 124)):
-        t = Tex(64, 64, cols[0], 0, seed=seed)
-        for _ in range(n): a, d = t.r.uniform(0, 6.28), t.r.uniform(0, 21); t.circle(32 + np.cos(a) * d * sx, 32 + np.sin(a) * d * sy, t.r.uniform(2, 6), cols[t.r.integers(4)], alpha=255)
-        t.a[..., :3] += t.r.uniform(-8, 8, (64, 64))[..., None]; out(t, name)
-    t = Tex(16, 64, "#c8b8a4", seed=125).noise(8); [t.rect(t.r.integers(0, 14), t.r.integers(0, 60), 3, t.r.integers(6, 18), ["#8a7462", "#e0d4c4", "#a88c74"][k % 3]) for k in range(10)]; out(t, "eucbark")
     O = "#c8442c"                                                                  # international orange
     t = Tex(32, 32, O, seed=126).noise(6); t.rect(0, 0, 32, 1, "#8a2c1e"); t.rect(0, 0, 1, 32, "#8a2c1e"); [t.rect(x, y, 1, 1, "#e87a5a") for x in range(3, 32, 7) for y in range(3, 32, 7)]; out(t, "gg")
     t = Tex(32, 32, O, 0, seed=127); t.rect(0, 0, 32, 3, O, 255); t.rect(0, 29, 32, 3, O, 255); [t.rect(x, 0, 2, 32, O, 255) for x in range(0, 32, 5)]; out(t, "gg_rail")
@@ -505,7 +467,7 @@ def garage():
     t = Tex(32, 32, "#2a66b8", seed=166).noise(5).shade_v(1.15, .85).scratches(5, ["#7aa8e0", "#1a3a6a"], 5); out(t, "standblue")
 
 PARTS = (fonts, rider, bike, ground, facades, signs, props, tucson, sanfran, fits, garage, crowd_tex.build, bags_tex.build, tops_tex.build, bottoms_tex.build, hats_tex.build, shoes_tex.build, people_tex.build,
-         cities_tex.build, cities2_tex.build, cities3_tex.build, walls_tex.build, street_art_tex.build, cars_tex.build)      # no two of them write the same file
+         cities_tex.build, cities2_tex.build, cities3_tex.build, walls_tex.build, nature_tex.build, street_art_tex.build, cars_tex.build)      # no two of them write the same file
 if __name__ == "__main__":
     with multiprocessing.get_context("fork").Pool(4) as pool:
         for job in [pool.apply_async(fn) for fn in PARTS]: job.get()

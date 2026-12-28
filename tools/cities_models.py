@@ -52,6 +52,9 @@ def ferris(m, R, hub, n, rim, cab, glow, depth=2.4, legs=1., size=2.2):
         x, _, z = P(i, R + size * .75, 0); m.box((x, 0, z), (size, depth * 1.1, size), cab, taper=(.8, .8)); m.box((x, 0, z), (size * 1.02, depth * 1.12, size * .4), glow)
     m.tube((0, -depth, hub), (0, depth, hub), R * .05, rim, n=8, caps=True)
     for y in (-1, 1): [m.tube((s * R * .42 * legs, y * (depth + R * .12), 0), (0, y * depth, hub), R * .018, rim, n=5) for s in (-1, 1)]
+def boulder(tex):
+    """Of the same stone as the hills it rolled down from. Cities without their own get the red one from Tucson"""
+    m = Mesh(); m.loft([(-.3, 1.0, .85), (.35, 1.1, .9, .1, 0), (.85, .7, .55, -.1, .1), (1.1, .25, .2)], tex, 7, (0, 0, 1, .5), smooth=False); m.build("Boulder")
 def cards(m, mat, z, w, h, n=3, lean=0.):
     for i in range(n): a = pi * i / n; c, s = cos(a) * w / 2, sin(a) * w / 2; m.quad((lean - c, -s, z - h / 2), (lean + c, s, z - h / 2), (lean + c, s, z + h / 2), (lean - c, -s, z + h / 2), mat, double=True)
 def vault(m, r, y0, y1, z, mat, k=8, urep=3., vrep=8., inside=False):
@@ -206,7 +209,7 @@ def montreal():
     m = Mesh(); m.tube((0, 0, -.4), (.1, 0, 3.2), .2, N + "4a4048", .14, 6); cards(m, "bare", 5.4, 5.6, 5.6, 3); m.build("BareTree")
     m = Mesh(); m.tube((0, 0, -1), (0, 0, 2), .22, "bark", n=5); cards(m, "fir", 5.6, 5.6, 9.6, 3); m.build("SnowFir")
     m = Mesh(); [sphere(m, r, z, "snow", 9, 5, 2) for r, z in ((.55, .45), (.4, 1.15), (.27, 1.68))]; m.tube((0, -.25, 1.68), (0, -.62, 1.64), .05, N + "f0801e", .01, 5); m.tube((0, 0, 1.88), (0, 0, 2.2), .2, N + "17171c", n=8, caps=True); m.tube((0, 0, 1.88), (0, 0, 1.91), .32, N + "17171c", n=8, caps=True); [m.tube((s * .35, 0, 1.2), (s * .95, -.1, 1.55), .03, "bark", n=3) for s in (-1, 1)]; [m.box((s * .09, -.25, 1.76), (.05, .04, .05), N + "17171c") for s in (-1, 1)]; m.build("Snowman")
-    export("montreal")
+    boulder("snowrock"); export("montreal")
 
 # ---------------------------------------------------------------- Seattle
 def seattle():
@@ -473,6 +476,6 @@ def bogota():
         m.quad(P(0, -.9, 12.9), P(0, .9, 12.9), P(2.8, .9, 14.6 - d), P(2.8, -.9, 14.6 - d), "frond", (0, 0, 1, .55), double=True); m.quad(P(2.8, -.9, 14.6 - d), P(2.8, .9, 14.6 - d), P(4.9, .5, 12.4 - d), P(4.9, -.5, 12.4 - d), "frond", (0, .55, 1, 1), double=True)
     m.build("WaxPalm")
     m = Mesh(); m.box((0, 0, .65), (1.3, .8, .5), "metal"); m.box((0, 0, 1.0), (1.4, .9, .2), N + "f4c83a"); [m.tube((s * .55, .42, .3), (s * .55, .48, .3), .3, N + "17171c", n=8, caps=True) for s in (-1, 1)]; [m.tube((s * .6, 0, 1), (s * .6, 0, 2.2), .025, "metal", n=4) for s in (-1, 1)]; pyramid(m, 0, 0, 1.9, 1.5, 2.1, .5, N + "e8442a", .1); [sphere(m, .13, 1.2, N + c, 5, 3, 1, x, y) for x, y, c in ((-.4, -.2, "f08a1e"), (-.1, -.25, "f08a1e"), (.2, -.2, "a8c83a"), (.45, -.1, "f4d23a"), (0, .1, "c83a3a"))]; m.build("FruitCart")
-    export("bogota")
+    boulder("andesrock"); export("bogota")
 
 CITIES = (montreal, seattle, tokyo, barcelona, london, milan, bogota)

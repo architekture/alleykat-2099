@@ -3,15 +3,19 @@ class_name Psx
 
 const CUTOUT := ["leaves", "paloverde", "frond", "patch", "bat", "cypress", "euc", "gg_rail", "gg_truss", "lattice", "geodesic", "bare", "fir", "fir_wet", "sakura", "tank", "jersey", "jersey_arm", "stripes", "jacaranda", "maple", "pinheiro", "washing", "ginkgo", "bananaleaf", "flametree", "rustleaf", "papel", "fro_fuzz", "fro_fuzz_pale", "blood_splat", "blood_drip"]
 const COATS := {"satin": [0.5, 0.0, 0.0], "oil": [0.9, 0.75, 0.0], "pearl": [0.7, 0.7, 0.5], "steel": [0.6, 0.0, 0.0, 1.0]}      # lacquered paint and raw metal, by how its texture begins: polish, film, flake and brushed, see psx.gdshaderinc
-const CUTOUTS := ["spokes", "ring_", "cover_", "throw_", "carwheel", "mural_", "gable_"]      # every texture that begins like this
-const DIRTY := {"f_": 1.0, "b_": 1.0, "s_": 0.8, "attic": 1.0, "zinc": 1.0, "roof": 1.0, "ashlar": 1.0, "mural": 0.7, "gable": 0.7, "throw": 0.7, "hoard": 0.7, "sidewalk": 0.6, "curb": 0.6}      # what stands still outside, by how its texture begins: how much of the city's grime it takes
+const CUTOUTS := ["spokes", "ring_", "cover_", "throw_", "carwheel", "mural_", "gable_", "tuft_"]      # every texture that begins like this
+const DIRTY := {"f_": 1.0, "b_": 1.0, "s_": 0.8, "attic": 1.0, "zinc": 1.0, "roof": 1.0, "ashlar": 1.0, "mural": 0.7, "gable": 0.7, "throw": 0.7, "hoard": 0.7, "sidewalk": 0.6, "curb": 0.6,
+	"meadow": 1.0, "cliff": 1.0, "andes": 1.0, "desert": 1.0, "rock": 1.0, "redearth": 1.0, "grass": 1.0, "sand": 1.0, "snow": 0.7}      # what stands still outside, by how its texture begins: how much of the city's grime it takes
+const SPOTLESS := ["water", "prideflag"]      # what stands still and takes none
+const PLAIN := ["noise", "metal", "headlight", "gg"]      # no picture on it to speak of
 const OLD := ["castello", "catmex", "flinders", "sansiro", "toros", "redsteps", "arctriomf", "basilica", "catedral", "colonnade", "colpatria", "comercio", "empire", "garnier", "galleria", "gatestone", "gothic", "istiqlal", "moorstone", "notredame", "pkin", "sagrada", "santajusta", "schist", "tezontle", "unam", "nativity", "oldmain", "zamek", "pedrera", "chrysler", "theatre", "flatiron", "duomo", "casaazul", "bosco", "mosaic", "batllo", "terraces", "ferry", "beton", "mcg", "wisma", "narodowy", "fedsq", "towershaft", "tinroof", "millrust", "corten", "kccdome", "grille", "pompidou", "tileroof", "kawara", "granite"]      # landmarks and roofs, the same way: all of it
 static var _mats := {}
 static var _scenes := {}
 
 
-static func mat(id: String, tint := Color.WHITE) -> ShaderMaterial:
-	var key := "%s %s" % [id, tint]            # not to_html: it cuts off above 1, and tints go higher
+## still: it stands outside and never moves, so whatever it is made of is dirty.
+static func mat(id: String, tint := Color.WHITE, still := false) -> ShaderMaterial:
+	var key := "%s %s %s" % [id, tint, still]            # not to_html: it cuts off above 1, and tints go higher
 	if _mats.has(key):
 		return _mats[key]
 	var parts := id.split("#")
@@ -30,7 +34,9 @@ static func mat(id: String, tint := Color.WHITE) -> ShaderMaterial:
 	var dirt := 1.0 if OLD.any(func(k: String) -> bool: return parts[0].begins_with(k)) else 0.0
 	for k in DIRTY:
 		if parts[0].begins_with(k): dirt = DIRTY[k]
+	if still and dirt == 0.0 and parts[0] not in SPOTLESS: dirt = 1.0
 	if dirt > 0.0:
+		m.set_shader_parameter("plain", parts[0] in PLAIN)
 		m.set_shader_parameter("grimemap", load("res://assets/textures/grimemap.png"))
 		m.set_shader_parameter("dirty", dirt)
 	m.set_shader_parameter("tint", tint * (Color(parts[1]) if parts.size() > 1 else Color.WHITE))
@@ -99,14 +105,14 @@ static func mesh(model: String, object: String) -> Mesh:
 
 
 ## Fresh MeshInstance3D for one named object of a .glb. `swap` maps material name -> replacement, `tints` name -> Color.
-static func part(model: String, object: String, swap := {}, tints := {}) -> MeshInstance3D:
+static func part(model: String, object: String, swap := {}, tints := {}, still := false) -> MeshInstance3D:
 	var shape := mesh(model, object)
 	var mi := MeshInstance3D.new()
 	mi.name = object
 	mi.mesh = shape
 	for i in shape.get_surface_count():
 		var id: String = shape.surface_get_material(i).resource_name
-		mi.set_surface_override_material(i, mat(swap.get(id, id), tints.get(id, Color.WHITE)))
+		mi.set_surface_override_material(i, mat(swap.get(id, id), tints.get(id, Color.WHITE), still))
 	return mi
 
 

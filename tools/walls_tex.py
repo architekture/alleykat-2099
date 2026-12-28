@@ -650,10 +650,11 @@ def win(
 WEATHER = {
     "brick": "castello catmex flinders sansiro s_uabrick s_mtl1 vicmarket_ pikemarket_ brickpath redsteps toros",
     "stone": "arctriomf ashlar basilica catedral colonnade colpatria comercio empire garnier galleria gatestone gothic istiqlal moorstone "
-    "notredame papel_ pkin sagrada santajusta schist tezontle unam nativity oldmain zamek pedrera chrysler theatre s_campus flatiron duomo",
-    "plaster": "f_adobe f_stucco f_vict f_azulejo f_azulejo2 f_azulejo3 f_hanok s_adobe s_vict casaazul bosco kiosk_ mosaic batllo terraces ferry",
-    "concrete": "f_tokyo1 f_tokyo2 f_tokyo3 beton mcg wisma narodowy f_ribbon fedsq towershaft",
-    "metal": "f_metal s_ware tinroof ironroof millrust corten kccdome grille pompidou",
+    "notredame papel_ pkin sagrada santajusta schist tezontle column templewall unam nativity oldmain zamek pedrera chrysler theatre s_campus flatiron duomo",
+    "plaster": "f_adobe f_stucco f_vict f_azulejo f_azulejo2 f_azulejo3 f_hanok s_adobe s_vict casaazul bosco kiosk_ mosaic batllo ferry dancheong",
+    "concrete": "f_tokyo1 f_tokyo2 f_tokyo3 beton mcg wisma narodowy f_ribbon fedsq towershaft ddp",
+    "metal": "f_metal s_ware tinroof ironroof millrust corten kccdome grille pompidou lattice geodesic gg cruise mono hexes gold farine ballpark moulin cyclone traingreen incline",
+    "glass": "lotte ppg glassroof shardglass glories diamond",
     "tiles": "tileroof kawara redearth_",
     "ground": "calcada panot ramblapave cobble setts setts_tram setts_red setts_worn setts_lava asphalt road road_tram crosswalk scramble curb",
 }
@@ -677,6 +678,7 @@ def weather(t, name):
         "concrete": lambda: mul(d, 1 + 0.08 * cloud(r, d.h, d.w, 6)),
         "metal": lambda: d.noise(6),
         "tiles": lambda: brick(d, 8, 8, 0.10, 0.10),
+        "glass": lambda: mul(d, 1 + 0.10 * np.clip(cloud(r, d.h, d.w, 14) * 2, -1, 1)),
         "ground": lambda: d.noise(5),
     }[kind]()
     mul(d, 1 + 0.09 * cloud(r, d.h, d.w, 9) + 0.04 * cloud(r, d.h, d.w, 3))

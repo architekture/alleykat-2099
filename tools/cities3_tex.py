@@ -5,7 +5,7 @@ import sys
 import numpy as np
 import cities_tex
 from texlib import Tex
-from cities_tex import GLOW, LIT, out, new, shop, tower, win, signs, streets, blob, neon
+from cities_tex import GLOW, LIT, out, new, shop, tower, win, signs, streets, blob, neon, skip
 
 
 def tiles(name, base, one, two, frame="#ece4d4", glass="#28303a", rail="#1c2a24", lit=.35):
@@ -120,11 +120,7 @@ def kigali():
     shop("s_kig4", "#c84a3a", "#7a2418", "BROCHETTES & BRAKES", "#ffb868", style="shutters"); shop("s_kig5", "#3a9a5a", "#f0c83a", "SALOON DE LUXE", "#ffe0b0"); shop("s_kig6", "#e8e0d0", "#2a8aa8", "MOTO SPARES + PRAYERS", "#ffdca0", style="open")
     signs(114, [("IKAZE", "#ffe83a"), ("IKAWA", "#ffb03a"), ("MILK/BAR", "#f0f8ff"), ("MOTO", "#ff5a3a"), ("SALOON", "#ff5ac8"), ("BROCHETTE/NOW", "#a8ff48")])
     streets(163, ["KN 5 RD", "KG 11 AVE", "KN 3 RD", "KG 7 AVE", "KN 8 AVE", "KG 2 AVE", "KIMIHURURA", "KG 624 ST"], "#1c5a3a", "#f4f4ec", "#e8c83a", 130)
-    t = new(64, 64, "#a4502e").noise(11).noise(9, 5)                            # the red earth, with whatever has taken root in it
-    [t.circle(t.r.integers(0, 64), t.r.integers(0, 64), t.r.uniform(1, 3.4), ["#4a7a34", "#5c8a3a", "#3a6430"][t.r.integers(3)]) for _ in range(15)]; t.scratches(10, ["#7a3820", "#c06a40"], 7); out(t, "redearth")
-    t = new(64, 64, "#4c8038").noise(9).noise(8, 6)                             # hillsides cut into steps, each with something growing on it
-    for y in range(0, 64, 16): t.rect(0, y, 64, 3, "#94502e"); t.rect(0, y + 3, 64, 1, "#2c4c24"); [t.rect(x, y + 6 + (x // 4) % 3 * 3, 3, 2, ["#6aa044", "#86b850", "#3c6c30"][t.r.integers(3)]) for x in range(0, 64, 4)]
-    out(t, "terraces")
+    skip(2)
     t = new(64, 64, "#b8bcc0").noise(7)                                         # corrugated iron, some of it still shiny
     for x in range(0, 64, 4): t.rect(x, 0, 2, 64, "#8c9298")
     [t.rect(t.r.integers(0, 60), t.r.integers(0, 50), 4, t.r.integers(6, 20), "#a8643c", mix=.4) for _ in range(9)]; t.rect(0, 31, 64, 1, "#6a7076"); out(t, "ironroof")
@@ -133,12 +129,8 @@ def kigali():
     for d, cols in ((1, ("#38c8ff", "#ffe03a", "#48e878", "#ffffff")), (-1, ("#2a5a78",) * 4)):
         for i, c in enumerate(cols): on = (X * d + Y - i * 16) % 64 < 3; t.a[on, :3] = [int(c[k:k + 2], 16) for k in (1, 3, 5)]; t.a[on, 3] = GLOW if d > 0 else 255
     out(t, "kccdome")
-    t = new(64, 64, "#3c7a2c", 0)                                               # one banana leaf, torn by the wind
-    for y in range(2, 63):
-        w = 15 * np.sin((y / 64) ** .8 * np.pi) + 1
-        if y % 9 != 4: t.rect(int(32 - w), y, int(2 * w), 1, ["#4a8a34", "#5c9c3c", "#3e7a2e"][t.r.integers(3)], 255)
-    t.rect(31, 0, 2, 64, "#c8d070", 255); out(t, "bananaleaf")
-    blob("flametree", ["#e84a1c", "#f0702a", "#c83018", "#4a7a30", "#f89a3a"], 1.05, .75, 84, 4.8)
+    skip()
+    blob("flametree", ["#e84a1c", "#f0702a", "#c83018", "#4a7a30", "#f48230"], 1.05, .75, 84, 4.8)
     neon("arenasign", 128, 16, "#101c2c", [("NO BRAKE ARENA", 5, "#58c8ff", 1)]); neon("milkbar", 64, 16, "#1c4a7a", [("MILK BAR", 5, "#ffffff", 1)], "#ffffff")
     t = new(128, 32, "#f4f4f0").noise(3)                                        # the boards along a championship finish
     for i, c in enumerate(("#2a6ad8", "#d8302a", "#1c1c20", "#f0c82a", "#2a9a4a")): t.rect(0, i * 3 + 1, 128, 3, c)

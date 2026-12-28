@@ -118,7 +118,7 @@ func _flush() -> void:
 	_chunks.clear()
 	for key in _props:                              # repeated props become multimeshes per chunk
 		var p: Dictionary = _props[key]
-		var src: MeshInstance3D = Psx.part(Psx.model_of(p.name), p.name)
+		var src: MeshInstance3D = Psx.part(Psx.model_of(p.name), p.name, {}, {}, true)
 		var mesh: Mesh = src.mesh.duplicate()
 		for i in mesh.get_surface_count():
 			mesh.surface_set_material(i, src.get_surface_override_material(i))
@@ -284,7 +284,7 @@ func _block(r: Rect2, zone: String, sides: String) -> void:
 		var paths: Array = CityMap.level.PATHS
 		var step := 6.0 if CityMap.hilly else 16.0
 		_slab_around(r, ([g] if lawn else []) + paths, 0.15, pave, 4.0, step)
-		if lawn: _slab_around(g, paths, 0.15, lawn_, 6.0, step)
+		if lawn: _slab_around(g, paths, 0.15, lawn_, 12.0, step)
 	elif CityMap.hilly:                                    # fine steps where you can see (and ride), coarse ones under the buildings
 		var core := r.grow(-WALK)
 		for k in [Rect2(r.position, Vector2(r.size.x, WALK)), Rect2(r.position.x, core.end.y, r.size.x, WALK), Rect2(r.position.x, core.position.y, WALK, core.size.y), Rect2(core.end.x, core.position.y, WALK, core.size.y)]:
@@ -606,7 +606,7 @@ func _roof_ad(edge: Vector3, out: Vector3, odds: float) -> void:
 
 ## One of a kind. For anything a city has several of use prop(): each of these is drawn on its own, from any distance.
 func _landmark(object: String, p: Vector3, footprint: Vector2, scale_ := 1.0, yaw := 0.0) -> void:
-	var mi := Psx.part(Psx.model_of(object), object)
+	var mi := Psx.part(Psx.model_of(object), object, {}, {}, true)
 	mi.position = p + Vector3.UP * CityMap.hill(Vector2(p.x, p.z))
 	mi.basis = Basis(Vector3.UP, yaw).scaled(Vector3.ONE * scale_)
 	mi.add_to_group("landmark")
@@ -683,7 +683,7 @@ func edges(d := {}) -> void:
 
 
 ## Open water, or anything else flat and big.
-func sea(r: Rect2, y := -4.0, id := "water", tile := 12.5) -> void:
+func sea(r: Rect2, y := -4.0, id := "water", tile := 25.0) -> void:
 	var nx := ceili(r.size.x / 60.0)
 	var nz := ceili(r.size.y / 60.0)
 	var q := Vector2(r.size.x / nx, r.size.y / nz)
@@ -929,8 +929,17 @@ func _route_markers() -> void:
 
 
 # ---------------------------------------------------------------- off-grid mountain road
+func _tuft(soil: String, at: Vector3, dice: RandomNumberGenerator) -> void:
+	var a := dice.randf() * PI
+	var size := dice.randf_range(0.7, 1.3)
+	for k in 2:
+		var w := Vector3(cos(a + k * PI / 2), 0, sin(a + k * PI / 2)) * size * 0.75
+		for s in [w, -w]:
+			quad(at - s, at + s, at + s + Vector3.UP * size, at - s + Vector3.UP * size, "tuft_" + soil, Rect2(0, 0, 1, 1), Color(0.8, 0.8, 0.8), Color.WHITE)
+
+
 ## Road, shoulders and terrain along the part of the racing line that leaves the grid.
-## soil / steep = ground textures; land(s, point) = 1 on dry land, 0 where the ground drops into the sea; plants = [prop, weight] ...
+## soil / steep = ground textures (tools/nature_tex.py); land(s, point) = 1 on dry land, 0 where the ground drops into the sea; plants = [prop, weight] ...
 func mountain_road(areas: Array, peaks: float, soil: String, steep: String, plants: Array, count: int, cliff := 6.0, land := func(_s: float, _p: Vector2) -> float: return 1.0) -> void:
 	var n := CityMap.line.size()
 	var edge := func(i: int, lat: float, dy: float) -> Vector3:
@@ -940,12 +949,13 @@ func mountain_road(areas: Array, peaks: float, soil: String, steep: String, plan
 	for i in range(CityMap.rail_i, n - 1):
 		var v0 := CityMap.line_s[i] / 16.0
 		var v1 := CityMap.line_s[i + 1] / 16.0
+		var side := Rect2(0, v0 * 1.25, 1, (v1 - v0) * 1.25)
 		for k in 4:
 			var a := k * 4.0 - 8.0
 			quad(edge.call(i, a, 0.0), edge.call(i, a + 4.0, 0.0), edge.call(i + 1, a + 4.0, 0.0), edge.call(i + 1, a, 0.0), CityMap.opt("ROADS", {}).get("RAIL", "road"), Rect2(k * 0.25, v0, 0.25, v1 - v0))
 		if CityMap.line_s[i + 1] > CityMap.bridge_s: continue            # the level builds its own bridge deck
-		quad(edge.call(i, 8.0, 0.0), edge.call(i, 15.0, -0.5), edge.call(i + 1, 15.0, -0.5), edge.call(i + 1, 8.0, 0.0), soil, Rect2(0, v0 * 2, 0.8, (v1 - v0) * 2))
-		quad(edge.call(i, -15.0, -0.5), edge.call(i, -8.0, 0.0), edge.call(i + 1, -8.0, 0.0), edge.call(i + 1, -15.0, -0.5), soil, Rect2(0, v0 * 2, 0.8, (v1 - v0) * 2))
+		quad(edge.call(i, 8.0, 0.0), edge.call(i, 15.0, -0.5), edge.call(i + 1, 15.0, -0.5), edge.call(i + 1, 8.0, 0.0), soil + "_edge", side)
+		quad(edge.call(i, -15.0, -0.5), edge.call(i, -8.0, 0.0), edge.call(i + 1, -8.0, 0.0), edge.call(i + 1, -15.0, -0.5), soil + "_edge", Rect2(1, side.position.y, -1, side.size.y))
 		var turn := (CityMap.line[i] - CityMap.line[i - 1]).angle_to(CityMap.line[i + 1] - CityMap.line[i])
 		if absf(turn) > 0.05:                                            # guardrail on the outside of bends
 			var o := -13.6 * signf(turn)
@@ -974,6 +984,13 @@ func mountain_road(areas: Array, peaks: float, soil: String, steep: String, plan
 		h += open * town * (maxf(0.0, d - 17.0) * 0.30 + (0.5 + 0.5 * ridge.get_noise_2dv(p)) * peaks * smoothstep(16.0, 90.0, d))
 		return lerpf(-14.0, h, land.call(s, p))
 	terrain = ground
+	var wild := RandomNumberGenerator.new()                              # its own dice: what grows by the road moves nothing else
+	wild.seed = 5
+	for i in range(CityMap.rail_i + 4, n - 2):
+		if CityMap.line_s[i + 1] > CityMap.bridge_s: break
+		for k in roundi((CityMap.line_s[i + 1] - CityMap.line_s[i]) * wild.randf_range(0.0, 0.32)):
+			var lat := 9.0 + 6.0 * sqrt(wild.randf())
+			_tuft(soil, edge.call(i, lat if wild.randf() < 0.5 else -lat, (8.0 - lat) / 14.0), wild)
 	var cell := 12.0
 	for area: Rect2 in areas:
 		var nx := int(area.size.x / cell)
@@ -987,7 +1004,14 @@ func mountain_road(areas: Array, peaks: float, soil: String, steep: String, plan
 				var h := [hs[(j + 1) * (nx + 1) + i], hs[(j + 1) * (nx + 1) + i + 1], hs[j * (nx + 1) + i + 1], hs[j * (nx + 1) + i]]
 				if h.max() < -6.0: continue                              # sea bed
 				var c := Color(1, 1, 1) * rng.randf_range(0.88, 1.05)
-				quad(Vector3(q.x, h[0], q.y + cell), Vector3(q.x + cell, h[1], q.y + cell), Vector3(q.x + cell, h[2], q.y), Vector3(q.x, h[3], q.y), steep if h.max() - h.min() > cliff else soil, Rect2(0, 0, 2, 2), c)
+				quad(Vector3(q.x, h[0], q.y + cell), Vector3(q.x + cell, h[1], q.y + cell), Vector3(q.x + cell, h[2], q.y), Vector3(q.x, h[3], q.y), steep if h.max() - h.min() > cliff * 1.25 else soil + "_mix" if h.max() - h.min() > cliff * 0.8 else soil, Rect2(0, 0, 1, 1), c)
+				if h.max() - h.min() > cliff * 1.25 or absf(CityMap.rail_at(q + Vector2(6, 6)).y) > 60.0: continue
+				for k in wild.randi_range(0, 4):
+					var f := Vector2(wild.randf(), wild.randf())
+					var p := q + f * cell
+					if absf(CityMap.rail_at(p).y) < 16.0: continue
+					var y: float = h[3] + (h[2] - h[3]) * f.x + (h[1] - h[2]) * f.y if f.x > f.y else h[3] + (h[1] - h[0]) * f.x + (h[0] - h[3]) * f.y
+					if y > -1.0: _tuft(soil, Vector3(p.x, y, p.y), wild)
 	for k in count:                                                      # forest, of trees or of saguaros
 		var i := rng.randi_range(CityMap.rail_i + 6, n - 2)
 		var lat := rng.randf_range(15.5, 85.0) * (1.0 if rng.randf() < 0.5 else -1.0)

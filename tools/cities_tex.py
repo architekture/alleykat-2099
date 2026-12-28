@@ -3,6 +3,7 @@ city k (Montreal = 0 ... Bogota = 6) has sign_24+6k.., mural_9+3k.. and street_2
 import os
 import numpy as np
 from texlib import Tex
+from nature_tex import canopy
 from walls_tex import shop, tower, weather, win
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets")
@@ -12,6 +13,7 @@ _seed = [300]
 def out(t, name): weather(t, name); t.save(os.path.join(ROOT, "textures", name + ".png"))
 def new(w, h, color, alpha=255):
     _seed[0] += 1; return Tex(w, h, color, alpha, _seed[0])
+def skip(n=1): _seed[0] += n      # a number nobody uses: the pictures after it depend on their place in the line
 
 # ---------------------------------------------------------------- shared
 def signs(first, items):
@@ -28,10 +30,7 @@ def streets(first, names, bg="#1d6b3a", ink="#f4f4ec", edge="#e8e8e0", glow=130)
         assert len(w) <= 10, w
         t = new(64, 16, bg, GLOW + glow); t.rect(0, 0, 64, 1, edge); t.rect(0, 15, 64, 1, edge); t.text(w, 32, 5, ink, alpha=GLOW + 60, center=True); out(t, "street_%d" % (first + i))
 
-def blob(name, cols, sx, sy, n, big=6., spots=None):
-    t = new(64, 64, cols[0], 0)
-    for _ in range(n): a, d = t.r.uniform(0, 6.28), t.r.uniform(0, 21); t.circle(32 + np.cos(a) * d * sx, 32 + np.sin(a) * d * sy, t.r.uniform(2, big), cols[t.r.integers(len(cols))], alpha=255)
-    t.a[..., :3] += t.r.uniform(-8, 8, (64, 64))[..., None]; out(t, name)
+def blob(name, cols, sx, sy, n, big=6.): skip(); canopy(name, cols, sx, sy, n, big)      # the crown of a tree
 
 def neon(name, w, h, bg, rows, edge=None, noise=0):
     """rows: (text, y, colour, scale)"""
@@ -70,21 +69,10 @@ def montreal():
     shop("s_mtl5", "#2c2a30", "#4a2a5a", "CAFE CROCHE", "#ffdca0"); shop("s_mtl6", "#7a4030", "#1c5a3c", "SMOKED MEAT")
     signs(24, [("POUTINE", "#ffb03a"), ("BAGEL", "#ffe83a"), ("BIERE/FROIDE", "#38e8ff"), ("METRO", "#48b0ff"), ("DISCO/ROUGE", "#ff3a5a"), ("OUVERT", "#a8ff48")])
     streets(21, ["LA COMMUNE", "ST-DENIS", "NOTRE-DAME", "UNIVERSITY", "STE-CATH", "ST-LAURENT", "MONT-ROYAL", "OLMSTED"], "#e8ecf4", "#1a2a5a", "#c2271f", 160)
-    t = new(64, 64, "#dfe6f2").noise(5).noise(5, 6); t.scratches(8, ["#c0cce0", "#f6faff"], 10); out(t, "snow")
-    t = new(64, 64, "#7a7c88").noise(12).noise(9, 5); [t.rect(t.r.integers(0, 56), t.r.integers(0, 60), t.r.integers(5, 18), t.r.integers(2, 6), "#dfe6f2") for _ in range(16)]; out(t, "snowrock")
+    skip(2)
     t = new(64, 64, "#9a98a4").noise(7); [t.rect(*r, "#74727e") for r in ((0, 0, 64, 1), (0, 32, 64, 1), (0, 0, 1, 64), (32, 0, 1, 64))]     # shovelled, more or less
     [t.circle(t.r.integers(0, 64), t.r.integers(0, 64), t.r.integers(2, 7), "#dce4f0") for _ in range(9)]; out(t, "pave_snow")
-    t = new(64, 64, "#4a4048", 0)                                               # bare branches, snow on top
-    def branch(x, y, a, l, w):
-        x1, y1 = x + np.cos(a) * l, y - np.sin(a) * l; t.line(x, y, x1, y1, "#4a4048", w, 255); t.line(x, y - 1, x1, y1 - 1, "#e8eef8", 1, 255)
-        if l > 4: [branch(x1, y1, a + d + t.r.uniform(-.2, .2), l * .72, max(1, w - 1)) for d in (-.5, .45)]
-    for a in (.7, 1.2, 1.7, 2.4): branch(32, 62, a, 17, 3)
-    out(t, "bare")
-    t = new(64, 64, "#1c3a30", 0)
-    for y in range(4, 62):
-        w = (y % 14) * .55 + y * .36; t.rect(32 - w, y, 2 * w, 1, ["#1c3a30", "#24483a"][y % 2], 255)
-        if y % 14 < 5: t.rect(32 - w + 1, y, 2 * w - 2 - t.r.integers(0, 4), 1, "#e4ecf6", 255)
-    out(t, "fir")
+    skip(2)
     neon("farine", 128, 64, "#141018", [("FARINE", 5, "#ff3a2a", 3), ("FIVE FLATS", 36, "#ff3a2a", 2)])
     t = new(64, 128, "#c4beb2").noise(6)                                        # basilica front: three arches under a gallery
     for x in (3, 23, 43): t.rect(x, 56, 18, 72, "#3a3640"); t.circle(x + 9, 57, 9, "#3a3640"); t.rect(x + 3, 80, 12, 48, "#ffb868", GLOW + 40); t.rect(x + 8, 80, 2, 48, "#3a3640", 255)
@@ -105,9 +93,7 @@ def seattle():
     streets(77, ["MERCER ST"])
     neon("pikemarket", 128, 32, "#17141c", [("PUBLIC MARKET", 4, "#ff3a2a", 1), ("CENTER", 15, "#ff3a2a", 2)])
     neon("pikeside", 128, 32, "#2a5a48", [("FARMERS MARKET", 4, "#ff5a3a", 1), ("FISH  FLOWERS  FRUIT", 18, "#ffe6b0", 1)])
-    t = new(64, 64, "#1a2c28", 0)
-    for y in range(3, 63): w = (y % 12) * .6 + y * .36; t.rect(32 - w, y, 2 * w, 1, ["#1e4034", "#285040", "#18342c"][y % 3], 255)
-    out(t, "fir_wet")
+    skip()
     t = new(128, 32, "#f0f0ea").noise(4); t.rect(0, 5, 128, 12, "#20303c"); [t.rect(x, 5, 3, 12, "#f0f0ea") for x in range(0, 128, 16)]; [t.rect(x, 7, 9, 8, "#ffe0a0", GLOW + 60) for x in range(5, 128, 32)]; t.rect(0, 19, 128, 6, "#c2271f"); out(t, "mono")
     t = new(128, 64, "#eef0ea").noise(4)                                        # ferry
     for y in (8, 24): t.rect(0, y, 128, 8, "#24343c"); [t.rect(x, y + 1, 5, 6, "#ffe0a0", GLOW + 60) for x in range(4, 128, 12)]
@@ -265,9 +251,7 @@ def bogota():
     shop("s_bog4", "#a8483a", "#f4c83a", "CICLO LOCO", "#d8f0c8"); shop("s_bog5", "#4a4a5a", "#c83a7a", "SALSA HASTA LAS 5", "#ff9ad0", style="shutters"); shop("s_bog6", "#c8b8a0", "#3a8a4a", "JUGOS + EMPANADAS", "#fff0b0", style="open")
     signs(60, [("TINTO", "#ffb03a"), ("SALSA", "#ff3a7a"), ("AREPA", "#ffe83a"), ("JUGOS/FRESCOS", "#a8ff48"), ("MINUTOS/CELULAR", "#38e8ff"), ("CUMBIA", "#ff7a2a")])
     streets(69, ["CALLE 85", "CARRERA 7", "CALLE 53", "CARACAS", "AV JIMENEZ", "SEPTIMA", "CALLE 10", "MONSERRATE"], "#1c6a3c", "#ffffff", "#ffffff", 130)
-    t = new(64, 64, "#3c5a32").noise(13).noise(10, 4)                           # cloud-forest slope, red earth showing through
-    [t.circle(t.r.integers(0, 64), t.r.integers(0, 64), t.r.uniform(2, 5), ["#4c6e3a", "#2e4a2c", "#5c7a42"][t.r.integers(3)]) for _ in range(30)]; t.scratches(6, ["#7a5038"], 8); out(t, "andes")
-    t = new(64, 64, "#6a5444").noise(12).noise(10, 5); t.scratches(22, ["#4a3a30", "#8a6e58", "#3c5a32"], 10); out(t, "andesrock")
+    skip(2)
     t = new(64, 128, "#d8c8a4").noise(6)                                        # cathedral bay
     t.rect(16, 70, 32, 58, "#8a7858"); t.circle(32, 72, 16, "#8a7858"); t.rect(20, 76, 24, 52, "#4a2e20"); t.rect(31, 76, 2, 52, "#2a1a14"); t.rect(20, 18, 24, 28, "#4a4640"); t.circle(32, 18, 12, "#4a4640"); t.rect(24, 20, 16, 24, "#ffd890", GLOW + 60)
     for x in (2, 56): t.rect(x, 0, 6, 128, "#ece0c0"); t.rect(x + 6 if x < 30 else x - 1, 0, 1, 128, "#a08c68")

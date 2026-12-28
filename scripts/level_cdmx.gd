@@ -107,7 +107,7 @@ static func _south(c: City) -> void:
 	for s in [-1.0, 1.0]: c.avenue("Jacaranda", Vector2(-240, -80 + s * 10.2), Vector2(290, -80 + s * 10.2), 23.0, 0.4, 1.0)
 	c.sea(Rect2(-900, 298, 1700, 66), -1.0)                              # the last of the lake
 	c.quay(Vector2(-494, 298), Vector2(432, 298), Vector2.DOWN, "gg_rail#e8842a", "ashlar", -1.2)
-	c._slab(Rect2(-900, 364, 1700, 220), -0.6, "grass", 8.0, 40.0)
+	c._slab(Rect2(-900, 364, 1700, 220), -0.6, "grass", 16.0, 40.0)
 	var k := 0
 	for x in range(-440, 330, 13):                                       # book early for Sundays
 		c.prop("Trajinera%d" % (k % 3), Vector3(x, -1.0, 306.4 if k % 5 else 326.0), [0.04, -0.06, 0.02, 0.1][k % 4] if k % 5 else PI / 2, 0.0, 1.0)

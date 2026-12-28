@@ -85,7 +85,7 @@ static func _landmarks(c: City) -> void:
 
 
 static func _river(c: City) -> void:
-	c._slab(Rect2(-420, 284, 1000, 216), -5.0, "water", 24.0, 40.0)
+	c._slab(Rect2(-420, 284, 1000, 216), -5.0, "water", 40.0, 40.0)
 	c._wall(Vector3(-420, -5, 284), Vector3(500, -5, 284), 5.0, "curb", Vector2(8, 5), 20.0)
 	for x in [-10.0, 10.0]:                                              # Congress bridge: rails, fascia, arches
 		var s := signf(x)

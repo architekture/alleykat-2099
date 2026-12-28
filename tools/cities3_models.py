@@ -5,7 +5,7 @@ import random
 from math import sin, cos, pi, tau, radians
 from mathutils import Matrix, Vector
 from meshlib import Mesh, reset, export, dome, wall, block, columns
-from cities_models import N, RED, AMBER, WHITE, shift, gable, pyramid, cone, sphere, sign, clocks, girders, truss, ferris, cards, vault, arch_front, figure, hill, coach, tyres, car_skin, minibus
+from cities_models import boulder, N, RED, AMBER, WHITE, shift, gable, pyramid, cone, sphere, sign, clocks, girders, truss, ferris, cards, vault, arch_front, figure, hill, coach, tyres, car_skin, minibus
 from cities2_models import spin, window, tree, small_car
 
 
@@ -275,6 +275,6 @@ def seoul():
     m = Mesh(); [m.box((-1.4 + i * .7, -.5, 1.4 + (i % 2) * .4), (.5, .5, .62), "headlight#" + ("ff5a3a", "ffd84a", "58c8ff", "ff7ab8", "a8e85a")[i], taper=(.7, .7)) for i in range(5)]; m.tube((-2, -.5, 2.6), (2, -.5, 2.6), .02, N + "2a2a2a", n=3); [m.tube((-1.4 + i * .7, -.5, 2.6), (-1.4 + i * .7, -.5, 1.9), .01, N + "2a2a2a", n=3) for i in range(5)]; [m.tube((s * 2, -.5, 0), (s * 2, -.5, 2.7), .05, "bark", n=5) for s in (-1, 1)]; m.build("Lanterns")
     m = Mesh(); K = N + "17171c"; H = N + "38b8b0"; [m.tube((-.05, w, .25), (.05, w, .25), .25, K, n=10, caps=True) for w in (-.6, .6)]; m.box((0, -.2, .55), (.34, .8, .34), H, taper=(.9, .9)); m.box((0, .5, .7), (.36, .12, .6), H); m.box((0, -.2, .78), (.3, .7, .1), K); m.box((0, -.55, 1.12), (.5, .5, .56), H); m.tube((-.32, .42, 1.08), (.32, .42, 1.08), .025, K, n=4); m.tube((0, .6, .3), (0, .42, 1.08), .035, "metal", n=4); m.build("Scooter")
     m = Mesh(); a = N + "a8a49c"; m.box((0, 0, .8), (2, 3.2, 2.4), G, (0, 0, .4, .3)); m.loft([(-1.2, .5, .6, 0, 2.9), (0, .8, .9, 0, 3), (1, .7, 1, 0, 3.2)], a, 8, axis="y"); [m.tube((s * .45, 1.1, 3), (s * .45, 1.3, 2), .24, a, n=6, caps=True) for s in (-1, 1)]; b = len(m.v); sphere(m, .85, 0, a, 9, 6); shift(m, b, 0, 1.3, 4.3); m.box((0, 2.05, 4.0), (.9, .5, .3), N + "8a867e"); [m.box((s * .36, 2.0, 4.6), (.26, .2, .22), WHITE) for s in (-1, 1)]; m.build("Haetae")
-    export("seoul")
+    boulder("andesrock"); export("seoul")
 
 CITIES = (lisbon, pittsburgh, kigali, seoul)

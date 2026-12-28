@@ -1034,6 +1034,11 @@ func film() -> void:
 				next = f.t + 0.12
 				await snap("%s_%05.2f_%s" % [Game.args[2], f.t, f.shot])
 		return
+	if Game.args[2].begins_with("end"):                      # frame by frame into the logo: run it with --fixed-fps 30
+		while f.t < 31.4:
+			await get_tree().process_frame
+			if f.t > 29.9: await snap("%s_%06.3f_%s" % [Game.args[2], f.t, f.card if f.card else f.shot])
+		return
 	while f.t < 33.0:
 		await get_tree().process_frame
 		if f.t >= next:
@@ -1569,9 +1574,10 @@ func zoo(level: int) -> void:
 	cam.fov = 35
 	cam.far = 5000
 	root.add_child(cam)
+	RenderingServer.global_shader_parameter_set("grime", CityMap.opt("grime", 0.08))
 	Psx._load(CityMap.LEVELS[level])
 	for o in Psx._scenes[CityMap.LEVELS[level]]:
-		var m := Psx.part(CityMap.LEVELS[level], o)
+		var m := Psx.part(CityMap.LEVELS[level], o, {}, {}, true)
 		root.add_child(m)
 		var b := m.mesh.get_aabb()
 		var r := b.size.length() * 0.5
