@@ -24,6 +24,8 @@ var frame := 0
 var sec := 0.0
 var bar := 1.0                       # seconds, in the song under the shots being added
 var song := ""
+var jumps := []                      # [seconds, seconds into the song]: where the song skips to another place, on the bar
+var panels := Panels.new()
 var track := AudioStreamPlayer.new()
 var voice := AudioStreamPlayer.new()
 var ink := Ink.new()
@@ -37,6 +39,81 @@ var pose_from := 0.0                 # when they struck a pose
 var stills := OS.get_environment("STILLS")
 var every := maxi(1, int(OS.get_environment("EVERY")))
 var to := INF
+
+
+## Everybody's eyes at once: slanted panels, each with a camera of its own on one of the people on foot.
+class Panels extends PixelUI:
+	const ORDER := [4, 1, 2, 3, 0, 5]                              # which place in the grid is hit next
+	var reel: Node
+	var views := []
+
+	func _process(_dt: float) -> void: queue_redraw()
+
+	func open() -> void:
+		for r in reel.rigs:
+			var v := SubViewport.new()
+			v.size = Vector2i(480, 270)                               # pixels as big as the world's
+			v.scaling_3d_scale = 1.0
+			v.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+			v.add_child(Camera3D.new())
+			add_child(v)
+			views.append(v)
+
+	func close() -> void:
+		for v in views: v.queue_free()
+		views.clear()
+
+	## Up close, creeping closer.
+	func close_in(k: float) -> void:
+		for i in views.size():
+			var cam: Camera3D = views[i].get_child(0)
+			var at: Vector3 = reel.rigs[i].rig.parts.Head.global_position + Vector3.UP * 0.115
+			var z := 1.0 if i % 2 else -1.0
+			cam.near = 0.05
+			cam.fov = lerpf(19.0, 14.0, k)
+			cam.look_at_from_position(at - reel.ahead * 1.15 + reel.ahead.cross(Vector3.UP) * 0.24 * z, at)
+			cam.rotate_object_local(Vector3.BACK, 0.10 * z)
+
+	func _draw() -> void:
+		if views.is_empty(): return
+		var it: Dictionary = reel.items[reel.now]
+		var beat: float = (reel.sec - it.at) / it.long * 16.0
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.05, 0.02, 0.09))
+		if beat < 6.0:                                             # one after another, the whole width of the screen
+			var i := int(beat)
+			_streaks(reel.INKS[it.cast[i]], 1.0 if i % 2 else -1.0)
+			var e := pow(maxf(0.0, 1.0 - (beat - i) * 3.5), 2.0)
+			var x := 560.0 * e * (1.0 if i % 2 else -1.0)
+			_panel(i, [Vector2(x - 20, 74), Vector2(x + 500, 52), Vector2(x + 500, 196), Vector2(x - 20, 218)])
+			return
+		_streaks(PixelUI.INK, 1.0)
+		_panel(5, [Vector2(-20, 74), Vector2(500, 52), Vector2(500, 196), Vector2(-20, 218)])      # the last of them, until the others cover it
+		var shake := Vector2.ZERO
+		if beat > 12.0: shake = Vector2(sin(reel.sec * 83.0), sin(reel.sec * 71.0 + 1.0)) * (beat - 12.0) * 0.9
+		for n in mini(6, int((beat - 6.0)) + 1):
+			var i: int = ORDER[n]
+			var side := -1.0 if i % 2 == 0 else 1.0
+			var e := pow(maxf(0.0, 1.0 - (beat - 6.0 - n) * 3.5), 2.0)
+			var x0 := (-20.0 if i % 2 == 0 else 246.0) + side * 330.0 * e + shake.x
+			var y0 := i / 2 * 91.0 - 6.0 + shake.y
+			var lean := 26.0                                          # the seam down the middle
+			var c := [Vector2(x0 + (0.0 if i % 2 == 0 else lean * (1.0 - i / 2 * 0.67)), y0 + 5), Vector2(x0 + (260.0 + lean * (1.0 - i / 2 * 0.67) if i % 2 == 0 else 260.0), y0 - 7),
+				Vector2(x0 + (260.0 + lean * (0.33 - i / 2 * 0.67) if i % 2 == 0 else 260.0), y0 + 80), Vector2(x0 + (0.0 if i % 2 == 0 else lean * (0.33 - i / 2 * 0.67)), y0 + 92)]
+			_panel(i, c)
+
+	func _panel(i: int, c: Array) -> void:
+		var box := Rect2(c[0], Vector2.ZERO)
+		for p in c: box = box.expand(p)
+		var k := minf(480.0 / box.size.x, 270.0 / box.size.y)          # as much of the picture as has the same shape
+		var uv: Array = c.map(func(p: Vector2) -> Vector2: return Vector2(0.5, 0.5) + (p - box.get_center()) * k / Vector2(480, 270))
+		draw_polygon(PackedVector2Array(c), PackedColorArray([Color.WHITE]), PackedVector2Array(uv), views[i].get_texture())
+		draw_polyline(PackedVector2Array(c + [c[0]]), reel.INKS[reel.items[reel.now].cast[i]], 3.0)
+
+	func _streaks(col: Color, way: float) -> void:
+		for i in 60:
+			var h := hash(i * 6151)
+			var x := fposmod(float(h / 300 % 900) + way * reel.sec * (1500.0 + h / 9000 % 900), size.x + 260.0) - 130.0
+			draw_line(Vector2(x, h % int(size.y)), Vector2(x + 60 + h / 77 % 150, h % int(size.y) - 3), Color(col, 0.9), 1.0 + h % 3)
 
 
 ## Everything drawn over the picture.
@@ -58,26 +135,29 @@ class Ink extends PixelUI:
 			var slam := maxf(0.0, 1.0 - up * 9.0)
 			draw_rect(Rect2(0, 0, W, H), Color(0.05, 0.02, 0.09))
 			draw_colored_polygon(PackedVector2Array([Vector2(0, 100 - slam * 60), Vector2(W, 84 - slam * 60), Vector2(W, 170 + slam * 60), Vector2(0, 186 + slam * 60)]), col)
-			var big := mini(7, int((W - 24) / (it.text.length() * 6)))
-			txt(it.text, W / 2 + slam * 90, 135 - big * 3.5, PixelUI.INK, big, 1, "card")
+			var says: PackedStringArray = it.text.split("\n")
+			for i in says.size():
+				var big := mini(7 if says.size() == 1 else 5, int((W - 24) / (says[i].length() * 6)))
+				txt(says[i], W / 2 + slam * (90 - i * 180), 135 - big * 3.5 + (i * 2 - says.size() + 1) * 22, PixelUI.INK, big, 1, "card" if says.size() == 1 else "loud")
 			return
 		if it.shot == "logo":
 			var slam := maxf(0.0, 1.0 - up * 7.0)
 			draw_rect(Rect2(0, 0, W, H), Color(0.05, 0.02, 0.09, 0.78))
 			txt("ALLEYKAT", W / 2, 84 - slam * 40, PixelUI.HOT, 9, 1, "logo")
 			txt("2099", W / 2 + 212, 156 + slam * 60, PixelUI.CYAN, 5, 2, "logo")
-			txt("NO BRAKES. NO MASTERS. ONE U-LOCK.", W / 2, 222, PixelUI.INK, 1, 1)
+			txt(it.get("text", "NO BRAKES. NO MASTERS. ONE U-LOCK."), W / 2, 214, PixelUI.INK, 1 if not "text" in it else 2, 1)
 			if slam > 0.0: draw_rect(Rect2(0, 0, W, H), Color(1, 1, 1, slam * 0.8))
 			if left < 0.6: draw_rect(Rect2(0, 0, W, H), Color(0, 0, 0, 1.0 - left / 0.6))
 			return
 		if "focus" in it: _focus(col if it.focus is bool else it.focus, W, H)
 		if it.shot == "eye": _strip(col, up, W, H)
-		elif not it.shot in ["menu", "play"]:
+		elif not it.shot in ["menu", "play", "swipe"]:
 			for y in [0.0, H - 22]: draw_rect(Rect2(0, y, W, 22), Color.BLACK)
-		if it.shot in Film.GOPRO:
+		if it.shot in Film.GOPRO + ["cog"]:
 			if fmod(reel.sec, 0.68) < 0.4: draw_circle(Vector2(20, 34), 3.5, Color("ff3030"))
 			txt("REC", 28, 31, PixelUI.INK)
-			txt("%s CAM" % {"bars": "BAR", "face": "FACE", "drop": "DROPOUT", "tail": "TAIL", "fork": "FORK"}[it.shot], W - 14, 31, PixelUI.INK, 1, 2)
+			txt("%s CAM" % {"bars": "BAR", "face": "FACE", "drop": "DROPOUT", "tail": "TAIL", "fork": "FORK", "cog": "COG"}[it.shot], W - 14, 31, PixelUI.INK, 1, 2)
+		if "quip" in it: _quip(it, col, up)
 		if "name" in it: _name(it, col, up, left)
 		if "tag" in it:
 			var x := 16.0 - 260.0 * pow(maxf(0.0, 1.0 - up * 6.0), 2.0)
@@ -85,11 +165,23 @@ class Ink extends PixelUI:
 			txt(it.tag, x, H - 63, PixelUI.INK, 3, 0, "name")
 			txt(CityMap.level.PLACE, x, H - 35, PixelUI.YEL)
 		if "city" in it:
-			var x := -W * pow(maxf(0.0, 1.0 - up * 7.0), 2.0)
+			var off := 1.5 * W * pow(clampf((up - 1.35) * 6.0, 0.0, 1.0), 2.0)      # off again before the riders come into it
+			var x := -W * pow(maxf(0.0, 1.0 - up * 7.0), 2.0) - off
 			draw_colored_polygon(PackedVector2Array([Vector2(x - 40, 196), Vector2(x + W, 182), Vector2(x + W, 230), Vector2(x - 40, 244)]), col)
-			txt(CityMap.level.NAME, W / 2 - x * 0.35, 187, PixelUI.YEL if col == PixelUI.HOT else PixelUI.INK, 6, 1)
+			txt(CityMap.level.NAME, W / 2 - (x + off) * 0.35 - off, 187, PixelUI.YEL if col == PixelUI.HOT else PixelUI.INK, 6, 1)
 			txt(CityMap.level.FACTS, W / 2, 7, PixelUI.INK, 1, 1)
 		if "load" in it and up < 0.14: draw_rect(Rect2(0, 0, W, H), Color(it.get("flash", PixelUI.INK), 1.0 if up < 0.05 else 1.0 - (up - 0.05) / 0.09))
+
+	## Something about them, in a corner.
+	func _quip(it: Dictionary, col: Color, up: float) -> void:
+		var says: PackedStringArray = it.quip.split("\n")
+		var wide := 0.0
+		for l in says: wide = maxf(wide, PixelUI.width(l, 2))
+		var x := 0.0 if it.get("still", false) else -(wide + 60.0) * pow(maxf(0.0, 1.0 - up * 7.0), 2.0)
+		var top := size.y - 30.0 - says.size() * 18.0
+		draw_colored_polygon(PackedVector2Array([Vector2(x - 20, top - 6), Vector2(x + wide + 34, top - 10), Vector2(x + wide + 24, size.y - 26), Vector2(x - 20, size.y - 22)]), Color(0.05, 0.02, 0.09, 0.92))
+		draw_colored_polygon(PackedVector2Array([Vector2(x - 20, top - 9), Vector2(x + wide + 36, top - 13), Vector2(x + wide + 34, top - 10), Vector2(x - 20, top - 6)]), col)
+		for i in says.size(): txt(says[i], x + 14, top + i * 18, col if i == says.size() - 1 else PixelUI.INK, 2)
 
 	## Who this is: the name across the picture, with the rest of it underneath.
 	func _name(it: Dictionary, col: Color, up: float, left: float) -> void:
@@ -151,6 +243,8 @@ func _ready() -> void:
 	impact.visible = false
 	ink.reel = self
 	_layer(5, ink)
+	panels.reel = self
+	_layer(-1, panels)                                     # under the dither, like the world
 	track.volume_db = -6.0                                 # the music carries these: louder than in the game, over a quieter announcer
 	AudioServer.add_bus_effect(0, AudioEffectHardLimiter.new())
 	for p in [track, voice]: add_child(p)
@@ -197,11 +291,15 @@ func _process(_dt: float) -> void:
 	var i := maxi(now, 0)
 	while i < items.size() and sec >= items[i].at + items[i].long - 0.001: i += 1
 	if i == items.size() or sec > to:
+		if Save.slot > 0: Save.erase(Save.slot)
 		print("REC DONE %d" % frame)
 		get_tree().quit()
 		set_process(false)
 		return
 	if i != now: _enter(i)
+	while not jumps.is_empty() and sec >= jumps[0][0] - 0.001:
+		var to_: Array = jumps.pop_front()
+		if track.playing: track.seek(to_[1] + sec - to_[0])
 	var it: Dictionary = items[now]
 	var up: float = sec - it.at
 	if sec > items[-1].at + items[-1].long - 1.2: track.volume_db -= 0.5
@@ -218,12 +316,15 @@ func _process(_dt: float) -> void:
 		else:
 			var p: float = sec - pose_from
 			if p >= 0.0 and p < Poses.LENGTH[r.rig.who]: w.POSE = p
-		r.rig.idle(up * 0.3, w)                                 # early on in it, while they still look straight ahead
+		r.rig.idle(up * (0.05 if it.shot == "swipe" else 0.3), w)      # early on in it, while they still look straight ahead
 	if it.shot in STAGE:
 		_keep_clear()
 		_stage(it.shot, up / it.long, it)
+	elif it.shot == "swipe":
+		_keep_clear()
+		panels.close_in(up / it.long)
 	elif it.shot == "sight": Flyover.new(race)._sight(Flyover.SIGHTS[CityMap.city][it.n], up / it.long)
-	elif race and race.mode == Race.FILM and not it.shot in ["card", "logo"]:
+	elif race and race.mode == Race.FILM and not it.shot in ["card", "logo", "swipe"]:
 		_follow(Engine.time_scale / FPS)
 		_shoot(up / it.long)
 	if stills != "" and frame % every == 0: _still(frame)
@@ -252,6 +353,7 @@ func _enter(i: int) -> void:
 		track.stream = Game.stream(it.song, true)
 		track.play()
 	Engine.time_scale = 1.0
+	panels.close()
 	if "load" in it: it.load.call()
 	if "pose" in it: pose_from = sec - it.pose
 	if "say" in it:
@@ -259,7 +361,7 @@ func _enter(i: int) -> void:
 		voice.volume_db = -4.0
 	if "sfx" in it: Game.sfx(it.sfx, it.get("db", -8.0), it.get("pitch", 1.0))
 	shot = it.shot
-	if race and race.mode == Race.FILM and not shot in STAGE + ["card", "sight", "logo"]:
+	if race and race.mode == Race.FILM and not shot in STAGE + ["card", "sight", "logo", "swipe"]:
 		_cut([shot, it.at / BAR, it.long / BAR])
 		if "who" in it: who = race.bikes[it.who]
 		_side = it.get("side", _side)
@@ -267,6 +369,7 @@ func _enter(i: int) -> void:
 		_follow(0.0)
 	if shot == "logo" and race: race.hud.visible = false
 	if "do" in it: it.do.call()
+	if shot == "swipe": panels.open()
 	Engine.time_scale = it.get("slow", 1.0)
 
 
@@ -437,7 +540,7 @@ func _cut(cut: Array) -> void:
 			b.place_at(b.pos - f * (d.dot(f) + back), who.heading)
 			b.vel = who.vel
 			back += 1.8
-	if shot == "under": _spot = _over(_s + who.speed() * _long * BAR * 0.66 * items[now].get("slow", 1.0), _lat + 0.42, 0.10)
+	if shot == "under": _spot = _over(_s + who.speed() * _long * BAR * 0.66 * items[now].get("slow", 1.0) * items[now].get("pass", 1.0), _lat + 0.42, 0.10)
 	if shot == "fist": who.attack(1 if _side > 0.0 else -1)
 
 
@@ -456,10 +559,27 @@ func _shoot(k: float) -> void:
 		"long":                                                  # alongside, from across the road
 			_aim(_over(_s + lerpf(2.5, -1.0, k), _lat - CityMap.side * 5.5, 0.9), me - Vector3.UP * 0.25, 34.0, 0.05 * z)
 		"fist": _aim(x * Vector3(1.55 * z, 0.75, lerpf(-1.9, -1.4, e)), x * Vector3(0.15 * z, 1.10, -0.1), 74.0, 0.26 * z, 0.05)
+		"cog":                                                   # strapped to the chain stay, looking back past the cog
+			_aim(x * Vector3(0.46, 0.27, 0.02), x * Vector3(0.80, 0.98, 3.4), 80.0, 0.05 * sin(sec * 2.1), 0.05)
+		"drone":                                                 # past a landmark and down to the riders, in one go
+			var it: Dictionary = items[now]
+			var p: Array = it.path + [_over(_s - it.get("back", 5.0), _lat + 0.7 * z, it.get("up", 1.3))]
+			var g := lerpf(k, e, 0.6) * (p.size() - 1)
+			var at := _along(p, g)
+			var way := (_along(p, g + 0.05) - at).normalized()
+			var turn := (_along(p, g + 0.35) - at).normalized().cross(way).y
+			var to_: Vector3 = (it.look if "look" in it else at + way * 20.0).lerp(me, smoothstep(it.get("find", 0.35), 0.85, k))
+			_aim(at, to_, lerpf(88.0, 74.0, e), clampf(turn * 1.6, -0.6, 0.6) * (1.0 - e))
 		"round":                                                 # half way round them while time stands nearly still
 			var a := lerpf(-0.5, 2.2, e) * z
 			_aim(x * (Vector3(sin(a) * 2.5, 0.35, -cos(a) * 2.5)), x * Vector3(0, 0.85, 0), 66.0, 0.18 * z)
 		_: super(k)
+
+
+## A smooth line through all of these points. `g` is 0 at the first, 1 at the second, and so on.
+func _along(p: Array, g: float) -> Vector3:
+	var i := clampi(int(g), 0, p.size() - 2)
+	return p[i].cubic_interpolate(p[i + 1], p[i - 1] if i > 0 else p[0] * 2.0 - p[1], p[i + 2] if i + 2 < p.size() else p[i + 1], clampf(g - i, 0.0, 1.0))
 
 
 func _stage(name_: String, k: float, it: Dictionary) -> void:
@@ -503,7 +623,7 @@ func _stage(name_: String, k: float, it: Dictionary) -> void:
 			cant = lerpf(0.4, -0.12, e) * z
 		"walk":                                                  # all of them, coming at us
 			for r in rigs: r.rig.position -= ahead * 1.25 / FPS * Engine.time_scale
-			from = spot - ahead * lerpf(4.9, 6.0, k) + Vector3.UP * lerpf(0.22, 0.5, k) + right * lerpf(-0.8, 0.9, k)
+			from = spot - ahead * (lerpf(4.9, 6.0, k) - it.get("close", 0.0)) + Vector3.UP * lerpf(0.22, 0.5, k) + right * lerpf(-0.8, 0.9, k)
 			at = foot + Vector3.UP * 1.15
 			fov = 62.0
 			cant = lerpf(0.12, -0.10, k)
@@ -561,90 +681,146 @@ func _teaser() -> void:
 	_add(4, "logo", {"say": "ann_title", "sfx": "clang", "db": -3.0, "pitch": 0.5})
 
 
-# ---------------------------------------------------------------- the trailer: the cities, the garage, the races
+# ---------------------------------------------------------------- the trailer: the cities, the riders, the money, the races
+## Drone shots, one take each: [city, leg, how far along it the riders are, the way there, what to look at on the way]
+const DRONE := {
+	"angel": [["cdmx", 1, 0.40], [Vector3(-330, 74, -486), Vector3(-272, 48, -436), Vector3(-236, 20, -408)], Vector3(-242, 40, -430)],
+	"latino": [["cdmx", 3, 0.40], [Vector3(96, 214, -262), Vector3(118, 120, -246), Vector3(122, 30, -242)], Vector3(140, 60, -225)],
+	"monas": [["jakarta", 5, 0.12], [Vector3(150, 150, -30), Vector3(92, 118, -84), Vector3(82, 50, -150)], Vector3(65, 108, -100)],
+	"selamat": [["jakarta", 2, 0.42], [Vector3(30, 80, 226), Vector3(12, 40, 190), Vector3(-28, 13, 178)], Vector3(-7, 24, 166)],
+	"tower": [["tokyo", 8, 0.62], [Vector3(128, 206, 262), Vector3(74, 158, 214), Vector3(76, 50, 172)], Vector3(35, 130, 236)],
+	"kaiju": [["tokyo", 4, 0.64], [Vector3(84, 62, -404), Vector3(52, 46, -420), Vector3(14, 18, -429)], Vector3(40, 46, -449)],
+	"bridge": [["nyc", 4, 0.49], [Vector3(352, 116, 318), Vector3(318, 82, 240), Vector3(302, 34, 188)], Vector3(300, 44, 139)],
+	"empire": [["nyc", 6, 0.15], [Vector3(52, 304, -34), Vector3(80, 210, -92), Vector3(116, 60, -112)], Vector3(12, 240, -98)]}
+const TWELVE := ["SEATTLE", "SAN FRANCISCO", "WARSAW", "PARIS", "BARCELONA", "LONDON", "MONTREAL", "BOGOTA", "MILAN", "MELBOURNE", "TUCSON", "AUSTIN"]
+const QUIPS := {"gus": "HAS NEVER BEEN ON TIME.\nHAS NEVER BEEN CAUGHT.", "vik": "PLAYS FOUR STRINGS.\nPULLS NONE.", "sol": "HOLDS TOOLS.\nHOLDS GRUDGES.",
+	"mina": "WILL FIND A WAY\nTO WRITE YOU OFF.", "odarka": "ALREADY IN YOUR PHONE.\nNOW IN YOUR LANE.", "walker": "LAST CALL IS WHEN\nHE SAYS IT IS."}
+
+
 func _trailer() -> void:
-	_music("race_2", 202.0)
-	_add(1, "card", {"text": "SIXTEEN CITIES", "sfx": "clang"})
+	_music("race_11", 156.0)
+	var start: float = items[-1].at + items[-1].long
+	for j in [[34, 8], [50, 4], [80, 0]]: jumps.append([start + j[0] * bar, j[1] * bar])      # all of it, the verse and chorus again, and once more from where the guitars come in
 	var inks := [PixelUI.HOT, PixelUI.CYAN, Color("b07aff"), Color("ffb03a")]
-	for i in CityMap.LEVELS.size():
-		var c: String = CityMap.LEVELS[i]
-		_add(1, "sight", {"load": _show_city.bind(c), "n": i % 2, "city": true, "ink": inks[i % 4], "flash": inks[i % 4], "say": "ann_" + c, "sfx": "whoosh"})
-	_add(1, "card", {"text": "ONE GEAR", "ink": PixelUI.HOT, "sfx": "clang"})
-	_add(2, "swoop", {"load": _ride.bind(["nyc", 4, 0.15], ["vik"], PACK), "tag": "VIK"})
-	for k in ["wheel", "fork", "top", "glare", "under"]: _add(1, k, {"wheel": {"focus": PixelUI.INK}, "under": {"slow": 0.5}}.get(k, {}))
-	_add(1, "card", {"text": "NO BRAKES", "ink": PixelUI.CYAN, "sfx": "clang"})
-	_add(1, "dolly", {"load": _ride.bind(["montreal", 10, 0.1], ["odarka"], PACK), "tag": "ODARKA"})
-	for k in ["tail", "face", "lead"]: _add(1, k)
-	_add(2, "orbit")
-	_add(1, "card", {"text": "NO PERMITS", "sfx": "clang"})
-	_add(2, "crane", {"load": _ride.bind(["sf", 11, 0.04], ["mina"], PACK), "tag": "MINA"})
-	_add(1, "bars")
-	_add(1, "round", {"slow": 0.3, "do": func() -> void: who.jump(0.5)})
-	_add(1, "drop")
-	_add(1, "fist", {"slow": 0.5, "focus": PixelUI.INK})
-	_add(1, "card", {"text": "NO INSURANCE", "ink": PixelUI.HOT, "sfx": "clang"})
-	_add(2, "swoop", {"load": _ride.bind(["jakarta", 6, 0.2], ["sol"], PACK), "tag": "SOL"})
-	_add(1, "curb")
-	_add(1, "face")
+	_add(1, "card", {"text": "BANNED IN\nSIXTEEN CITIES", "sfx": "clang"})
+	var stops := [["cdmx", "angel", "sol", "wheel", "latino"], ["jakarta", "monas", "vik", "lead", "selamat"], ["tokyo", "tower", "odarka", "fork", "kaiju"], ["nyc", "bridge", "walker", "dolly", "empire"]]
+	for i in 4:
+		var c: Array = stops[i]
+		var look := {"ink": inks[i], "flash": inks[i], "sfx": "whoosh"}
+		_drone(1.5, c[1], c[2], {"city": true, "say": "ann_" + c[0]}.merged(look))
+		_add(0.5, c[3], {"focus": PixelUI.INK})
+		_drone(1, c[4], c[2], look)
+	_add(7, "cog", {"load": _parade, "beats": 12, "beat": func(_n: int) -> void: Game.sfx("whoosh", -12.0, 1.3)})
 
-	_music("race_20", 160.0)
-	_add(2, "menu", {"load": _open_up})
-	_add(3, "menu", {"do": func() -> void: menu.settle(), "beats": 6, "beat": func(n: int) -> void: if n > 0: menu._move([0, 5, 1, 3, 2, 3][n])})
-	_add(6, "menu", {"do": func() -> void: menu._pan(2), "beats": 6, "beat": func(n: int) -> void: if n > 0: menu._move(1)})
-	_add(1, "card", {"text": "NINETEEN FRAMES", "ink": PixelUI.CYAN, "sfx": "clang"})
-	_add(1, "menu", {"do": func() -> void: menu._pan(-1), "beats": 2, "beat": func(n: int) -> void: if n > 0: menu._swap(-1)})
-	_add(3, "menu", {"do": func() -> void: menu._open_rack(), "beats": 6, "beat": func(n: int) -> void: if n > 0: menu._browse(1)})
-	_add(2, "menu", {"do": func() -> void: menu._take(), "beats": 8, "beat": _parts})
-	_add(2, "menu", {"do": func() -> void: menu._look_round()})
-	_add(1, "card", {"text": "FORTY-NINE HATS", "ink": PixelUI.HOT, "sfx": "clang"})
-	_add(1, "menu", {"do": _to_fits})
-	_add(2, "menu", {"beats": 8, "beat": func(_n: int) -> void: menu._swap(1)})
-	_add(2, "menu", {"do": func() -> void: menu._open_rack(), "beats": 4, "beat": func(n: int) -> void: if n > 0: menu._browse(1)})
-	_add(2, "menu", {"do": func() -> void: menu._take(), "beats": 8, "beat": func(n: int) -> void: if n > 1: menu._swap(1) else: menu._move(n)})
-	_add(4, "fit", {"load": _ride.bind(["tokyo", 1, 0.25], ["mina"], FRIENDS), "beats": 16, "beat": _change, "pose": -9.0})
-	_add(2, "orbit", {"load": _ride.bind(["melbourne", 4, 0.0], ["walker"], FRIENDS, 9.0, {"HEADWEAR": 27, "TOP": 16, "BOTTOM": 28, "FRAME": 18, "RIMS": 11, "SHOES": 20}), "tag": "WALKER"})
+	var moves := {"gus": ["bars", "under"], "vik": ["dolly", "round"], "sol": ["curb", "fist"], "mina": ["fork", "wheel"], "odarka": ["long", "glare"], "walker": ["tail", "face"]}
+	var side := 1.0
+	for id in ["gus", "sol", "vik", "mina", "walker", "odarka"]:
+		var look := {"ink": INKS[id], "side": side}
+		_add(0.5, moves[id][0], {"load": _ride.bind(HOME[id], [id], PACK), "flash": INKS[id], "focus": PixelUI.INK}.merged(look))
+		_add(0.5, "eye", {"do": _stand.bind([[id, 0, 0]]), "pose": -9.0, "sfx": "whoosh"}.merged(look))
+		_add(0.75, "slam", {"name": id, "pose": 0.0, "impact": true, "sfx": "clang", "db": -5.0, "pitch": 0.7}.merged(look))
+		_add(0.25, "low", {"pose": 0.9, "focus": true, "quip": QUIPS[id], "sfx": "whoosh"}.merged(look))
+		var last := {"quip": QUIPS[id], "still": true, "slow": {"under": 0.5, "round": 0.25, "fist": 0.45, "glare": 0.5}.get(moves[id][1], 1.0)}.merged(look)
+		if moves[id][1] == "under": last.pass = 1.35
+		if moves[id][1] in ["under", "round"]: last.do = func() -> void: who.jump(0.5)
+		_add(1, moves[id][1], last)
+		side = -side
+	_add(2, "walk", {"load": _ride.bind(["cdmx", 4, 0.0], ["mina", "sol", "vik", "gus", "odarka", "walker"], SIX), "do": _stand.bind([["sol", 0.0, 0.0, 0.0], ["vik", 0.95, 0.5, 1.7], ["mina", -0.95, 0.5, 0.6], ["gus", 1.9, 1.0, 2.9], ["odarka", -1.9, 1.0, 2.2], ["walker", 2.85, 1.5, 1.1]], 30.0), "slow": 0.7, "close": 1.4})
 
-	_music("race_16", 196.0)
-	_add(1, "card", {"text": "NO REFUNDS", "sfx": "clang"})
-	_add(3, "play", {"load": _play.bind(["cdmx"], "sol", [], {"countdown": 2.9})})
-	_add(4, "play", {"load": _play.bind(["tokyo", 1, 0.1], "vik", PACK, {"clock": 41.0}), "beats": 4, "beat": func(n: int) -> void: if n == 1: who.eat()})
-	_add(4, "play", {"load": _play.bind(["nyc", 6, 0.1], "mina", PACK, {"clock": 88.0}), "beats": 8, "beat": func(n: int) -> void: if n in [1, 5]: _hit(1 + n / 4, 1.3 if n == 1 else -1.3)})
-	_add(1, "fist", {"load": _ride.bind(["nyc", 4, 0.2], ["mina"], PACK), "slow": 0.45, "focus": PixelUI.INK})
-	_add(4, "play", {"load": _play.bind(["seattle", 8, 0.1], "walker", PACK, {"clock": 120.0}), "beats": 8, "beat": func(n: int) -> void: if n in [1, 5]: _hurdle(1 + n / 4, 15.0), "each": _hop_it})
-	_add(1, "card", {"text": "NO MASTERS", "ink": PixelUI.CYAN, "sfx": "clang"})
-	_add(4, "play", {"load": _play.bind(["montreal", 10, 0.0], "odarka", PACK, {"clock": 145.0}), "do": func() -> void: _beside(1, 0.1, 3.4)})
+	_add(1, "card", {"text": "FIRST PAYS $100.\nFOURTH PAYS IN EXPOSURE.", "ink": PixelUI.HOT, "sfx": "clang"})
+	_add(2.25, "play", {"load": _payday, "each": _hurry})
+	_add(1.75, "menu", {"load": _shop, "beats": 7, "beat": func(n: int) -> void: if n in [1, 3]: menu._swap(1) elif n == 5: menu._open_rack()})
+	_add(2, "menu", {"beats": 8, "beat": func(n: int) -> void: if n == 0: menu._take() elif n == 5: menu._bought(0) elif n == 6: menu._look_round()})
+	_add(1, "card", {"text": "HEALTH PLAN:\nONE HELMET, $60", "ink": PixelUI.CYAN, "sfx": "clang"})
+	_add(1.5, "menu", {"load": _helmet, "beats": 6, "beat": func(n: int) -> void: if n in [3, 4]: menu._take()})
+	_add(3, "fit", {"load": _ride.bind(["tokyo", 1, 0.25], ["mina"], FRIENDS), "beats": 24, "beat": _change, "pose": -9.0, "quip": "WIN RACE. BUY HAT. REPEAT."})
+	_add(1.5, "orbit", {"load": _ride.bind(["melbourne", 4, 0.0], ["walker"], FRIENDS, 9.0, {"HEADWEAR": 27, "TOP": 16, "BOTTOM": 28, "FRAME": 18, "RIMS": 11, "SHOES": 20})})
+
+	_add(1, "card", {"text": "SIGNATURE\nREQUIRED", "sfx": "clang"})
+	_add(2.5, "play", {"load": _play.bind(["nyc", 6, 0.1], "mina", PACK, {"clock": 88.0}), "beats": 5, "beat": func(n: int) -> void: if n in [1, 3]: _hit(1 + n / 3, 1.3 if n == 1 else -1.3)})
+	_add(0.5, "fist", {"load": _ride.bind(["nyc", 4, 0.2], ["mina"], PACK), "slow": 0.45, "focus": PixelUI.INK})
+	_add(1, "card", {"text": "RETURN\nTO SENDER", "ink": PixelUI.HOT, "sfx": "clang"})
+	_add(3, "play", {"load": _play.bind(["seattle", 8, 0.1], "walker", PACK, {"clock": 120.0}), "beats": 6, "beat": func(n: int) -> void: if n in [1, 3]: _hurdle(1 + n / 3, 15.0), "each": _hop_it})
+	_add(1, "round", {"load": _ride.bind(["bogota", 7, 0.1], ["gus"], PACK), "slow": 0.25, "do": func() -> void: who.jump(0.6)})
+	_add(2.5, "play", {"load": _play.bind(["montreal", 10, 0.0], "odarka", PACK, {"clock": 145.0}), "do": func() -> void: _beside(1, 0.1, 3.4)})
 	_add(2, "play", {"load": _play.bind(["jakarta", 5, 0.7], "gus", PACK, {"clock": 97.0})})
-	_add(2, "round", {"load": _ride.bind(["bogota", 7, 0.1], ["gus"], PACK), "slow": 0.22, "do": func() -> void: who.jump(0.6)})
-	_add(2, "glare", {"slow": 0.5})
-	_add(4, "play", {"load": _play.bind(["london", 7, 0.0], "sol", PACK, {"clock": 111.0}), "beats": 8, "beat": func(n: int) -> void: if n in [2, 5]: _hit(1 + n / 5, 1.3)})
-	_add(6, "play", {"load": _home_straight, "each": _clear_view})
-	_add(4, "logo", {"say": "ann_title", "sfx": "clang", "db": -3.0, "pitch": 0.5})
+	_add(2.5, "play", {"load": _play.bind(["london", 7, 0.0], "sol", PACK, {"clock": 111.0}), "beats": 5, "beat": func(n: int) -> void: if n in [1, 3]: _hit(1 + n / 3, 1.3)})
+	var six := ["gus", "sol", "vik", "mina", "walker", "odarka"]
+	_add(4, "swipe", {"load": _ride.bind(["paris", 5, 0.05], six, SIX), "cast": six, "beats": 16, "do": _stand.bind(range(6).map(func(i: int) -> Array: return [six[i], i * 2.4 - 6.0, 0.0])),
+		"beat": func(n: int) -> void: Game.sfx("whoosh" if n < 6 else "clang", -8.0, 0.9 + 0.05 * (n % 6)) if n < 12 else null})
+	_add(3, "play", {"load": _home_straight, "each": _clear_view, "flash": PixelUI.INK})
+	_add(4, "logo", {"text": "WINNING PAYS. GRAVITY COLLECTS.", "say": "ann_title", "sfx": "clang", "db": -3.0, "pitch": 0.5})
 
 
-## The title, with everything as the game gives it to you.
-func _open_up() -> void:
-	Game.loadout = Save.starters()
-	Game.rider = "gus"
-	Game.level = 0
-	_garage("title")
+func _drone(bars: float, id: String, rider: String, o: Dictionary) -> void:
+	var d: Array = DRONE[id]
+	_add(bars, "drone", {"load": _ride.bind(d[0], [rider], PACK), "path": d[1], "look": d[2]}.merged(o))
 
 
-func _parts(n: int) -> void:
-	if n in [1, 5]: menu._move(2 if n == 1 else 1)
-	elif n in [2, 3, 6]: menu._swap(1)
+## Every other city, on a banner across one long street in Warsaw.
+func _parade() -> void:
+	_ride(["warsaw", 1, 0.06], ["mina", "gus", "sol", "vik", "odarka", "walker"], CHASE, 14.0)
+	var inks := [PixelUI.HOT, Color("1a9ac0"), Color("7a48d8"), Color("e07a1a")]
+	for i in TWELVE.size():
+		var s: float = race.spot.at - 3.5 + i * 7.0 * bar * 14.0 / 12.0
+		var d: Vector2 = _rail(s)[1]
+		var board := Node3D.new()
+		race.add_child(board)
+		board.look_at_from_position(_over(s, 2.8, 4.3), _over(s, 2.8, 4.3) + Vector3(d.x, 0, d.y))      # its face to whoever has passed it
+		var sheet := MeshInstance3D.new()
+		sheet.mesh = BoxMesh.new()
+		sheet.mesh.size = Vector3(13.0, 2.6, 0.06)
+		sheet.material_override = StandardMaterial3D.new()
+		sheet.material_override.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		sheet.material_override.albedo_color = inks[i % 4]
+		board.add_child(sheet)
+		var name_ := Label3D.new()
+		name_.text = TWELVE[i]
+		name_.font = PixelUI.face("Bangers")[0]
+		name_.font_size = 128
+		name_.outline_size = 0
+		name_.modulate = PixelUI.INK
+		name_.pixel_size = minf(2.2 / 128.0, 12.0 / name_.font.get_string_size(TWELVE[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 128).x)
+		name_.position.z = -0.06
+		name_.rotation.y = PI
+		board.add_child(name_)
 
 
-func _to_fits() -> void:
-	menu._close()
-	menu._pan(2)
+## First over the line, with $1,165 to their name.
+func _payday() -> void:
+	Save.open(1)
+	Save.mine.money = 1165
+	_finish_in("barcelona", "gus", 12.0, 60.0 * 3 + 21.0)
+
+
+## Straight on to the results.
+func _hurry() -> void:
+	if race.over and race.over_time < race.results_at() - 0.25: race.over_time = race.results_at() - 0.25
+
+
+func _shop() -> void:
+	_garage()
+	menu.section = Menu.BIKE
+	menu.cheats = null
+
+
+func _helmet() -> void:
+	_garage()
+	menu.section = Menu.FITS
+	menu.cheats = null
+	menu._try("HEADWEAR", Game.variants("HEADWEAR", "helmet")[0])
+	menu._open_rack()
 
 
 ## Into the last street, in front, with everybody else behind.
-func _home_straight() -> void:
-	CityMap.load_level(CityMap.LEVELS.find("paris"))
+func _home_straight() -> void: _finish_in("paris", "vik", 34.0, 183.0)
+
+
+func _finish_in(city: String, id: String, metres: float, clock: float) -> void:
+	CityMap.load_level(CityMap.LEVELS.find(city))
 	var last := CityMap.FINISH
 	var long_ := CityMap.near_s(CityMap.ROUTE[last]) - CityMap.near_s(CityMap.ROUTE[last - 1])
-	_play(["paris", last, 1.0 - 48.0 / long_], "vik", CHASE, {"clock": 183.0, "speed": 14.5})
+	_play([city, last, 1.0 - (metres + 12.0) / long_], id, CHASE.map(func(r: Array) -> Array: return [r[0] * 1.6 - (1.5 if r != CHASE[0] else 0.0), r[1]]), {"clock": clock, "speed": 14.5})
 
 
 ## Another outfit altogether, hat to shoes.
