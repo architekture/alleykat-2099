@@ -4,8 +4,8 @@ class_name Traffic extends Node3D
 
 const KINDS := {"Sedan": [0.95, 2.25, 19.5], "Pickup": [1.02, 2.75, 19.5], "Robotaxi": [0.92, 1.95, 18.5], "Van": [1.08, 2.8, 18.5], "Bus": [1.30, 5.85, 17.5]}      # half width, half length, cruise m/s
 const MIX := ["Sedan", "Sedan", "Sedan", "Pickup", "Pickup", "Robotaxi", "Robotaxi", "Van", "Bus", "Bus"]
-## The states a car can be in: just washed, a normal week (two of them), a normal decade (two): endings of its paint, its wheels, and what may be behind its glass.
-const STATE := [["_new", "_new", ["", "_two"]], ["", "", ["", "_two", "_dog"]], ["_b", "", ["", "_two", "_dog"]], ["_old", "_old", ["_old"]], ["_old_b", "_old", ["_old"]]]
+## The states a car can be in: just washed, a normal week (two of them), a normal decade (two): endings of its paint, and of its wheels and glass.
+const STATE := [["_new", "_new"], ["", ""], ["_b", ""], ["_old", "_old"], ["_old_b", "_old"]]
 const BUSES := [Color(1.1, 1.1, 1.1), Color.WHITE, Color.WHITE, Color(0.86, 0.79, 0.7), Color(0.86, 0.79, 0.7)]      # the same for a bus, which has one coat of paint
 const LOADS := {"Sedan": [Vector3(0, 1.42, 0.35), "LoadBags", "LoadSofa", "LoadLadder"], "Van": [Vector3(0, 2.5, 0.55), "LoadLadder", "LoadBags"]}      # where its roof is, and what may be tied to it
 const PAINT := ["d84a3a", "3a6ad8", "e8e4dc", "4a4a54", "7a9a5a", "c8a03a", "8a4a9a", "5ab0b8"]
@@ -196,7 +196,7 @@ static func dressed(kind: String, how := -1) -> MeshInstance3D:
 		var id: String = mesh.surface_get_material(i).resource_name
 		var bare := id.get_slice("#", 0)
 		if bare in ["carpaint", "carwheel"]: swap[id] = id.replace(bare, bare + state[0 if bare == "carpaint" else 1])
-	swap["carglass"] = "carglass" + ("_none" if object == "Robotaxi" else state[2][randi() % state[2].size()])
+	swap["carglass"] = "carglass" + ("_cab" if object == "Robotaxi" else state[1])
 	if randf() < 0.7: swap["ad_0"] = "vansign_%d%s" % [randi() % 6, "_t" if how > 2 or randf() < 0.3 else ""]
 	var mi := Psx.neon(Psx.part(CityMap.city if local.has(kind) else "vehicles", object, swap, {"carpaint": Color(PAINT[randi() % PAINT.size()]), "bus_side": BUSES[how], "bus_front": BUSES[how]}))
 	if LOADS.has(object) and randf() < 0.25:
@@ -204,7 +204,31 @@ static func dressed(kind: String, how := -1) -> MeshInstance3D:
 		var tied := Psx.part("vehicles", load_[randi() % (load_.size() - 1) + 1])
 		tied.position = load_[0]
 		mi.add_child(tied)
+	if kind != "Bus" and object != "Robotaxi" and (how > 2 or how > 0 and randf() < 0.35): mi.add_child(_exhaust(mesh.get_aabb().end.z, how > 2))      # some buses are trams, and robot cabs are electric
 	return mi
+
+
+## Puffs from the tailpipe, much fainter than a skid. sooty: a clunker's.
+static func _exhaust(tail: float, sooty: bool) -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	p.amount = 14 if sooty else 9
+	p.lifetime = 0.9 if sooty else 0.6
+	p.randomness = 0.6
+	p.local_coords = false
+	p.position = Vector3(0.42, 0.32, tail)
+	p.direction = Vector3(0, 0.25, 1)
+	p.spread = 18.0
+	p.initial_velocity_min = 0.5
+	p.initial_velocity_max = 1.3
+	p.gravity = Vector3(0, 0.7, 0)
+	p.scale_amount_min = 0.6
+	p.scale_amount_max = 1.2
+	var swell := Curve.new()
+	for at: Vector2 in [Vector2(0, 0.35), Vector2(0.6, 1.0), Vector2(1, 0.0)]: swell.add_point(at)
+	p.scale_amount_curve = swell
+	p.mesh = Psx.puff(0.65, Color(0.56, 0.52, 0.55, 0.46)) if sooty else Psx.puff(0.45, Color(0.72, 0.7, 0.76, 0.22))
+	p.visibility_range_end = 70.0
+	return p
 
 
 func _make(kind: String) -> Car:

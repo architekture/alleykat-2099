@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cvegruv5r71y6"
-path="res://.godot/imported/carglass_none.png-7de678e25bc658605f63f64d401ac33b.ctex"
+uid="uid://vmn0pmlfmsvm"
+path="res://.godot/imported/carglass_cab.png-f7c084582893d0148354b4adb841e78e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/carglass_none.png"
-dest_files=["res://.godot/imported/carglass_none.png-7de678e25bc658605f63f64d401ac33b.ctex"]
+source_file="res://assets/textures/carglass_cab.png"
+dest_files=["res://.godot/imported/carglass_cab.png-f7c084582893d0148354b4adb841e78e.ctex"]
 
 [params]
 

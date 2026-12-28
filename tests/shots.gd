@@ -1398,6 +1398,30 @@ func folk(level: int) -> void:
 		await _wait(2)
 		await snap("folk_%s_%d" % [CityMap.LEVELS[level], k])
 
+## What comes out of cars, from right behind them: clunkers under way, clunkers standing still, then cars that are merely not new.
+func fumes(level: int) -> void:
+	Game.level = level
+	CityMap.load_level(level)
+	var r := await _stage(2, CityMap.ROUTE[1] + CityMap.leg_dir(2) * 60.0, 0.0)
+	r.player.invuln = INF
+	r.hud.visible = false
+	var cam := Camera3D.new()
+	cam.fov = 45
+	cam.far = 3000
+	add_child(cam)
+	cam.make_current()
+	await _wait(90)
+	for want: Array in [["move", 14, true], ["stop", 14, false], ["faint", 9, true]]:
+		var got := r.traffic.cars.filter(func(c: Traffic.Car) -> bool: return (c.spd > 8.0) == want[2] and c.curve.is_empty() and c.find_children("*", "CPUParticles3D", true, false).any(func(p: CPUParticles3D) -> bool: return p.amount == want[1]))
+		for k in mini(2, got.size()):
+			for t in 50:
+				if not is_instance_valid(got[k]): break
+				var at: Vector2 = got[k].pos - got[k].facing.rotated(0.35) * (got[k].hl + 5.5)
+				cam.position = Vector3(at.x, CityMap.hill(at) + 1.7, at.y)
+				cam.look_at(got[k].position + Vector3.UP * 0.7)
+				await _wait(1)
+			await snap("fumes_%s_%s_%d" % [CityMap.LEVELS[level], want[0], k])
+
 ## Riding into somebody, frame by frame.
 func pedhit() -> void:
 	for v in [[0, 0.0], [1, 0.48]]:

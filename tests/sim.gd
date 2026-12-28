@@ -3321,7 +3321,7 @@ func states() -> void:
 		CityMap.load_level(l)
 		for kind in Traffic.KINDS: for how in Traffic.STATE.size(): for again in 8:
 			var car := Traffic.dressed(kind, how)
-			for m: MeshInstance3D in [car] + car.get_children(): for i in m.mesh.get_surface_count():
+			for m: MeshInstance3D in [car] + car.find_children("*", "MeshInstance3D", true, false): for i in m.mesh.get_surface_count():
 				var skin: ShaderMaterial = m.get_surface_override_material(i)
 				if skin.get_shader_parameter("tex") == null: gone["%s %s: %s" % [CityMap.LEVELS[l], kind, m.mesh.surface_get_material(i).resource_name]] = true
 			car.free()
@@ -3338,6 +3338,16 @@ func states() -> void:
 	var clean: int = seen.get("carpaint_new.png", 0)
 	var rough: int = seen.get("carpaint_old.png", 0) + seen.get("carpaint_old_b.png", 0)
 	check(absi(clean - 400) < 90 and absi(rough - 400) < 90, "one in five just washed (%d of 2000), one in five a wreck (%d), the rest in between" % [clean, rough])
+	var smoky := func(kind: String, how: int) -> int:
+		var n := 0
+		for k in 200:
+			var car := Traffic.dressed(kind, how)
+			n += car.find_children("*", "CPUParticles3D", true, false).size()
+			car.free()
+		return n
+	check(smoky.call("Sedan", 0) == 0 and smoky.call("Sedan", 3) == 200 and smoky.call("Sedan", 4) == 200, "every clunker smokes, nothing just washed does")
+	check(absi(smoky.call("Sedan", 1) - 70) < 35, "and some of the cars in between")
+	check(smoky.call("Robotaxi", 4) == 0 and smoky.call("Bus", 4) == 0, "robot cabs and buses do not")
 
 
 ## Who you meet depends on the city, but not how hard it is to get past them: they walk, jump clear and stare at phones about as much everywhere.

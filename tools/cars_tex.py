@@ -236,87 +236,36 @@ def carpaint(name, age, odd=(), wash=False):
     out(t, name)
 
 
-SKINS = ["#e8b88a", "#a86a44", "#6a4028", "#d89a6a"]
-SHIRTS = ["#c84a4a", "#4a7ac8", "#e8c85a", "#5a9a6a", "#c8c4bc", "#8a5ab0"]
-
-
-def rider(t, x, y, h, thin, back=False):
-    """Somebody in a car, down to the chest: enough of them to tell that the car is not empty. thin: panes are laid over windows wider than they are drawn."""
-    skin, shirt, hair = (q[int(t.r.integers(len(q)))] for q in (SKINS, SHIRTS, ["#1c1618", "#3a2418", "#8a5a2a", "#b8b4b0"]))
-    down = np.arange(t.h)[:, None] < y
-    put(t, ellipse(t, x, y, h * 0.42 * thin, h * 0.42) & down, shirt, 0.62)
-    put(t, ellipse(t, x, y - h * 0.62, h * 0.22 * thin, h * 0.25), hair if back else skin, 0.72)
-    put(t, ellipse(t, x, y - h * 0.76, h * 0.24 * thin, h * 0.16), hair, 0.8)
-
-
-def dog(t, cx, cy, s, thin):
-    e = lambda x, y, a, b: ellipse(t, cx + x * s * thin, cy + y * s, a * s * thin, b * s)
-    for m, c in (
-        (e(0, 0, 7, 9), "#b8783a"),
-        (e(0, -9, 6, 5.4), "#c88a48"),
-        (e(-5.4, -9, 1.8, 5) | e(5.4, -9, 1.8, 5), "#7a4a24"),
-        (e(0, -6.6, 3, 2.4), "#f0dcc0"),
-        (e(0, -7.6, 1.4, 1) | e(-2.4, -10.6, 0.9, 0.9) | e(2.4, -10.6, 0.9, 0.9), "#141012"),
-    ):
-        put(t, m, c, 0.85)
-
-
-def junk(t, x, y):
-    """Everything they own."""
-    for a, b, w, h, c in ((0, -16, 22, 16, "#b88a58"), (24, -12, 18, 12, "#c89a68"), (6, -28, 20, 12, "#a87a4a"), (28, -22, 12, 10, "#8a3a4a")):
-        t.rect(x + a, y + b, w, h, c, mix=0.8)
-        t.rect(x + a + w // 2 - 1, y + b, 3, h, "#e8d8a8", mix=0.6)
-
-
-def glass(name, driver=True, passenger=False, behind=None, old=False):
-    """Three panes: the windscreen, one side (the front window on the right), the back."""
+def glass(name, sky, dirt=14, old=False, strip=False):
+    """Three panes: the windscreen, one side (two windows), the back. Nothing inside, only what a flat dark sheet reflects:
+    sky at the top, a hard skyline, the dark street, two streaks of light. sky: how bright; strip: a light along the bottom edge, for cars that drive themselves."""
     t = new(192, 64, GLASS, name)
-    t.noise(3)
-    t.rect(4, 48, 56, 16, "#101418")  # dashboard
-    for x in (74, 102):  # seats
-        t.rect(x + 2, 26, 8, 14, "#0c1016")
-        t.rect(x - 2, 38, 14, 26, "#0c1016")
-    for x in (142, 164):
-        t.rect(x, 34, 14, 10, "#0c1016")
-    if driver:
-        rider(t, 44, 56, 38, 0.75)
-        t.rect(35, 50, 20, 4, "#080c12")
-        rider(t, 113, 62, 44, 0.45)
-        rider(t, 149, 60, 34, 0.75, True)
-    else:  # nobody. It says hello
-        t.rect(12, 38, 40, 12, "#38e8d8", GLOW)
-        for x in (20, 40):
-            t.rect(x, 40, 4, 6, "#0c2a2c")
-        t.rect(28, 46, 8, 2, "#0c2a2c")
-        t.rect(106, 46, 12, 8, "#38e8d8", GLOW)
-    if passenger:
-        rider(t, 18, 56, 36, 0.75)
-        rider(t, 171, 60, 32, 0.75, True)
-        rider(t, 82, 62, 40, 0.45)
-    if behind == "dog":
-        dog(t, 82, 50, 1.5, 0.5)
-        dog(t, 170, 50, 1.4, 0.8)
-    elif behind == "junk":
-        junk(t, 134, 60)
-        junk(t, 68, 60)
-    t.rect(26, 8, 12, 5, "#080c12")
-    if behind:
-        for y, c in ((12, "#3a3a44"), (17, "#ff5a8a")):  # something swinging from the mirror
-            t.rect(31, y, 2 if y < 17 else 5, 5, c)
-    for x, w in ((4, 56), (68, 27), (98, 26), (132, 56)):
-        sheen(t, x, 4, w, 56)
+    y = np.arange(64)[:, None]
+    line = 34 + 3 * np.repeat(t.r.integers(-2, 3, 24), 8)[None, :]
+    up = y < line
+    f = (up * (0.25 + 0.75 * (1 - y / 40).clip(0, 1)) * sky)[..., None]
+    t.a[..., :3] = t.a[..., :3] * (1 - f) + rgb("#8ea4c8") * f
+    mul(t, 0.62, ~up)
+    mul(t, 1.25, (y >= line) & (y < line + 2))
+    x = np.arange(192)[None, :]
+    for left, w in ((4, 56), (68, 56), (132, 56)):
+        for off, wide in ((0.42, 9), (0.66, 3)):
+            k = x + y * 0.7 - left - w * off - 14
+            t.a[(k > 0) & (k < wide) & (x >= left) & (x < left + w), :3] += 60 * sky
     if old:
         put(t, ellipse(t, 22, 60, 24, 30) & ~ellipse(t, 22, 60, 21, 27) & box(t, 4, 30, 56, 34), "#6a7078", 0.5)  # as far as the wiper goes
         for a in (0.5, 1.4, 2.6, 3.9, 5.1):
             t.line(52, 20, int(52 + 11 * np.cos(a)), int(20 + 9 * np.sin(a)), "#c8d0d8", 1)
         t.rect(70, 8, 22, 5, "#b8b4a8", mix=0.8)  # tape
-        dust(t, 0, 0, 192, 64, 34, 0.7)
+    dust(t, 0, 0, 192, 64, dirt, 0.7 if old else 0.3)
     for x in (0, 64, 128):
         for q in ((x, 0, 64, 4), (x, 60, 64, 4), (x, 0, 4, 64), (x + 60, 0, 4, 64)):
             t.rect(*q, "#0c0e12", 255)
         t.rect(x + 4, 59, 56, 1, "#9aa0a8")
     t.rect(95, 0, 4, 64, "#0c0e12", 255)
-    dust(t, 0, 0, 192, 64, 14, 0.3)
+    if strip:
+        for x in (8, 136):
+            t.rect(x, 52, 48, 4, "#38e8d8", GLOW)
     out(t, name)
 
 
@@ -375,11 +324,10 @@ def cars():
     carpaint("carpaint_b", 1)
     carpaint("carpaint_old", 2, [(0, "#a8a49c")], True)
     carpaint("carpaint_old_b", 2, [(1, "#d8c8a0")])
-    glass("carglass")
-    glass("carglass_two", passenger=True)
-    glass("carglass_dog", behind="dog")
-    glass("carglass_old", behind="junk", old=True)
-    glass("carglass_none", driver=False)
+    glass("carglass_new", 0.8, 4)
+    glass("carglass", 0.65)
+    glass("carglass_old", 0.45, 34, old=True)
+    glass("carglass_cab", 0.8, 4, strip=True)
     wheel("carwheel_new", "#d4d8e0", "#a4a9b2", 0.0)
     wheel("carwheel", "#a4aab2", "#83888f", 0.35)
     wheel("carwheel_old", "#4a4a50", "#3a3a3e", 0.55, True)

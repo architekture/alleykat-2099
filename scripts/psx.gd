@@ -203,6 +203,25 @@ static func environment(mood := 0) -> WorldEnvironment:
 	return we
 
 
+## One puff of exhaust. The same kind of material as a skid's (bike.gd), because the first smoke ever drawn costs a hitch and the start line takes it for both.
+static func puff(size: float, color: Color) -> QuadMesh:
+	var key := "puff %s" % color
+	if not _mats.has(key):
+		var m := StandardMaterial3D.new()
+		m.albedo_texture = load("res://assets/textures/soft.png")
+		m.albedo_color = color
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		m.render_priority = 1                                # over the shadow of whoever makes it
+		_mats[key] = m
+	var q := QuadMesh.new()
+	q.size = Vector2(size, size)
+	q.material = _mats[key]
+	return q
+
+
 ## Rain or snow falling round the camera. For show: it does not change the grip.
 static func weather(kind: String) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
