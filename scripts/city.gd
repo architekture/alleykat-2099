@@ -21,6 +21,7 @@ var lawn_ := "grass"
 var lamp_ns: ShaderMaterial
 var lamp_ew: ShaderMaterial
 
+const HANGING := ["Blade", "Estendal"]      # things on a front that leave the ground floor free
 const TILE := {"f_glass": Vector2(16, 16), "f_glass2": Vector2(16, 16), "f_office": Vector2(14, 14), "f_brick": Vector2(12, 8)}
 
 
@@ -344,16 +345,17 @@ func _frontage(lot: Rect2, side: String, from: float, to: float, depth: float, z
 		var z := zone
 		var c := r.get_center()
 		if zone == "downtown" and art.floors.has("sixth") and absf(c.y) < 26.0 and c.x > 0: z = "sixth"
-		_building(r, z, side)
+		var ends: Array[Vector3] = []
 		if side in "NS" and z in art.get("gable", art.painted):                # the last house in the row shows its bare side to the cross street
-			if is_equal_approx(r.position.x, lot.position.x): _gable(r, Vector3.LEFT, _tall)
-			if is_equal_approx(r.end.x, lot.end.x): _gable(r, Vector3.RIGHT, _tall)
+			if is_equal_approx(r.position.x, lot.position.x): ends.append(Vector3.LEFT)
+			if is_equal_approx(r.end.x, lot.end.x): ends.append(Vector3.RIGHT)
+		_building(r, z, side, ends)
 		at += w
 		if zone in ["campus", "ua"]: at += rng.randf_range(14, 24)
 		elif rng.randf() < 0.12 and to - at > 20: at += 5.0
 
 
-func _building(r: Rect2, zone: String, side: String) -> void:
+func _building(r: Rect2, zone: String, side: String, ends: Array[Vector3]) -> void:
 	map.add_rect(r)
 	var floors: int = rng.randi_range(art.floors[zone][0], art.floors[zone][1])
 	var up: String = art.upper[zone][rng.randi() % art.upper[zone].size()]
@@ -370,9 +372,7 @@ func _building(r: Rect2, zone: String, side: String) -> void:
 		var low := g
 		for k in [r.position, r.end, Vector2(r.position.x, r.end.y), Vector2(r.end.x, r.position.y)]: low = minf(low, CityMap.hill(k))
 		if g - low > 0.05: box(r, low, g - low + 0.15, "curb", Vector2(8, 4), "")
-	box(r, g + 0.15, h, shop, Vector2(8, 4.2), "" if floors > 0 else "roof", tint)
 	if parapet > 0: box(r, g + h + 0.15, parapet, "f_metal", Vector2(8, 8), "roof", tint * 0.9)
-	if floors > 0: box(r, g + h + 0.15, floors * 4.0, up, TILE.get(up, Vector2(8, 8)), "tileroof" if zone in ["campus", "ua"] else art.get("roof", "roof"), tint, tint * Color(1.05, 0.9, 0.98))
 	_tall = g + 0.15 + h + parapet + floors * 4.0
 	# street-facing dressing
 	var out: Vector3 = {"N": Vector3.FORWARD, "S": Vector3.BACK, "E": Vector3.RIGHT, "W": Vector3.LEFT}[side]
@@ -380,9 +380,11 @@ func _building(r: Rect2, zone: String, side: String) -> void:
 	var c := r.get_center()
 	var face := Vector3(c.x, g, c.y) + out * (r.size.x if side in "EW" else r.size.y) * 0.5
 	var width := r.size.y if side in "EW" else r.size.x
+	var free := true                                                     # nothing stands in front of the ground floor
 	if art.get("front", {}).has(up) and rng.randf() < 0.85:              # things that stick out of the front: stairs, balconies, awnings
 		var kind: Array = art.front[up]
 		var id: String = kind[rng.randi() % kind.size()]
+		free = HANGING.any(id.begins_with)
 		prop(id, Vector3(face.x, 0.15 if not CityMap.hilly else 0.15 + g - CityMap.hill(Vector2(face.x, face.z)), face.z) + out * 0.02, atan2(out.x, out.z))
 		if art.get("bump", {}).has(id):                                    # solid ones: metres to the right, metres out, radius
 			var b: Array = art.bump[id]
@@ -414,25 +416,79 @@ func _building(r: Rect2, zone: String, side: String) -> void:
 		var q := p + out * 2.6
 		quad(p, q, q + Vector3.UP * 1.3, p + Vector3.UP * 1.3, id)
 		quad(q, p, p + Vector3.UP * 1.3, q + Vector3.UP * 1.3, id)
+	var tile: Vector2 = TILE.get(up, Vector2(8, 8))
+	var walled: Array[Rect2] = []                                        # parts of the front without a shop or a window, in metres from its lower left corner
+	var walled_up: Array[Rect2] = []
 	var mural: bool = zone in art.painted and rng.randf() < 0.45 and width >= 16.0
+	var picture: int = rng.randi_range(art.murals[0], art.murals[1]) if mural else 0
 	if art.get("paint", {}).has(zone):
-		_paint(face, out, width, h, floors, art.paint[zone], mural)
+		if mural and free:
+			var wide := _bays(width, 8.0, 15.0)
+			walled.append(Rect2(0, 0, wide, h))
+			var right := Vector3.UP.cross(out)
+			var a := face + right * (wide * 0.5 - width * 0.5 - 7.0) + out * 0.06 + Vector3.UP * 0.15
+			_wall(a, a + right * 14.0, 4.1, "mural_%d" % picture, Vector2(14, 4.1), 3.5)
+		walled += _paint(face, out, width, art.paint[zone], free and not mural)
 		if floors in [1, 2, 3, 4] and width >= 15.0 and not art.get("attic", {}).has(up) and not art.get("top", {}).has(up): _roof_ad(Vector3(face.x, _tall, face.z), out, art.paint[zone][4])
-	if mural:                                                            # painted walls
-		var id := "mural_%d" % rng.randi_range(art.murals[0], art.murals[1])
-		var o := face + out * 0.06 + Vector3.UP * 0.15
-		var a := o + along * 7.0
-		var b := o - along * 7.0
-		if (b - a).cross(Vector3.UP).dot(out) < 0: var t := a; a = b; b = t
-		_wall(a, b, 4.4, id, Vector2(14, 4.4), 3.5)
+	var ad := ""
 	if zone == "downtown" and floors > 4 and rng.randf() < 0.45 and width > 12.5:
-		_billboard(face, out, _ad(_dice(face), rng.randi_range(art.get("ads", [0, 3])[0], art.get("ads", [0, 3])[1])))
+		ad = _ad(_dice(face), rng.randi_range(art.get("ads", [0, 3])[0], art.get("ads", [0, 3])[1]))
 	elif zone in art.get("boards", []) and floors > 3 and width > 12.5 and _dice(face + out).randf() < 0.3:
-		_billboard(face, out, _ad(_dice(face), int(art.ads[0])))
+		ad = _ad(_dice(face), int(art.ads[0]))
+	if ad != "":
+		var wide := _bays(width, tile.x, 12.5)
+		walled_up.append(Rect2(0, 4, wide, 8))
+		_billboard(face + Vector3.UP.cross(out) * (wide - width) * 0.5, out, ad)
+	var bare := up.replace("f_", "b_")
+	if not ResourceLoader.exists("res://assets/textures/%s.png" % bare): bare = "b_concrete"
+	var blind := ends.filter(func(end: Vector3) -> bool: return _gable(r, end, _tall))
+	_storeys(r, g + 0.15, h, shop, Vector2(8, 4.2), bare, tile, "" if floors > 0 else "roof", tint, tint, blind, out, walled)
+	if floors > 0: _storeys(r, g + h + 0.15, floors * 4.0, up, tile, bare, tile, "tileroof" if zone in ["campus", "ua"] else art.get("roof", "roof"), tint, tint * Color(1.05, 0.9, 0.98), blind, out, walled_up)
+
+
+## The first whole bays of a front that come to at least so many metres, or all of it if next to nothing would be left over.
+func _bays(width: float, bay: float, least: float) -> float:
+	var wide := ceilf(least / bay) * bay
+	return width if width - wide < 4.0 else wide
+
+
+## box(), for houses: bare wall on the blind sides, and on the walled parts of the front.
+func _storeys(r: Rect2, y: float, h: float, id: String, tile: Vector2, bare: String, bare_tile: Vector2, roof: String, col: Color, col_top: Color, blind: Array, out: Vector3, walled: Array[Rect2]) -> void:
+	var c := r.get_center()
+	for side: Vector3 in [Vector3.BACK, Vector3.RIGHT, Vector3.FORWARD, Vector3.LEFT]:
+		var right := Vector3.UP.cross(side)
+		var w := absf(right.x) * r.size.x + absf(right.z) * r.size.y
+		var a := Vector3(c.x, y, c.y) + side * (r.size.x if side.x != 0.0 else r.size.y) * 0.5 - right * w * 0.5
+		if side in blind: _wall(a, a + right * w, h, bare, bare_tile, 8.0, col, col_top)
+		elif side != out or walled.is_empty(): _wall(a, a + right * w, h, id, tile, 8.0, col, col_top)
+		else:
+			var xs := _cuts(w, 8.0, walled.map(func(q: Rect2) -> Array: return [q.position.x, q.end.x]))
+			var ys := _cuts(h, 16.0, walled.map(func(q: Rect2) -> Array: return [q.position.y, q.end.y]))
+			for i in xs.size() - 1:
+				for j in ys.size() - 1:
+					var cell := Rect2(xs[i], ys[j], xs[i + 1] - xs[i], ys[j + 1] - ys[j])
+					var is_bare := walled.any(func(q: Rect2) -> bool: return q.has_point(cell.get_center()))
+					var t := bare_tile if is_bare else tile
+					var p := a + right * cell.position.x + Vector3.UP * cell.position.y
+					quad(p, p + right * cell.size.x, p + right * cell.size.x + Vector3.UP * cell.size.y, p + Vector3.UP * cell.size.y, bare if is_bare else id, Rect2(cell.position / t, cell.size / t), col, col_top)
+	if roof != "":
+		var u := y + h
+		quad(Vector3(r.position.x, u, r.end.y), Vector3(r.end.x, u, r.end.y), Vector3(r.end.x, u, r.position.y), Vector3(r.position.x, u, r.position.y), roof, Rect2(Vector2.ZERO, r.size / 6.0))
+
+
+## Where to cut a length into pieces: at every step, and wherever a walled part starts or ends.
+func _cuts(length: float, step: float, edges: Array) -> Array:
+	var cuts := [0.0, length]
+	for i in range(1, ceili(length / step)): cuts.append(i * step)
+	for e in edges: cuts += e.map(func(v: float) -> float: return minf(v, length))
+	cuts.sort()
+	var kept := [0.0]
+	for v: float in cuts: if v > kept[-1] + 0.01: kept.append(v)
+	return kept
 
 
 func _billboard(face: Vector3, out: Vector3, id: String) -> void:
-	var a := face + out * 0.8 + Vector3.UP * 11.0 - Vector3.UP.cross(out) * 6.0
+	var a := face + out * 0.4 + Vector3.UP * 9.35 - Vector3.UP.cross(out) * 6.0
 	var b := a + Vector3.UP.cross(out) * 12.0
 	quad(a, b, b + Vector3.UP * 6, a + Vector3.UP * 6, id)
 
@@ -450,9 +506,9 @@ func _ad(dice: RandomNumberGenerator, which: int) -> String:
 	return "ad_%d" % (40 + (int(art.murals[0]) / 3 * 7 + dice.randi_range(0, 6)) % 20)
 
 
-## Street art on the front of a building. odds: a shop shut for good behind painted steel (each bay), a tag (each bay), big letters above the shop (each
-## building), a shop behind builders' boards full of posters (each bay), a billboard on the roof (each low building).
-func _paint(face: Vector3, out: Vector3, width: float, h: float, floors: int, odds: Array, mural: bool) -> void:
+## Street art on the front of a building, and the bays of it that are bare wall for that. odds: a painted garage door (each bay), a tag (each bay, on anything),
+## big letters (each bay), a wall of posters (each bay), a billboard on the roof (each low building). A front of two bays or more keeps at least one shop.
+func _paint(face: Vector3, out: Vector3, width: float, odds: Array, bays: bool) -> Array[Rect2]:
 	var dice := _dice(face)
 	var right := Vector3.UP.cross(out)
 	var left := face - right * width * 0.5 + Vector3.UP * 0.15
@@ -463,29 +519,37 @@ func _paint(face: Vector3, out: Vector3, width: float, h: float, floors: int, od
 		var cell := Vector2(k[5]) / Vector2(k[2])
 		var at := Vector2(k[3]) / Vector2(k[2]) + cell * Vector2(i % k[4], i / k[4])
 		quad(p, p + right * w, p + right * w + Vector3.UP * tall, p + Vector3.UP * tall, k[0], Rect2(at.x, 1.0 - at.y - cell.y, cell.x, cell.y))
-	if not mural:
-		for bay in floori(width / 8.0):
-			if dice.randf() < odds[3]:
-				put.call("hoard", bay * 8.0 + 0.05, 0.0, 7.9, 2.95, 0.1)
-				continue
-			if dice.randf() < odds[0]: put.call("shutter", bay * 8.0 + 0.18, 0.3, 5.0, 2.5, 0.05)
-			if dice.randf() < odds[1]: put.call("tag", bay * 8.0 + dice.randf_range(0.3, 5.6), dice.randf_range(0.35, 1.1), 2.0, 1.0, 0.08)
-	if floors > 1 and width > 11.0 and dice.randf() < odds[2]: put.call("throw", dice.randf_range(0.5, width - 9.5), h + 0.1, 7.2, 2.8, 0.05)
+	var walled: Array[Rect2] = []
+	var count := floori(width / 8.0)
+	for bay in count:
+		var x := bay * 8.0
+		var luck := dice.randf()
+		if bays and luck < odds[3] + odds[0] * 0.7 + odds[2] * 0.6 and walled.size() < maxi(1, count - 1):
+			walled.append(Rect2(x, 0, 8, 4.2))
+			if luck < odds[3]: put.call("hoard", x + 0.2, 0.25, 7.6, 2.85, 0.05)
+			elif luck < odds[3] + odds[0] * 0.7:
+				var p := left + right * (x + 1.3) + out * 0.03
+				quad(p, p + right * 5.4, p + right * 5.4 + Vector3.UP * 2.85, p + Vector3.UP * 2.85, "curb", Rect2(0, 0, 0.7, 0.7), Color(0.5, 0.5, 0.52))
+				put.call("shutter", x + 1.5, 0.0, 5.0, 2.65, 0.07)
+			else: put.call("throw", x + 0.4, 0.5, 7.2, 2.8, 0.05)
+		elif dice.randf() < odds[1]: put.call("tag", x + dice.randf_range(0.3, 5.6), dice.randf_range(0.35, 1.1), 2.0, 1.0, 0.08)
+	return walled
 
 
-## A painting over the whole blind side of a house: the city's own, or one of six that turn up everywhere.
-func _gable(r: Rect2, out: Vector3, top: float) -> void:
+## A painting over the whole blind side of a house: the city's own, or one of six that turn up everywhere. False if this side has windows instead.
+func _gable(r: Rect2, out: Vector3, top: float) -> bool:
 	var dice := _dice(Vector3(r.position.x, 0, r.position.y) + out)
-	if dice.randf() > 0.6: return
+	if dice.randf() > 0.6: return false
 	var x := r.position.x if out.x < 0 else r.end.x
 	var low := 0.4
 	if CityMap.hilly: low += maxf(CityMap.hill(Vector2(x, r.position.y)), CityMap.hill(Vector2(x, r.end.y)))
 	var size := minf(minf(14.0, r.size.y - 1.0), top - low - 0.3)
-	if size < 7.0: return
+	if size < 7.0: return false
 	var right := Vector3.UP.cross(out)
 	var p := Vector3(x, low, r.get_center().y) + out * 0.06 - right * size * 0.5
 	var id := "gable_%d" % (int(art.murals[0]) / 3 if dice.randf() < 0.5 else dice.randi_range(20, 25))
 	_wall(p, p + right * size, size, id, Vector2(size, size), 5.0)
+	return true
 
 
 ## Two adverts back to back on posts, sideways on to the street so that they face whoever is coming.
@@ -668,6 +732,8 @@ func viaduct(x: float, half: float, z0: float, z1: float, beams: Array, y := 7.4
 ## Something that goes back and forth for ever: a train, a ferry, a gondola.
 func glide(object: String, a: Vector3, b: Vector3, seconds: float, wait := 3.0, turn := false) -> void:
 	var mi := Psx.part(Psx.model_of(object), object)
+	mi.name = object
+	mi.set_meta("glide", [a, b])
 	mi.position = a
 	mi.rotation.y = atan2(a.x - b.x, a.z - b.z)
 	add_child(mi)

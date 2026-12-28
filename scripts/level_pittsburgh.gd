@@ -90,7 +90,7 @@ static func _north(c: City) -> void:
 	c._landmark("HillChurch0", Vector3(130, 0.15, -478), Vector2.ZERO)
 	c.map.add_rect(Rect2(118, -515, 24, 35))
 	for x in [-90.0, 200.0, 360.0]: c._landmark("SisterBridge", Vector3(x, 0.15, -255), Vector2.ZERO, 1.0)
-	c.glide("Barge", Vector3(-700, -4, -235), Vector3(900, -4, -235), 190.0, 2.0, true)
+	c.glide("Barge", Vector3(-180, -4, -235), Vector3(-515, -4, -235), 70.0, 12.0)      # between two bridges: they are lower than its funnels
 	c._landmark("Cathedral", Vector3(640, 0, -20), Vector2.ZERO, 1.1, -PI / 2)
 
 
@@ -106,7 +106,7 @@ static func _downtown(c: City) -> void:
 static func _south(c: City) -> void:
 	c._landmark("SmithfieldBridge", Vector3(50, 0.15, 165), Vector2.ZERO)
 	c._landmark("SisterBridge", Vector3(360, 0.15, 165), Vector2.ZERO, 1.16)
-	c.glide("Barge", Vector3(900, -4, 140), Vector3(-700, -4, 140), 210.0, 2.0, true)
+	c.glide("Barge", Vector3(-465, -4, 140), Vector3(5, -4, 140), 95.0, 12.0)
 	c._landmark("Furnace", Vector3(-160, 0.15, 222), Vector2.ZERO)
 	c.box(Rect2(-218, 190, 116, 45), -4.6, 4.7, "ashlar", Vector2(8, 4), "asphalt")
 	c._landmark("MountWash", Vector3(-705, -4, 470), Vector2.ZERO)

@@ -3254,3 +3254,60 @@ func fluid() -> void:
 	r = Race.new()
 	add_child(r)
 	check(not get_tree().physics_interpolation, "and while a city is built, or its landmarks are drawn in the middle of the map (tests/shots.gd drawn)")
+
+
+## Boats and trains go back and forth for ever: nothing they pass may be in the way.
+func gliders() -> void:
+	for n in Game.args.slice(1):
+		if not n in CityMap.LEVELS: continue
+		CityMap.load_level(CityMap.LEVELS.find(n))
+		var c := City.new()
+		add_child(c)
+		c.build()
+		var moving := c.get_children().filter(func(m: Node) -> bool: return m.has_meta("glide"))
+		var still := c.find_children("*", "MeshInstance3D", true, false).filter(func(m: Node) -> bool: return not m in moving)
+		check(not moving.is_empty(), "%s: %d boats, trains and cabins" % [n, moving.size()])
+		for g: MeshInstance3D in moving:
+			var ends: Array = g.get_meta("glide")
+			var from := Transform3D(g.basis, ends[0])
+			var way: Vector3 = g.basis.inverse() * (ends[1] - ends[0])
+			var hull := g.mesh.get_aabb().grow(-0.4)
+			hull = hull.intersection(AABB(Vector3(-500, maxf(0.6, -3.4 - ends[0].y), -500), Vector3.ONE * 1000))      # from just above the water, or the rail
+			var hits := {}
+			for m: MeshInstance3D in still:
+				var here := from.affine_inverse() * m.global_transform
+				if not _in_the_way(here * m.mesh.get_aabb(), hull, way): continue
+				var f := here * m.mesh.get_faces()
+				for i in range(0, f.size(), 3):
+					var at := _touches(f[i], f[i + 1], f[i + 2], hull, way)
+					if at != Vector3.INF: hits["%s %s" % [m.name, (from * at).snapped(Vector3.ONE * 10)]] = true
+			check(hits.is_empty(), "%s: nothing in the way of the %s from %s to %s %s" % [n, g.name, ends[0], ends[1], hits.keys().slice(0, 12)])
+		c.free()
+
+
+## Where a box that slides along this way first meets a triangle, to within a metre and a half.
+func _touches(a: Vector3, b: Vector3, d: Vector3, hull: AABB, way: Vector3) -> Vector3:
+	var box := AABB(a, Vector3.ZERO).expand(b).expand(d)
+	if not _in_the_way(box, hull, way): return Vector3.INF
+	if box.get_longest_axis_size() < 1.5: return box.get_center()
+	var ab := (a + b) * 0.5
+	var bd := (b + d) * 0.5
+	var da := (d + a) * 0.5
+	for t: Array in [[a, ab, da], [ab, b, bd], [da, bd, d], [ab, bd, da]]:
+		var at := _touches(t[0], t[1], t[2], hull, way)
+		if at != Vector3.INF: return at
+	return Vector3.INF
+
+
+func _in_the_way(box: AABB, hull: AABB, way: Vector3) -> bool:
+	var first := 0.0
+	var last := 1.0
+	for k in 3:
+		var s := box.position[k] - hull.end[k]
+		var e := box.end[k] - hull.position[k]
+		if absf(way[k]) < 0.01:
+			if s > 0.0 or e < 0.0: return false
+			continue
+		first = maxf(first, minf(s / way[k], e / way[k]))
+		last = minf(last, maxf(s / way[k], e / way[k]))
+	return first <= last

@@ -324,6 +324,33 @@ def front(
     if extra:
         extra(t, spots, ww, wh)
     out(t, name)
+    blank(name, base, wall, under, band, ny)
+
+
+def blank(name, base, wall, under=None, band=None, ny=2):
+    """The same house where nobody put any windows: what end walls are made of, and where the big paintings go. "f_x" gets "b_x"."""
+    t = new(128, 128, base, "b" + name[1:])
+    r = t.r
+    {
+        "brick": brick,
+        "stone": stone,
+        "concrete": concrete,
+        "metal": lambda q: mul(q, np.where(np.arange(128) % 8 < 1, 0.7, np.where(np.arange(128) % 8 < 2, 1.12, 1.0))[None]),
+        "plaster": lambda q: plaster(q, under),
+    }[wall](t)
+    x, y = int(r.integers(14, 80)), int(r.integers(12, 72))  # there was one once, long filled in
+    mul(t, 0.93, box(t, x, y, 26, 36))
+    mul(t, 0.76, box(t, x - 1, y - 2, 28, 1) | box(t, x - 1, y, 1, 36) | box(t, x + 26, y, 1, 36))
+    mul(t, 1.1, box(t, x - 2, y + 36, 30, 2))
+    if band:
+        for j in range(ny):
+            y = j * (128 // ny)
+            t.rect(0, y, 128, 4, band)
+            mul(t, 1.10, box(t, 0, y, 128, 1))
+            mul(t, 0.55, box(t, 0, y + 4, 128, 1))
+    for _ in range(16):
+        run(t, int(r.integers(0, 128)), int(r.choice([0, 4, 64])), int(r.integers(16, 60)), r.uniform(0.08, 0.26), w=int(r.integers(1, 4)))
+    out(t, "b" + name[1:])
 
 
 def tower(name, base, frame, glass, nx, ny, lit=0.25, spandrel=None):
@@ -638,6 +665,9 @@ def weather(t, name):
     if name not in KIND:
         return
     kind = KIND[name]
+    if name.startswith("f_") and name != "f_ribbon":
+        c = np.median(t.a[:, : t.w // 32, :3].reshape(-1, 3), 0).clip(0, 255).astype(int)  # between two windows it is all wall
+        blank(name, "#%02x%02x%02x" % tuple(c), kind)
     d = new(t.w * 2, t.h * 2, "#808080", name)
     r = d.r
     {
@@ -724,6 +754,7 @@ def grimemap():
 
 # ---------------------------------------------------------------- cities
 def ground():
+    blank("f_concrete", "#8c8880", "concrete")
     t = new(128, 128, "#8b8791", "sidewalk")
     mul(t, 1 + 0.06 * cloud(t.r, 128, 128, 10))
     t.noise(6)

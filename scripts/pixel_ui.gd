@@ -10,8 +10,8 @@ const YEL := Color("ffe83a")
 
 ## The fonts, by what they are for: [file in assets/fonts, size compared with the space the text has]. Text of scale 1 and 2 is "small", 3 and up is "loud"
 ## (numbers alone are "number"); the logo asks for "logo", the film for "card" and "name", and "name" is also anything written by hand.
-## Small text comes in two: "small" for what is always there, what you pick from, figures and keys; "accent" for labels, headers, one-liners, subtitles,
-## longer messages, and splashes of colour. tools/cut_fonts.py made both.
+## Small text comes in two: "accent" for subtitles and what is called out in a race (SKID, DRAFTING, the longer messages), "small" for everything else.
+## tools/cut_fonts.py made both.
 const FACES := {"number": ["Bangers", 1.15], "loud": ["Bangers", 1.15], "card": ["RubikGlitch", 1.0], "name": ["PermanentMarker", 1.1], "logo": ["FasterOne", 1.1],
 	"small": ["Nunito700", 0.94], "accent": ["Sono", 0.96]}
 static var plain := false            # our own letters for all small text: the laptop has too few pixels for any others

@@ -215,6 +215,8 @@ blend
 rivals
 looks
 grounded
+gliders pittsburgh seattle lisbon
+gliders paris barcelona nyc
 seam
 hops
 signs

@@ -12,9 +12,8 @@ const MOOD := 18
 const VIEW := 520.0
 const LIT := 2000.0
 const ROADS := {"RAIL": "setts_lava"}
-const TREES := ["Banana0", "FlameTree", "Banana1", "MotoStand", "FlameTree", "FruitStand"]
+const TREES := ["Banana0", "FlameTree", "Banana1", "FlameTree", "FruitStand"]
 const BUS := {"bus_side": "bus_side_kgl", "bus_front": "bus_front_kgl", "ad_0": "ad_34"}
-const CARS := {"Robotaxi": "MotoTaxi"}
 const ART := {
 	"upper": {"town": ["f_newglass", "f_painted", "f_newglass", "f_concreto"], "market": ["f_painted", "f_painted", "f_clay"], "hood": ["f_clay", "f_painted", "f_clay"]},
 	"shop": {"town": ["s_lobby", "s_kig2", "s_kig5", "s_kig1"], "market": ["s_kig6", "s_kig4", "s_kig5", "s_kig1", "s_kig3"], "hood": ["s_kig3", "s_kig4", "s_kig2", "s_kig6"]},
@@ -80,7 +79,7 @@ static func _town(c: City) -> void:
 		var p := Vector2(40, -50) + Vector2.from_angle(k * TAU / 24.0 + 0.1) * Vector2(66.0 + k % 3 * 5.0, 54.0 + k % 2 * 6.0)
 		c.prop(["Umunyinya", "FlameTree", "Banana0", "FruitStand"][k % 4], Vector3(p.x, 0.15, p.y), k if k % 4 < 3 else 0, 0.6, 1.1)
 	for x in range(-390, 290, 57):                                       # whatever is parked along the kerbs
-		if NS.all(func(s: Array) -> bool: return absf(s[1] - x) > 13.0): c.prop(["BananaBike", "MotoStand", "FruitStand"][absi(x) % 3], Vector3(x, 0.15, 289.4), PI / 2 if absi(x) % 3 == 0 else 0.0, 0.5)
+		if NS.all(func(s: Array) -> bool: return absf(s[1] - x) > 13.0): c.prop(["BananaBike", "FlameTree", "FruitStand"][absi(x) % 3], Vector3(x, 0.15, 289.4), PI / 2 if absi(x) % 3 == 0 else 0.0, 0.5)
 
 
 static func _climb(c: City) -> void:
@@ -90,4 +89,4 @@ static func _climb(c: City) -> void:
 	c._landmark("Convention", Vector3(p.x, CityMap.rail_height(CityMap.line_s[-1]), p.y), Vector2.ZERO, 1.0, atan2(-f.x, -f.y))
 	c.map.add_circle(p, 46.0)
 	for k in 44: c.roadside("Board", 420.0 + k * 8.2, 10.6 * (1 if k % 2 else -1))
-	for k in 7: c.roadside(["BananaBike", "MotoStand"][k % 2], 70.0 + k * 52.0, 11.6 * (1 if k % 2 else -1))
+	for k in 7: c.roadside(["BananaBike", "FruitStand"][k % 2], 70.0 + k * 52.0, 11.6 * (1 if k % 2 else -1))

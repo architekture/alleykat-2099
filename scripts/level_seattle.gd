@@ -81,7 +81,7 @@ static func _water(c: City) -> void:
 	for k in 4: c._landmark("PortCrane", Vector3(-600, 0.1, 360 + k * 62), Vector2.ZERO, 1.0, -PI / 2)
 	for k in 5: c._landmark("Containers", Vector3(-505, 0.1, 350 + k * 22), Vector2.ZERO)
 	for k in 26: c.prop("Fir", Vector3(-431, 0.15, -540 + k * 34), k, 0.4, 0.55)
-	c.glide("Ferry", Vector3(-600, -4, -190), Vector3(-1350, -4, -420), 90.0, 8.0)
+	c.glide("Ferry", Vector3(-600, -4, -190), Vector3(-1245, -4, -388), 79.0, 8.0)
 	c.glide("Ferry", Vector3(-1200, -4, 260), Vector3(-640, -4, 110), 80.0, 8.0)
 	for k in 9:                                                          # islands across the sound
 		c._slab(Rect2(-1560 + (k % 3) * 40, -1000 + k * 220, 190, 190), -3.6, "grass", 16, 95)

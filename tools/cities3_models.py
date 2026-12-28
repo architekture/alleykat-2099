@@ -173,13 +173,6 @@ def pittsburgh():
     export("pittsburgh")
 
 # ---------------------------------------------------------------- Kigali
-def moto(m, x, y, coat, two=True):
-    """A moto-taxi, driver, and a passenger holding the spare helmet on with one hand. Front +Y"""
-    a = len(m.v); K = N + "17171c"; V = N + coat; H = N + "c83028"
-    [m.tube((-.05, w, .3), (.05, w, .3), .3, K, n=10, caps=True) for w in (-.62, .66)]; m.box((0, .05, .55), (.24, .8, .34), N + "8a8a90"); m.box((0, .2, .82), (.3, .5, .24), H, taper=(.8, .8)); m.box((0, -.42, .84), (.28, .95, .1), K); m.tube((0, .66, .3), (0, .4, 1.06), .04, "metal", n=4); m.tube((-.36, .38, 1.08), (.36, .38, 1.08), .025, K, n=4); m.box((0, .54, .92), (.18, .1, .18), "headlight"); m.box((0, -.92, .8), (.14, .05, .1), "taillight")
-    for w, c, h in ((-.12, V, N + "e8c02a"), (-.56, N + "e8e0f0", N + "e8c02a"))[:2 if two else 1]:
-        m.box((0, w, 1.18), (.38, .24, .56), c, taper=(.95, .9)); sphere(m, .15, 1.62, h, 8, 5, cy=w); [m.tube((s * .1, w, .92), (s * .2, w + .34, .7), .075, N + "2a3040", n=5) for s in (-1, 1)]; [m.tube((s * .2, w + .34, .7), (s * .2, w + .2, .34), .06, N + "2a3040", n=5) for s in (-1, 1)]
-    [m.tube((s * .2, -.1, 1.36), (s * .33, .34, 1.1), .05, V, n=5) for s in (-1, 1)]; shift(m, a, x, y)
 def kigali():
     reset(); T = "ironroof"
     m = Mesh(); G = "f_newglass"; m.loft([(-12, 44, 44), (7, 44, 44)], G, 30, (0, 0, 30, 2.4), caps=(False, False)); m.loft([(7, 45.4, 45.4), (8.2, 45.4, 45.4)], N + "f0f0ea", 30, caps=(True, True))                 # the dome everybody can see from every hill
@@ -204,8 +197,6 @@ def kigali():
             i == 0 and m.loft([(H * .4, .1, .1), (H * .5, .3, .3), (H * .6, .24, .24)], N + "a8c03a", 7)
         m.build("Banana%d" % v)
     m = Mesh(); pine(m, 0, 0, 7.4, 8.4, seed=9); m.build("Umunyinya"); m = Mesh(); tree(m, "bark", "flametree", 5.6, 6, 5, 3); m.build("FlameTree")
-    m = Mesh(); moto(m, -.45, .95, "e8402a"); moto(m, .48, -1.0, "e8402a"); m.build("MotoTaxi")
-    m = Mesh(); [moto(m, k * 1.15 - 1.15, .1 * (k % 2), "e8402a", False) for k in range(3)]; m.tube((-2, -1.6, 0), (-2, -1.6, 2.7), .04, "metal", n=5); cone(m, -2, -1.6, 1.5, 2.3, .6, N + "e8c02a", 8); m.build("MotoStand")
     m = Mesh(); block(m, 0, 0, 4.6, 3, -1, 2.7, N + "f4f8f8", None, 6, 4); m.box((0, -1.52, .5), (4.6, .06, 1), N + "2a7ab0"); m.quad((-1.7, -1.56, 1.05), (.6, -1.56, 1.05), (.6, -1.56, 2.2), (-1.7, -1.56, 2.2), AMBER); m.quad((1, -1.56, 0), (1.9, -1.56, 0), (1.9, -1.56, 2.2), (1, -1.56, 2.2), N + "1c4a7a"); m.quad((-2.5, -2.9, 2.5), (2.5, -2.9, 2.5), (2.5, 1.7, 3.2), (-2.5, 1.7, 3.2), T, (0, 0, 1.2, 1), double=True); sign(m, 0, -2.4, 3.3, 3.4, .85, "milkbar")
     [(m.tube((x, -2.1, 0), (x, -2.1, .55), .2, "metal#d8e0e4", .16, 8), m.tube((x, -2.1, .55), (x, -2.1, .72), .1, "metal#d8e0e4", .13, 8, caps=True)) for x in (-2, -1.5)]; m.build("MilkBar")
     m = Mesh(); q = random.Random(8); m.box((0, 0, .4), (2.6, 1.3, .8), "bark#c89a6a"); [sphere(m, q.uniform(.1, .16), .9, N + q.choice(("e8a02a", "c8c83a", "e85a2a", "6a9a3a", "7a2a4a")), 6, 4, cx=-1.1 + (i % 8) * .31, cy=-.4 + (i // 8) * .38) for i in range(24)]; m.tube((0, .2, .8), (0, .2, 2.5), .04, "metal", n=5); cone(m, 0, .2, 1.8, 2.2, .7, N + "e85a8a", 8); m.build("FruitStand")

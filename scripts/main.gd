@@ -76,7 +76,7 @@ func _open(make: Callable, big: String, small: String) -> void:
 	wait.draw.connect(func() -> void:
 		wait.draw_rect(Rect2(Vector2.ZERO, wait.size), Color(0.05, 0.02, 0.09))
 		wait.txt(big, wait.size.x / 2, wait.size.y / 2 - 10, PixelUI.YEL, 3, 1)
-		wait.txt(small, wait.size.x / 2, wait.size.y / 2 + 20, PixelUI.CYAN, 1, 1, "accent"))
+		wait.txt(small, wait.size.x / 2, wait.size.y / 2 + 20, PixelUI.CYAN, 1, 1))
 	await get_tree().process_frame
 	await get_tree().process_frame
 	_swap(make.call())

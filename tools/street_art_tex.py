@@ -94,18 +94,20 @@ def tag(t, x, y, w, h, c, thick=1.6):
 def wall(name, base, fabric="brick", w=256, h=80):
     t = new(w, h, base, name)
     brick(t) if fabric == "brick" else plaster(t, "#8a4a38")
+    t.name, t.base, t.fabric = name, base, fabric
     return t
 
 
 def finish(t, name, under):
-    """Years of weather: the joints of the wall come through, corners flake, the bottom is filthy."""
+    """Years of weather: the joints of the wall come through, corners flake, the bottom is filthy. Where there is no paint, nothing: that is the house."""
+    bare = (t.a[..., :3] == under.a[..., :3]).all(2)
     k = under.a[..., :3].mean(2)
     k = k / k.mean()
     t.a[..., :3] *= (1 + (k - 1) * 0.55)[..., None]
     gone = (cloud(t.r, t.h, t.w, 4) > 0.85) & (cloud(t.r, t.h, t.w, 16) > 0.45)
-    t.a[gone, :3] = under.a[gone, :3]
     t.noise(5)
     foot(t, 14, 0.45)
+    t.a[..., 3] = np.where(bare | gone, 0, 255)
     out(t, name)
 
 
@@ -906,6 +908,15 @@ def bare(t):
     pass
 
 
+def chalk(t):
+    """A pale line around whatever has been drawn on a bare wall, so that it shows on dark ones too."""
+    on = (t.a[..., :3] != wall(t.name, t.base, t.fabric, t.w, t.h).a[..., :3]).any(2)
+    near = on.copy()
+    for _ in range(4):
+        near |= np.roll(near, 1, 0) | np.roll(near, -1, 0) | np.roll(near, 1, 1) | np.roll(near, -1, 1)
+    put(t, near & ~on, "#f0e8dc")
+
+
 # ---------------------------------------------------------------- a wall and what is on it
 def scene(name, base, fabric, back, *draw, w=256, h=80, ink=False):
     t = wall(name, base, fabric, w, h)
@@ -1021,7 +1032,7 @@ def gables():
     G(19, BRICK, "brick", hills("#f0b0a0", "#3a7a8a", "#2a5a7a", "#1c3a5a"), D(C.tiger, 112, 106, 4.4))
     G(20, PALE, "plaster", lambda t: C.totem(t, ("#e8483a", "#f8e8c8", "#1c2a4a", "#38a8a0"), 0, 224, 0, 224))
     G(21, BRICK, "brick", lambda t: C.totem(t, ("#f0b83a", "#2a2440", "#e85a8a", "#f8f0e0", "#3a7ac8"), 44, 180, 6, 218))
-    G(22, "#9a5a44", "brick", bare, D(C.cat, 112, 112, 4.0), D(crown, 112, 22, 1.8), ink=True)
+    G(22, "#9a5a44", "brick", bare, D(C.cat, 112, 112, 4.0), D(crown, 112, 22, 1.8), chalk, ink=True)
     G(23, "#94503e", "brick", bare, D(C.umbrella, 112, 84, 3.0), D(C.duck, 112, 176, 2.0), ink=True)
     G(24, PALE, "plaster", glass("#e83a6a", "#38a8c8", "#ffd83a", "#5a3a9a", "#f8f0e0", "#3aa86a", size=34), D(C.eye, 112, 110, 3.6))
     G(25, BRICK, "brick", cloudy("#2a5ac8", "#38c8c8", "#ffffff"), W("OH", 108, 62, 11, "#ffe83a", "#ff5a3a", halo="#1c1c50", fat=5), W("HI", 116, 154, 11, "#ff8ac8", "#8a3ad8", halo="#1c1c50", fat=5))
