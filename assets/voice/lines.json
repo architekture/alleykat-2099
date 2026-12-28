@@ -21,7 +21,7 @@
 	"ann_lisbon": {"voice": "city", "keep": true, "lines": ["LISBON!"]},
 	"ann_pittsburgh": {"voice": "city", "keep": true, "lines": ["PITTSBURGH!"]},
 	"ann_kigali": {"voice": "city", "keep": true, "lines": ["KIGALI!"]},
-	"ann_seoul": {"voice": "city", "keep": true, "lines": ["SEOUL!|Soul!"]},
+	"ann_seoul": {"voice": "city", "keep": true, "lines": ["SEOUL, KOREA!|Soul, Korea!"]},
 	"ann_go": {"voice": "ann", "lines": ["GO! GO! GO! GO!", "AND THEY'RE OFF!", "LET'S RIIIIDE!|Let's ride!", "PEDAL TO THE METAL! WAIT! IT'S ALL PEDAL!"]},
 	"ann_1": {"voice": "ann", "lines": ["FIRST PLACE! UNBELIEVABLE!", "YOU'RE IN THE LEAD! DON'T LOOK BACK!", "NUMBER ONE! NUMBER ONE! NUMBER ONE!", "WOW! NOTHING BUT OPEN ROAD!", "NEW LEADER! WHAT A MACHINE!"]},
 	"ann_2": {"voice": "ann", "lines": ["SECOND PLACE! GO GET 'EM!|Second place! Go get them!", "ONE MORE TO GO! PEDAL! PEDAL!", "SECOND! I CAN SMELL FIRST!", "SO CLOSE! REEL 'EM IN!|So close! Reel them in!"]},
