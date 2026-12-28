@@ -320,7 +320,9 @@ func slots() -> void:                                       # who is riding: two
 		Game.difficulty = 2 if k[5] == "HARD" else 1
 		Game.loadout.merge(k[6], true)
 		Save.mine.merge({"money": k[1], "wins": k[2]}, true)
-		for cat in Game.PARTS: Save.mine.owned[cat] = Game.PARTS[cat].slice(0, k[3]).map(func(o: Array) -> String: return o[1])
+		for cat in Game.PARTS:
+			if k[3] > 1: Save.mine.owned[cat] = Game.PARTS[cat].slice(0, k[3]).map(func(o: Array) -> String: return o[1])
+			for i in [Game.loadout[cat]]: if not Save.owns(i, cat): Save.mine.owned[cat].append(Game.PARTS[cat][i][1])
 		Save.write()
 	var m := _menu(Menu.RACES)
 	m.enter()
@@ -340,6 +342,54 @@ func slots() -> void:                                       # who is riding: two
 	await frames(10)
 	await snap("slots_damaged")
 	for n in Save.SLOTS: Save.erase(n + 1)
+
+func shop() -> void:                                        # somebody a few races in, with $85
+	Save.open(1)
+	load(Menu.CHEATS).few()
+	var m := _menu(Menu.BIKE)
+	m.cheats = null
+	m._swap(1)
+	await frames(70)
+	await snap("shop_try_frame")
+	m._open_rack()
+	await frames(70)
+	await snap("shop_too_dear")
+	m._look_round()
+	await frames(50)
+	await snap("shop_whole_bike")
+	m._close()
+	m._close()
+	for k in [["BARS", 1], ["CHAIN", 0], ["CHAIN", 3], ["CHAIN", 7], ["CRANKS", 0]]:
+		m._move(Menu.CATS[Menu.BIKE].find(k[0]) - m.row)
+		if k[0] == "CRANKS":
+			Save.mine.money = 1240
+			m._swap(-1)
+		m._open_rack()
+		m._browse(k[1])
+		await frames(70)
+		await snap("shop_%s_%d" % [k[0].to_lower(), k[1]])
+		for turn in 2 if k[0] == "CHAIN" and k[1] == 3 else 0:
+			m.window.turn += 0.8
+			await frames(4)
+			await snap("shop_chain_turn%d" % turn)
+		if k[0] != "CRANKS": m._close()
+	m._take()
+	await frames(10)
+	await snap("shop_buy")
+	m._bought(-1)
+	m._close()
+	m._pan(2)
+	m._move(1)
+	m._swap(1)
+	await frames(130)
+	await snap("shop_try_top")
+	m._open_rack()
+	await frames(70)
+	await snap("shop_top")
+	m._look_round()
+	await frames(50)
+	await snap("shop_whole_fit")
+	Save.erase(1)
 
 func station() -> void:                                     # the repair stand, row by row
 	var m := _menu(1)
@@ -583,10 +633,15 @@ func finish() -> void:
 				r.traffic.cars.erase(c)
 				c.queue_free()
 		while r.player.state == Bike.S.RIDE: await _wait(1)
+		if "paid" in Game.args and Save.slot == 0:
+			Save.open(1)
+			r.player.place = 1
+			r.purse = Save.raced(1, 200.0)
 		if "win" in Game.args: r.player.stop_style = RiderRig.POSES.LOCK
 		for k in 9:
 			await snap("finish_%s_%d" % [CityMap.LEVELS[i], k])
 			await _wait([18, 18, 24, 24, 36, 40, 50, 90, 1][k])
+		if Save.slot > 0: Save.erase(Save.slot)
 		r.queue_free()
 		await _wait(3)
 

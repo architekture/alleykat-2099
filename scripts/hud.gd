@@ -201,6 +201,14 @@ class Panel_ extends PixelUI:
 		if r.mode == Race.DEMO:
 			txt("PRESS ANY BUTTON", X, 204, PixelUI.YEL if fmod(r.over_time, 0.8) < 0.5 else PixelUI.DIM, 1, 1)
 			return
+		if Save.slot > 0:                                      # what it paid, and your money counting up to it
+			var over := smoothstep(0.5, 1.7, r.over_time - r.results_at())
+			if r.purse > 0:
+				txt("+" + Shop.cash(r.purse), X - 100, 226, PixelUI.YEL, 3)
+				txt(Shop.cash(Save.mine.money - r.purse + int(r.purse * over)), X + 100, 226, PixelUI.CYAN, 3, 2)
+			else:
+				txt("ONLY THE TOP THREE GET PAID.", X, 224, PixelUI.DIM, 1, 1)
+				txt("YOU HAVE " + Shop.cash(Save.mine.money), X, 238, PixelUI.CYAN, 1, 1)
 		var pad := Game.has_pad()
 		prompts([["{A} RACE AGAIN" if pad else "ENTER RACE AGAIN", r.done.emit.bind("retry")], ["{B} GARAGE" if pad else "ESC GARAGE", r.done.emit.bind("garage")]], 204, PixelUI.CYAN, X)
 

@@ -57,26 +57,43 @@ static func _parse(file: String) -> Dictionary:
 	return d
 
 
-## The outfit in a slot, with who is in it. Whatever the game no longer has is back to what you started with.
+## The outfit in a slot, with who is in it. Whatever is not theirs, or no longer in the game, is back to what you started with.
 static func outfit(d: Dictionary) -> Dictionary:
 	var fit := starters()
 	for cat in fit:
-		var i := place(cat, str(d.loadout.get(cat, "")))
-		if i >= 0: fit[cat] = i
+		var key := str(d.loadout.get(cat, ""))
+		if place(cat, key) >= 0 and (key == "none" or key in d.owned.get(cat, [])): fit[cat] = place(cat, key)
 	return fit.merged({"WHO": Riders.of(d.rider).id})
 
 
 ## Everything there is to own, and how much of it is in a slot. Going without a hat or a bag is not a thing you own.
-static func total() -> int:
+static func total(cats: Array = Game.PARTS.keys()) -> int:
 	var n := 0
-	for cat in Game.PARTS: for o in Game.PARTS[cat]: n += int(o[1] != "none")
+	for cat in cats: for o in Game.PARTS[cat]: n += int(o[1] != "none")
 	return n
 
 
-static func count(d: Dictionary) -> int:
+static func count(d: Dictionary, cats: Array = Game.PARTS.keys()) -> int:
 	var n := 0
-	for cat in Game.PARTS: for o in Game.PARTS[cat]: n += int(o[1] != "none" and o[1] in d.owned.get(cat, []))
+	for cat in cats: for o in Game.PARTS[cat]: n += int(o[1] != "none" and o[1] in d.owned.get(cat, []))
 	return n
+
+
+## Is it yours? With no slot open everything is.
+static func owns(i: int, cat: String) -> bool:
+	var key: String = Game.PARTS[cat][i][1]
+	return slot == 0 or key == "none" or key in mine.owned.get(cat, [])
+
+
+## False if you cannot pay for it.
+static func buy(cat: String, i: int) -> bool:
+	var cost := Shop.price(cat, i)
+	if owns(i, cat) or cost > mine.money: return false
+	mine.money -= cost
+	mine.owned.get_or_add(cat, []).append(Game.PARTS[cat][i][1])
+	_note({"bought": Game.PARTS[cat][i][1], "for": cost})
+	write()
+	return true
 
 
 ## Play this slot. With nobody in it, a new rider starts there. A broken one stays as it is: false.
@@ -115,10 +132,18 @@ static func erase(n: int) -> void:
 	if slot == n: slot = 0
 
 
-## You crossed the line, or totaled the bike: then the place is 0.
-static func raced(won_place: int, time: float) -> void:
-	if slot == 0: return
+## You crossed the line, or totaled the bike: then the place is 0. Pays the purse, and says how much that is.
+static func raced(won_place: int, time: float) -> int:
+	if slot == 0: return 0
+	var won := Shop.purse(won_place)
 	mine.races += 1
+	mine.money += won
 	if won_place == 1: mine.wins += 1
-	mine.log.append({"at": Time.get_datetime_string_from_system(), "city": CityMap.LEVELS[Game.level], "difficulty": Game.DIFFICULTY[Game.difficulty][0], "place": won_place, "time": snappedf(time, 0.01)})
+	_note({"city": CityMap.LEVELS[Game.level], "difficulty": Game.DIFFICULTY[Game.difficulty][0], "place": won_place, "time": snappedf(time, 0.01), "won": won})
 	write()
+	return won
+
+
+## Everything won and bought, with the date, to tune the prices by.
+static func _note(what: Dictionary) -> void:
+	mine.log.append({"at": Time.get_datetime_string_from_system()}.merged(what))

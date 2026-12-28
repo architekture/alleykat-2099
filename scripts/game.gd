@@ -589,8 +589,8 @@ static func kind(cat: String, i: int) -> String:
 
 
 ## What the main menu says you have on: the type if it has a name there, or else the piece itself.
-func on_row(cat: String) -> String:
-	return ON_ROW.get(kind(cat, loadout[cat]), PARTS[cat][loadout[cat]][0])
+func on_row(cat: String, fit := loadout) -> String:
+	return ON_ROW.get(kind(cat, fit[cat]), PARTS[cat][fit[cat]][0])
 
 
 ## Name of the texture it is made of.
@@ -608,6 +608,11 @@ static func kinds(cat: String) -> Array:
 ## Everything of one type, as places in PARTS[cat].
 static func variants(cat: String, what: String) -> Array:
 	return range(PARTS[cat].size()).filter(func(i: int) -> bool: return kind(cat, i) == what)
+
+
+## What hangs together on one rack: the variants of a type, or all of it where there are no types.
+static func rack(cat: String, i: int) -> Array:
+	return range(PARTS[cat].size()) if kinds(cat).size() == PARTS[cat].size() else variants(cat, kind(cat, i))
 
 
 func stats(build: Dictionary) -> Array:

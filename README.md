@@ -36,9 +36,11 @@ A PS1-style messenger race through condensed, near-future cities. Godot 4.8 + Bl
 | Look back / reset / pause | D-pad down / Back / Start | Q / R / Esc |
 | Fullscreen | | F11 |
 
+**Money:** first pays $100, second $50, third $25, on any difficulty; nobody else gets anything, nor does a totaled bike. In BIKE and FITS, left and right also show what you do not own, only to look at. Enter opens the rack to buy it, V there shows the whole bike or outfit. The first of a type costs the most, more of the same are cheaper. Nothing can be sold.
+
 **Saves:** any button on the title screen leads to three slots, each with its own rider, outfit, bike, money, wins, city and difficulty. Enter (A) rides, X (X) or Delete erases, after asking. To switch, leave the garage for the title screen. Sound, controls and display are the same for all three. Each slot is a file in the game's user folder (`garage_slot_1.json`, with a `.bak` beside it that takes over if the file is damaged). It saves when you race, cross the line, leave the garage or close the window.
 
-**Menu:** Q / E (LB / RB) pans between Races, Bike, Rider, Fits and Options, and goes round at the ends. Up / down (W / S) picks a row. Left / right (A / D, D-pad) changes it, and in Fits, Enter (A) opens the rack: every variant of what you have on, turning slowly. Enter (A) there puts it on, Esc (B) leaves things as they were. V (Y) on Bike, Rider and Fits opens the whole thing in the middle of the screen, turning at the same speed: the bare bike, the rider pedaling it, or the rider standing around in the outfit; V (Y) or Esc (B) closes it. On Races, left / right crosses to the other column. Enter on a city, or R (Start) anywhere, starts the race. Esc (B) asks whether to go back to the title screen or exit the game.
+**Menu:** Q / E (LB / RB) pans between Races, Bike, Rider, Fits and Options, and goes round at the ends. Up / down (W / S) picks a row. Left / right (A / D, D-pad) changes it, and in Bike and Fits, Enter (A) opens the rack: every variant of what is on that row, turning slowly. Enter (A) there puts it on or buys it, Esc (B) leaves things as they were. V (Y) on Bike, Rider and Fits opens the whole thing in the middle of the screen, turning at the same speed: the bare bike, the rider pedaling it, or the rider standing around in the outfit; V (Y) or Esc (B) closes it. On Races, left / right crosses to the other column. Enter on a city, or R (Start) anywhere, starts the race. Esc (B) asks whether to go back to the title screen or exit the game.
 
 **Mouse:** everything in the menu can be clicked: sections, rows, arrows, sliders (drag them), and the prompts along the bottom. The first click on a row picks it, the second does what Enter does. On the clothes rack that is look, then wear. The wheel scrolls. Pause and results work too. Any key or button puts the pointer away.
 
@@ -101,6 +103,8 @@ These are the defaults. Remap them in the game under **Options > Controls** in t
 | Blood: how much, how big, how long it stays | `scripts/blood.gd` |
 | Songs | 1 to 8: `tools/make_audio.py`. 9 to 20, and `slots` for the save screen: `tools/make_songs.py`, played by `tools/band.py` (name songs to render only those). List in `SONGS` in `scripts/game.gd` |
 | Controller button pictures | `tools/pads_tex.py`, in text as `{A}`, `{LB}`, `{D-PAD UP}` (`buttons()` in `scripts/pixel_ui.gd`) |
+| Prices and payouts | `scripts/shop.gd`. Every race and purchase is noted in the save, with the date |
+| Test shortcuts: M is $1,000 in the garage, T and Y fill an empty save slot | `tests/stock.gd`. Exported builds do not have them |
 | Save slots: what is kept, starting money | `scripts/save.gd` (screen: `_slots` in `scripts/menu.gd`). Items are saved by the key in `PARTS`, so never change a key once a version is out |
 | Free starting outfit | the first item of each kind in `PARTS`, or `FREE`, in `scripts/game.gd` |
 | Voice lines, voices | `assets/voice/lines.json`, `VOICES` in `tools/make_voices.py` |

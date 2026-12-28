@@ -276,6 +276,9 @@ def icons():
         out(t, "icon_" + key)
 
 
+    for key, pts in (("chop", [(9, 15), (24, 18), (39, 15)]), ("bull", [(8, 8), (12, 17), (24, 19), (36, 17), (40, 8)]), ("drop", [(16, 27), (9, 25), (9, 14), (24, 11), (39, 14), (39, 25), (32, 27)])):      # seen from the front
+        t = Tex(48, 32, "#0d0518"); [t.line(*a, *b, "#c4ccd8", 3) for a, b in zip(pts, pts[1:])]; [t.line(*a, *b, "#e0402c", 4) for a, b in (pts[:2], pts[-2:])] if key != "chop" else [t.line(x, 15, x + 7, 16 if x < 20 else 15, "#e0402c", 4) for x in (8, 33)]
+        t.rect(22, pts[len(pts) // 2][1] - 2, 5, 8, "#8a929a"); out(t, "icon_" + key)
     Bk, T = "#3a3a42", "#c89858"
     for key, back, front in (("slick", (Bk, Bk), 0), ("slick_white", (Bk, "#e8e4d8"), 0), ("slick_letters", (Bk, "#a8a49c"), 0), ("gum", ("#a87840", "#a87840"), 0), ("gum_skin", (Bk, T), 0), ("gum_red", ("#b8282c", T), 0), ("gum_blue", ("#2c5cc0", T), 0),
                              ("pink", ("#e83aa8", "#e83aa8"), 0), ("pink_logo", ("#38e8ff", "#38e8ff"), ("#ff3a9a", "#ff3a9a")), ("pink_lime", ("#c8f020", "#c8f020"), 0), ("pink_dye", ("#ff9a1c", "#38c8ff"), ("#ff3a9a", "#ffe63a"))):

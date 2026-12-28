@@ -685,6 +685,7 @@ func flow() -> void:
 	check(Game.level == city, "and back")
 	await key("menu_right")
 	check(main.screen.section == Menu.BIKE, "right pans to the bike")
+	_rich()
 	var before: int = Game.loadout.FRAME
 	await key("opt_next")
 	check(Game.loadout.FRAME != before, "opt_next swaps the part")
@@ -837,6 +838,7 @@ func mouse() -> void:
 	await click(Vector2(100, 77))
 	await click(Vector2(100, 77))
 	check(m.page == "garage" and Save.slot == 1, "the first, and again: ride")
+	_rich()
 	await click(tab(Menu.RACES))
 	check(m.section == Menu.RACES and Game.level == 0, "on to the races")
 	await click(Vector2(40, 34 + 12 * 2 + 3))
@@ -876,7 +878,8 @@ func mouse() -> void:
 	await click(tab(Menu.BIKE))
 	await click(Vector2(60, 37 + 14))
 	await click(Vector2(60, 37 + 14))
-	check(m.row == 1 and Game.loadout.BARS == 1, "BIKE: a click picks BARS, another changes them")
+	check(m.row == 1 and m.pick == 0 and m.rack.size() == 3 and Game.loadout.BARS == 0, "BIKE: a click picks BARS, another opens the rack of them")
+	await key("back")
 	await click(tab(Menu.WHO))
 	await click(Vector2(60, 37 + 14 * 2))
 	check(Game.rider == Riders.all[2].id, "RIDER: a click picks %s" % Riders.all[2].name)
@@ -1147,6 +1150,97 @@ func binds() -> void:
 	check(Game.name_of(Game.binds.attack.key[0]) == "E" and Game.binds.skid.key.size() == 2, "reset restores defaults")
 
 ## Three slots that keep out of each other's way, survive anything short of ERASE, and never touch what 0.4 left in the settings.
+## Whoever has the save open owns everything.
+func _rich() -> void:
+	for cat in Game.PARTS: Save.mine.owned[cat] = Game.PARTS[cat].map(func(o: Array) -> String: return o[1])
+
+
+func shop() -> void:
+	check([Shop.cash(5), Shop.cash(1240), Shop.cash(28445), Shop.cash(1000000)] == ["$5", "$1,240", "$28,445", "$1,000,000"], "money is written with commas")
+	check(range(11).map(Shop.purse) == [0, 100, 50, 25, 0, 0, 0, 0, 0, 0, 0], "$100, $50, $25, and nothing for the rest or a totaled bike")
+	Save.open(1)
+	Save.mine.money = 28445
+	var bought := 0
+	for cat in Game.PARTS:
+		for i in Game.PARTS[cat].size():
+			if Save.owns(i, cat): continue
+			var cost := Shop.price(cat, i)
+			var money: int = Save.mine.money
+			check(cost > 0 and Save.buy(cat, i) and Save.mine.money == money - cost and not Save.buy(cat, i), "%s %s: $%d, once" % [cat, Game.PARTS[cat][i][0], cost])
+			bought += 1
+	check(bought == 221 and Save.mine.money == 0 and Save.count(Save.read(1)) == Save.total(), "all %d of them come to $28,445 (%d left)" % [bought, Save.mine.money])
+	Save.erase(1)
+	Save.open(1)
+	var m := Menu.new()
+	m.page = "garage"
+	m.section = Menu.BIKE
+	add_child(m)
+	await ticks(20)
+	var look := func() -> String: return _look(m)
+	var own := _look(m)
+	await key("opt_next")
+	check(Game.kind("FRAME", m.fit().FRAME) == "keirin" and Game.loadout.FRAME == 0 and look.call() != own, "right on FRAME: a keirin on the stand, the beater still yours")
+	Game.save_settings()
+	check(Save.read(1).loadout.FRAME == "beater", "  and that is what gets saved")
+	await key("menu_down")
+	check(m.trial.is_empty() and look.call() == own, "the next row: your own frame is back")
+	await key("menu_up")
+	await key("opt_next")
+	await key("menu_right")
+	await key("menu_left")
+	check(m.trial.is_empty() and look.call() == own, "so it is when you leave for another section")
+	await key("opt_prev")
+	check(m.trial.size() == 1 and Game.kind("FRAME", m.fit().FRAME) == Game.kinds("FRAME")[-1], "left: the last type, not yours either")
+	await key("opt_next")
+	check(m.trial.is_empty() and Game.loadout.FRAME == 0, "round to the beater, which is")
+	await key("opt_next")
+	await key("accept")
+	await ticks(30)
+	check(m.pick == 0 and m.rack.size() == 6 and m.trial.size() == 1, "Enter opens the keirin rack on it")
+	await key("accept")
+	check(m.buying < 0 and m.short > 0.0 and Save.mine.money == 20 and m.pick == 0, "$500 with $20 in your pocket: no")
+	await key("spin")
+	check(m.showing and m.pick == 0, "V: the whole bike")
+	await key("back")
+	check(not m.showing and m.pick == 0, "  Esc: back to the rack")
+	Save.mine.money = 900
+	await key("menu_down")
+	await key("accept")
+	check(m.buying == 0 and Save.mine.money == 900, "enough money: it asks")
+	await ticks(20)
+	await key("back")
+	check(m.buying < 0 and m.pick == 1 and Save.mine.money == 900, "  Esc: not now")
+	await key("accept")
+	await ticks(20)
+	await key("menu_down")
+	await key("accept")
+	check(m.buying < 0 and Save.mine.money == 900, "  nor with NOT NOW")
+	await key("accept")
+	await ticks(20)
+	await key("accept")
+	var frame: int = Game.loadout.FRAME
+	check(Save.mine.money == 400 and Game.PARTS.FRAME[frame][0] == "PHOTO FINISH" and m.pick < 0 and m.trial.is_empty() and Save.read(1).money == 400, "BUY IT: $500 gone, on the bike, on file")
+	check(Shop.price("FRAME", frame + 1) == 375, "the next keirin is $375")
+	await ticks(20)
+	await key("opt_prev")
+	await key("opt_next")
+	check(Game.loadout.FRAME == frame, "off and on again: the one that is yours, not the first of its kind")
+	for cat in ["BARS", "CHAIN"]:
+		m._move(Menu.CATS[Menu.BIKE].find(cat) - m.row)
+		await key("accept")
+		await ticks(10)
+		check(m.rack.size() == Game.PARTS[cat].size(), "%s have a rack of their own" % cat)
+		await key("back")
+	await key("opt_next")
+	m._race()
+	check(m.trial.is_empty() and Save.owns(Game.loadout.CHAIN, "CHAIN"), "you race on what you own")
+	m.queue_free()
+	Save.mine.owned.FRAME.erase(Game.PARTS.FRAME[frame][1])
+	check(Save.outfit(Save.mine).FRAME == 0, "a file wearing what it does not own: back to the beater")
+	Save.erase(1)
+	Save.slot = 0
+
+
 func saves() -> void:
 	var old := ConfigFile.new()
 	old.set_value("garage", "TOP", 4)
@@ -1176,6 +1270,7 @@ func saves() -> void:
 	Game.level = 11                                           # what they get up to
 	Game.difficulty = 2
 	Game.rider = "sol"
+	_rich()
 	for cat in Game.loadout: Game.loadout[cat] = Game.PARTS[cat].size() - 1
 	var had := str([Game.loadout, Game.rider, Game.level, Game.difficulty])
 	await key("go")
@@ -1185,13 +1280,13 @@ func saves() -> void:
 	q.player.place = 1
 	q._finish_race()
 	q._finish_race()
-	check(Save.read(3).wins == 1 and Save.read(3).races == 1 and Save.read(3).log[0].city == "jakarta", "a win is on file the moment you cross the line, once")
+	check(Save.read(3).wins == 1 and Save.read(3).money == 120 and q.purse == 100 and Save.read(3).races == 1 and Save.read(3).log[0].city == "jakarta", "a win is on file the moment you cross the line, once")
 	main.race()
 	await until(func() -> bool: return main.screen != q and main.screen is Race and not main._busy)
 	main.screen.player.hp = 0.5
 	main.screen.player.crash("WALL", Vector2.LEFT, 9.0)
 	await until(func() -> bool: return main.screen.over)
-	check(Save.read(3).wins == 1 and Save.read(3).races == 2 and Save.read(3).log[1].place == 0, "a totaled bike is a race, not a win")
+	check(Save.read(3).wins == 1 and Save.read(3).races == 2 and Save.read(3).money == 120 and Save.read(3).log[1].place == 0, "a totaled bike is a race, not a win, and pays nothing")
 	main.menu("garage")
 	await ticks(20)
 	m = main.screen

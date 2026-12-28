@@ -316,6 +316,32 @@ def chains(pitch=.040, half=.0045, tall=.0065):
             u = v
         m.build("Chain_" + key)
 
+    folded(edge, pitch, half, tall)
+
+def folded(edge, pitch, half, tall, runs=6, layers=3, gap=.0165, deep=.0115, long=.150):
+    """A chain off the bike, folded up and down the way you carry one home, with the last bit hanging out and a twist tie round its middle."""
+    path = []; r = gap / 2; wide = (runs - 1) * gap
+    for l in range(layers):
+        x = (l - (layers - 1) / 2) * deep
+        for k in range(runs):
+            up = 1 if k % 2 == 0 else -1; y = (-wide / 2 + k * gap) * (1 if l % 2 == 0 else -1); go = 1 if l % 2 == 0 else -1; end = long / 2 - .010 * ((k * 5 + l * 3) % 4) / 3      # no two folds end level
+            path += [(x, y, up * end * (2 * q / 8 - 1), 0) for q in range(9)]
+            last = k == runs - 1; dx = deep if last else 0
+            if last and l == layers - 1: path += [(x, y + go * .004 * q ** 1.6, up * (end + .009 * q), 0) for q in range(1, 7)]; break
+            for q in range(1, 6):                                          # over the top, or under: to the next run, and after the last one to the next layer
+                a = pi * q / 6; path.append((x + dx * q / 6, y + go * (0 if last else r * (1 - cos(a))), up * (end + r * sin(a)), 0))
+    pts = [Vector(p[:3]) for p in path]; m = Mesh(); u = 0; N = len(pts); side = Vector((1, 0, 0)); frame = []
+    for k in range(N):
+        d = (pts[min(k + 1, N - 1)] - pts[max(k - 1, 0)]).normalized(); out_ = d.cross(side).normalized(); frame.append((out_.cross(d), out_))
+    for k in range(N - 1):
+        v = u + (pts[k + 1] - pts[k]).length / pitch; at = lambda j, s, o: pts[j] + frame[j][0] * s * half + frame[j][1] * o * tall
+        for (s0, o0, w0), (s1, o1, w1) in zip(edge, edge[1:] + edge[:1]): m.face([at(k, s0, o0), at(k, s1, o1), at(k + 1, s1, o1), at(k + 1, s0, o0)], [(u, w0), (u, w1), (v, w1), (v, w0)], "chain#6a5a4a", True)
+        u = v
+    X, Y = layers * deep / 2 + .003, wide / 2 + .010; ring = [(X, -Y), (X, Y), (-X, Y), (-X, -Y), (X, -Y)]
+    for (x0, y0), (x1, y1) in zip(ring, ring[1:]): m.quad((x0, y0, -.004), (x1, y1, -.004), (x1, y1, .004), (x0, y0, .004), "noise#f0ece0", double=True)
+    for s in (-1, 1): m.tube((X, .004 * s, 0), (X + .010, .016 * s, .010 * s), .0022, "noise#f0ece0", n=4, caps=True)      # its two twisted ends
+    m.build("Chain_folded")
+
 
 def build():
     for fn in (frames, bars, wheels, cranks, chains): fn()

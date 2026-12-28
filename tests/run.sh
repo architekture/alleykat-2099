@@ -61,6 +61,7 @@ garage
 smooth
 flow
 saves
+shop
 binds
 options
 attract

@@ -21,6 +21,7 @@ var countdown := 3.99
 var over := false
 var over_time := 0.0
 var finished := 0
+var purse := 0                 # what you won
 var autopilot := false
 enum {PLAY, DEMO, FILM}      # DEMO: the computer plays for whoever walks past. FILM: extras and a set; scripts/film.gd holds the camera
 var mode := PLAY
@@ -225,6 +226,8 @@ func _physics_process(dt: float) -> void:
 		time += dt                        # keeps running after you finish so rivals get real times
 	if over:
 		over_time += dt
+		var paid_at := results_at() + 0.5
+		if purse > 0 and over_time >= paid_at and over_time - dt < paid_at: Game.sfx("cash", -4.0)
 	truce = maxf(0.0, truce - dt)
 	traffic.focus = player.pos
 	_passing()
@@ -329,7 +332,7 @@ func _finish_race() -> void:
 		return
 	over = true
 	if player.place > 0 and mode != FILM: Game.sfx("go", -3.0)
-	if mode == PLAY: Save.raced(player.place, time)
+	if mode == PLAY: purse = Save.raced(player.place, time)
 
 
 # ---------------------------------------------------------------- presentation
