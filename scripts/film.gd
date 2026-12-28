@@ -9,7 +9,7 @@ const LOGO := 31.0                   # the last hit
 const END := 34.0
 
 ## The cards hide the cities loading, so each one stays up for a bar.
-const CARDS := [[0.0, "SIXTEEN CITIES"], [1.0, "ONE GEAR"], [7.0, "NO BRAKES"], [12.0, "NO PERMITS"], [18.0, "NO INSURANCE"], [24.0, "NO REFUNDS"]]
+const CARDS := [[0.0, "SEVENTEEN CITIES"], [1.0, "ONE GEAR"], [7.0, "NO BRAKES"], [12.0, "NO PERMITS"], [18.0, "NO INSURANCE"], [24.0, "NO REFUNDS"]]
 
 ## Scene: [card it loads behind, kind, [[bar, shot] ...]]
 const SCENES := [
@@ -21,10 +21,10 @@ const SCENES := [
 
 ## Where to shoot: [city, leg, how far along it]
 const RACES := [["nyc", 4, 0.15], ["tokyo", 1, 0.25], ["jakarta", 6, 0.02], ["tucson", 10, 0.1], ["montreal", 10, 0.1], ["london", 7, 0.25], ["sf", 11, 0.04], ["milan", 4, 0.0], ["seattle", 8, 0.1], ["austin", 5, 0.1]]
-const CRUISES := [["paris", 5, 0.05], ["cdmx", 4, 0.0], ["melbourne", 4, 0.0], ["barcelona", 2, 0.1], ["warsaw", 6, 0.0], ["bogota", 7, 0.1], ["nyc", 8, 0.1], ["sf", 4, 0.1]]
+const CRUISES := [["paris", 5, 0.05], ["cdmx", 4, 0.0], ["melbourne", 4, 0.0], ["barcelona", 2, 0.1], ["warsaw", 6, 0.0], ["bogota", 7, 0.1], ["nyc", 8, 0.1], ["sf", 4, 0.1], ["lisbon", 2, 0.05]]
 const FINISHES := ["nyc", "paris", "sf", "barcelona", "warsaw", "tokyo", "tucson"]
 const DEMOS := {"austin": [5, 0.05], "tucson": [3, 0.1], "sf": [10, 0.6], "montreal": [5, 0.0], "seattle": [5, 0.1], "tokyo": [1, 0.1], "barcelona": [2, 0.0], "london": [7, 0.0], "milan": [3, 0.5], "bogota": [6, 0.2],
-	"melbourne": [3, 0.6], "jakarta": [5, 0.7], "cdmx": [3, 0.0], "paris": [3, 0.6], "nyc": [11, 0.0], "warsaw": [6, 0.0]}
+	"melbourne": [3, 0.6], "jakarta": [5, 0.7], "cdmx": [3, 0.0], "paris": [3, 0.6], "nyc": [11, 0.0], "warsaw": [6, 0.0], "lisbon": [1, 0.3]}
 
 const PACK := [[0.0, 2.6], [4.6, 1.2], [6.4, 3.8], [-2.6, 3.9], [-3.4, 1.3], [-6.0, 2.7], [10.0, 2.4], [-8.5, 4.0]]
 const FRIENDS := [[0.0, 2.2], [0.7, 3.7], [-2.3, 3.0]]

@@ -2058,7 +2058,7 @@ func levels() -> void:                                     # all of them, or the
 			high = maxf(high, y)
 			was = y
 		check(step < 0.5, "%s: road from %d to %d m up, no steps in it" % [n, int(low), int(high)])
-		check(steep < {"tucson": 0.10, "sf": 0.27, "montreal": 0.14, "seattle": 0.26, "bogota": 0.21}.get(CityMap.LEVELS[i], 0.01), "%s: steepest grade %.1f%%" % [n, steep * 100.0])
+		check(steep < {"tucson": 0.10, "sf": 0.27, "montreal": 0.14, "seattle": 0.26, "bogota": 0.21, "lisbon": 0.25}.get(CityMap.LEVELS[i], 0.01), "%s: steepest grade %.1f%%" % [n, steep * 100.0])
 		var land := "FLAT" if steep < 0.04 else ("ROLLING" if steep < 0.115 else "HILLY")
 		check(land == CityMap.terrain(i), "%s: %s, and the city screen says so" % [n, land])
 		var ghosts := _ghosts(c)
@@ -2809,7 +2809,7 @@ func blend() -> void:
 
 ## The field: whose bodies they have, and in what colors.
 func rivals() -> void:
-	var women := [1, 4, 5, 7, 13]                                 # by their voices
+	var women := [1, 4, 5, 7, 13, 16, 18, 19]                                 # by their voices
 	var bodies := {}
 	var tones := {}
 	for k in Rival.ROSTER.size():
@@ -2905,7 +2905,7 @@ func looks() -> void:
 	var least := {"tones": 9, "bodies": 9, "women": 9, "darker half": 9}
 	for city in CityMap.LEVELS:
 		for go in 200:
-			var field := Rival.lineup(city, go % 17 - 1)          # -1 leaves nobody out
+			var field := Rival.lineup(city, go % (Rival.ROSTER.size() + 1) - 1)          # -1 leaves nobody out
 			var t := {}
 			var b := {}
 			var dark := 0
@@ -2915,7 +2915,7 @@ func looks() -> void:
 				dark += int(band(Rival.ROSTER[k][1].SKIN) in ["deep", "brown"])
 			var women := field.filter(func(k: int) -> bool: return not k in men).size()
 			for o in [["tones", t.size()], ["bodies", b.size()], ["women", women], ["darker half", dark]]: least[o[0]] = mini(least[o[0]], o[1])
-	check(least.tones >= 3 and least.bodies >= 5 and least.women >= 2 and least["darker half"] >= 3, "in 3200 fields, the least mixed one: %s" % [least])
+	check(least.tones >= 3 and least.bodies >= 5 and least.women >= 2 and least["darker half"] >= 3, "in %d fields, the least mixed one: %s" % [200 * CityMap.LEVELS.size(), least])
 
 
 ## Nobody rides off the edge of the world: everywhere a bike can get to is on a street, on the mountain road, or within 25 m of the paving.
@@ -2979,7 +2979,7 @@ func signs() -> void:
 
 ## Put anywhere, by a reset or anything else, a bike is on the road and not under or over it.
 func grounded() -> void:
-	for city in ["sf", "bogota", "montreal", "tucson", "seattle"]:
+	for city in ["sf", "bogota", "montreal", "tucson", "seattle", "lisbon"]:
 		if r: r.free()
 		Game.level = CityMap.LEVELS.find(city)
 		boot()

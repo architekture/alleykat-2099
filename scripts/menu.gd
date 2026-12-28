@@ -146,7 +146,7 @@ class Panel_ extends PixelUI:
 				big(motto[k], Vector2(W / 2, H - 56) + Vector2(from, 0).rotated(-0.015), 1.6, [PixelUI.INK, PixelUI.HOT][k], 0, "name", -0.015)
 				from += big_width(motto[k], 1.6, "name")
 			if fmod(menu.t, 1.0) < 0.65: txt("PRESS ANY BUTTON", W / 2, H - 42, PixelUI.YEL, 2, 1, "loud")
-			txt("SIXTEEN CITIES  *  ONE GEAR", W / 2, H - 18, PixelUI.DIM, 1, 1)
+			txt("SEVENTEEN CITIES  *  ONE GEAR", W / 2, H - 18, PixelUI.DIM, 1, 1)
 			return
 		if menu.page == "slots":
 			_slots(W, H, pad)

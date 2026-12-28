@@ -1,7 +1,7 @@
 class_name Psx
 ## Turns "<texture>" / "<texture>#rrggbb" material names from Blender into PS1-shaded materials.
 
-const CUTOUT := ["leaves", "paloverde", "frond", "patch", "carwheel", "bat", "cypress", "euc", "gg_rail", "gg_truss", "lattice", "geodesic", "bare", "fir", "fir_wet", "sakura", "tank", "jersey", "jersey_arm", "stripes", "jacaranda", "maple", "papel", "fro_fuzz", "fro_fuzz_pale", "blood_splat", "blood_drip"]
+const CUTOUT := ["leaves", "paloverde", "frond", "patch", "carwheel", "bat", "cypress", "euc", "gg_rail", "gg_truss", "lattice", "geodesic", "bare", "fir", "fir_wet", "sakura", "tank", "jersey", "jersey_arm", "stripes", "jacaranda", "maple", "pinheiro", "washing", "papel", "fro_fuzz", "fro_fuzz_pale", "blood_splat", "blood_drip"]
 const COATS := {"satin": [0.5, 0.0, 0.0], "oil": [0.9, 0.75, 0.0], "pearl": [0.7, 0.7, 0.5]}      # lacquered paint, by how its texture begins: polish, film and flake, see psx.gdshaderinc
 const CUTOUTS := ["spokes", "ring_", "cover_"]      # every texture that begins like this
 static var _mats := {}
@@ -130,7 +130,8 @@ const MOODS := {
 	12: {"far": 1200.0, "low": "ffb48c", "mid": "c86aa0", "high": "3a2a70", "land": ["8a5a80", "4a3458"], "hills": 0.065, "peak": Vector4(0.87, 0.17, 0.20, 1.0), "city": 0.5, "stars": 0.3, "clouds": 0.2, "fog": "b07a94", "begin": 65.0, "end": 950.0, "ambient": "c4a4c0", "light": "ffd0a0", "power": 1.0},      # jacaranda dusk, Popocatepetl
 	13: {"far": 1300.0, "low": "ffd0a8", "mid": "b08ac0", "high": "3c4484", "land": ["9084a8", "5a5478"], "hills": 0.012, "city": 0.35, "stars": 0.1, "clouds": 0.45, "sun": Vector3(0.25, 0.08, 0.09), "fog": "a88ca8", "begin": 65.0, "end": 1000.0, "ambient": "b8a8d0", "light": "ffd8b0", "power": 0.9},      # l'heure bleue, a bit pink
 	14: {"far": 1400.0, "low": "ff8a5a", "mid": "7a4a8a", "high": "10143c", "land": ["5a3c66", "281e3c"], "hills": 0.006, "city": 1.0, "stars": 0.3, "clouds": 0.15, "sun": Vector3(0.25, 0.09, 0.12), "fog": "7e5c78", "begin": 60.0, "end": 950.0, "ambient": "a89cc8", "light": "ffb890", "power": 0.85},      # the evening the sun lines up with the streets
-	15: {"far": 1300.0, "low": "f4e0a8", "mid": "7aa0a8", "high": "1c3450", "land": ["6a7c80", "38484e"], "hills": 0.010, "city": 0.45, "stars": 0.1, "clouds": 0.3, "fog": "8a9a9c", "begin": 65.0, "end": 950.0, "ambient": "a8b8c4", "light": "ffe8b8", "power": 0.85}}      # cold clear autumn
+	15: {"far": 1300.0, "low": "f4e0a8", "mid": "7aa0a8", "high": "1c3450", "land": ["6a7c80", "38484e"], "hills": 0.010, "city": 0.45, "stars": 0.1, "clouds": 0.3, "fog": "8a9a9c", "begin": 65.0, "end": 950.0, "ambient": "a8b8c4", "light": "ffe8b8", "power": 0.85},      # cold clear autumn
+	16: {"far": 1500.0, "low": "ffe4b0", "mid": "8ab8dc", "high": "2a62b0", "land": ["98a8b4", "7c8a70"], "hills": 0.030, "city": 0.2, "stars": 0.0, "clouds": 0.12, "sun": Vector3(0.25, 0.16, 0.09), "fog": "c8c0b8", "begin": 160.0, "end": 2300.0, "ambient": "b8b8d4", "light": "fff0c8", "power": 1.2}}      # white city, blue river
 
 
 static func environment(mood := 0) -> WorldEnvironment:

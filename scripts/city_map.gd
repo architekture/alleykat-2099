@@ -3,7 +3,7 @@ class_name CityMap
 ## City streets are axis-aligned, so collision is circles and rects in a hash grid. West of RAIL_X a level may leave
 ## the grid: there the road simply follows the racing line, with its own elevation ("rail" below).
 
-const LEVELS := ["austin", "tucson", "sf", "montreal", "seattle", "tokyo", "barcelona", "london", "milan", "bogota", "melbourne", "jakarta", "cdmx", "paris", "nyc", "warsaw"]         # scripts/level_<name>.gd
+const LEVELS := ["austin", "tucson", "sf", "montreal", "seattle", "tokyo", "barcelona", "london", "milan", "bogota", "melbourne", "jakarta", "cdmx", "paris", "nyc", "warsaw", "lisbon"]         # scripts/level_<name>.gd
 const GATE_RADIUS := 26.0
 const ROAD_EDGE := 13.0                      # how far off the mountain road's centre you can get
 const BRIDGE_EDGE := 9.0                     # ...and on a bridge, where there is a railing
@@ -215,12 +215,14 @@ static func ramps(nodes: Array, v: float, flat := FLAT) -> float:
 
 
 ## City ground height. Every street has its own level, so any crossing is flat and only the blocks between them slope.
+## HILLS = heights from west to east, heights from north to south, and if there is water along one side, how much of the first there is
+## from north to south: 0 at the water.
 static func hill(p: Vector2) -> float:
 	return _ground(p) if hilly and not on_rail(p) else 0.0
 
 
 static func _ground(p: Vector2) -> float:
-	return ramps(level.HILLS[0], p.x) + ramps(level.HILLS[1], p.y)
+	return ramps(level.HILLS[0], p.x) * (ramps(level.HILLS[2], p.y) if level.HILLS.size() > 2 else 1.0) + ramps(level.HILLS[1], p.y)
 
 
 ## Metres up per metre travelled in direction `dir`.

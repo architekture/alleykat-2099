@@ -4,6 +4,7 @@
 The number also lives in `project.godot` (`config/version`), and each version from 0.2.9 on has a git tag. Earlier ones were counted afterwards from the request history and have no save point.
 
 ## 2026-12-28
+- **0.5.7** City seventeen: Lisbon, the first of four with real climbing in them. Along the river towards the red bridge, up the Alecrim, down the Calcada da Gloria at 24%, over Alfama to the water and back up to the lookout, on cobbles and tram rails between tiled fronts, with trams for buses and tuk-tuks for taxis. A seventeenth rival, LISBON VOYAGE, comes with it
 - **0.5.6** The city list says what the riding is like: FLAT, ROLLING or HILLY, with a little profile next to every name. The list has room for 24 cities now, and the difficulty moved into the panel below it
 - **0.5.5** Tab now tries out fonts for the small text, everywhere but on the laptop: Arimo, Nunito in three weights, Sono, M PLUS Rounded, Chakra Petch and Rubik, next to the one it has. ONE U-LOCK on the title screen is pink
 - **0.5.4** The payout takes half as long, 1.6 seconds from the first chord to the last clunk, and its sounds are a little brighter. Your cash in the garage lost the bars that boxed it in, and the title screen's motto is in permanent marker
