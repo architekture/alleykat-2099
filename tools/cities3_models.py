@@ -96,7 +96,7 @@ def pittsburgh():
     m = Mesh()                                                                  # one of three identical sisters: 120 m along Y, chains either side of the road
     for s in (-1, 1):
         x = s * 11.1
-        for t in (-1, 1): m.box((x, t * 33, 12), (1.6, 2.2, 25), Y, taper=(.8, .7)); m.box((x, t * 33, 25), (1.9, 2.4, .8), Y); m.box((x, t * 33, 25.8), (.6, .6, .7), AMBER); m.box((x, t * 33, -2), (4, 5, 6), "granite")
+        for t in (-1, 1): m.box((x, t * 33, 12), (1.6, 2.2, 25), Y, taper=(.8, .7)); m.box((x, t * 33, 25), (1.9, 2.4, .8), Y); m.box((x, t * 33, 25.8), (.6, .6, .7), AMBER); m.box((x, t * 33, -2), (4, 5, 6), "ashlar#b0aca4")
         for a, b, za, zb, sag in ((-60, -33, 2, 24, 1.6), (33, 60, 24, 2, 1.6), (-33, 33, 24, 24, 19)):
             P = cable(m, (x, a, za), (x, b, zb), sag, .42, Y, 10 if sag > 5 else 6); [m.tube((x, p.y, 0), p, .13, Y, n=3) for p in P[1:-1]]
         m.box((x, 0, -.2), (.9, 120, 1.4), Y)
@@ -115,7 +115,7 @@ def pittsburgh():
         x = s * 13
         for i in range(16): a, b = -115 + 230 * i / 16, -115 + 230 * (i + 1) / 16; m.tube((x, a, arc(a)), (x, b, arc(b)), 1.0, Y, n=5); m.tube((x, a, arc(a) + 6 * (1 - (a / 118) ** 2)), (x, b, arc(b) + 6 * (1 - (b / 118) ** 2)), .7, Y, n=4); m.tube((x, a, arc(a)), (x, b, arc(b) + 6 * (1 - (b / 118) ** 2)), .3, Y, n=3); i and m.tube((x, a, 18), (x, a, arc(a)), .3, Y, n=3)
     for y0, y1 in ((-190, 190),): [m.box((0, 0, z), (26, y1 - y0, 1.4), N + "6a6a70") for z in (12, 19)]; [m.quad((s * 13, y0, 12) if s > 0 else (s * 13, y1, 12), (s * 13, y1, 12) if s > 0 else (s * 13, y0, 12), (s * 13, y1, 19) if s > 0 else (s * 13, y0, 19), (s * 13, y0, 19) if s > 0 else (s * 13, y1, 19), L, (0, 0, 40, 1), double=True) for s in (-1, 1)]
-    [m.box((0, t * 118, 4), (32, 12, 20), "granite", (0, 0, 4, 3)) for t in (-1, 1)]; [m.box((s * 12.4, y, 21), (.7, .7, .7), AMBER) for y in range(-180, 181, 20) for s in (-1, 1)]; m.build("FortBridge")
+    [m.box((0, t * 118, 4), (32, 12, 20), "ashlar#b0aca4", (0, 0, 4, 3)) for t in (-1, 1)]; [m.box((s * 12.4, y, 21), (.7, .7, .7), AMBER) for y in range(-180, 181, 20) for s in (-1, 1)]; m.build("FortBridge")
     m = Mesh(); C = "corten"; R0 = [(34 * cos(tau * i / 3 + pi / 2 + d), 34 * sin(tau * i / 3 + pi / 2 + d)) for i in range(3) for d in (-.32, .32)]       # three sides, notched corners, 190 m
     for i in range(6): (x0, y0), (x1, y1) = R0[i], R0[(i + 1) % 6]; wall(m, x0, y0, x1, y1, -2, 188, C, 14, 14)
     m.face([(x, y, 188) for x, y in R0], [(x / 6, y / 6) for x, y in R0], "roof"); [m.tube((x * 1.02, y * 1.02, -2), (x * 1.02, y * 1.02, 190), 1.1, N + "6a4030", n=4) for x, y in R0]; m.box((0, 0, 191), (12, 10, 6), N + "4a3028"); [m.box((x, y, 191), (1.4, 1.4, 1.4), RED) for x, y in R0[::2]]; m.build("SteelTower")
@@ -126,7 +126,7 @@ def pittsburgh():
             for b in (-1, 1): m.box((x + a * w / 2, y + b * w / 2, h / 2), (2.6, 2.6, h + 3), G, (0, 0, .4, h / 9)); pyramid(m, x + a * w / 2, y + b * w / 2, 2.8, 2.8, h + 1.4, spire, G)
         for k in range(1, 4):
             for s in (-1, 1): [pyramid(m, x + p, y + q, 1.8, 1.8, h, spire * .5, G) for p, q in ((-w / 2 + w * k / 4, s * w / 2), (s * w / 2, -w / 2 + w * k / 4))]
-    keep(0, 12, 34, 128, 12); [keep(s * 36, y, 16, 27, 5) for s in (-1, 1) for y in (-24, 16)]; m.tube((0, -24, -.2), (0, -24, .3), 12, "granite", n=16, caps=True); m.box((0, -24, 6), (2, 2, 12), "granite#e8a0a0", taper=(.2, .2)); m.build("GlassCastle")
+    keep(0, 12, 34, 128, 12); [keep(s * 36, y, 16, 27, 5) for s in (-1, 1) for y in (-24, 16)]; m.tube((0, -24, -.2), (0, -24, .3), 12, "ashlar#b0aca4", n=16, caps=True); m.box((0, -24, 6), (2, 2, 12), "ashlar#e8a0a0", taper=(.2, .2)); m.build("GlassCastle")
     m = Mesh(); T = "f_terra"; block(m, 0, 0, 32, 32, -2, 96, T, "roof", 8, 8); block(m, 0, 0, 26, 26, 96, 118, T, "roof", 8, 8)                              # stepped pyramid that tells you the weather
     for k in range(6): w = 24 - k * 3.6; m.box((0, 0, 119.5 + k * 3), (w, w, 3), "ashlar#d8ccb4", (0, 0, 4, .5)); m.box((0, 0, 121 + k * 3), (w + .3, w + .3, .5), "headlight#38a8ff" if k % 2 else AMBER)
     m.box((0, 0, 139), (2, 2, 4), WHITE); m.build("WeatherTower")
@@ -141,7 +141,7 @@ def pittsburgh():
     for k in range(1, 9): p = A.lerp(Z, k / 9); [m.tube((s * 5, p.y, p.z), (s * 5.6, p.y, p.z - 26), .5, "metal#8a7a68", n=4) for s in (-1, 1)]
     block(m, 0, -158, 18, 14, -4, 9, "f_ware", None, 8, 8); gable(m, 0, -158, 18, 14, 9, 5, "kawara#b09488", N + "8a5040"); sign(m, 0, -165.2, 5.4, 12, 2.6, "inclinesign", False); block(m, 0, 8, 18, 14, 70, 101, "f_ware", None, 8, 8); gable(m, 0, 8, 18, 14, 101, 5, "kawara#b09488", N + "8a5040"); sign(m, 0, .8, 95.6, 12, 2.6, "inclinesign", False); m.build("Incline")
     m = Mesh(); m.box((0, 0, 1.9), (3, 8, 3.4), "incline", (0, 0, 1, 1)); m.box((0, 0, 3.8), (3.3, 8.4, .4), N + "e8d8a8"); m.box((0, 0, .1), (2.6, 7, .5), "metal"); m.build("InclineCar")
-    m = Mesh(); m.tube((0, 0, -.4), (0, 0, .7), 19, "granite", n=28, caps=True); m.tube((0, 0, .7), (0, 0, .76), 17.6, "water", n=28, caps=True); m.tube((0, 0, .7), (0, 0, 2), 4, "granite", n=12, caps=True); F = N + "f0f6ff"                                      # where the three rivers meet
+    m = Mesh(); m.tube((0, 0, -.4), (0, 0, .7), 19, "ashlar#b0aca4", n=28, caps=True); m.tube((0, 0, .7), (0, 0, .76), 17.6, "water", n=28, caps=True); m.tube((0, 0, .7), (0, 0, 2), 4, "ashlar#b0aca4", n=12, caps=True); F = N + "f0f6ff"                                      # where the three rivers meet
     m.tube((0, 0, 1), (0, 0, 40), 1.0, F, .35, 7); [m.tube((0, 0, 40 - k * 5), (cos(a) * (1.6 + k), sin(a) * (1.6 + k), 24 - k * 5), .4, F, .1, 4) for k in range(3) for a in [tau * i / 7 + k for i in range(7)]]; [m.tube((15 * cos(a), 15 * sin(a), .7), (9 * cos(a), 9 * sin(a), 6), .16, F, .5, 4) for a in [tau * i / 18 for i in range(18)]]; m.build("PointFountain")
     m = Mesh(); K = "f_ware#e8d8c0"; I = "metal#3a5a8a"; block(m, 0, 40, 104, 13, -1, 17, K, "roof", 8, 8); block(m, -46, 4, 13, 60, -1, 17, K, "roof", 8, 8); block(m, 46, 14, 13, 40, -1, 17, K, "roof", 8, 8)                                                          # open towards the river and the skyline
     for x0, y0, x1, y1, n in ((-40, 33, 40, 33, (0, -1)), (-39, 34, -39, -20, (1, 0)), (39, -4, 39, 34, (-1, 0))): m.quad((x0 + n[0] * 14, y0 + n[1] * 14, 2), (x1 + n[0] * 14, y1 + n[1] * 14, 2), (x1, y1, 16), (x0, y0, 16), N + "2a4a7a", double=True)
@@ -225,7 +225,7 @@ def kigali():
     export("kigali")
 
 # ---------------------------------------------------------------- Seoul
-def eaves(m, cx, cy, w, d, z, h, out=2.4, ridge=.45, lift=1.0, mat="kawara#5a6068"):
+def eaves(m, cx, cy, w, d, z, h, out=2.4, ridge=.45, lift=1.0, mat="kawara#b4c0cc"):
     """A tiled palace roof, long side along X: it sags in the middle and turns up at the corners. Painted timber under it"""
     X, Y, R = w / 2 + out, d / 2 + out, w * ridge; P = lambda x, y, k: (cx + x, cy + y, k); m.box((cx, cy, z - .5), (w + out * .7, d + out * .7, 1.2), "dancheong", (0, 0, w / 5, 1))
     for s in (-1, 1):
@@ -260,16 +260,16 @@ def seoul():
     m = Mesh(); m.loft([(-4, 22, 13), (30, 18.4, 11.4), (70, 17, 10.6), (112, 16.4, 10)], "f_gangnam#ffd070", 4, (0, 0, 6, 12), caps=(True, True), power=.5); m.box((0, 0, 114), (12, 8, 4), N + "8a6a2a"); m.box((0, 0, 119), (.5, .5, 8), "metal"); m.build("GoldTower")
     m = Mesh()                                                                  # a building with no straight lines, on purpose
     m.loft([(-52, 3, 3.4, 0, 3.4), (-42, 12, 7, 0, 7), (-24, 19, 9, -2, 9), (0, 17, 10.4, -1, 9.6), (22, 21, 8.6, 3, 9), (40, 15, 7, 6, 8.4), (52, 4, 4, 9, 8)], "ddp", 24, (0, 0, 6, 10), axis="x"); m.loft([(-46, 15, .5, 0, .4), (0, 24, .5, 0, .4), (48, 19, .5, 3, .4)], N + "9aa0a4", 12, axis="x"); m.quad((-20, -19.4, .2), (16, -19.2, .2), (13, -18.6, 4.4), (-17, -18.8, 4.4), "carglass"); [m.box((x, -20.6, 2), (.4, .4, 4), "headlight#cfe8ff") for x in (-14, -4, 6)]; m.build("DesignPlaza")
-    m = Mesh(); m.box((0, 0, .6), (9, 5, 1.6), "granite"); A = "gold"            # two fists, crossed, for a song everybody is tired of
+    m = Mesh(); m.box((0, 0, .6), (9, 5, 1.6), "ashlar#b0aca4"); A = "gold"            # two fists, crossed, for a song everybody is tired of
     for s in (-1, 1): m.tube((s * 4.6, .7 * s, 1.2), (-s * 1.3, .7 * s, 5.4), 1.0, A, .8, 10); m.tube((s * 5, .7 * s, .8), (s * 3.6, .7 * s, 2.4), 1.35, N + "17171c", 1.2, 10); a = len(m.v); sphere(m, 1.25, 0, A, 10, 6); shift(m, a, -s * 1.9, .7 * s, 6); [m.tube((-s * 2.5 + k * .42, .7 * s - 1.0, 6.6 - k * .1), (-s * 2.5 + k * .42, .7 * s - 1.1, 5.7 - k * .1), .25, A, n=6, caps=True) for k in range(4)]
     sign(m, 0, -2.56, .1, 8.6, 1.1, "handsign", False); m.build("Hands")
-    m = Mesh(); m.box((0, 0, 1.4), (5.6, 5.6, 4.4), "granite", (0, 0, 1, 1)); B = N + "b8863a"; m.box((0, .7, 5.4), (4.4, 1, 3.8), B); m.box((0, 0, 4.4), (4.2, 3, 1.4), B); m.loft([(4.4, 1.6, 1.4), (6, 1.4, 1), (7.4, 1.2, .8), (7.8, .4, .4)], B, 9); m.tube((0, -1.2, 5.4), (0, -1.9, 3.7), 1.0, B, .8, 8); a = len(m.v); m.loft([(7.8, .42, .44), (8.5, .52, .54), (9, .5, .5), (9.3, .56, .5), (9.6, .3, .3)], B, 9); [m.box((s * .75, .1, 9.1), (.6, .1, .24), B) for s in (-1, 1)]; [m.tube((s * 1.2, -.1, 7), (s * 1.5, -1.3, 5.7), .34, B, .3, 6) for s in (-1, 1)]; m.box((1.4, -1.7, 5.7), (1.1, .8, .14), N + "e8c878"); m.build("KingSejong")                                       # he invented the alphabet. He would like you to read the signs
-    m = Mesh(); C = ["headlight#" + c for c in ("ff4a5a", "ff9a3a", "ffe84a", "58e878", "38c8ff", "7a6aff", "e85ae8")]                                                                              # Banpo bridge, 150 m along Y, water at -4: it hoses the river in seven colours
+    m = Mesh(); m.box((0, 0, 1.4), (5.6, 5.6, 4.4), "ashlar#b0aca4", (0, 0, 1, 1)); B = N + "b8863a"; m.box((0, .7, 5.4), (4.4, 1, 3.8), B); m.box((0, 0, 4.4), (4.2, 3, 1.4), B); m.loft([(4.4, 1.6, 1.4), (6, 1.4, 1), (7.4, 1.2, .8), (7.8, .4, .4)], B, 9); m.tube((0, -1.2, 5.4), (0, -1.9, 3.7), 1.0, B, .8, 8); a = len(m.v); m.loft([(7.8, .42, .44), (8.5, .52, .54), (9, .5, .5), (9.3, .56, .5), (9.6, .3, .3)], B, 9); [m.box((s * .75, .1, 9.1), (.6, .1, .24), B) for s in (-1, 1)]; [m.tube((s * 1.2, -.1, 7), (s * 1.5, -1.3, 5.7), .34, B, .3, 6) for s in (-1, 1)]; m.box((1.4, -1.7, 5.7), (1.1, .8, .14), N + "e8c878"); m.build("KingSejong")                                       # he invented the alphabet. He would like you to read the signs
+    m = Mesh(); C = ["headlight#" + c for c in ("ff4a5a", "ff9a3a", "ffe84a", "58e878", "38c8ff", "7a6aff", "e85ae8")]                                                                              # Banpo bridge, 130 m along Y, water at -4: it hoses the river in seven colours
     for s in (-1, 1):
-        m.box((s * 11.1, 0, -.3), (1, 150, 1.6), N + "c8ccd2"); m.box((s * 11.1, 0, .9), (.12, 150, .1), "metal"); [m.box((s * 11.1, y, .6), (.12, .12, .8), "metal") for y in range(-74, 75, 4)]
-        for i in range(36):
-            y = -70 + i * 4; P = [Vector((s * (11.6 + k * 2.3), y, -.3 + k * 1.2 - k * k * .37)) for k in range(6)]; [m.quad(p + Vector((0, -.5, 0)), p + Vector((0, .5, 0)), q + Vector((0, .7, 0)), q + Vector((0, -.7, 0)), C[i // 2 % 7], double=True) for p, q in zip(P, P[1:])]
-    [m.box((0, y, -3), (20, 3, 5), "granite") for y in (-50, -17, 17, 50)]; m.build("RainbowBridge")
+        m.box((s * 11.1, 0, -.3), (1, 130, 1.6), N + "c8ccd2"); m.box((s * 11.1, 0, .9), (.12, 130, .1), "metal"); [m.box((s * 11.1, y, .6), (.12, .12, .8), "metal") for y in range(-64, 65, 4)]
+        for i in range(32):
+            y = -62 + i * 4; P = [Vector((s * (11.6 + k * 2.4), y, .9 + k * 2.7 - k * k * .72)) for k in range(6)]; [m.quad(p + Vector((0, -.5, 0)), p + Vector((0, .5, 0)), q + Vector((0, .7, 0)), q + Vector((0, -.7, 0)), C[i // 2 % 7], double=True) for p, q in zip(P, P[1:])]
+    [m.box((0, y, -3), (20, 3, 5), "ashlar#b0aca4") for y in (-50, -17, 17, 50)]; m.build("RainbowBridge")
     m = Mesh()                                                                  # three glass islands that float
     for x, r, h, c in ((-26, 15, 14, "ff5ac8"), (8, 19, 19, "38e8ff"), (40, 11, 10, "a8ff48")):
         a = len(m.v); m.loft([(-.6, r + 3, r * .8 + 3), (.7, r + 3, r * .8 + 3)], N + "8a9298", 18); m.loft([(.7, r, r * .8), (h * .55, r * 1.08, r * .85), (h * .85, r * .84, r * .62), (h, r * .4, r * .3)], "carglass", 14)

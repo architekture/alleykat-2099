@@ -290,7 +290,7 @@ func _populate(nearest: float, most: int) -> void:
 				(route if s[3] else other).append(s)
 	for i in most:
 		if room <= 0: return
-		var from: Array = route if randf() < 0.85 else other
+		var from: Array = route if randf() < 0.85 and not route.is_empty() else other      # out on a long bridge the route has no pavement near enough
 		if from.is_empty(): continue
 		var s: Array = from.pick_random()
 		room -= _add(s[0], s[1], s[2] + randf_range(-2.0, 2.0), room)

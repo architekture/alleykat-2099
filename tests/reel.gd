@@ -702,7 +702,7 @@ func _trailer() -> void:
 	var start: float = items[-1].at + items[-1].long
 	for j in [[34, 8], [50, 4], [80, 0]]: jumps.append([start + j[0] * bar, j[1] * bar])      # all of it, the verse and chorus again, and once more from where the guitars come in
 	var inks := [PixelUI.HOT, PixelUI.CYAN, Color("b07aff"), Color("ffb03a")]
-	_add(1, "card", {"text": "BANNED IN\nNINETEEN CITIES", "sfx": "clang"})
+	_add(1, "card", {"text": "BANNED IN\nTWENTY CITIES", "sfx": "clang"})
 	var stops := [["cdmx", "angel", "sol", "wheel", "latino"], ["jakarta", "monas", "vik", "lead", "selamat"], ["tokyo", "tower", "odarka", "fork", "kaiju"], ["nyc", "bridge", "walker", "dolly", "empire"]]
 	for i in 4:
 		var c: Array = stops[i]

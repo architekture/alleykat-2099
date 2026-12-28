@@ -51,8 +51,8 @@ static var BLOCKS := CityMap.grid(COLS, EW, {"*": "slopes", "0,0": ["park", ""],
 
 static func dress(c: City) -> void:
 	c.edges()
-	c.river(1, -900.0, 1100.0)
-	c.river(4, -900.0, 1100.0)
+	c.river(1, -900.0, 1100.0, "ashlar")
+	c.river(4, -900.0, 1100.0, "ashlar")
 	_point(c)
 	_north(c)
 	_downtown(c)
@@ -76,8 +76,8 @@ static func _point(c: City) -> void:
 	c._landmark("Dippy", Vector3(-352, 0.15, -20), Vector2(5, 18), 1.0, 0.0)
 	c._landmark("FortBridge", Vector3(-560, -4, 165), Vector2.ZERO)
 	c._landmark("FortBridge", Vector3(-560, -4, -255), Vector2.ZERO)
-	c.box(Rect2(-900, -640, 446, 325), -4.6, 4.7, "granite", Vector2(8, 4), "grass")
-	c.box(Rect2(-900, 235, 446, 400), -4.6, 4.7, "granite", Vector2(8, 4), "grass")
+	c.box(Rect2(-900, -640, 446, 325), -4.6, 4.7, "ashlar", Vector2(8, 4), "grass")
+	c.box(Rect2(-900, 235, 446, 400), -4.6, 4.7, "ashlar", Vector2(8, 4), "grass")
 
 
 static func _north(c: City) -> void:
@@ -107,7 +107,7 @@ static func _south(c: City) -> void:
 	c._landmark("SisterBridge", Vector3(360, 0.15, 165), Vector2.ZERO, 1.16)
 	c.glide("Barge", Vector3(900, -4, 140), Vector3(-700, -4, 140), 210.0, 2.0, true)
 	c._landmark("Furnace", Vector3(-160, 0.15, 222), Vector2.ZERO)
-	c.box(Rect2(-218, 190, 116, 45), -4.6, 4.7, "granite", Vector2(8, 4), "asphalt")
+	c.box(Rect2(-218, 190, 116, 45), -4.6, 4.7, "ashlar", Vector2(8, 4), "asphalt")
 	c._landmark("MountWash", Vector3(-705, -4, 470), Vector2.ZERO)
 	c._landmark("Incline", Vector3(-665, 0, 440), Vector2.ZERO, 1.0, PI)
 	c.glide("InclineCar", Vector3(-668.4, 2.6, 590), Vector3(-668.4, 92.6, 440), 22.0, 4.0)
