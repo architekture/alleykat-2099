@@ -26,6 +26,8 @@ const HOP_LEAST := 0.38       # metres, for the shortest tap
 const HOP_CUT := 0.05         # seconds it goes on rising once you let go
 const HOP_DROP := 45.0        # m/s2 coming down from a tap. The longer you held on, the gentler
 const HOP_EARLY := 0.08       # a press this long before touchdown still counts
+const RUB := 6.0              # damage a second, leaning on the side of a car
+const RUB_GAP := 0.4          # seconds off it before the next touch is a new bump
 const HOP_COST := 30.0        # balance
 const LAND_TIME := 0.50
 const FRESH := 0.35           # seconds before a bike or a person that has just gone down is in anybody's way
@@ -99,6 +101,7 @@ var crashes := 0
 var taken_by: Bike = null     # who gets the credit for the latest crash
 var _hit_by: Bike = null
 var _hit_at := -INF
+var _rub_at := -INF
 
 var visual := BikeVisual.new()
 var rig := RiderRig.new()
@@ -375,7 +378,10 @@ func _collide(dt: float) -> void:
 					return
 				if rear: car.stunned = maxf(car.stunned, 0.7)
 				vel += n * hit * (0.5 if rear else 1.1)
-				if invuln <= 0.0 and hit > 0.8: hurt(1.5 + hit)
+				var since: float = race.time - _rub_at
+				if invuln <= 0.0 and (since < RUB_GAP or hit > 0.8):      # one bump, then wear for as long as you lean on it
+					hurt(RUB * since if since < RUB_GAP else 1.5 + hit)
+					_rub_at = race.time
 	for o in race.bikes:
 		if o == self: continue
 		var d: Vector2 = pos - o.middle()

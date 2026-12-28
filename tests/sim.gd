@@ -1793,6 +1793,36 @@ func voices() -> void:
 	r._on_event("finish", {}, p)
 	check(p.place == 1 and v.captions.ann[0] in v.lines.ann_win.lines, "announcer on a win: %s" % v.captions.ann[0])
 
+func nudge() -> void:
+	boot()
+	put(Vector2(-134, -1200), Vector2.DOWN, 3, 11.0)
+	var c := car_at(Vector2(0, 0), Vector2.DOWN)
+	r.traffic.set_physics_process(false)
+	var bill := [0.0]
+	p.event.connect(func(kind: String, d: Dictionary) -> void:
+		if kind == "hurt": bill[0] += d.amount)
+	var lean := func(ticks: int, off: float) -> float:       # beside it at the same speed, pushing 2 m/s sideways into it
+		var was: float = bill[0]
+		for i in ticks:
+			c.velocity = Vector2(0, 11.0)
+			p.invuln = 0.0
+			c.pos = p.pos + Vector2(c.hw + Bike.RADIUS * 0.75 - 0.02 + off, 0.0)
+			r.traffic._rebucket()
+			p.vel = Vector2(2.0, 11.0)
+			await get_tree().physics_frame
+		return bill[0] - was
+	await lean.call(30, 3.0)
+	var bump: float = await lean.call(5, 0.0)
+	check(bump > 2.0 and bump < 6.0, "touching a car is one bump (%.1f)" % bump)
+	var rub: float = await lean.call(180, 0.0)
+	check(p.state == Bike.S.RIDE and absf(rub - 3.0 * Bike.RUB) < 2.0, "leaning on it for three seconds more is wear, not a hundred bumps (%.1f)" % rub)
+	await lean.call(60, 3.0)
+	var again: float = await lean.call(5, 0.0)
+	check(again > 2.0 and again < 6.0, "coming back a second later is a new bump (%.1f)" % again)
+	c.queue_free()
+	r.traffic.cars.clear()
+
+
 func drivers() -> void:
 	boot()
 	var quick := Bike.new()

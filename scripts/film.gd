@@ -252,6 +252,9 @@ func _clear_road(behind: float, ahead: float) -> void:
 	if shot == "orbit":
 		var ride := _path(who)
 		paths.append(range(ride.size()).map(func(i: int) -> Vector2: return ride[i] + _round(minf(i * 0.1 / (_long * BAR), 1.0), _rail(_s + who.speed() * i * 0.1)[1])))
+	if shot == "skid":
+		var stand := race.photo(who.stop_to, who.stop_turn)
+		paths.append(range(int(_long * BAR * 10.0) + 1).map(func(_i: int) -> Vector2: return stand))
 	for c in race.traffic.cars.duplicate():
 		if shot.begins_with("pose") and c.pos.distance_to(who.pos) < 130.0:      # nobody drives through the last picture, from any side: it stays up for 5 seconds, behind the logo
 			race.traffic.cars.erase(c)
