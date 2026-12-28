@@ -140,7 +140,7 @@ class Panel_ extends PixelUI:
 		if menu.page == "title":
 			txt("ALLEYKAT", W / 2, 8, PixelUI.HOT, 7, 1, "logo")
 			txt("2099", W / 2 + 204, 68, PixelUI.CYAN, 3, 2, "logo")
-			txt("NO BRAKES. NO MASTERS. ONE U-LOCK.", W / 2, H - 58, PixelUI.INK, 1, 1)
+			big("NO BRAKES. NO MASTERS. ONE U-LOCK.", Vector2(W / 2, H - 56), 1.6, PixelUI.INK, 1, "name", -0.015)
 			if fmod(menu.t, 1.0) < 0.65: txt("PRESS ANY BUTTON", W / 2, H - 42, PixelUI.YEL, 2, 1, "loud")
 			txt("SIXTEEN CITIES  *  ONE GEAR", W / 2, H - 18, PixelUI.DIM, 1, 1)
 			return
@@ -173,7 +173,7 @@ class Panel_ extends PixelUI:
 			var wide := big_width(money, 2.4) + 16
 			var since: float = menu.t - menu.spent[1]
 			var jolt := exp(-since * 7.0)
-			panel(Rect2(W - 8 - wide, 29, wide, 24), Color(0.05, 0.02, 0.10, 0.78), PixelUI.CYAN.lerp(PixelUI.HOT, jolt))
+			draw_rect(Rect2(W - 8 - wide, 28, wide, 26), Color(0.05, 0.02, 0.10, 0.78))
 			big(money, Vector2(W - 16 + sin(since * 80.0) * 3.0 * jolt, 41), 2.4, PixelUI.CYAN.lerp(PixelUI.HOT, jolt), 2)
 			if since < 1.6: big("-" + Shop.cash(menu.spent[0]), Vector2(W - 16, 64 + 5.0 * smoothstep(0.0, 1.6, since)), 2.0 + jolt, Color(PixelUI.HOT, 1.0 - smoothstep(1.1, 1.6, since)), 2, "name", -0.05)
 			if menu.cheats: txt(menu.cheats.hint(menu), W - 10, 57, PixelUI.DIM, 1, 2)

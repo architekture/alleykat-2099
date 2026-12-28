@@ -658,7 +658,7 @@ func payday() -> void:
 	while r.over_time < r.results_at() + Race.PAID: await _wait(1)
 	for k in 14:
 		await snap("payday_%02d" % k)
-		await _wait([11, 4, 8, 3, 5, 12, 12, 12, 28, 22, 12, 30, 44, 1][k])
+		await _wait([7, 4, 4, 2, 4, 6, 8, 8, 10, 8, 10, 14, 14, 1][k])
 	r.queue_free()
 	await _wait(3)
 	Save.mine.money = 1240

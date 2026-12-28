@@ -4,6 +4,7 @@
 The number also lives in `project.godot` (`config/version`), and each version from 0.2.9 on has a git tag. Earlier ones were counted afterwards from the request history and have no save point.
 
 ## 2026-12-28
+- **0.5.4** The payout takes half as long, 1.6 seconds from the first chord to the last clunk, and its sounds are a little brighter. Your cash in the garage lost the bars that boxed it in, and the title screen's motto is in permanent marker
 - **0.5.3** Money you can feel. A podium pays out on two dirty power chords: the amount slams in, swells once and steps aside, and only then does your total rattle up to it. Buying has a sound of its own, a crunch and a clack, the price flies off your cash while it runs down, and not having enough gets a dull thud. The garage is livelier too: city names in permanent marker, the city you picked on a strip of tape, HELLO MY NAME IS for the rider, price tags on tape, the loud font on the tabs and buttons, and bars that slide instead of jump. Subtitles no longer land on top of the results
 
 ## 2026-12-27

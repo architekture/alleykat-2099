@@ -6,8 +6,8 @@ from dsp import SR, t_, env, hz, lp, hp, bp, string
 OUT = sys.argv[1] if len(sys.argv) > 1 else dsp.OUT
 R = np.random.default_rng(2099)
 noise = lambda d: R.uniform(-1, 1, int(SR * d))
-HITS = (.15, .36)                # when the two chords of "paid" land, and
-COUNT = 1.2                      # how long "count" rattles before it locks: scripts/hud.gd moves the numbers to both
+HITS = (.08, .24)                # when the two chords of "paid" land, and
+COUNT = .6                       # how long "count" rattles before it locks: scripts/hud.gd moves the numbers to both
 
 
 def mix(d, *parts):
@@ -18,10 +18,12 @@ def mix(d, *parts):
     return x
 
 
-def save(name, x, drive, bits=7, peak=.85):
+def save(name, x, drive, bits=7, peak=.85, bright=0.):
+    global R
+    R = np.random.default_rng(2099)              # the next one starts afresh: tuning one leaves the others alone
     x = np.tanh(hp(x, 45) / np.abs(x).max() * drive)
     grit = np.round(np.repeat(x[::2], 2)[:len(x)] * 2 ** bits) / 2 ** bits      # half the samples and hardly any bits, under the clean one
-    x = .55 * x + .45 * grit; x[-200:] *= np.linspace(1, 0, 200); x = np.round(x / np.abs(x).max() * peak * 2047) / 2047
+    x = .55 * x + .45 * grit; x = x + bright * hp(x, 1800); x[-200:] *= np.linspace(1, 0, 200); x = np.round(x / np.abs(x).max() * peak * 2047) / 2047
     with wave.open(os.path.join(OUT, name + ".wav"), "wb") as w:
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((x * 32767).astype("<i2").tobytes())
 
@@ -53,13 +55,13 @@ pop = env(bp(noise(.09), 500, 5200), 70) + .9 * drop(900, 210, .09, 45)       # 
 latch = env(bp(noise(.07), 900, 6500), 90) + .5 * metal((740, 1130, 1790), .07, 60)
 
 a, b = HITS
-save("paid", mix(1.75, (0, .7, scrape(a, 700, 5200, 130)),
+save("paid", mix(1.2, (0, .7, scrape(a, 700, 5200, 130)),
     (a, 1.1, kick), (a, .7, snare), (a, 1.0, chord(38, b - a - .03)),
-    (b, 1.4, kick), (b, .9, snare), (b, .45, crash), (b, 1.1, chord(40, 1.35)), (b, .6, chord(28, .9)), (b, .35, metal((410, 655, 930, 1480), .5, 12))), 2.6)
+    (b, 1.4, kick), (b, .9, snare), (b, .45, crash), (b, 1.1, chord(40, .94)), (b, .6, chord(28, .7)), (b, .35, metal((410, 655, 930, 1480), .5, 12))), 2.6, bright=.5)
 
-ticks = np.cumsum(np.concatenate([[0], np.linspace(.075, .038, 13), np.linspace(.040, .085, 9)])); ticks *= (COUNT - .09) / ticks[-1]
+ticks = np.cumsum(np.concatenate([[0], np.linspace(.06, .04, 6), np.linspace(.042, .07, 5)])); ticks *= (COUNT - .09) / ticks[-1]
 save("count", mix(COUNT + .5, *[(s, .55 + .15 * (i % 2), mix(.06, (0, 1.6, env(bp(noise(.05), 900, 5200), 85)), (0, .6, metal((1240 + 160 * (i % 2), 2030), .05, 80)), (0, .5, drop(420 + 60 * (i % 2), 190, .06, 70)))) for i, s in enumerate(ticks)],
-    (COUNT, 1.1, kick), (COUNT, .7, snare), (COUNT, 1.3, latch), (COUNT, .6, metal((330, 520, 870), .3, 22)), (COUNT + .09, 1.3, latch)), 2.4)
+    (COUNT, 1.1, kick), (COUNT, .7, snare), (COUNT, 1.3, latch), (COUNT, .6, metal((330, 520, 870), .3, 22)), (COUNT + .09, 1.3, latch)), 2.4, bright=.5)
 
 save("spend", mix(.8, (0, .5, scrape(.11, 900, 6000, 90)), (.10, 2.2, pop), (.10, .9, kick), (.10, .6, snare), (.10, 1.0, chord(40, .22, True)), (.10, .5, metal((290, 470, 760), .3, 16)),
     (.25, 2.0, latch), (.25, .6, drop(300, 95, .25, 18)), (.33, .6, env(bp(noise(.4), 400, 3000), 14))), 2.8)

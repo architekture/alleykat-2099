@@ -11,8 +11,8 @@ var ui: Panel_
 
 
 class Panel_ extends PixelUI:
-	const HITS := [0.15, 0.36]      # the two chords in paid.wav,
-	const COUNT := 1.2              # and how long count.wav rattles before it locks: both from tools/make_money.py
+	const HITS := [0.08, 0.24]      # the two chords in paid.wav,
+	const COUNT := 0.6              # and how long count.wav rattles before it locks: both from tools/make_money.py
 	var hud: Hud
 	var msg := ""
 	var msg_t := 0.0
@@ -214,22 +214,22 @@ class Panel_ extends PixelUI:
 	## The purse lands on two chords and swells once. Then it steps aside, and your total counts up to it. t: since the sound started.
 	func _payday(won: int, t: float, X: float) -> void:
 		var roll := Race.COUNTS - Race.PAID
-		var aside := smoothstep(roll - 0.35, roll - 0.05, t)
+		var aside := smoothstep(roll - 0.22, roll - 0.02, t)
 		if aside > 0.0:
 			var over := clampf((t - roll) / COUNT, 0.0, 1.0)
 			var lock := exp(-(t - roll - COUNT) * 9.0) if over == 1.0 else 0.0
 			big(Shop.cash(Save.mine.money - won + int(won * over)), Vector2(X + 100, 240), 3.0 + 0.7 * lock, Color(PixelUI.CYAN.lerp(PixelUI.INK, lock), aside), 2)
 		if t < HITS[0]: return
 		var hit: float = HITS[int(t >= HITS[1])]
-		var jolt := exp(-(t - hit) * 13.0)
+		var jolt := exp(-(t - hit) * 18.0)
 		var size_ := 4.2 + 2.0 * jolt
 		if hit == HITS[1]:
-			size_ = 4.9 + 2.0 * jolt + 0.5 * maxf(sin(clampf(t - hit - 0.35, 0.0, 0.5) * TAU), 0.0)
+			size_ = 4.9 + 2.0 * jolt + 0.5 * maxf(sin(clampf((t - hit - 0.18) / 0.36, 0.0, 1.0) * PI), 0.0)
 			var burst := PackedVector2Array()
 			var wide := (1.0 - exp(-(t - hit) * 20.0)) * (1.0 - aside)
 			var beat := int(t * 9.0)                               # redrawn by a nervous hand nine times a second
 			for k in 28: burst.append(Vector2(X, 243) + Vector2(98, 25).lerp(Vector2(76, 19), float(k % 2)) * wide * (1.0 + 0.07 * sin(k * 7.3 + beat * 2.1)) * Vector2.from_angle(TAU * (k + 0.3 * sin(beat * 1.7)) / 28))
-			if wide > 0.05: draw_colored_polygon(burst, PixelUI.HOT)
+			if wide > 0.3: draw_colored_polygon(burst, PixelUI.HOT)
 		var at := Vector2(X, 243).lerp(Vector2(X - 100 + big_width("+" + Shop.cash(won), 3.0) / 2, 240), aside)
 		at += Vector2(sin(t * 91.0), cos(t * 77.0)) * 3.0 * jolt
 		big("+" + Shop.cash(won), at, lerpf(size_, 3.0, aside), PixelUI.YEL.lerp(Color.WHITE, jolt), 1, "loud", -0.06 * (1.0 - aside))

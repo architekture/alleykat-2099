@@ -8,7 +8,7 @@ var traffic := Traffic.new()
 var crowd := Crowd.new()
 var truce := 0.0               # seconds until a rival may swing at you again
 const PAID := 0.5              # seconds after the results: the purse lands,
-const COUNTS := 2.5            # and your total starts counting up to it
+const COUNTS := 1.5            # and your total starts counting up to it
 const PHOTO := Vector3(0.66, 4.5, 1.6)      # the finish: camera angle off the road ahead of you, metres away, metres to the side to leave half the screen for the results
 const SLOT := 6               # riders in front of you on the grid
 const FILES := [0.48, 0.20, 0.76]      # across the road, as a share of our half: 0 is the centre line, 1 the kerb
@@ -333,7 +333,7 @@ func results_at() -> float:
 
 ## While you are being paid the music steps back.
 func paying() -> bool:
-	return purse > 0 and over_time > results_at() + PAID - 0.3 and over_time < results_at() + COUNTS + 1.3
+	return purse > 0 and over_time > results_at() + PAID - 0.3 and over_time < results_at() + COUNTS + 0.8
 
 
 func _finish_race() -> void:
