@@ -77,8 +77,7 @@ class Overlay extends PixelUI:
 			var slam := maxf(0.0, 1.0 - (t - Film.LOGO) * 9.0)
 			txt("ALLEYKAT", W / 2, 84 - slam * 40, PixelUI.HOT, 9, 1, "logo")
 			txt("2099", W / 2 + 212, 156 + slam * 60, PixelUI.CYAN, 5, 2, "logo")
-			txt("NO BRAKES. NO MASTERS. ONE U-LOCK.", W / 2, 222, PixelUI.INK, 1, 1)
-			if slam > 0.0: draw_rect(Rect2(0, 0, W, H), Color(1, 1, 1, slam * 0.8))
+			if slam == 0.0: txt("NO BRAKES. NO MASTERS. ONE U-LOCK.", W / 2, 222, PixelUI.INK, 1, 1)
 			return
 		for y in [0.0, H - 22]: draw_rect(Rect2(0, y, W, 22), Color.BLACK)
 		if film.shot in Film.GOPRO:
