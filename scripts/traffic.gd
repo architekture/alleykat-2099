@@ -4,7 +4,11 @@ class_name Traffic extends Node3D
 
 const KINDS := {"Sedan": [0.95, 2.25, 19.5], "Pickup": [1.02, 2.75, 19.5], "Robotaxi": [0.92, 1.95, 18.5], "Van": [1.08, 2.8, 18.5], "Bus": [1.30, 5.85, 17.5]}      # half width, half length, cruise m/s
 const MIX := ["Sedan", "Sedan", "Sedan", "Pickup", "Pickup", "Robotaxi", "Robotaxi", "Van", "Bus", "Bus"]
-const PAINT := ["d84a3a", "3a6ad8", "e8e4dc", "38383e", "7a9a5a", "c8a03a", "8a4a9a", "5ab0b8"]
+## The states a car can be in: just washed, a normal week (two of them), a normal decade (two): endings of its paint, its wheels, and what may be behind its glass.
+const STATE := [["_new", "_new", ["", "_two"]], ["", "", ["", "_two", "_dog"]], ["_b", "", ["", "_two", "_dog"]], ["_old", "_old", ["_old"]], ["_old_b", "_old", ["_old"]]]
+const BUSES := [Color(1.1, 1.1, 1.1), Color.WHITE, Color.WHITE, Color(0.86, 0.79, 0.7), Color(0.86, 0.79, 0.7)]      # the same for a bus, which has one coat of paint
+const LOADS := {"Sedan": [Vector3(0, 1.42, 0.35), "LoadBags", "LoadSofa", "LoadLadder"], "Van": [Vector3(0, 2.5, 0.55), "LoadLadder", "LoadBags"]}      # where its roof is, and what may be tied to it
+const PAINT := ["d84a3a", "3a6ad8", "e8e4dc", "4a4a54", "7a9a5a", "c8a03a", "8a4a9a", "5ab0b8"]
 const GREEN := 15.0         # for the axis the player is riding; the cross street gets GREEN_CROSS
 const GREEN_CROSS := 5.0
 const CLEAR := 1.8
@@ -180,6 +184,29 @@ func _seen(p: Vector2) -> bool:
 	return true
 
 
+## A car in the city's own version, about the same size, in any colour and state. how: which entry of STATE, or any.
+static func dressed(kind: String, how := -1) -> MeshInstance3D:
+	var local: Dictionary = CityMap.opt("CARS", {})
+	var object: String = local.get(kind, kind)
+	if how < 0: how = 0 if randf() < 0.2 else (3 + randi() % 2 if randf() < 0.25 else 1 + randi() % 2)
+	var state: Array = STATE[how]
+	var swap: Dictionary = CityMap.level.BUS.duplicate()
+	var mesh := Psx.mesh(CityMap.city if local.has(kind) else "vehicles", object)
+	for i in mesh.get_surface_count():
+		var id: String = mesh.surface_get_material(i).resource_name
+		var bare := id.get_slice("#", 0)
+		if bare in ["carpaint", "carwheel"]: swap[id] = id.replace(bare, bare + state[0 if bare == "carpaint" else 1])
+	swap["carglass"] = "carglass" + ("_none" if object == "Robotaxi" else state[2][randi() % state[2].size()])
+	if randf() < 0.7: swap["ad_0"] = "vansign_%d%s" % [randi() % 6, "_t" if how > 2 or randf() < 0.3 else ""]
+	var mi := Psx.neon(Psx.part(CityMap.city if local.has(kind) else "vehicles", object, swap, {"carpaint": Color(PAINT[randi() % PAINT.size()]), "bus_side": BUSES[how], "bus_front": BUSES[how]}))
+	if LOADS.has(object) and randf() < 0.25:
+		var load_: Array = LOADS[object]
+		var tied := Psx.part("vehicles", load_[randi() % (load_.size() - 1) + 1])
+		tied.position = load_[0]
+		mi.add_child(tied)
+	return mi
+
+
 func _make(kind: String) -> Car:
 	var c := Car.new()
 	var k: Array = KINDS[kind]
@@ -189,8 +216,7 @@ func _make(kind: String) -> Car:
 	c.cruise = k[2] * randf_range(0.93, 1.12)
 	c.rude = randf() < get_parent().rules.rude
 	c.spd = c.cruise
-	var local: Dictionary = CityMap.opt("CARS", {})          # the city's own version of a vehicle, about the same size
-	c.add_child(Psx.neon(Psx.part(CityMap.city if local.has(kind) else "vehicles", local.get(kind, kind), CityMap.level.BUS, {"carpaint": Color(PAINT[randi() % PAINT.size()])})))
+	c.add_child(dressed(kind))
 	c.add_child(Psx.blob(Vector2(c.hw * 2.6, c.hl * 2.4)))
 	c.physics_interpolation_mode = PHYSICS_INTERPOLATION_MODE_ON
 	add_child(c)

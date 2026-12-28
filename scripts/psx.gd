@@ -1,9 +1,9 @@
 class_name Psx
 ## Turns "<texture>" / "<texture>#rrggbb" material names from Blender into PS1-shaded materials.
 
-const CUTOUT := ["leaves", "paloverde", "frond", "patch", "carwheel", "bat", "cypress", "euc", "gg_rail", "gg_truss", "lattice", "geodesic", "bare", "fir", "fir_wet", "sakura", "tank", "jersey", "jersey_arm", "stripes", "jacaranda", "maple", "pinheiro", "washing", "ginkgo", "bananaleaf", "flametree", "rustleaf", "papel", "fro_fuzz", "fro_fuzz_pale", "blood_splat", "blood_drip"]
+const CUTOUT := ["leaves", "paloverde", "frond", "patch", "bat", "cypress", "euc", "gg_rail", "gg_truss", "lattice", "geodesic", "bare", "fir", "fir_wet", "sakura", "tank", "jersey", "jersey_arm", "stripes", "jacaranda", "maple", "pinheiro", "washing", "ginkgo", "bananaleaf", "flametree", "rustleaf", "papel", "fro_fuzz", "fro_fuzz_pale", "blood_splat", "blood_drip"]
 const COATS := {"satin": [0.5, 0.0, 0.0], "oil": [0.9, 0.75, 0.0], "pearl": [0.7, 0.7, 0.5]}      # lacquered paint, by how its texture begins: polish, film and flake, see psx.gdshaderinc
-const CUTOUTS := ["spokes", "ring_", "cover_", "throw_", "mural_", "gable_"]      # every texture that begins like this
+const CUTOUTS := ["spokes", "ring_", "cover_", "throw_", "carwheel", "mural_", "gable_"]      # every texture that begins like this
 const DIRTY := {"f_": 1.0, "b_": 1.0, "s_": 0.8, "attic": 1.0, "zinc": 1.0, "roof": 1.0, "ashlar": 1.0, "mural": 0.7, "gable": 0.7, "throw": 0.7, "hoard": 0.7, "sidewalk": 0.6, "curb": 0.6}      # what stands still outside, by how its texture begins: how much of the city's grime it takes
 const OLD := ["castello", "catmex", "flinders", "sansiro", "toros", "redsteps", "arctriomf", "basilica", "catedral", "colonnade", "colpatria", "comercio", "empire", "garnier", "galleria", "gatestone", "gothic", "istiqlal", "moorstone", "notredame", "pkin", "sagrada", "santajusta", "schist", "tezontle", "unam", "nativity", "oldmain", "zamek", "pedrera", "chrysler", "theatre", "flatiron", "duomo", "casaazul", "bosco", "mosaic", "batllo", "terraces", "ferry", "beton", "mcg", "wisma", "narodowy", "fedsq", "towershaft", "tinroof", "millrust", "corten", "kccdome", "grille", "pompidou", "tileroof", "kawara", "granite"]      # landmarks and roofs, the same way: all of it
 static var _mats := {}
@@ -33,6 +33,7 @@ static func mat(id: String, tint := Color.WHITE) -> ShaderMaterial:
 		m.set_shader_parameter("grimemap", load("res://assets/textures/grimemap.png"))
 		m.set_shader_parameter("dirty", dirt)
 	m.set_shader_parameter("tint", tint * (Color(parts[1]) if parts.size() > 1 else Color.WHITE))
+	if parts[0].begins_with("carpaint"): m.set_shader_parameter("painted", true)
 	m.set_shader_parameter("cutout", parts[0] in CUTOUT or CUTOUTS.any(func(k: String) -> bool: return parts[0].begins_with(k)) or parts[0].get_slice("_", 0) in ["tank", "cut", "cargo", "run"] and "_" in parts[0])
 	_mats[key] = m
 	return m
@@ -90,15 +91,19 @@ static func has(model: String, object: String) -> bool:
 	return _scenes[model].has(object)
 
 
+static func mesh(model: String, object: String) -> Mesh:
+	if not _scenes.has(model): _load(model)
+	return _scenes[model][object]
+
+
 ## Fresh MeshInstance3D for one named object of a .glb. `swap` maps material name -> replacement, `tints` name -> Color.
 static func part(model: String, object: String, swap := {}, tints := {}) -> MeshInstance3D:
-	if not _scenes.has(model): _load(model)
-	var mesh: Mesh = _scenes[model][object]
+	var shape := mesh(model, object)
 	var mi := MeshInstance3D.new()
 	mi.name = object
-	mi.mesh = mesh
-	for i in mesh.get_surface_count():
-		var id: String = mesh.surface_get_material(i).resource_name
+	mi.mesh = shape
+	for i in shape.get_surface_count():
+		var id: String = shape.surface_get_material(i).resource_name
 		mi.set_surface_override_material(i, mat(swap.get(id, id), tints.get(id, Color.WHITE)))
 	return mi
 

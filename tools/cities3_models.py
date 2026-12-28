@@ -5,7 +5,7 @@ import random
 from math import sin, cos, pi, tau, radians
 from mathutils import Matrix, Vector
 from meshlib import Mesh, reset, export, dome, wall, block, columns
-from cities_models import N, RED, AMBER, WHITE, shift, gable, pyramid, cone, sphere, sign, clocks, girders, truss, ferris, cards, vault, arch_front, figure, hill, coach, tyres, car_skin
+from cities_models import N, RED, AMBER, WHITE, shift, gable, pyramid, cone, sphere, sign, clocks, girders, truss, ferris, cards, vault, arch_front, figure, hill, coach, tyres, car_skin, minibus
 from cities2_models import spin, window, tree, small_car
 
 
@@ -196,6 +196,7 @@ def kigali():
             for k in range(6): a = tau * k / 6 + q.uniform(0, .6); c, s = cos(a), sin(a); L = q.uniform(1.8, 2.5); w = .55; p, r = (x + c * L * .55, y + s * L * .55, H * .62 + L * .62), (x + c * L, y + s * L, H * .62 + L * .3); [m.quad((e[0] + s * w, e[1] - c * w, e[2]), (e[0] - s * w, e[1] + c * w, e[2]), (f[0] - s * w, f[1] + c * w, f[2]), (f[0] + s * w, f[1] - c * w, f[2]), "bananaleaf", (0, j * .5, 1, .5), double=True) for j, (e, f) in enumerate((((x, y, H * .6), p), (p, r)))]
             i == 0 and m.loft([(H * .4, .1, .1), (H * .5, .3, .3), (H * .6, .24, .24)], N + "a8c03a", 7)
         m.build("Banana%d" % v)
+    m = Mesh(); minibus(m, 1.95, .9, 1.96, "carpaint#f4f4ee", "carpaint#f4f4ee", (-1.15, 1.2), N + "2a8ad8", .3); m.box((0, 1.6, 2.0), (.8, .3, .14), "headlight#ffe83a"); m.build("Twegerane")
     m = Mesh(); pine(m, 0, 0, 7.4, 8.4, seed=9); m.build("Umunyinya"); m = Mesh(); tree(m, "bark", "flametree", 5.6, 6, 5, 3); m.build("FlameTree")
     m = Mesh(); block(m, 0, 0, 4.6, 3, -1, 2.7, N + "f4f8f8", None, 6, 4); m.box((0, -1.52, .5), (4.6, .06, 1), N + "2a7ab0"); m.quad((-1.7, -1.56, 1.05), (.6, -1.56, 1.05), (.6, -1.56, 2.2), (-1.7, -1.56, 2.2), AMBER); m.quad((1, -1.56, 0), (1.9, -1.56, 0), (1.9, -1.56, 2.2), (1, -1.56, 2.2), N + "1c4a7a"); m.quad((-2.5, -2.9, 2.5), (2.5, -2.9, 2.5), (2.5, 1.7, 3.2), (-2.5, 1.7, 3.2), T, (0, 0, 1.2, 1), double=True); sign(m, 0, -2.4, 3.3, 3.4, .85, "milkbar")
     [(m.tube((x, -2.1, 0), (x, -2.1, .55), .2, "metal#d8e0e4", .16, 8), m.tube((x, -2.1, .55), (x, -2.1, .72), .1, "metal#d8e0e4", .13, 8, caps=True)) for x in (-2, -1.5)]; m.build("MilkBar")

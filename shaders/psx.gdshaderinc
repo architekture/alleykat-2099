@@ -6,6 +6,7 @@ uniform sampler2D tex : source_color, filter_nearest, repeat_enable;            
 uniform sampler2D tex_far : source_color, filter_linear_mipmap_anisotropic, repeat_enable;       // same picture, once texels are smaller than pixels
 uniform vec4 tint : source_color = vec4(1.0);
 uniform bool cutout = false;
+uniform bool painted = false;    // alpha is how much of a texel takes the tint instead: car paint does, the rust on it does not
 uniform float affine = 0.22;
 uniform float glow = 1.15;
 uniform float pull = 0.0;        // decals: move this fraction toward the camera. Same place on screen, but wins the depth test
@@ -54,7 +55,8 @@ void fragment() {
 	vec3 m = texture(mask, uv).rgb;
 	vec3 c = mix(t.rgb * mix(tint.rgb, vec3(1.0), m.g), dye.rgb * m.b * 1.25, m.r) * COLOR.rgb;
 #else
-	vec3 c = t.rgb * tint.rgb * COLOR.rgb;
+	vec3 c = t.rgb * mix(vec3(1.0), tint.rgb, painted ? t.a : 1.0) * COLOR.rgb;
+	if (painted) t.a = 1.0;
 #endif
 	if (dirty > 0.0) c *= mix(vec3(1.0), vec3(1.0, 0.97, 0.90) - 2.0 * grime * texture(grimemap, place).r, dirty * (cutout ? 1.0 : t.a));      // light stays clean
 #ifdef SHINY

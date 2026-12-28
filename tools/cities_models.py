@@ -103,12 +103,45 @@ def car_skin(m, wheels, z0, z1, side="saloon"):
         if mat not in ("carpaint", "carglass"): continue
         P = [Vector(m.v[i]) for i in f]; n = sum(((P[i] - P[0]).cross(P[i + 1] - P[0]) for i in range(1, len(P) - 1)), Vector()).normalized(); aside = abs(n.x) > max(abs(n.y), abs(n.z) * .7)
         if mat == "carglass":
-            m.uv[k] = [((u % 1.0001) * .5 + (.5 if aside else 0), v) for u, v in m.uv[k]]; continue
+            m.uv[k] = [((1 if aside else 0 if n.y > 0 else 2) / 3 + (1 - u % 1.0001 if aside and n.x < 0 else u % 1.0001) / 3, v) for u, v in m.uv[k]]; continue
         along = [clip(.5 + (p.y - mid) / half * .3) for p in P]; up = [clip((p.z - z0) / (z1 - z0), .03, .93) for p in P]; across = [clip(.5 + p.x / w * .5) for p in P]
-        if n.z < -.6: m.uv[k] = [(.2, 1 - (row * 48 + 40) / 256)] * len(P)
-        elif aside: m.uv[k] = [(u, 1 - (row + 1 - v) * 48 / 256) for u, v in zip(along, up)]
-        elif n.z > .6: m.uv[k] = [(u * .5, v * .25) for u, v in zip(along, across)]
-        else: m.uv[k] = [((.5 if n.y > 0 else .75) + u * .25, v * .25) for u, v in zip(across, up)]
+        if n.z < -.6: m.uv[k] = [(.2, 1 - (row * 48 + 45) / 448)] * len(P)
+        elif aside: m.uv[k] = [(u, 1 - (row + (4 if n.x < 0 else 0) + 1 - v) * 48 / 448) for u, v in zip(along, up)]
+        elif n.z > .6: m.uv[k] = [(u * .5, v / 7) for u, v in zip(along, across)]
+        else: m.uv[k] = [((.5 if n.y > 0 else .75) + u * .25, v / 7) for u, v in zip(across, up)]
+PLAIN = (.17, .04, .3, .1)             # a patch of "carpaint" with nothing on it
+RUBBER = N + "17171c"
+def hull(m, slices, mats):
+    """A body with six sides, nose to tail. slices: y, then half width and height of the sill, the waist and the shoulder; mats: under, below the waist, above it, on top"""
+    L = [[(-a, y, za), (a, y, za), (b, y, zb), (c, y, zc), (-c, y, zc), (-b, y, zb)] for y, a, za, b, zb, c, zc in slices]; side = (mats[0], mats[1], mats[2], mats[3], mats[2], mats[1])
+    for a, b in zip(L, L[1:]): [m.quad(a[(i + 1) % 6], a[i], b[i], b[(i + 1) % 6], side[i]) for i in range(6)]
+    for q, f in ((L[0], 1), (L[-1], -1)):
+        for ids, mat in (((0, 1, 2, 5), mats[1]), ((5, 2, 3, 4), mats[2])): m.face([q[i] for i in ids][::f], [(0, 0)] * 4, mat)
+def greenhouse(m, pts, w0, w1, belt, mats, paint, posts=()):
+    """The top half of an old car: pts is its outline from the tail (y, z); mats: what each stretch of that is made of; the sides are glass, with posts at those y"""
+    high = max(z for _, z in pts); w = lambda z: w0 + (w1 - w0) * (z - belt) / (high - belt); y0, y1 = pts[0][0], pts[-1][0]; u = lambda y: (y - y0) / (y1 - y0)
+    for ((ya, za), (yb, zb)), mat in zip(zip(pts, pts[1:]), mats):
+        m.quad(*(((-w(za), ya, za), (w(za), ya, za), (w(zb), yb, zb), (-w(zb), yb, zb)) if mat != "carglass" or yb < 0 else ((w(zb), yb, zb), (-w(zb), yb, zb), (-w(za), ya, za), (w(za), ya, za))), mat)
+        for s in (-1, 1): q = [(s * w0, ya, belt), (s * w0, yb, belt), (s * w(zb), yb, zb), (s * w(za), ya, za)]; t = [(u(ya), .06), (u(yb), .06), (u(yb), .06 + .88 * (zb - belt) / (high - belt)), (u(ya), .06 + .88 * (za - belt) / (high - belt))]; t = t if s > 0 else [(1 - a, b) for a, b in t]; m.face(q[::s], t[::s], "carglass")
+    for y in posts:
+        z = next(za + (zb - za) * (y - ya) / (yb - ya) for (ya, za), (yb, zb) in zip(pts, pts[1:]) if ya <= y <= yb)
+        for s in (-1, 1): q = [(s * (w0 + .012), y - .04, belt), (s * (w0 + .012), y + .04, belt), (s * (w(z) + .012), y + .04, z), (s * (w(z) + .012), y - .04, z)]; m.face(q[::s], [(.2, .06)] * 4, paint)
+def fender(m, s, y, r, x0, x1, paint, z=.31, flat=1.0):
+    """A round one, over one wheel"""
+    n = 6; P = [(y - cos(pi * i / n) * r * flat, z - .06 + sin(pi * i / n) * r) for i in range(n + 1)]; I = [(y - cos(pi * i / n) * r * .74 * flat, z - .06 + sin(pi * i / n) * r * .74) for i in range(n + 1)]
+    for i in range(n): a, b, c, d = P[i], P[i + 1], I[i + 1], I[i]; q = [(s * x0, *a), (s * x1, *a), (s * x1, *b), (s * x0, *b)]; m.face(q[::s], [(PLAIN[0], .05), (PLAIN[2], .05), (PLAIN[2], .1), (PLAIN[0], .1)], paint); q = [(s * x1, *d), (s * x1, *c), (s * x1, *b), (s * x1, *a)]; m.face(q[::s], [(PLAIN[0], .05), (PLAIN[2], .05), (PLAIN[2], .1), (PLAIN[0], .1)], paint)
+def round_lamp(m, x, y, z, r=.13): m.tube((x, y - .16, z), (x, y, z), r * .8, "metal", r, n=8); m.tube((x, y, z), (x, y + .02, z), r * .84, "carlight", n=8, caps=True)
+def minibus(m, l, w, h, upper, lower, wheels, stripe=None, r=.34):
+    """Sixteen seats, thirty people. l, w: half length and half width"""
+    z = .34 + (h - .34) * .4; hull(m, [(-l, w * .93, .42, w * .97, z, w * .84, h * .95), (-l + .12, w * .97, .34, w, z, w * .88, h), (l * .74, w * .97, .34, w, z, w * .88, h), (l * .97, w * .95, .36, w * .97, z, w * .82, h * .92), (l, w * .92, .42, w * .94, z * .96, w * .8, h * .88)], (lower, lower, upper, upper))
+    side = lambda q: w - w * .12 * (q - z) / (h - z) + .012; a, b = z + (h - z) * .16, z + (h - z) * .74
+    for i in range(3):
+        y0, y1 = -l * .9 + i * l * .56, -l * .9 + i * l * .56 + l * .5
+        for s in (-1, 1): q = [(s * side(a), y0, a), (s * side(a), y1, a), (s * side(b), y1, b), (s * side(b), y0, b)]; m.quad(*(q if s > 0 else [q[1], q[0], q[3], q[2]]), "carglass")
+    for y, s in ((l + .012, 1), (-l - .012, -1)): m.quad((s * w * .78, y, a), (-s * w * .78, y, a), (-s * w * .74, y, b), (s * w * .74, y, b), "carglass")
+    if stripe: m.box((0, -.05, z - .12), (w * 2 + .02, l * 1.7, .16), stripe)
+    car_skin(m, wheels, .36, h, "van"); tyres(m, w * 2 - .04, wheels, r); [m.box((0, y, .42), (w * 1.9, .12, .16), RUBBER) for y in (-l - .02, l + .02)]; [m.box((s * w * .68, l + .02, .74), (.28, .06, .2), "carlight") for s in (-1, 1)]; [m.box((s * w * .8, -l - .02, .86), (.16, .06, .28), "taillight") for s in (-1, 1)]; mirrors(m, w * .95, l * .82, a + .1)
+def mirrors(m, x, y, z): [m.box((s * (x + .09), y, z), (.16, .08, .12), RUBBER) for s in (-1, 1)]
 
 # ---------------------------------------------------------------- Montreal
 def montreal():
@@ -342,7 +375,7 @@ def london():
     m = Mesh(); dome(m, [(15, -1), (15, 9)], "f_craft#fff8e8", 16, 14); dome(m, [(16.4, 8.4), (11, 13.4), (10.6, 12), (10.6, 8)], N + "a88a54", 16, 10); m.box((0, 5, 12), (9, 6, 7), "f_craft#fff8e8"); gable(m, 0, 5, 9, 6, 15.5, 3, N + "a88a54", N + "f0e8d8"); m.build("Playhouse")
     m = Mesh(); m.box((0, 0, 1.2), (.92, .92, 2.4), "phonebox"); m.box((0, 0, 2.46), (1.0, 1.0, .16), N + "b81a1c", taper=(.8, .8)); m.build("PhoneBox")
     m = Mesh(); coach(m, 10.9, 2.5, 4.35, "bus_side_ldn", "bus_front_ldn", N + "a81418"); tyres(m, 2.5, (-3.2, 3.4), .5); m.box((0, 5.5, 1.0), (1.9, .1, .3), "headlight"); m.box((0, -5.5, 1.1), (2.1, .1, .3), "taillight"); m.build("DoubleDecker")
-    m = Mesh(); K = "carpaint#2c2c36"; m.box((0, .05, .72), (1.68, 3.8, .82), K, taper=(.97, .97)); m.box((0, -.3, 1.42), (1.5, 2.3, .66), "carglass", taper=(.88, .76)); m.box((0, -.3, 1.78), (1.34, 1.8, .08), K); m.box((0, .35, 1.88), (.62, .16, .16), "headlight#ffb020"); car_skin(m, (-1.15, 1.25), .31, 1.13); tyres(m, 1.7, (-1.15, 1.25), .32); [m.box((s * .6, 1.95, .72), (.26, .06, .22), "carlight") for s in (-1, 1)]; [m.box((s * .66, -1.86, .8), (.2, .06, .22), "taillight") for s in (-1, 1)]; m.box((0, 1.95, .72), (.6, .05, .4), "grille"); m.build("BlackCab")
+    m = Mesh(); K = "carpaint#2c2c36"; m.box((0, .05, .72), (1.68, 3.8, .82), K, taper=(.97, .97)); m.box((0, -.3, 1.42), (1.5, 2.3, .66), "carglass", taper=(.88, .76)); m.box((0, -.3, 1.78), (1.34, 1.8, .08), K); m.box((0, .35, 1.88), (.62, .16, .16), "headlight#ffb020"); car_skin(m, (-1.15, 1.25), .31, 1.13); mirrors(m, .8, .78, 1.2); [m.box((0, y, .42), (1.62, .1, .12), "metal") for y in (-1.9, 2.0)]; tyres(m, 1.7, (-1.15, 1.25), .32); [m.box((s * .6, 1.95, .72), (.26, .06, .22), "carlight") for s in (-1, 1)]; [m.box((s * .66, -1.86, .8), (.2, .06, .22), "taillight") for s in (-1, 1)]; m.box((0, 1.95, .72), (.6, .05, .4), "grille"); m.build("BlackCab")
     export("london")
 
 # ---------------------------------------------------------------- Milan

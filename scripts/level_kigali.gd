@@ -14,6 +14,7 @@ const LIT := 2000.0
 const ROADS := {"RAIL": "setts_lava"}
 const TREES := ["Banana0", "FlameTree", "Banana1", "FlameTree", "FruitStand"]
 const BUS := {"bus_side": "bus_side_kgl", "bus_front": "bus_front_kgl", "ad_0": "ad_34"}
+const CARS := {"Robotaxi": "Twegerane"}
 const ART := {
 	"upper": {"town": ["f_newglass", "f_painted", "f_newglass", "f_concreto"], "market": ["f_painted", "f_painted", "f_clay"], "hood": ["f_clay", "f_painted", "f_clay"]},
 	"shop": {"town": ["s_lobby", "s_kig2", "s_kig5", "s_kig1"], "market": ["s_kig6", "s_kig4", "s_kig5", "s_kig1", "s_kig3"], "hood": ["s_kig3", "s_kig4", "s_kig2", "s_kig6"]},

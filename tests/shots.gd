@@ -1305,7 +1305,9 @@ func cars() -> void:
 		CityMap.load_level(CityMap.LEVELS.find(l))
 		var local: Dictionary = CityMap.opt("CARS", {})
 		for kind in Traffic.KINDS:
-			if local.has(kind) or l == "austin" or kind == "Bus": all.append(Psx.neon(Psx.part(CityMap.city if local.has(kind) else "vehicles", local.get(kind, kind), CityMap.level.BUS, {"carpaint": Color(Traffic.PAINT[all.size() % 8])})))
+			if local.has(kind) or l == "austin" or kind == "Bus": all.append(Traffic.dressed(kind, all.size() % 5))
+	CityMap.load_level(0)
+	for kind in ["Sedan", "Pickup", "Van"]: for how in Traffic.STATE.size(): all.append(Traffic.dressed(kind, how))
 	for i in all.size():
 		all[i].position.x = i * 40.0
 		root.add_child(all[i])

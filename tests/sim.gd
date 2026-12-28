@@ -3311,3 +3311,29 @@ func _in_the_way(box: AABB, hull: AABB, way: Vector3) -> bool:
 		first = maxf(first, minf(s / way[k], e / way[k]))
 		last = minf(last, maxf(s / way[k], e / way[k]))
 	return first <= last
+
+
+## Every vehicle of every city, in every state it can be in, has all of its pictures; and the washed and the wrecked are the few.
+func states() -> void:
+	var gone := {}
+	for l in CityMap.LEVELS.size():
+		CityMap.load_level(l)
+		for kind in Traffic.KINDS: for how in Traffic.STATE.size(): for again in 8:
+			var car := Traffic.dressed(kind, how)
+			for m: MeshInstance3D in [car] + car.get_children(): for i in m.mesh.get_surface_count():
+				var skin: ShaderMaterial = m.get_surface_override_material(i)
+				if skin.get_shader_parameter("tex") == null: gone["%s %s: %s" % [CityMap.LEVELS[l], kind, m.mesh.surface_get_material(i).resource_name]] = true
+			car.free()
+	check(gone.is_empty(), "every car has its paint, glass and wheels %s" % [gone.keys()])
+	CityMap.load_level(0)
+	var seen := {}
+	for k in 2000:
+		var car := Traffic.dressed("Sedan")
+		for i in car.mesh.get_surface_count():
+			if car.mesh.surface_get_material(i).resource_name != "carpaint": continue
+			var id: String = car.get_surface_override_material(i).get_shader_parameter("tex").resource_path.get_file()
+			seen[id] = seen.get(id, 0) + 1
+		car.free()
+	var clean: int = seen.get("carpaint_new.png", 0)
+	var rough: int = seen.get("carpaint_old.png", 0) + seen.get("carpaint_old_b.png", 0)
+	check(absi(clean - 400) < 90 and absi(rough - 400) < 90, "one in five just washed (%d of 2000), one in five a wreck (%d), the rest in between" % [clean, rough])

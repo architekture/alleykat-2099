@@ -279,17 +279,22 @@ def vehicles():
             j = (i + 1) % 4; a = Vector(b[i]).lerp(Vector(b[j]), .5); c = Vector(t[i]).lerp(Vector(t[j]), .5); d = Vector((.012 if i == 1 else -.012, 0, 0)); e = Vector((0, .05 if i == 1 else -.05, 0))
             m.quad(a - e + d, a + e + d, c + e + d, c - e + d, roof)
     m = Mesh(); body(m, [(-2.2, .32, .82), (-2.1, .22, .92), (-1.2, .2, .95), (.9, .2, .92), (2.0, .22, .78), (2.2, .32, .66)], 1.84, "carpaint"); cabin(m, -1.75, 1.05, .92, 1.42, 1.6, "carpaint")
-    wheels(m, 1.84, (-1.35, 1.35)); lights(m, 1.84, 2.2, -2.2, .62); m.quad((.4, 2.21, .36), (-.4, 2.21, .36), (-.4, 2.21, .56), (.4, 2.21, .56), "grille"); glow(m, 1.5, 3.6, "38e8ff"); cities_models.car_skin(m, (-1.35, 1.35), .2, .95); m.build("Sedan")
+    wheels(m, 1.84, (-1.35, 1.35)); lights(m, 1.84, 2.2, -2.2, .62); m.quad((.4, 2.215, .42), (-.4, 2.215, .42), (-.4, 2.215, .6), (.4, 2.215, .6), "grille"); glow(m, 1.5, 3.6, "38e8ff"); cities_models.car_skin(m, (-1.35, 1.35), .2, .95); cities_models.mirrors(m, .84, .72, .98); [m.box((0, y, .33), (1.7, .1, .14), "noise#141416") for y in (-2.2, 2.2)]; m.build("Sedan")
     m = Mesh(); body(m, [(-2.7, .45, 1.02), (-2.6, .4, 1.08), (.2, .4, 1.1), (1.2, .4, 1.12), (2.5, .4, 1.06), (2.7, .45, .98)], 2.0, "carpaint", .96); cabin(m, -.75, 1.35, 1.1, 1.85, 1.85, "carpaint", .5, .12)
     m.quad((-.82, -2.55, 1.095), (.82, -2.55, 1.095), (.82, -.85, 1.115), (-.82, -.85, 1.115), "noise#1c1c20"); m.box((-.3, -1.6, 1.24), (.8, 1.0, .3), "foodtruck", (.8, .5, 1, .9)); m.box((.45, -2.0, 1.2), (.4, .5, .22), "noise#c2271f")
-    wheels(m, 2.0, (-1.7, 1.75), .41); lights(m, 2.0, 2.7, -2.7, .82, (.4, .22)); m.quad((.55, 2.72, .52), (-.55, 2.72, .52), (-.55, 2.72, .92), (.55, 2.72, .92), "grille"); glow(m, 1.6, 4.4, "ff8a3a"); cities_models.car_skin(m, (-1.7, 1.75), .4, 1.12, "pickup"); m.build("Pickup")
+    wheels(m, 2.0, (-1.7, 1.75), .41); lights(m, 2.0, 2.7, -2.7, .82, (.4, .22)); m.quad((.55, 2.72, .52), (-.55, 2.72, .52), (-.55, 2.72, .92), (.55, 2.72, .92), "grille"); glow(m, 1.6, 4.4, "ff8a3a"); cities_models.car_skin(m, (-1.7, 1.75), .4, 1.12, "pickup"); cities_models.mirrors(m, .94, .95, 1.2); [m.box((0, y, .52), (1.9, .12, .16), "noise#141416") for y in (-2.7, 2.7)]; m.build("Pickup")
     m = Mesh(); body(m, [(-1.9, .35, 1.0), (-1.75, .22, 1.2), (1.4, .22, 1.2), (1.9, .35, .85)], 1.8, "carpaint", .97); cabin(m, -1.75, 1.7, 1.18, 1.78, 1.72, "carpaint", .75, .4)
     m.box((0, -.1, 1.88), (.8, .22, .2), "sign_10", mats={"+x": "headlight#ffe83a", "-x": "headlight#ffe83a", "+z": "noise#202020", "-z": "noise#202020"})
-    wheels(m, 1.8, (-1.2, 1.2), .3); lights(m, 1.8, 1.9, -1.9, .68, (.5, .07)); glow(m, 1.5, 3.2, "a8ff48"); cities_models.car_skin(m, (-1.2, 1.2), .22, 1.2, "hatch"); m.build("Robotaxi")
+    wheels(m, 1.8, (-1.2, 1.2), .3); lights(m, 1.8, 1.9, -1.9, .68, (.5, .07)); glow(m, 1.5, 3.2, "a8ff48"); cities_models.car_skin(m, (-1.2, 1.2), .22, 1.2, "hatch"); cities_models.mirrors(m, .84, 1.1, 1.24); m.build("Robotaxi")
     m = Mesh(); m.box((0, -.55, 1.45), (2.15, 4.1, 2.1), "carpaint", mats={"-z": "noise#202020"}); body(m, [(1.5, .4, 1.5), (2.55, .4, 1.35), (2.75, .45, 1.0)], 2.05, "carpaint", .96); cabin(m, 1.45, 2.6, 1.42, 2.25, 1.95, "carpaint", .55, 0)
-    m.box((1.082, -.55, 1.6), (.012, 2.4, 1.2), "ad_0"); m.box((-1.082, -.55, 1.6), (.012, 2.4, 1.2), "ad_50"); wheels(m, 2.1, (-1.75, 1.8), .38); lights(m, 2.05, 2.75, -2.6, .75); glow(m, 1.6, 4.4, "ff5ac8"); cities_models.car_skin(m, (-1.75, 1.8), .4, 2.5, "van"); m.build("Van")
+    m.box((1.082, -.55, 1.6), (.012, 2.4, 1.2), "ad_0"); m.box((-1.082, -.55, 1.6), (.012, 2.4, 1.2), "ad_0"); wheels(m, 2.1, (-1.75, 1.8), .38); lights(m, 2.05, 2.75, -2.6, .75); glow(m, 1.6, 4.4, "ff5ac8"); cities_models.car_skin(m, (-1.75, 1.8), .4, 2.5, "van"); cities_models.mirrors(m, 1.02, 2.2, 1.5); [m.box((0, y, .52), (2.0, .12, .18), "noise#141416") for y in (-2.62, 2.75)]; m.build("Van")
     m = Mesh(); m.box((0, 0, 1.68), (2.55, 11.6, 2.75), "bus_side", mats={"+y": "bus_front", "-y": "bus_front", "+z": "noise#c8ccd0", "-z": "noise#202020"})
     m.box((0, -1.5, 3.15), (1.7, 3.4, .28), "noise#8d9298"); wheels(m, 2.55, (-3.6, 3.7), .5); lights(m, 2.55, 5.8, -5.8, .75, (.3, .2)); glow(m, 2.0, 10, "3a8aff"); m.build("Bus")
+    # what people tie on the roof: origin on the roof
+    def bars(m, w, l): [m.box((0, y, .05), (w, .06, .05), "noise#141416") for y in (-l, l)]
+    m = Mesh(); bars(m, 1.2, .5); m.box((-.2, .1, .22), (.72, .9, .3), "noise#7a4a2a", taper=(.96, .96)); m.box((.34, -.1, .19), (.34, .7, .24), "noise#2a5a7a"); m.box((-.1, 0, .47), (.6, .5, .2), "noise#b8a03a"); m.box((-.2, .1, .23), (.74, .08, .32), "noise#d8d0b8"); m.build("LoadBags")
+    m = Mesh(); bars(m, 1.2, .45); m.box((0, 0, .27), (1.7, .72, .3), "noise#a83a4a"); m.box((0, -.32, .55), (1.7, .2, .5), "noise#a83a4a", taper=(.96, .8)); [m.box((s * .82, .02, .42), (.18, .74, .32), "noise#8a2e3c") for s in (-1, 1)]; [m.box((s * .4, .06, .45), (.72, .5, .1), "noise#c04a5a") for s in (-1, 1)]; m.build("LoadSofa")
+    m = Mesh(); bars(m, 1.5, .9); [m.box((x, 0, .12), (.06, 3.4, .08), "noise#c8a03a") for x in (-.5, -.1)]; [m.box((-.3, -1.5 + k * .42, .12), (.36, .04, .04), "noise#c8a03a") for k in range(8)]; m.tube((.4, -1.6, .16), (.4, 1.6, .16), .1, "noise#d8d4c8", n=6, caps=True); m.build("LoadLadder")
     export("vehicles")
 
 
