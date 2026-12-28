@@ -183,7 +183,7 @@ def moto(m, x, y, coat, two=True):
 def kigali():
     reset(); T = "ironroof"
     m = Mesh(); G = "f_newglass"; m.loft([(-12, 44, 44), (7, 44, 44)], G, 30, (0, 0, 30, 2.4), caps=(False, False)); m.loft([(7, 45.4, 45.4), (8.2, 45.4, 45.4)], N + "f0f0ea", 30, caps=(True, True))                 # the dome everybody can see from every hill
-    dome(m, [(34 * cos(a), 8 + 40 * sin(a)) for a in [pi / 2 * i / 9 for i in range(9)]] + [(1.6, 48)], "kccdome", 30, 6); m.tube((0, 0, 47.6), (0, 0, 50), 2, N + "f0f0ea", n=10, caps=True); m.box((0, 0, 50.6), (.8, .8, .8), AMBER)
+    m.loft([(8 + 40 * sin(a), 34 * cos(a), 34 * cos(a)) for a in [pi / 2 * i / 9 for i in range(9)]] + [(48, 1.6, 1.6)], "kccdome", 30, (0, 0, 5, 1.4)); m.tube((0, 0, 47.6), (0, 0, 50), 2, N + "f0f0ea", n=10, caps=True); m.box((0, 0, 50.6), (.8, .8, .8), AMBER)
     m.box((0, -45, 5.2), (22, 9, .7), N + "f0f0ea"); [m.tube((s * 9.6, -48.6, -.4), (s * 9.6, -48.6, 5), .3, N + "f0f0ea", n=6) for s in (-1, 1)]; [window(m, x, -44.1, 0, 5, 4.2) for x in (-6, 0, 6)]; m.build("Convention")
     m = Mesh(); m.loft([(-9, 44, 34), (3, 44, 34), (6, 46, 36)], "f_newglass", 28, (0, 0, 26, 2), caps=(False, False))                       # the arena: a woven bowl in stripes
     for k in range(5): m.loft([(6 + k * 3.4, 46 + k * .7, 36 + k * .7), (9.4 + k * 3.4, 46.7 + k * .7, 36.7 + k * .7)], N + ("2a9a8a", "e8c83a", "2a6ab0", "e8e8e0", "2a9a8a")[k], 28, caps=(False, False))

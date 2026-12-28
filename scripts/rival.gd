@@ -23,7 +23,8 @@ const ROSTER := [
 	["FLATBUSH GORDON", {"WHO": "gus", "SKIN": "4f3022", "HAIR": "15100e", "FRAME": 6, "BARS": 1, "RIMS": 8, "CRANKS": 10, "CHAIN": 7, "TIRES": 8, "TOP": 8, "HEADWEAR": NO_HAT, "BOTTOM": 1, "SHOES": 1, "BAG": 1}, Color(1.0, 0.8, 0.1), 0.98, 0.95, "nyc"],
 	["POLE POSITION", {"WHO": "walker", "SKIN": "e2af8d", "HAIR": "4a2c1c", "FRAME": 9, "BARS": 0, "RIMS": 0, "CRANKS": 6, "CHAIN": 2, "TIRES": 1, "TOP": 36, "HEADWEAR": 4, "BOTTOM": 0, "SHOES": 2, "BAG": 3}, Color(0.95, 0.25, 0.3), 0.95, 0.6, "warsaw"],
 	["LISBON VOYAGE", {"WHO": "odarka", "SKIN": "a8744e", "HAIR": "2a1a14", "FRAME": 4, "BARS": 2, "RIMS": 9, "CRANKS": 2, "CHAIN": 5, "TIRES": 3, "TOP": 35, "HEADWEAR": 13, "BOTTOM": 4, "SHOES": 1, "BAG": 2}, Color(0.35, 0.6, 1.0), 0.97, 0.7, "lisbon"],
-	["STEEL THE SHOW", {"WHO": "walker", "SKIN": "9c6844", "HAIR": "1c1412", "FRAME": 14, "BARS": 0, "RIMS": 3, "CRANKS": 9, "CHAIN": 4, "TIRES": 9, "TOP": 13, "HEADWEAR": 19, "BOTTOM": 1, "SHOES": 0, "BAG": 0}, Color(1.0, 0.75, 0.15), 0.96, 0.9, "pittsburgh"]]
+	["STEEL THE SHOW", {"WHO": "walker", "SKIN": "9c6844", "HAIR": "1c1412", "FRAME": 14, "BARS": 0, "RIMS": 3, "CRANKS": 9, "CHAIN": 4, "TIRES": 9, "TOP": 13, "HEADWEAR": 19, "BOTTOM": 1, "SHOES": 0, "BAG": 0}, Color(1.0, 0.75, 0.15), 0.96, 0.9, "pittsburgh"],
+	["RWANDER WOMAN", {"WHO": "sol", "SKIN": "4a2c1e", "HAIR": "15100e", "FRAME": 9, "BARS": 2, "RIMS": 5, "CRANKS": 5, "CHAIN": 6, "TIRES": 4, "TOP": 25, "HEADWEAR": 36, "BOTTOM": 0, "SHOES": 2, "BAG": 3}, Color(0.4, 0.95, 0.5), 1.0, 0.3, "kigali"]]
 const FIELD := 10              # riders in a race, you included
 
 

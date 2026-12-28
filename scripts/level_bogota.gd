@@ -86,4 +86,4 @@ static func _mountain(c: City) -> void:
 	c.glide("Gondola", Vector3(p.x + 30, 128, p.y + 42), Vector3(-520, 62, -222), 70.0, 5.0)
 	c.beam(Vector3(-520, 67.4, -230), Vector3(p.x + 30, 133.4, p.y + 34), 0.12, "metal")
 	c.beam(Vector3(-520, 67.4, -222), Vector3(p.x + 30, 133.4, p.y + 42), 0.12, "metal")
-	for k in 6: c.roadside("FruitCart", 120.0 + k * 130.0, 12.4 * (1 if k % 2 else -1), 1.0, 0.3)
+	for k in 6: c.roadside("FruitCart", 120.0 + k * 130.0, 12.4 * (1 if k % 2 else -1))

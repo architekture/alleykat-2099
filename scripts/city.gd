@@ -452,11 +452,13 @@ func block_at(i: int, j: int) -> Rect2:
 
 ## Something beside the off-grid road, facing it. s = metres along it from the edge of town, lat = metres right of centre.
 func roadside(object: String, s: float, lat: float, scale_ := 1.0, up := 0.0, turn := 0.0) -> Vector3:
-	var at := CityMap.line_point(CityMap.line_s[CityMap.rail_i] + s)
+	s += CityMap.line_s[CityMap.rail_i]
+	var at := CityMap.line_point(s)
 	var d: Vector2 = at[1]
 	var p: Vector2 = at[0] + Vector2(-d.y, d.x) * lat
 	var face := Vector2(d.y, -d.x) * signf(lat)
-	var o := Vector3(p.x, terrain.call(p) + up, p.y)
+	var y: float = terrain.call(p) if absf(lat) > 15.0 else CityMap.rail_height(s) - (absf(lat) - 8.0) / 14.0      # the verge covers the ground beside the road
+	var o := Vector3(p.x, y + up, p.y)
 	_landmark(object, o, Vector2.ZERO, scale_, atan2(face.x, face.y) + turn)
 	return o
 
@@ -754,7 +756,7 @@ func mountain_road(areas: Array, peaks: float, soil: String, steep: String, plan
 		var v1 := CityMap.line_s[i + 1] / 16.0
 		for k in 4:
 			var a := k * 4.0 - 8.0
-			quad(edge.call(i, a, 0.0), edge.call(i, a + 4.0, 0.0), edge.call(i + 1, a + 4.0, 0.0), edge.call(i + 1, a, 0.0), "road", Rect2(k * 0.25, v0, 0.25, v1 - v0))
+			quad(edge.call(i, a, 0.0), edge.call(i, a + 4.0, 0.0), edge.call(i + 1, a + 4.0, 0.0), edge.call(i + 1, a, 0.0), CityMap.opt("ROADS", {}).get("RAIL", "road"), Rect2(k * 0.25, v0, 0.25, v1 - v0))
 		if CityMap.line_s[i + 1] > CityMap.bridge_s: continue            # the level builds its own bridge deck
 		quad(edge.call(i, 8.0, 0.0), edge.call(i, 15.0, -0.5), edge.call(i + 1, 15.0, -0.5), edge.call(i + 1, 8.0, 0.0), soil, Rect2(0, v0 * 2, 0.8, (v1 - v0) * 2))
 		quad(edge.call(i, -15.0, -0.5), edge.call(i, -8.0, 0.0), edge.call(i + 1, -8.0, 0.0), edge.call(i + 1, -15.0, -0.5), soil, Rect2(0, v0 * 2, 0.8, (v1 - v0) * 2))

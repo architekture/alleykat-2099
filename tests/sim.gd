@@ -2058,7 +2058,7 @@ func levels() -> void:                                     # all of them, or the
 			high = maxf(high, y)
 			was = y
 		check(step < 0.5, "%s: road from %d to %d m up, no steps in it" % [n, int(low), int(high)])
-		check(steep < {"tucson": 0.10, "sf": 0.27, "montreal": 0.14, "seattle": 0.26, "bogota": 0.21, "lisbon": 0.25, "pittsburgh": 0.30}.get(CityMap.LEVELS[i], 0.01), "%s: steepest grade %.1f%%" % [n, steep * 100.0])
+		check(steep < {"tucson": 0.10, "sf": 0.27, "montreal": 0.14, "seattle": 0.26, "bogota": 0.21, "lisbon": 0.25, "pittsburgh": 0.30, "kigali": 0.11}.get(CityMap.LEVELS[i], 0.01), "%s: steepest grade %.1f%%" % [n, steep * 100.0])
 		var land := "FLAT" if steep < 0.04 else ("ROLLING" if steep < 0.115 else "HILLY")
 		check(land == CityMap.terrain(i), "%s: %s, and the city screen says so" % [n, land])
 		var ghosts := _ghosts(c)
@@ -2979,7 +2979,7 @@ func signs() -> void:
 
 ## Put anywhere, by a reset or anything else, a bike is on the road and not under or over it.
 func grounded() -> void:
-	for city in ["sf", "bogota", "montreal", "tucson", "seattle", "lisbon", "pittsburgh"]:
+	for city in ["sf", "bogota", "montreal", "tucson", "seattle", "lisbon", "pittsburgh", "kigali"]:
 		if r: r.free()
 		Game.level = CityMap.LEVELS.find(city)
 		boot()

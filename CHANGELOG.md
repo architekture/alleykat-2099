@@ -4,6 +4,7 @@
 The number also lives in `project.godot` (`config/version`), and each version from 0.2.9 on has a git tag. Earlier ones were counted afterwards from the request history and have no save point.
 
 ## 2026-12-28
+- **0.5.9** Kigali, city nineteen and the first in Africa. One long roller after another through town, past the arena and the silverback, then out along red earth and banana trees and up the cobbles of Kimihurura to the glowing dome, the way the 2025 world championships finished. Moto-taxis come in pairs. RWANDER WOMAN has done this hill before. Stalls beside the climbs in Bogota and Montreal no longer sit half buried in the verge
 - **0.5.8** Pittsburgh, city eighteen. Yellow bridges, a castle made of mirrors, a furnace nobody turned off, then the south side: up Sycamore, over the rollers, and Canton Avenue at 29%, the steepest thing in the game. The real one is 37%. STEEL THE SHOW rides for the home side
 - **0.5.7** City seventeen: Lisbon, the first of four with real climbing in them. Along the river towards the red bridge, up the Alecrim, down the Calcada da Gloria at 24%, over Alfama to the water and back up to the lookout, on cobbles and tram rails between tiled fronts, with trams for buses and tuk-tuks for taxis. A seventeenth rival, LISBON VOYAGE, comes with it
 - **0.5.6** The city list says what the riding is like: FLAT, ROLLING or HILLY, with a little profile next to every name. The list has room for 24 cities now, and the difficulty moved into the panel below it
