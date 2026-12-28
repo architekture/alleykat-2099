@@ -5,6 +5,7 @@ class_name LevelMontreal
 const NAME := "MONTREAL"
 const PLACE := "MONTREAL, QC"
 const FACTS := "3.1 KM, CLIMBS 100 M"
+const TERRAIN := "HILLY"
 const FLAVOR := ["TWO SEASONS: WINTER, AND", "CONES. OLD PORT TO THE", "CROSS. YOUR FINGERS ARE", "NOT COMING WITH YOU."]
 const LATLON := Vector2(45.5, -73.57)
 const MOOD := 3

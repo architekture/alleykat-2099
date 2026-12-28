@@ -151,6 +151,19 @@ func menu() -> void:
 	await frames(80)
 	await snap("menu_bike")
 
+## The city list, with one city of each kind picked, or the ones named.
+func cities() -> void:
+	post()
+	var m := Menu.new()
+	add_child(m)
+	await frames(30)
+	m.page = "garage"
+	for id in (["austin", "tucson", "sf"] if Game.args.size() < 3 or Game.args[2].begins_with("--") else Game.args[2].split(",")):
+		m._travel(CityMap.LEVELS.find(id))
+		m.row = Game.level
+		await frames(150)
+		await snap("cities_" + id)
+
 ## Is everything drawn where it stands? For each city named (or all of them), the share of the picture that changes when it is put there again: should be 0.
 ## Run with --fixed-fps 120: at 60 nothing is ever drawn between two steps.
 func drawn() -> void:

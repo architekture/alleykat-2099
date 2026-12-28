@@ -5,6 +5,7 @@ class_name LevelSf
 const NAME := "SAN FRANCISCO"
 const PLACE := "SAN FRANCISCO, CA"
 const FACTS := "3.3 KM, HILLS UP TO 24%"
+const TERRAIN := "HILLY"
 const FLAVOR := ["EVERY HILL IS PERSONAL. THE", "FOG HAS A NAME. THE CARS", "DRIVE THEMSELVES, BADLY.", "FINISH ON THE GOLDEN GATE."]
 const LATLON := Vector2(37.77, -122.42)      # where the star goes on the menu globe
 const MOOD := 2

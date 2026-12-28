@@ -39,6 +39,11 @@ static func info(i: int) -> GDScript:
 	return load("res://scripts/level_%s.gd" % LEVELS[i])
 
 
+## What the riding is like: "FLAT", "ROLLING" (up to about one in ten) or "HILLY".
+static func terrain(i: int) -> String:
+	return info(i).get_script_constant_map().get("TERRAIN", "FLAT")
+
+
 ## A constant that only some cities have.
 static func opt(key: String, otherwise: Variant) -> Variant:
 	return level.get_script_constant_map().get(key, otherwise)

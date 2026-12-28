@@ -424,20 +424,29 @@ class Panel_ extends PixelUI:
 	func _races(pad: bool) -> void:
 		var info: Variant = CityMap.info(Game.level)
 		var tall := ceili(CityMap.LEVELS.size() / 2.0)                 # two columns, read down
-		panel(Rect2(8, 28, 176, 12 * tall + 6))
+		var step := minf(12.0, 120.0 / tall)                            # closer together from the 21st city on
+		panel(Rect2(8, 28, 176, step * tall + 6))
 		for i in CityMap.LEVELS.size():
 			var x := 8 + (i / tall) * 91
-			var y := 34 + (i % tall) * 12
-			var bar := Rect2(x, y - 3, 91 if i < tall else 85, 12)
+			var y := 34 + (i % tall) * step
+			var bar := Rect2(x, y - 3, 91 if i < tall else 85, step)
 			if i == menu.row: _bar("city", bar)
 			else: spot(bar, menu._touch.bind(i))
 			var name_: String = CityMap.info(i).NAME
-			big(name_, Vector2(x + 13, y + 4), minf(1.0, (76.0 if i < tall else 67.0) / big_width(name_, 1.0, "name")), PixelUI.YEL if i == Game.level else PixelUI.INK, 0, "name")
-			if i == Game.level: _star(Vector2(x + 7, y + 3), 4.5)
-		panel(Rect2(8, 134, 176, 61), Color(0.05, 0.02, 0.10, 0.78), PixelUI.CYAN)
-		txt(info.PLACE, 14, 137, PixelUI.CYAN)
-		for i in info.FLAVOR.size(): txt(info.FLAVOR[i], 14, 146 + i * 9)
-		txt(info.FACTS, 14, 183, PixelUI.YEL)
+			big(name_, Vector2(x + 13, y - 2 + step / 2), minf(step / 12.0, (60.0 if i < tall else 57.0) / big_width(name_, 1.0, "name")), PixelUI.YEL if i == Game.level else PixelUI.INK, 0, "name")
+			if i == Game.level: _star(Vector2(x + 7, y - 3 + step / 2), 4.5)
+			_ground(CityMap.terrain(i), Vector2(bar.end.x - (10 if i < tall else 7), y - 3 + step / 2))
+		var top := 38 + step * tall
+		panel(Rect2(8, top, 176, 71), Color(0.05, 0.02, 0.10, 0.78), PixelUI.CYAN)
+		var land := CityMap.terrain(Game.level)
+		txt(info.PLACE, 14, top + 3, PixelUI.CYAN)
+		txt(land, 178, top + 3, GROUND[land], 1, 2)
+		_ground(land, Vector2(169 - width(land), top + 7))
+		for i in info.FLAVOR.size(): txt(info.FLAVOR[i], 14, top + 12 + i * 9)
+		txt(info.FACTS, 14, top + 49, PixelUI.YEL)
+		spot(Rect2(8, top + 58, 176, 13), menu._to_difficulty)
+		txt("DIFFICULTY", 14, top + 60, PixelUI.DIM)
+		txt(Game.DIFFICULTY[Game.difficulty][0], 178, top + 60, PixelUI.YEL, 1, 2)
 		var banner := Rect2(296, 203, 176, 28)
 		draw_rect(banner, PixelUI.HOT)
 		for k in 9:                                                      # hazard stripes, on the move
@@ -455,11 +464,18 @@ class Panel_ extends PixelUI:
 			txt(key, x, banner.get_center().y - 9, PixelUI.YEL, 2, 0, "" if pad else "loud")
 			txt(words, x + wide, banner.get_center().y - 9, PixelUI.YEL, 2, 2, "loud")
 		tape(info.NAME, Vector2(294, 48), 3.0, -0.045, _slap(), 196)
-		panel(Rect2(8, 198, 176, 31))
-		spot(Rect2(8, 198, 176, 31), menu._to_difficulty)
-		txt("DIFFICULTY", 14, 204, PixelUI.DIM)
-		txt(Game.DIFFICULTY[Game.difficulty][0], 178, 204, PixelUI.YEL, 1, 2)
-		txt("CHANGE IT IN OPTIONS", 14, 217, PixelUI.DIM)
+
+	const GROUND := {"FLAT": PixelUI.CYAN, "ROLLING": PixelUI.YEL, "HILLY": PixelUI.HOT}
+
+	## What the riding is like, as a little profile 9 wide, centred on c.
+	func _ground(land: String, c: Vector2) -> void:
+		var line := PackedVector2Array()
+		match land:
+			"FLAT": line = [Vector2(-4.5, 1), Vector2(4.5, 1)]
+			"ROLLING": for k in 19: line.append(Vector2(k * 0.5 - 4.5, 0.5 + 1.8 * sin(k * TAU / 12.0)))
+			"HILLY": line = [Vector2(-4.5, 3), Vector2(-1.5, -3), Vector2(0.5, 1), Vector2(2.0, -1), Vector2(4.5, 3)]
+		for k in line.size(): line[k] += c
+		draw_polyline(line, GROUND[land], 1.2)
 
 	## Everybody there is, and who the one in front of the chart is. Grows with assets/characters.json by itself.
 	func _riders() -> void:

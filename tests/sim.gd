@@ -933,7 +933,7 @@ func mouse() -> void:
 	await click(glass.call(Vector2(60, 34 + 14 * (Game.ACTIONS.size() + 1))))
 	check(m.page == "garage" and m.section == Menu.OPTIONS, "  back to the options")
 	await click(tab(Menu.RACES))
-	await click(Vector2(60, 215))
+	await click(Vector2(60, 102 + 12 * ceili(CityMap.LEVELS.size() / 2.0)))
 	check(m.section == Menu.OPTIONS and m.folder == "GAME" and m.settings()[m.row] == "DIFFICULTY", "the difficulty on RACES leads to its setting")
 	await click(tab(Menu.RACES))
 	check(PixelUI.mouse.x >= 0.0, "the pointer is out")
@@ -2059,6 +2059,8 @@ func levels() -> void:                                     # all of them, or the
 			was = y
 		check(step < 0.5, "%s: road from %d to %d m up, no steps in it" % [n, int(low), int(high)])
 		check(steep < {"tucson": 0.10, "sf": 0.27, "montreal": 0.14, "seattle": 0.26, "bogota": 0.21}.get(CityMap.LEVELS[i], 0.01), "%s: steepest grade %.1f%%" % [n, steep * 100.0])
+		var land := "FLAT" if steep < 0.04 else ("ROLLING" if steep < 0.115 else "HILLY")
+		check(land == CityMap.terrain(i), "%s: %s, and the city screen says so" % [n, land])
 		var ghosts := _ghosts(c)
 		check(ghosts.is_empty(), "%s: no landmark stands in a road without something to bump into %s" % [n, ghosts])
 		var stray := _strays(c)

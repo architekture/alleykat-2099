@@ -4,6 +4,7 @@ class_name LevelSeattle
 const NAME := "SEATTLE"
 const PLACE := "SEATTLE, WA"
 const FACTS := "2.8 KM, HILLS UP TO 21%"
+const TERRAIN := "HILLY"
 const FLAVOR := ["NOBODY OWNS AN UMBRELLA.", "NOBODY SAYS HELLO. PIKE", "STREET SAYS IT FOR THEM.", "FINISH AT THE NEEDLE."]
 const LATLON := Vector2(47.61, -122.33)
 const MOOD := 4

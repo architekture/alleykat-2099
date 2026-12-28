@@ -5,6 +5,7 @@ class_name LevelBogota
 const NAME := "BOGOTA"
 const PLACE := "BOGOTA, CO"
 const FACTS := "3.1 KM, CLIMBS AT 19%"
+const TERRAIN := "HILLY"
 const FLAVOR := ["2600 METRES CLOSER TO THE", "STARS, WITH A THIRD LESS", "AIR. THE CHURCH ON THE", "HILL IS THE FINISH."]
 const LATLON := Vector2(4.71, -74.07)
 const MOOD := 9
