@@ -2,6 +2,7 @@ class_name LevelAustin
 ## Austin: UT campus, the Drag, the Capitol, Congress, 6th Street, under I-35, East 6th, Pedernales.
 
 const NAME := "AUSTIN"
+const CLIMATE := "hot"
 const PLACE := "AUSTIN, TX"
 const FACTS := "3.0 KM, DEAD FLAT"
 const FLAVOR := ["THE RENT IS A RUMOR. THE", "BUSES ARE REAL. START AT", "UT, BOMB CONGRESS, DON'T", "STOP UNTIL PEDERNALES."]

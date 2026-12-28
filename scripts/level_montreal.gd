@@ -3,6 +3,7 @@ class_name LevelMontreal
 ## and up the mountain to the cross.
 
 const NAME := "MONTREAL"
+const CLIMATE := "cold"
 const PLACE := "MONTREAL, QC"
 const FACTS := "3.1 KM, CLIMBS 100 M"
 const TERRAIN := "HILLY"

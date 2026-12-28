@@ -3,6 +3,7 @@ class_name LevelTucson
 ## Speedway out of town, and the climb to Gates Pass at sunset.
 
 const NAME := "TUCSON"
+const CLIMATE := "hot"
 const PLACE := "TUCSON, AZ"
 const FACTS := "3.1 KM, 58 M FINAL CLIMB"
 const TERRAIN := "ROLLING"

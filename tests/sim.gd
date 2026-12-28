@@ -2625,7 +2625,8 @@ func crowd() -> void:
 	r.crowd._build_meshes()
 	var talls := Crowd._meshes.map(func(m: Array) -> float: return m[1])
 	check(Crowd._meshes.size() == 18 and talls.min() >= 1.5 and talls.max() <= 1.95, "eighteen adults, %.2f to %.2f m tall" % [talls.min(), talls.max()])
-	var tris: Array = Crowd._meshes.map(func(m: Array) -> int: return m[0].surface_get_array_index_len(0) / 3)
+	var tris := []
+	for m in Crowd._meshes: for look: ArrayMesh in m[0]: tris.append(look.surface_get_array_index_len(0) / 3)
 	check(tris.min() > 200 and tris.max() < 1000, "low-poly: %d to %d triangles" % [tris.min(), tris.max()])
 	for k in Crowd.KINDS: check(Voices.lines.has("ped_" + k[1]) and Voices.lines.has("ped_hit_" + k[1]), k[0] + " has something to say")
 	# they fill the sidewalks round you, and never set foot in the road

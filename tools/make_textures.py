@@ -5,7 +5,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 from texlib import Tex, text_mask, glyph
 from walls_tex import shop, weather, win
-import bags_tex, bike_tex, cities_tex, cities2_tex, cities3_tex, tops_tex, bottoms_tex, hats_tex, shoes_tex, people_tex, pads_tex, street_art_tex, cars_tex, walls_tex
+import bags_tex, bike_tex, cities_tex, cities2_tex, cities3_tex, tops_tex, bottoms_tex, hats_tex, shoes_tex, people_tex, pads_tex, street_art_tex, cars_tex, walls_tex, crowd_tex
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets")
 GLOW = 40
@@ -506,7 +506,7 @@ def garage():
     t = Tex(32, 32, "#2a66b8", seed=166).noise(5).shade_v(1.15, .85).scratches(5, ["#7aa8e0", "#1a3a6a"], 5); out(t, "standblue")
 
 def peds():
-    """One sheet for every pedestrian: 4 x 8 cells of 32 px. Mostly greys, so models tint them. Cell order is CELLS in build_models.py."""
+    """The plain half of the pedestrians' sheet: 4 x 8 cells of 32 px, mostly greys, so models tint them. tools/crowd_tex.py names them, and paints the rest."""
     T = Tex(128, 256, "#ffffff", seed=170)
     def cell(i, t): x, y = i % 4 * 32, i // 4 * 32; T.a[y:y + 32, x:x + 32] = t.a
     def face(brow="#5a4a44", lip="#b06a5e", old=0, lash=0, glasses=None, stubble=0, visor=0):
@@ -546,7 +546,7 @@ def peds():
     t = Tex(32, 32, "#d8d8d8", seed=202).noise(10); t.rect(0, 0, 32, 10, "#ececec"); t.rect(0, 10, 32, 1, "#7a7a7a"); t.rect(13, 8, 6, 5, "#c8b46a"); cell(30, t)
     cell(31, Tex(32, 32, "#bfeaff", 0, seed=203).noise(6))
     for i in range(31): wear(T.a[i // 4 * 32:i // 4 * 32 + 32, i % 4 * 32:i % 4 * 32 + 32], T.r, i < 8, i != 8)      # 8 is bare arms and legs too
-    out(T, "peds")
+    out(crowd_tex.sheet(T), "peds")
 
 def wear(s, r, face, creased=True):
     """One cell of the pedestrians' sheet, after a day in it: hollows under the brow, the cheekbones and the chin, or creases and a grubby hem. Lamps stay as they are."""

@@ -3,6 +3,7 @@ class_name LevelKigali
 ## the way the world championships finished.
 
 const NAME := "KIGALI"
+const CLIMATE := "hot"
 const PLACE := "KIGALI, RW"
 const FACTS := "3 KM, ROLLER AFTER ROLLER"
 const TERRAIN := "ROLLING"

@@ -1319,7 +1319,7 @@ func cars() -> void:
 			await snap("cars_%02d_%d" % [i, back])
 
 ## Everybody in the crowd, front and back, standing and mid-stride; then on the street.
-func peds() -> void:
+func peds() -> void:                                        # everybody in every look; `peds 0 1 2 10` for some of them, `phones` to have them read
 	var root := Node3D.new()
 	add_child(root)
 	root.add_child(Psx.environment())
@@ -1328,32 +1328,30 @@ func peds() -> void:
 	cam.fov = 24
 	root.add_child(cam)
 	Crowd._build_meshes()
-	for back in 2:
-		for k in Crowd.KINDS.size():
-			var m := MultiMesh.new()
-			m.transform_format = MultiMesh.TRANSFORM_3D
-			m.use_custom_data = true
-			m.use_colors = true
-			m.mesh = Crowd._meshes[k][0]
-			m.instance_count = 1
-			m.set_instance_transform(0, Transform3D(Basis(Vector3.UP, 0.35 + PI * back), Vector3(k % 6 * 1.05, 0, -20.0 * (k / 6) - 80.0 * back)))
-			m.set_instance_color(0, Color((1.0 if k in Crowd.RIGHT else -1.0) if "phones" in Game.args else 0.0, 0.0, 0.0))
-			m.set_instance_custom_data(0, Color(k * 0.7, 0.9 if back else 0.0, 0.0, (k * 5 + 2) % 16 * 16 + (k * 7 + 1) % 16))
-			var n := MultiMeshInstance3D.new()
-			n.multimesh = m
-			n.material_override = Crowd._look
-			root.add_child(n)
-	for v in 6:
-		var z := -20.0 * (v % 3) - 80.0 * (v / 3)
-		cam.position = Vector3(2.6, 1.15, z - 8.2)
-		cam.look_at(Vector3(2.6, 0.98, z))
-		await _wait(3)
-		await snap("peds_%d" % v)
-		for half in 2:
-			cam.position = Vector3(1.05 + 3.15 * half, 1.45, z - 5.2)
-			cam.look_at(Vector3(1.05 + 3.15 * half, 0.98, z))
+	var some: Array = range(Crowd.KINDS.size()).filter(func(k: int) -> bool: return str(k) in Game.args)
+	for k: int in some if some else range(Crowd.KINDS.size()):
+		for back in 2:
+			var row := Node3D.new()
+			root.add_child(row)
+			for l in Crowd._meshes[k][0].size():
+				var m := MultiMesh.new()
+				m.transform_format = MultiMesh.TRANSFORM_3D
+				m.use_custom_data = true
+				m.use_colors = true
+				m.mesh = Crowd._meshes[k][0][l]
+				m.instance_count = 1
+				m.set_instance_transform(0, Transform3D(Basis(Vector3.UP, PI * back + [0.45, 0.0, -0.45][l]), Vector3(1.05 * l, 0, 0)))
+				m.set_instance_color(0, Color((1.0 if k in Crowd.RIGHT else -1.0) if "phones" in Game.args else 0.0, 0.0, 0.0))
+				m.set_instance_custom_data(0, Color(k * 0.7, 0.9 if back else 0.0, 0.0, (k * 5 + 2 + l * 3) % 16 * 16 + (k * 7 + 1 + l * 2) % 16))
+				var n := MultiMeshInstance3D.new()
+				n.multimesh = m
+				n.material_override = Crowd._look
+				row.add_child(n)
+			cam.position = Vector3(1.05, 1.45, -5.2)
+			cam.look_at(Vector3(1.05, 0.96, 0))
 			await _wait(3)
-			await snap("pedclose_%d_%d" % [v, half])
+			await snap("peds_%02d_%d" % [k, back])
+			row.queue_free()
 
 func walkers() -> void:
 	for v in [[0, 4, Vector2(9.6, -300)], [0, 6, Vector2(300, 10.2)], [1, 2, Vector2(-10, -260)], [2, 1, Vector2(250, 12)], [2, 4, Vector2(-489.5, -120)]]:
@@ -1366,6 +1364,39 @@ func walkers() -> void:
 			await snap("walkers_%d_%d_%d" % [v[0], v[1], k])
 		r.queue_free()
 		await _wait(2)
+
+## People on a city's sidewalk, from close by. Numbers after it: only these kinds.
+func folk(level: int) -> void:
+	Game.level = level
+	CityMap.load_level(level)
+	var gate := 2
+	while CityMap.ROUTE[gate].distance_to(CityMap.ROUTE[gate - 1]) < 150.0: gate += 1
+	var d := CityMap.leg_dir(gate)
+	var r := await _stage(gate, CityMap.ROUTE[gate - 1] + d * 90.0, 0.0)
+	r.player.invuln = INF
+	r.hud.visible = false
+	var some: Array = range(Crowd.KINDS.size()).filter(func(k: int) -> bool: return str(k) in Game.args)
+	for q in r.crowd.peds:
+		if some.is_empty(): break
+		q.kind = some[randi() % some.size()]
+		q.look = r.crowd._dress(q.kind)
+		q.phone = 0
+		q.read = 0.0
+	var cam := Camera3D.new()
+	cam.fov = 45
+	cam.far = 3000
+	add_child(cam)
+	cam.make_current()
+	await _wait(40)
+	var near := r.crowd.peds.filter(func(q: Crowd.Ped) -> bool: return not CityMap.on_road(q.pos))
+	near.sort_custom(func(a: Crowd.Ped, b: Crowd.Ped) -> bool: return a.pos.distance_to(r.player.pos) < b.pos.distance_to(r.player.pos))
+	for k in 4:
+		var q: Crowd.Ped = near[k * 2]
+		var at := q.pos + q.facing.rotated(0.5) * 5.0
+		cam.position = Vector3(at.x, CityMap.hill(at) + 1.6, at.y)
+		cam.look_at(Vector3(q.pos.x, CityMap.hill(q.pos) + 1.05, q.pos.y))
+		await _wait(2)
+		await snap("folk_%s_%d" % [CityMap.LEVELS[level], k])
 
 ## Riding into somebody, frame by frame.
 func pedhit() -> void:
