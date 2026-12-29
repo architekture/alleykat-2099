@@ -27,7 +27,8 @@ const ROSTER := [
 	["HILL REPEATER", {"WHO": "sol", "SKIN": "4a2c1e", "HAIR": "15100e", "FRAME": 9, "BARS": 2, "RIMS": 5, "CRANKS": 5, "CHAIN": 6, "TIRES": 4, "TOP": 25, "HEADWEAR": 36, "BOTTOM": 0, "SHOES": 2, "BAG": 3}, Color(0.4, 0.95, 0.5), 1.0, 0.3, "kigali"],
 	["SEOUL SURVIVOR", {"WHO": "mina", "SKIN": "dfb48e", "HAIR": "17151a", "FRAME": 12, "BARS": 1, "RIMS": 4, "CRANKS": 4, "CHAIN": 1, "TIRES": 0, "TOP": 32, "HEADWEAR": 24, "BOTTOM": 2, "SHOES": 1, "BAG": 2}, Color(0.75, 0.55, 1.0), 0.99, 0.55, "seoul"],
 	["VICTORIA PIQUE", {"WHO": "mina", "SKIN": "c8966e", "HAIR": "17151a", "FRAME": 13, "BARS": 2, "RIMS": 3, "CRANKS": 5, "CHAIN": 5, "TIRES": 6, "TOP": 34, "HEADWEAR": 3, "BOTTOM": 3, "SHOES": 0, "BAG": 1}, Color(0.95, 0.3, 0.35), 0.98, 0.75, "hongkong"],
-	["VAL PARADIZZY", {"WHO": "sol", "SKIN": "9a6440", "HAIR": "1c1412", "FRAME": 5, "BARS": 0, "RIMS": 11, "CRANKS": 3, "CHAIN": 2, "TIRES": 2, "TOP": 30, "HEADWEAR": 0, "BOTTOM": 1, "SHOES": 1, "BAG": 2}, Color(1.0, 0.45, 0.6), 0.97, 0.9, "valparaiso"]]
+	["VAL PARADIZZY", {"WHO": "sol", "SKIN": "9a6440", "HAIR": "1c1412", "FRAME": 5, "BARS": 0, "RIMS": 11, "CRANKS": 3, "CHAIN": 2, "TIRES": 2, "TOP": 30, "HEADWEAR": 0, "BOTTOM": 1, "SHOES": 1, "BAG": 2}, Color(1.0, 0.45, 0.6), 0.97, 0.9, "valparaiso"],
+	["WILL SHIRE", {"WHO": "vik", "SKIN": "885a3a", "HAIR": "14100e", "FRAME": 9, "BARS": 1, "RIMS": 7, "CRANKS": 4, "CHAIN": 3, "TIRES": 4, "TOP": 27, "HEADWEAR": 2, "BOTTOM": 4, "SHOES": 2, "BAG": 0}, Color(1.0, 0.6, 0.25), 0.98, 0.8, "la"]]
 const FIELD := 10              # riders in a race, you included
 
 

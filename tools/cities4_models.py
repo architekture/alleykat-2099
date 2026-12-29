@@ -127,4 +127,81 @@ def valparaiso():
     boulder("andesrock"); export("valparaiso")
 
 
-CITIES = (hongkong, valparaiso)
+# ---------------------------------------------------------------- Los Angeles
+STROKES = {"H": "0 0 0 1/1 0 1 1/0 .5 1 .5", "I": ".5 0 .5 1", "L": "0 0 0 1/0 0 1 0", "Y": ".5 0 .5 .5/.5 .5 0 1/.5 .5 1 1", "W": "0 1 .22 0/.22 0 .5 .8/.5 .8 .78 0/.78 0 1 1", "O": "0 0 0 1/1 0 1 1/0 0 1 0/0 1 1 1", "D": "0 0 0 1/0 0 .7 0/0 1 .7 1/.7 0 1 .3/1 .3 1 .7/1 .7 .7 1"}
+
+
+def letter(m, ch, at, a, w, h, t, mat):
+    """One letter of sheet metal, facing outwards from the middle of a circle, on two posts"""
+    ox, oy, oz = at; P = lambda u, v, d=0.: (ox + (u - .5) * w * cos(a) + d * sin(a), oy + (u - .5) * w * sin(a) - d * cos(a), oz + v * h)
+    for x0, z0, x1, z1 in [map(float, k.split()) for k in STROKES[ch].split("/")]:
+        dx, dz = (x1 - x0) * w, (z1 - z0) * h; L = (dx * dx + dz * dz) ** .5; nx, nz = -dz / L * t / 2, dx / L * t / 2; ex, ez = dx / L * t / 2, dz / L * t / 2
+        Q = [((x0 * w - ex + s * nx) / w, (z0 * h - ez + s * nz) / h) for s in (-1, 1)] + [((x1 * w + ex + s * nx) / w, (z1 * h + ez + s * nz) / h) for s in (1, -1)]
+        m.quad(P(*Q[0]), P(*Q[3]), P(*Q[2]), P(*Q[1]), mat, double=True)
+    [m.tube(P(u, -.7, -.6), P(u, .8, -.6), .35, "metal", n=4) for u in (.1, .9)]
+
+
+def la():
+    reset(); D = N + "24262c"; W = N + "f4f0e8"; MET = N + "8a8e94"; O = "headlight#ffd8a0"
+    m = Mesh(); q = random.Random(4); humps = ((0, 0, 170, 430), (-300, 90, 120, 260), (310, 70, 130, 280)); hill(m, humps, "meadow#d8c090", "cliff#d0b898", 9, 18)      # the letters, on the hill they are always on
+    for i, ch in enumerate("HILLYWOOD"): a = (i - 4) * .135; letter(m, ch, (238 * sin(a), -238 * cos(a), 92 + q.uniform(-2, 2)), a, 23, 40, 8, "headlight#fff4e8")
+    m.tube((40, 20, 168), (40, 20, 215), 1.2, "metal", .3, 4); m.box((40, 20, 215), (1.6, 1.6, 1.6), RED); m.build("HillySign")
+    m = Mesh(); C = "ashlar#f4ecdc"; G = N + "4a8a78"                             # the finish: three domes and a terrace
+    block(m, 0, 2, 58, 16, -16, 7, C, "roof", 8, 8); block(m, 0, -5, 17, 14, -16, 10, C, "roof", 8, 8); m.box((0, 2, 7.3), (60, 17.4, .7), W); m.box((0, -5, 10.3), (18.4, 15.2, .7), W); [m.quad((x - .8, -6.06 + (0 if abs(x) > 9 else -6.02), 1.6), (x + .8, -6.06 + (0 if abs(x) > 9 else -6.02), 1.6), (x + .8, -6.06 + (0 if abs(x) > 9 else -6.02), 6), (x - .8, -6.06 + (0 if abs(x) > 9 else -6.02), 6), O) for x in (-26, -22, -18, -14, -6, 6, 14, 18, 22, 26)]
+    m.quad((-2.2, -12.08, 0), (2.2, -12.08, 0), (2.2, -12.08, 6.4), (-2.2, -12.08, 6.4), O); dome(m, [(8.6, 10.6), (8.6, 14.4)], C, 18, 6, 0, -3); dome(m, [(9.2, 14.4), (8.8, 17.4), (7, 20.6), (4, 22.8), (.1, 23.8)], G, 18, 6, 0, -3); m.quad((-.9, -11.9, 15), (.9, -11.9, 15), (.5, -7, 21.9), (-.5, -7, 21.9), D)
+    for s in (-1, 1): dome(m, [(5.4, 7.6), (5.4, 9.8)], C, 14, 6, s * 23, 2); dome(m, [(5.8, 9.8), (5.4, 12), (3.8, 14.2), (.1, 15.4)], G, 14, 6, s * 23, 2)
+    m.box((0, -13, -8.2), (74, 20, 16.4), "ashlar#d8d0c0", (0, 0, 8, 2)); [m.box((x, -22.8, .5), (.5, .4, 1.1), C) for x in range(-36, 37, 6) if abs(x) > 6]; [m.box((s * 21.5, -22.8, 1.1), (30, .5, .25), C) for s in (-1, 1)]; m.build("Observatory")
+    m = Mesh(); K = "bark#a08a70"                                                # the pier runs out to sea, -Y
+    m.box((0, -86, -.35), (28, 172, .7), K, (0, 0, 2, 12), mats={"+z": "pierdeck"}); [m.tube((x, y, -7), (x, y, -.6), .5, K, n=5) for x in (-12, 0, 12) for y in range(-168, 0, 14)]; [m.box((s * 13.8, -86, .75), (.12, 172, .1), W) for s in (-1, 1)]; [m.box((s * 13.8, y, .4), (.14, .14, .9), W) for s in (-1, 1) for y in range(-170, 0, 6)]; m.box((0, -171.8, .75), (28, .12, .1), W)
+    [m.box((s * 6.4, -3, 3.4), (.7, .7, 7), N + "1c4a7a") for s in (-1, 1)]; m.box((0, -3, 8), (14.4, .5, 3.4), N + "1c4a7a", mats={"+y": "pierarch", "-y": "pierarch"})
+    a = len(m.v); ferris(m, 17, 21, 16, W, N + "e8483a", "headlight#ff8ab0", 2.0, size=2.4); shift(m, a, 0, -128, 0); m.box((6, -30, 2.6), (13, 18, 5.2), "f_deco#f8d8c0", (0, 0, 2, 1)); gable(m, 6, -30, 13, 18, 5.2, 3, "tinroof#e85a5a", N + "f8d8c0"); m.build("LAPier")
+    m = Mesh(); P = lambda f: (-60 * cos(tau * f) * .5, -14 * sin(tau * f) * .5, 7 + 6.5 * sin(tau * f * 2 + .6) * (1 if f < .5 else .4)); n = 36                      # a coaster that has never once been closed for the weather
+    R = N + "f0b81c"
+    for i in range(n):
+        a, b = Vector(P(i / n)), Vector(P((i + 1) / n)); [m.tube(a + Vector((0, 0, z)), b + Vector((0, 0, z)), .22, R, n=4) for z in (0, .9)]
+        if i % 2 == 0: m.tube((a.x, a.y, -.3), a, .2, W, n=4)
+    for i in range(4): p = Vector(P((3 + i * .55) / n)); m.box((p.x, p.y, p.z + 1.7), (1.5, 1.4, 1.3), N + "d82a4a")
+    m.build("PierCoaster")
+    m = Mesh(); C = N + "ece6d8"                                                # thirteen floors, stacked like records
+    [(m.tube((0, 0, z), (0, 0, z + 2.3), 12, "carglass", n=24), m.tube((0, 0, z + 2.3), (0, 0, z + 3.5), 13.6, C, 13.6, 24, caps=True)) for z in [4 + k * 3.5 for k in range(12)]]; block(m, 0, 0, 30, 30, -3, 4.2, "s_lobby", "roof", 8, 4.2); m.tube((0, 0, 46), (0, 0, 49), 7, C, n=18, caps=True); m.tube((0, 0, 49), (3, 0, 66), .7, "metal", .15, 6); m.box((3, 0, 66), (.9, .9, .9), RED); m.build("RecordStack")
+    m = Mesh(); C = "f_deco#f0c8a8"; T = N + "2a7a78"                            # the picture palace
+    block(m, 0, 11, 34, 22, -3, 17, C, "roof", 8, 8); block(m, 0, 1.4, 11, 5, -3, 25, C, None, 8, 8); [m.box((x, -1.3, 15), (.7, .5, 26 - abs(x) * 1.7), T) for x in (-4.6, -2.3, 0, 2.3, 4.6)]; pts = [(5.2, 25), (3.4, 28), (3.2, 31), (1.2, 35), (.1, 42)]; dome(m, pts, T, 8, 4, 0, 1.4)
+    m.box((0, -3, 5.6), (22, 6, 2.9), N + "c2271f", mats={"-y": "marquee", "+x": "marquee", "-x": "marquee"}); m.box((0, -3, 4.06), (21, 5.6, .1), O); sign(m, 0, -6.1, 7.8, 13, 2.4, "palace"); [m.quad((x - 2, -.06, 0), (x + 2, -.06, 0), (x + 2, -.06, 3.7), (x - 2, -.06, 3.7), O) for x in (-13, -8.6, 8.6, 13)]; m.box((0, -1.2, 1.4), (2.6, 2, 2.8), "carglass"); [m.quad((x - 2.2, -.08, 8), (x + 2.2, -.08, 8), (x + 2.2, -.08, 14), (x - 2.2, -.08, 14), "ts_%d" % k) for x, k in ((-12, 1), (12, 4))]; m.build("MoviePalace")
+    m = Mesh(); block(m, 0, 0, 13, 9, -2, 4.3, "ashlar#f4ecdc", "roof", 8, 4); m.quad((-5.4, -4.56, .9), (5.4, -4.56, .9), (5.4, -4.56, 3), (-5.4, -4.56, 3), O); m.box((0, -5, 3.7), (13.6, 1.6, .9), N + "c2271f", mats={"-y": "donuts"}); q = random.Random(6); [m.tube((x, 0, 4), (x, 0, 7), .25, D, n=5) for x in (-3, 3)]      # visible from the air, which is the idea
+    ring = lambda r0, r1, mat, y0, y1, z=0: [m.quad(*[((r0 + r1 * cos(b)) * cos(a), r1 * sin(b) * 1.0, 12.4 + (r0 + r1 * cos(b)) * sin(a)) for a, b in ((a0, b0), (a0, b1), (a1, b1), (a1, b0))], mat) for i in range(18) for j in range(y0, y1) for a0, a1, b0, b1 in ((tau * i / 18, tau * (i + 1) / 18, tau * j / 8, tau * (j + 1) / 8),)]
+    ring(4.4, 2.3, N + "c88a48", 0, 8); ring(4.4, 2.42, N + "f07aa8", 4, 8)
+    for _ in range(46): a, b = q.uniform(0, tau), -q.uniform(.5, 2.6); r = 4.4 + 2.5 * cos(b); m.box((r * cos(a), 2.5 * sin(b), 12.4 + r * sin(a)), (.5, .2, .18) if q.random() < .5 else (.18, .2, .5), N + q.choice(("ffe83a", "38c8ff", "ffffff", "58e868")))
+    m.build("DonutShop")
+    m = Mesh(); C = "f_mission#f8ecd8"; [(block(m, s * 9, 0, 6, 6, -2, 9, "ashlar#f0e4cc", None, 6, 6), m.box((s * 9, 0, 9.3), (7, 7, .6), W), dome(m, [(3, 9.6), (2.6, 11), (.1, 12.6)], "tileroof", 8, 4, s * 9, 0)) for s in (-1, 1)]; m.box((0, 0, 8), (13, 2, 2.4), "ashlar#f0e4cc", mats={"-y": "lot", "+y": "lot"}); m.box((0, -.6, 1), (11.6, .2, .16), RED); m.box((-6.9, -4.6, 1.5), (1.8, 1.8, 3), "carglass"); m.box((-6.9, -4.6, 3.1), (2.2, 2.2, .2), W); m.build("StudioGate")
+    m = Mesh(); C = N + "d8c8a8"; block(m, 0, 0, 34, 44, -3, 11, "f_metal#f0e0c0", None, 17, 14)
+    for i in range(8): a0, a1 = pi * i / 8, pi * (i + 1) / 8; m.quad((17 * cos(a0), -22, 11 + 5 * sin(a0)), (17 * cos(a0), 22, 11 + 5 * sin(a0)), (17 * cos(a1), 22, 11 + 5 * sin(a1)), (17 * cos(a1), -22, 11 + 5 * sin(a1)), "tinroof", (0, 0, 5, 1), double=True)
+    [m.face([(s * 17 * cos(pi * i / 8) * 1.0, s * 22, 11 + 5 * sin(pi * i / 8)) for i in range(9)], [(i / 4, sin(pi * i / 8)) for i in range(9)], C) for s in (-1, 1)]; [m.face([(17 * cos(pi * i / 8), -22, 11 + 5 * sin(pi * i / 8)) for i in range(8, -1, -1)], [(0, 0)] * 9, C)]; m.quad((-7, -22.08, 0), (7, -22.08, 0), (7, -22.08, 8.4), (-7, -22.08, 8.4), N + "4a6a7a"); sign(m, 11.6, -22.1, 5, 5, 5, N + "1c2a3a", False); [m.box((s * 17.1, y, 4), (.3, 3, 8), C) for s in (-1, 1) for y in (-14, 0, 14)]; m.build("SoundStage")
+    m = Mesh(); [m.tube((x, y, -2), (x * .7, y * .7, 22), .35, MET, .28, 5) for x in (-5, 5) for y in (-5, 5)]; [m.path([(5, -5, z), (5, 5, z), (-5, 5, z), (-5, -5, z), (5, -5, z)], .14, MET, 4) for z in (6, 13)]; m.tube((0, 0, 21.6), (0, 0, 31), 5.4, N + "f0e4c8", 5.4, 14, caps=True); dome(m, [(5.8, 31), (3, 34), (.1, 35.4)], N + "c2271f", 14, 4); [m.quad((-4.6, s * 5.5, 24), (4.6, s * 5.5, 24), (4.6, s * 5.5, 29), (-4.6, s * 5.5, 29), "lot", double=True) for s in (-1, 1)]; m.build("LotTank")
+    m = Mesh(); F = N + "4a3426"; TAR = N + "15131a"; m.tube((0, 0, -.6), (0, 0, .12), 19, "curb", 19, 20, caps=True); m.tube((0, 0, -.5), (0, 0, .2), 17.6, TAR, 17.6, 20, caps=True); q = random.Random(2); [sphere(m, r, .2, N + "2a2630", 8, 4, cx=x, cy=y) for x, y, r in ((-8, -6, .9), (6, -9, .6), (3, 8, 1.1), (-3, -11, .5))]
+    for x, y, k, a, z in ((5, 2, 1.0, 1.9, -.2), (-7, 4, .62, -.4, .2), (-9.5, -1.5, .9, 1.4, -1.9)):                          # one of them has already worked out what is happening
+        i = len(m.v); m.loft([(-2.6, .7, .9, 0, 2.7), (-1.6, 1.4, 1.5, 0, 3.0), (.6, 1.6, 1.8, 0, 3.6), (1.9, 1.0, 1.2, 0, 4.2)], F, 9, axis="y"); sphere(m, 1.15, 4.6, F, 9, 6, cy=2.9); [m.tube((sx * .9, sy, 2.8), (sx * .9, sy, 0), .5, F, .44, 6) for sx in (-1, 1) for sy in (-1.5, 1.3)]; m.path([(0, 3.8, 4.4), (0, 4.6, 3.2), (0, 4.7, 1.9), (0, 5.3, 1.2)], .28, F, 6); [m.path([(sx * .55, 3.6, 3.9), (sx * 1.1, 4.8, 3.2), (sx * 1.0, 5.9, 3.6), (sx * .4, 6.3, 4.4)], .15, N + "f0e8d0", 5) for sx in (-1, 1)]; [m.quad((sx * .9, 2.7, 5.2), (sx * 2.0, 2.3, 5.0), (sx * 1.9, 2.2, 3.7), (sx * .9, 2.7, 4.0), F, double=True) for sx in (-1, 1)]
+        c, s_ = cos(a), sin(a); m.v[i:] = [((p[0] * c - p[1] * s_) * k + x, (p[0] * s_ + p[1] * c) * k + y, p[2] * k + z) for p in m.v[i:]]
+    m.build("TarPit")
+    m = Mesh()                                                                  # downtown, five miles off in the haze
+    for x, y, w, h, mat in ((-150, 10, 44, 120, "f_office"), (-95, -20, 40, 168, "f_glass"), (-50, 20, 46, 210, "f_office"), (62, 24, 44, 236, "f_glass"), (108, -10, 46, 182, "f_office"), (158, 14, 40, 140, "f_glass"), (205, 0, 50, 92, "f_deco"), (-205, 0, 52, 84, "f_deco")): block(m, x, y, w, w, -10, h, mat, "roof", 28, 28); m.box((x, y, h + 1), (w * .5, w * .5, 5), D)
+    for r, z0, z1 in ((27, -10, 170), (24, 170, 232), (20, 232, 262)): m.tube((4, 0, z0), (4, 0, z1), r, "f_office#f4e8d8", r, 14, (0, 0, 7, (z1 - z0) / 28), caps=True)
+    dome(m, [(20, 262), (19, 272), (14, 280)], "headlight#ffe0b0", 14, 4, 4, 0); m.build("Downtown")
+    m = Mesh(); q = random.Random(12)                                           # every lane, both ways, any time of day
+    for x, f in ((-7.6, 1), (-3.8, 1), (3.8, -1), (7.6, -1)):
+        y = -23 + q.uniform(0, 3)
+        while y < 21: L = q.choice((4.2, 4.6, 5.2)); h = q.choice((.5, .55, .9)); c = "carpaint#" + q.choice(("e8e8e4", "2a2c34", "8a8e98", "b8302a", "2a5a8a", "d8c8a0")); m.box((x, y, .75), (1.85, L, .8), c); m.box((x, y - .2 * f, 1.15 + h / 2), (1.6, L * .5, h), "carglass", taper=(.85, .75), mats={"+z": c}); m.box((x, y - f * L / 2, .8), (1.6, .06, .2), "taillight"); m.box((x, y + f * L / 2, .75), (1.6, .06, .2), "headlight"); y += L + q.uniform(1.2, 3)
+    m.build("FreewayJam")
+    m = Mesh(); m.box((0, 0, 4), (17, 9, .5), W); m.box((0, 0, 5.6), (15.6, 7.6, 2.8), "carglass"); m.box((0, -.6, 7.2), (18.4, 11, .4), W); m.box((-5, 2, 5.6), (4, 4.4, 3), "corten"); m.quad((-7.6, -3.86, 4.4), (7.6, -3.86, 4.4), (7.6, -3.86, 6.9), (-7.6, -3.86, 6.9), "headlight#ffcf90"); [m.box((x, -3.9, 5.6), (.14, .1, 2.8), D) for x in (-5, -2.5, 0, 2.5, 5)]; [m.tube((x, -3.6, -9), (x, -3.6, 4), .22, MET, n=5) for x in (-7, -2.4, 2.4, 7)]; [m.tube((a, -3.6, -5), (a + 4.6, -3.6, 3.6), .1, MET, n=4) for a in (-7, 2.4)]; m.box((0, -4.9, 4.9), (16.8, .06, 1), "metal"); m.build("StiltHouse")
+    for name, h, r, lean, seed in (("SkyPalm", 17.5, 2.5, .5, 3), ("SkyPalm2", 13.5, 2.4, -.7, 5)):            # taller than anything they were planted in front of
+        m = Mesh(); q = "bark#b0a08c"; P = [(lean * (z / h) ** 2, 0, z) for z in (-.3, h * .3, h * .65, h)]; [m.tube(a, b, ra, q, rb, 6, (0, 0, 1, 3)) for a, b, ra, rb in zip(P, P[1:], (.34, .22, .18), (.22, .18, .16))]; m.loft([(h - 1.9, .5, .5, lean * .9, 0), (h - .4, .7, .7, lean, 0), (h + .1, .3, .3, lean, 0)], N + "8a7048", 6); fronds(m, lean, 0, h, r, 10, 1.0, .5, seed); m.build(name)
+    m = Mesh(); [m.quad((-w * cos(a), -w * sin(a), -.7), (w * cos(a), w * sin(a), -.7), (w * cos(a), w * sin(a), h), (-w * cos(a), -w * sin(a), h), "chaparral", double=True) for a, w, h in ((.2, 2.3, 2.9), (1.3, 2.0, 2.6), (2.4, 2.1, 2.3))]; m.build("Chaparral")
+    m = Mesh(); B = N + "5ab8d8"; [m.tube((x, y, -.4), (x * .9, y * .9, 2.2), .13, W, n=5) for x in (-1.9, 1.9) for y in (-1.6, 1.6)]; m.box((0, 0, 2.3), (5.4, 4.8, .2), W); m.box((0, .3, 3.6), (3.6, 3, 2.5), B, mats={"-y": "carglass"}); m.quad((-2.3, -1.9, 5.3), (2.3, -1.9, 5.3), (2.3, 2.2, 4.7), (-2.3, 2.2, 4.7), W, double=True); m.quad((2.7, -.8, 2.3), (6.6, -.8, 0), (6.6, .8, 0), (2.7, .8, 2.3), "pierdeck", double=True); m.tube((-2.4, -2.1, 2.3), (-2.4, -2.1, 6.4), .05, "metal", n=4); m.quad((-2.4, -2.1, 5.6), (-1.1, -2.1, 5.6), (-1.1, -2.1, 6.4), (-2.4, -2.1, 6.4), N + "f0c81c", double=True); m.build("LifeguardHut")
+    m = Mesh(); m.tube((0, 0, 0), (.2, 0, 2.3), .04, W, n=4); a = len(m.v); [m.face([(.2, 0, 2.6), (.2 + 1.5 * cos(tau * i / 8), 1.5 * sin(tau * i / 8), 2.0), (.2 + 1.5 * cos(tau * (i + 1) / 8), 1.5 * sin(tau * (i + 1) / 8), 2.0)], [(.5, 1), (0, 0), (1, 0)], N + ("f05a8a" if i % 2 else "fff4e0")) for i in range(8)]; m.box((1.4, .3, .06), (.9, 1.9, .05), N + "38b8b0"); m.build("BeachBrolly")
+    m = Mesh(); m.tube((0, 0, 0), (0, 0, 3.7), .045, "metal", n=5); m.quad((-.42, -.06, 1.5), (.42, -.06, 1.5), (.42, -.06, 3.7), (-.42, -.06, 3.7), "parkingrules", double=True); m.build("ParkingSign")
+    m = Mesh(); coach(m, 12, 2.55, 3.2, "bus_side_lax", "bus_front_lax", N + "e8e4dc", .45); tyres(m, 2.55, (-3.6, 3.8), .5); m.box((0, -1.5, 3.4), (1.8, 5, .4), N + "d8d4c8"); [m.box((s * .85, 6.04, .85), (.34, .08, .24), "headlight") for s in (-1, 1)]; [m.box((s * .9, -6.04, .9), (.24, .08, .22), "taillight") for s in (-1, 1)]; m.build("MetroLocal")
+    m = Mesh(); P = "carpaint#f07aa0"; small_car(m, 5.2, 1.86, P, ((-2.6, .42, .98), (-2.2, .3, 1.02), (1.0, .3, .94), (2.3, .34, .88), (2.6, .42, .74)), (-.5, .95, .92, 1.05)); m.quad((-.78, .5, .95), (.78, .5, .95), (.7, .2, 1.46), (-.7, .2, 1.46), "carglass", double=True); [m.box((x, y, 1.02), (.62, .5, .42), N + "f4ecdc") for x in (-.38, .38) for y in (-.4, -1.2)]; [m.box((s * .8, -2.35, 1.12), (.1, .7, .3), P) for s in (-1, 1)]; m.build("PinkRagtop")
+    m = Mesh(); Y = "headlight#ffd24a"; [m.quad((cos(a) * .16 - sin(a) * .05, -.16, 6.6 + sin(a) * .16 + cos(a) * .05), (cos(a) * r, -.16, 6.6 + sin(a) * r), (cos(a) * r, -.15, 6.6 + sin(a) * r), (cos(a) * .16 + sin(a) * .05, -.16, 6.6 + sin(a) * .16 - cos(a) * .05), Y, double=True) for a, r in [(tau * i / 16, 1.5 if i % 2 else .9) for i in range(16)]]; m.tube((0, -.1, 6.6), (0, -.2, 6.6), .22, Y, n=8, caps=True); [m.box((x, -.5, 4.7), (.1, .9, .1), "metal") for x in (-3, 3)]; m.box((0, -.9, 4.7), (6.6, .1, .5), N + "38a8a0"); m.build("BladeStar")
+    boulder("cliff"); export("la")
+
+
+CITIES = (hongkong, valparaiso, la)

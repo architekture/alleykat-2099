@@ -83,7 +83,29 @@ def valparaiso():
     blob("buganvilla", ["#d82a8a", "#e84aa0", "#b81c70", "#3a7a3a", "#f068b0"], 1.0, .9, 86, 4.4)
 
 
-CITIES = [("hongkong", hongkong), ("valparaiso", valparaiso)]
+# ---------------------------------------------------------------- Los Angeles
+def la():
+    fins = lambda c, every: lambda t: [(t.rect(x, 0, 2, 64, c, 255), t.rect(x + 2, 0, 1, 64, "#000000", mix=.2)) for x in range(0, 64, every)]
+    win("f_deco", "#d8ccb4", "#e8c878", "#24404a", 4, 2, 9, 22, .35, wall="stone", band="#3a8a84", extra=fins("#ece0c8", 16))
+    win("f_dingbat", "#e4dccc", "#f4f4f0", "#2c4450", 2, 2, 20, 11, .4, band="#c8bca8", extra=lambda t: [(t.rect(x, y, 5, 4, "#c8c8c0", 255), t.rect(x + 1, y + 1, 3, 2, "#6c7078", 255)) for x, y in ((3, 23), (37, 55))])
+    win("f_mission", "#ecdcc0", "#6a4430", "#2a3438", 2, 2, 11, 18, .35, arch=True, band="#d8c4a0", extra=lambda t: [t.rect(x, y, 2, 1, "#000000", mix=.14) for x, y in zip(t.r.integers(0, 62, 40), t.r.integers(0, 64, 40))])
+    shop("s_lax1", "#e8dcc8", "#e83a7a", "HEADSHOTS $49", "#fff0f8"); shop("s_lax2", "#2c3c44", "#38b8b0", "SURF + NOTARY", "#d8f8f0", style="open"); shop("s_lax3", "#d8b890", "#7a5ac0", "CRYSTALS & WIFI", "#f0e0ff")
+    shop("s_lax4", "#f0e8dc", "#f08a3a", "24 HR DONUTS", "#ffe8b0"); shop("s_lax5", "#3a2c38", "#e8c03a", "SCRIPTS COPIED", "#ffd890", style="shutters"); shop("s_lax6", "#c8d4d0", "#3a7ac0", "VALET FOR VALETS", "#e8f4ff")
+    signs(138, [("MOTEL", "#ff5a8a"), ("24 HR/GYM", "#38e8ff"), ("RECORDS", "#ffb03a"), ("BOWL", "#ff4a3a"), ("YOGA/ROOF", "#a8ff48"), ("TAROT", "#c87aff")])
+    streets(199, ["OCEAN AVE", "WESTERN", "WILSHIRE", "FAIRFAX", "HOLLYWOOD", "LA BREA", "FRANKLIN", "CANYON DR"], "#1c5a9a", "#ffffff", "#ffffff", 140)
+    t = new(64, 64, "#8a6e54").noise(9)                                         # a pier, one board at a time
+    for y in range(0, 64, 4): t.rect(0, y, 64, 1, "#4a382a"); t.rect(int(t.r.integers(0, 60)), y + 1, int(t.r.integers(8, 30)), 3, ["#9a7e62", "#7a604a", "#a08a70"][t.r.integers(3)], mix=.6)
+    out(t, "pierdeck")
+    neon("marquee", 128, 48, "#f4ecd8", [("SEQUEL 9", 6, "#c2271f", 2), ("THE PREQUEL", 28, "#17171c", 1), ("NO SPOILERS", 38, "#17171c", 1)], edge="#ffb03a")
+    neon("palace", 128, 24, "#3a0c1c", [("PALACE", 5, "#ffd24a", 2)], edge="#ff5a3a"); neon("pierarch", 128, 32, "#1c4a7a", [("LONG PIER", 4, "#fff4d8", 2), ("SHORT WALK", 22, "#ff8ab0", 1)], edge="#ffd24a")
+    neon("donuts", 64, 16, "#c2271f", [("DONUTS", 5, "#ffffff", 1)]); neon("lot", 128, 24, "#1c2a3a", [("LOT 2099", 5, "#ffe8b0", 2)]); neon("fwyends", 128, 32, "#e87a1c", [("FREEWAY ENDS", 6, "#17171c", 1), ("SINCE 1974", 19, "#17171c", 1)])
+    t = new(64, 64, "#f0f0ea").noise(4)                                         # when you may park here
+    for y, a, c in ((0, "NO PARKING", "#c2271f"), (16, "EXCEPT TUE", "#1c6a3a"), (32, "TOW ZONE", "#c2271f"), (48, "GOOD LUCK", "#17171c")): t.rect(1, y + 1, 62, 14, c); t.rect(2, y + 2, 60, 12, "#f4f4ee"); t.text(a, 32, y + 5, c, 1, 255, True)
+    out(t, "parkingrules")
+    blob("chaparral", ["#5a6038", "#7a7a48", "#94905a", "#a89c68", "#6a5a3a"], 1.1, .7, 80, 3.6)
+
+
+CITIES = [("hongkong", hongkong), ("valparaiso", valparaiso), ("la", la)]
 
 
 def build(only=()):
