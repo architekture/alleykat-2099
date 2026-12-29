@@ -4,7 +4,7 @@ class_name LevelLa
 
 const NAME := "LOS ANGELES"
 const CLIMATE := "hot"
-const FOLK := {"JOGGER": 4, "STARTUP GUY": 4, "HIPPIE": 3, "PUNK": 3, "COWBOY": 0}
+const FOLK := {"JOGGER": 4, "STARTUP GUY": 4, "DJ": 3, "PUNK": 3, "COWBOY": 0}
 const PLACE := "LOS ANGELES, CA"
 const FACTS := "3.0 KM, ROLLING, UP A CANYON"
 const TERRAIN := "ROLLING"

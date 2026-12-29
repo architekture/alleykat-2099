@@ -3,7 +3,7 @@ class_name LevelValparaiso
 ## past the lookouts and the funicular, and out onto the flat by the port. The map is folded to fit it in.
 
 const NAME := "VALPARAISO"
-const FOLK := {"BARISTA": 4, "GOTH": 3, "NANA": 3, "HIPPIE": 3, "EXECUTIVE": 1, "COWBOY": 0}
+const FOLK := {"TOURIST": 4, "GOTH": 3, "NANA": 3, "DJ": 3, "EXECUTIVE": 1, "COWBOY": 0}
 const PLACE := "VALPARAISO, CL"
 const FACTS := "3.0 KM, MOSTLY DOWN, 18%"
 const TERRAIN := "HILLY"
