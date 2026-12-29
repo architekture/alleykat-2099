@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c5ptaa7xonvqv"
-path="res://.godot/imported/banner_finish.png-c50f128fb572cb941a0bb8099862ddef.ctex"
+uid="uid://bbcyak4wci0wc"
+path="res://.godot/imported/can_patch.png-20ab66a77e8209d6e4beec1c86aab05b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/banner_finish.png"
-dest_files=["res://.godot/imported/banner_finish.png-c50f128fb572cb941a0bb8099862ddef.ctex"]
+source_file="res://assets/textures/can_patch.png"
+dest_files=["res://.godot/imported/can_patch.png-20ab66a77e8209d6e4beec1c86aab05b.ctex"]
 
 [params]
 

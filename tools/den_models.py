@@ -22,6 +22,60 @@ def wheel(m, c, r, axis="x", tilt=None, w=.016, spokes="spokes"):
     m.quad(c - u - v, c + u - v, c + u + v, c - u + v, spokes, double=True); d = u.cross(v).normalized() * .035; m.tube(c - d, c + d, .016, "metal", n=8, caps=True)
 
 
+def pizza(m, at, turn):
+    """What is left of it: an open box, a round one with two slices gone and a third on its way out. `at` is where the box stands."""
+    R = Matrix.Rotation(turn, 3, "Z"); o = Vector(at); P = lambda x, y, z: o + R @ Vector((x, y, z)); card, side = "noise#d8ac74", "noise#b8884e"; H = .178
+    m.quad(P(-H, -H, .004), P(H, -H, .004), P(H, H, .004), P(-H, H, .004), "pizzapaper")
+    for a in range(4):                                                                                                     # the sides of the tray
+        q = R @ Matrix.Rotation(a * pi / 2, 3, "Z"); m.box(o + q @ Vector((0, -H, .020)), (2 * H, .006, .040), card, rot=q, mats={"+z": side})
+    lid = R @ Matrix.Rotation(-1.12, 3, "X"); hinge = P(0, H, .040); L = lambda x, y, z: hinge + lid @ Vector((x, y - 2 * H, z))      # leaning back, its inside to the room
+    m.box(L(0, H, 0), (2 * H, 2 * H, .006), "pizzabox", rot=lid, mats={k: side for k in ("+x", "-x", "+y", "-y")})
+    for x in (-H, H): m.box(L(x, H, .015), (.005, 2 * H, .030), card, rot=lid)
+    m.box(L(0, .003, .015), (2 * H, .005, .030), card, rot=lid)
+    n, r = 8, .150
+    for i in range(n):                                                                                                      # a slice each: sauce, cheese, crust
+        if i in (5, 6): continue
+        out = .034 if i == 4 else 0.0; a, b = (tau * (i + e) / n for e in (.02, .98)); mid = (a + b) / 2; c = Vector((out * cos(mid), out * sin(mid), .010 if out else .006)); S = lambda q, u, z: P(*(c + Vector((u * cos(q), u * sin(q), z))))
+        arc = [a + (b - a) * k / 3 for k in range(4)]; uv = lambda q, u: (.5 + .5 * u / r * cos(q), .5 + .5 * u / r * sin(q))
+        for p, q in zip(arc, arc[1:]):
+            m.face([S(p, 0, .012), S(p, r * .90, .013), S(q, r * .90, .013), S(q, 0, .012)], [uv(p, 0), uv(p, r * .9), uv(q, r * .9), uv(q, 0)], "pizza")
+            prof = ((.86, .010), (.90, .024), (.97, .026), (1.03, .014), (1.02, 0))
+            for (u, z), (w, y) in zip(prof, prof[1:]): m.face([S(p, r * u, z), S(p, r * w, y), S(q, r * w, y), S(q, r * u, z)], [(0, u), (0, w), (1, w), (1, u)], "noise#c07a34", True)
+        for e in (a, b): m.face([S(e, 0, 0), S(e, r, 0), S(e, r, .016), S(e, 0, .012)][::1 if e == a else -1], [(0, 0), (1, 0), (1, 1), (0, 1)], "noise#d89a4a")
+        for k, (u, t) in enumerate(((.42, .5), (.70, .24), (.70, .78))):
+            if (i + k) % 5: d = S(a + (b - a) * t, r * u, .012); m.tube(d, d + Vector((0, 0, .005)), .0165, "noise#8a2018", .0150, 9); m.tube(d + Vector((0, 0, .0049)), d + Vector((0, 0, .0050)), .0150, "noise#b83a24", n=9, caps=True)
+        if out: [m.path([S(e, r * u, .010), S(e, r * u, .002) - R @ Vector((.016 * cos(mid), .016 * sin(mid), 0)), S(e, r * u, .008) - R @ Vector((.034 * cos(mid), .034 * sin(mid), 0))], .0022, "noise#f0c050", 4) for e in (a, b) for u in (.35, .55, .72)]      # it does not want to go
+        if i % 3 == 0: d = S(mid, r * .55, .016); m.box(d, (.026, .013, .002), "noise#2e6a34", rot=Matrix.Rotation(mid + .6, 3, "Z"))
+    for u, w, q in ((.055, -.140, .3), (.10, -.115, 1.2)): m.path([P(u + .034 * cos(q + k * .5), w + .034 * sin(q + k * .5), .014) for k in range(4)], .0105, "noise#c07a34", 6)      # two crusts, somebody's
+    for k in range(9): m.box(P(.03 + .11 * sin(k * 2.3), -.10 + .05 * cos(k * 3.7), .007), (.006, .005, .004), "noise#a86a2c")
+    d = P(-.140, -.140, .004); m.tube(d, d + Vector((0, 0, .022)), .021, "noise#e8e4d8", .024, 10); m.tube(d + Vector((0, 0, .0215)), d + Vector((0, 0, .022)), .022, "noise#c8a03a", n=10, caps=True)      # garlic dip
+
+
+def can(m, at, turn, roll, tex):
+    """An empty on its side. `at` is its middle, `roll` turns the label up."""
+    q = Matrix.Rotation(turn, 3, "Z") @ Matrix.Rotation(pi / 2, 3, "Y") @ Matrix.Rotation(roll, 3, "Z"); o = Vector(at); n = 14; P = lambda a, r, z: o + q @ Vector((r * cos(a), r * sin(a), z))
+    prof = ((-.061, .024, None), (-.055, .031, "metal"), (.052, .031, tex), (.061, .024, "metal"), (.063, .025, "metal"))
+    for (z, r, _), (y, s, mat) in zip(prof, prof[1:]):
+        for i in range(n): a, b = tau * i / n, tau * (i + 1) / n; m.face([P(a, r, z), P(b, r, z), P(b, s, y), P(a, s, y)], [(i / n, 0), ((i + 1) / n, 0), ((i + 1) / n, 1), (i / n, 1)], mat, True)
+    ring = [tau * i / n for i in range(n)]; m.face([P(a, .024, -.061) for a in ring[::-1]], [(.5, .5)] * n, "metal"); m.face([P(a, .024, .0605) for a in ring], [(.5, .5)] * n, "noise#9a9aa4")
+    m.face([P(a, .009, .0610) + q @ Vector((.012, 0, 0)) for a in ring], [(.5, .5)] * n, "noise#0c0c10"); m.box(o + q @ Vector((-.005, 0, .0625)), (.016, .010, .002), "metal", rot=q)      # the hole and the tab
+
+
+def noodles(m, at):
+    """An instant cup: lid peeled back, half an egg, a fish cake, chopsticks standing in it like you should never do."""
+    o = Vector(at); P = lambda x, y, z: o + Vector((x, y, z)); r0, r1, h = .043, .058, .128; face = lambda z: r0 + (r1 - r0) * z / h
+    m.loft([(z, face(z), face(z)) for z in (0, .012, .118, h)], "noodlecup", 16, caps=(True, False)); n = 16 * 3 * 4 + 16; m.v[-n:] = [tuple(Vector(p) + o) for p in m.v[-n:]]
+    torus(m, P(0, 0, h), r1, .0035, "noise#f4ecd8", "z", 16, 5)
+    m.tube(P(0, 0, h - .001), P(0, 0, h - .022), r1 - .003, "noise#e8dcc4", face(h - .022) - .003, 16); m.tube(P(0, 0, h - .0205), P(0, 0, h - .020), face(h - .02) - .003, "noise#c87a2a", n=16, caps=True)      # and the broth
+    for k in range(9): a = k * 2.4; q = .012 + .0036 * k; m.path([P(q * cos(a) + .012 * cos(a + e * 1.25), q * sin(a) + .012 * sin(a + e * 1.25), h - .017 + .004 * sin(e * 2 + k)) for e in range(6)], .0032, "noise#f0cf78", 5)
+    c = P(-.022, -.018, h - .014); m.tube(c, c + Vector((0, 0, .010)), .0205, "noise#f4f0e4", .0195, 12); m.tube(c + Vector((0, 0, .0099)), c + Vector((0, 0, .010)), .0195, "noise#f4f0e4", n=12, caps=True); m.tube(c + Vector((0, 0, .009)), c + Vector((0, 0, .013)), .0115, "noise#ff9a1e", .0085, 10, caps=True)
+    c = P(.022, -.026, h - .012); m.tube(c, c + Vector((0, 0, .006)), .0165, "noise#f4ecf0", n=12, caps=True); m.path([c + Vector((.0025 * e * cos(e * 1.1), .0025 * e * sin(e * 1.1), .0068)) for e in range(6)], .0018, "noise#ff5a9a", 4)
+    for k in range(7): a = k * 1.9; c = P(.034 * cos(a) + .006, .030 * sin(a) + .008, h - .012); m.tube(c, c + Vector((0, 0, .004)), .0042, "noise#4a9a3a", n=6, caps=True)
+    q = [P(0, r1 * .55 + s, h + z) for s, z in ((0, .004), (.034, .016), (.060, .040), (.070, .072))]; half = (.052, .050, .040, .020)                  # the lid, on its last bit of glue
+    for a, b, u, w in zip(q, q[1:], half, half[1:]): m.quad(a - Vector((u, 0, 0)), a + Vector((u, 0, 0)), b + Vector((w, 0, 0)), b - Vector((w, 0, 0)), "noise#c8c8d0", double=True)
+    for x, y in ((.020, .05), (.034, .035)): m.tube(P(x - .012, .004, h - .025), P(x + .062, y + .030, h + .125), .0032, "noise#c2271f", .0045, 6, caps=True)
+
+
 def shelf():
     m = Mesh(); L, D = 1.86, .30                                                   # planks and cinder blocks, no screws. The tops are where scripts/menu.gd stands the trophies
     for z in (.20, .80, 1.40, 2.00): m.box((0, 0, z), (L, D, .036), "deskwood", (0, 0, 1, .3))

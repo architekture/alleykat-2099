@@ -239,7 +239,8 @@ class Panel_ extends PixelUI:
 				if big_ > 1.0: draw_colored_polygon(PackedVector2Array([at - d, at - w, at + d, at + w]), Color.WHITE)
 		if t > 0.40:
 			big(["1ST PLACE", "2ND PLACE", "3RD PLACE"][r.trophy() - 1], Vector2(X, 22), 4.0 + 1.6 * jolt, PixelUI.YEL.lerp(Color.WHITE, jolt), 1, "loud", -0.04)
-			txt(["IT WAS FOR KARATE. IT'S YOURS NOW.", "THRIFTED. STILL COUNTS.", "NO BOWLING WAS INVOLVED."][r.trophy() - 1], X, 252, PixelUI.INK, 1, 1, "accent")
+			txt(["IT WAS FOR KARATE. IT'S YOURS NOW.", "THRIFTED. STILL COUNTS.", "NO BOWLING WAS INVOLVED."][r.trophy() - 1], X, 239, PixelUI.INK, 1, 1, "accent")
+		if t > 0.9: prompts([["{A} TAKE IT" if Game.has_pad() else "ENTER TAKE IT", r.seen_it]], 255, PixelUI.CYAN if fmod(t, 1.1) < 0.8 else PixelUI.DIM, X)
 
 	## Down one side, so you and the finish line stay in view on the other (Race._camera).
 	func _results(r: Race, W: float, H: float) -> void:

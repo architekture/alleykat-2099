@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://23i0ier1761g"
-path="res://.godot/imported/banner_start.png-34fb1e3ac4665a697d6a6d04e040fe30.ctex"
+uid="uid://bh5qglgi6vt20"
+path="res://.godot/imported/gate_post.png-0e84848e93922fa5935f968a0fe2d972.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/banner_start.png"
-dest_files=["res://.godot/imported/banner_start.png-34fb1e3ac4665a697d6a6d04e040fe30.ctex"]
+source_file="res://assets/textures/gate_post.png"
+dest_files=["res://.godot/imported/gate_post.png-0e84848e93922fa5935f968a0fe2d972.ctex"]
 
 [params]
 

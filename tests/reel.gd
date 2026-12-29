@@ -796,7 +796,9 @@ func _payday() -> void:
 
 ## Straight on to the results.
 func _hurry() -> void:
-	if race.over and race.over_time < race.results_at() - 0.25: race.over_time = race.results_at() - 0.25
+	if race.over and is_inf(race.seen_at):
+		race.over_time = maxf(race.over_time, race.prize_at())
+		race.seen_it()
 
 
 func _shop() -> void:

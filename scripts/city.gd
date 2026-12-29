@@ -918,22 +918,18 @@ func _street_props() -> void:
 					quad(c - rt * 0.17 - Vector3.UP * 0.4, c + rt * 0.17 - Vector3.UP * 0.4, c + rt * 0.17 + Vector3.UP * 0.4, c - rt * 0.17 + Vector3.UP * 0.4, "@lamp_ns" if is_ns else "@lamp_ew")
 
 
-## Overhead banner across the route. Base height comes from p.y, so it works on the mountain road too.
-func _gantry(p: Vector3, f: Vector3, half: float) -> void:
+## Two posts and a board across the route. Base height comes from p.y, so it works on the mountain road too.
+func _gantry(p: Vector3, f: Vector3, half: float, id := "gate_board", back := "gate_board") -> void:
 	var rt := Vector3(-f.z, 0, f.x)
 	for s in [-1.0, 1.0]:
 		var c: Vector3 = p + rt * s * (half + 0.5)
-		box(Rect2(c.x - 0.2, c.z - 0.2, 0.4, 0.4), p.y - 0.4, 8.4, "metal", Vector2(1, 1))
+		box(Rect2(c.x - 0.2, c.z - 0.2, 0.4, 0.4), p.y - 0.4, 8.4, "gate_post", Vector2(0.4, 8.4))
 		map.add_circle(Vector2(c.x, c.z), 0.25)
-
-
-func _banner(p: Vector3, f: Vector3, half: float, id: String) -> void:
-	_gantry(p, f, half)
-	var rt := Vector3(-f.z, 0, f.x) * half * 0.8
-	var a := p - rt + Vector3.UP * 5.6
-	var b := p + rt + Vector3.UP * 5.6
-	quad(a, b, b + Vector3.UP * 2.0, a + Vector3.UP * 2.0, id)
-	quad(b, a, a + Vector3.UP * 2.0, b + Vector3.UP * 2.0, id)
+	var up := Vector3.UP
+	var a := p - rt * (half + 0.4) + up * 5.6
+	var b := p + rt * (half + 0.4) + up * 5.6
+	quad(a, b, b + up * 2.0, a + up * 2.0, id)
+	quad(b, a, a + up * 2.0, b + up * 2.0, back)
 
 
 func _sign(p: Vector3, f: Vector3, id: String) -> void:
@@ -941,7 +937,37 @@ func _sign(p: Vector3, f: Vector3, id: String) -> void:
 	quad(p - rt + Vector3.UP * 7.7, p + rt + Vector3.UP * 7.7, p + rt + Vector3.UP * 9.2, p - rt + Vector3.UP * 9.2, id)
 
 
-## A checkpoint: the street it leads onto, in lights. See gate.gdshader for the parts.
+## Lights for one gate, see gate.gdshader for the parts.
+class Lights:
+	var st := SurfaceTool.new()
+
+	func _init() -> void:
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+
+	## Corners as in quad(). hue: at its left and right end.
+	func add(q: Array, part: int, uv: Rect2, hue := Vector2.ZERO) -> void:
+		for k in [0, 2, 1, 0, 3, 2]:
+			var far := int(k in [1, 2])
+			st.set_uv(uv.position + uv.size * Vector2(far, int(k > 1)))
+			st.set_uv2(Vector2(part, hue[far]))
+			st.add_vertex(q[k])
+
+	## w wide and h high around c.
+	func panel(c: Vector3, rt: Vector3, w: float, h: float, part: int, uv: Rect2, hue := Vector2.ZERO) -> void:
+		var x := rt * w * 0.5
+		var y := Vector3.UP * h * 0.5
+		add([c - x - y, c + x - y, c + x + y, c - x + y], part, uv, hue)
+
+	func hang(on: Node3D) -> void:
+		var mi := MeshInstance3D.new()
+		mi.mesh = st.commit()
+		mi.material_override = Psx.gate()
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.visibility_range_end = 270.0
+		on.add_child(mi)
+
+
+## A checkpoint: the street it leads onto, and which way that is.
 func _checkpoint(gate: int) -> void:
 	var v3 := func(q: Vector2) -> Vector3: return Vector3(q.x, CityMap.height(q), q.y)
 	var d := CityMap.leg_dir(gate)
@@ -953,42 +979,60 @@ func _checkpoint(gate: int) -> void:
 	var rt := Vector3(-f.z, 0, f.x)
 	_gantry(p, f, half)
 	_sign(p, f, "street_%d" % CityMap.LEG_SIGNS[gate])
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var lit := func(q: Array, part: int, uv: Rect2, hue := Vector2.ZERO) -> void:      # corners as in quad(), hue: at its left and right end
-		for k in [0, 2, 1, 0, 3, 2]:
-			var far := int(k in [1, 2])
-			st.set_uv(uv.position + uv.size * Vector2(far, int(k > 1)))
-			st.set_uv2(Vector2(part, hue[far]))
-			st.add_vertex(q[k])
-	var turn := CityMap.turn(gate)
+	var lit := Lights.new()
 	var up := Vector3.UP
-	var n := roundf(half)                                            # chevrons on the board
-	var a := p - rt * half + up * 5.6
-	var b := p + rt * half + up * 5.6
-	lit.call([a, b, b + up * 2.0, a + up * 2.0], 1 if turn == 0 else 0, Rect2(0, 0, n, 1) if turn >= 0 else Rect2(n, 0, -n, 1), Vector2(-0.05, 0.35))
-	for s in [-1.0, 1.0]:                                            # up the posts and along the board
-		var foot: Vector3 = p + rt * s * (half + 0.1) - f * 0.25
-		lit.call([foot - rt * 0.2, foot + rt * 0.2, foot + rt * 0.2 + up * 7.7, foot - rt * 0.2 + up * 7.7], 3, Rect2(0, 0, 1, 1), Vector2.ONE * (0.15 + s * 0.2))
-		var bar: Vector3 = p + up * (6.6 + s * 1.1) - f * 0.05
-		lit.call([bar - rt * half - up * 0.1, bar + rt * half - up * 0.1, bar + rt * half + up * 0.1, bar - rt * half + up * 0.1], 3, Rect2(0, 0, 1, 1), Vector2(-0.05, 0.35))
-	lit.call([p - rt * half, p + rt * half, p + rt * half + up * 4.5, p - rt * half + up * 4.5], 4, Rect2(0, 0, 1, 1), Vector2(-0.05, 0.35))
-	for i in 10: for k in 4:                                          # on the street, a little above it and over its bumps
-		var o := func(x: int, y: int) -> Vector3: return v3.call(at + Vector2(-d.y, d.x) * (x / 2.0 - 1.0) * half + d * (y * 2.0 - 14.0)) + up * 0.05
-		lit.call([o.call(k, i), o.call(k + 1, i), o.call(k + 1, i + 1), o.call(k, i + 1)], 2, Rect2(k / 2.0 - 1.0, i / 10.0, 0.5, 0.1), Vector2(k, k + 1) * 0.1 - Vector2.ONE * 0.05)
+	var turn := CityMap.turn(gate)
+	var hue := Vector2(0.0, 0.10) + Vector2.ONE * gate * 0.21
+	var face := p + up * 6.6 - f * 0.05
+	lit.panel(face, rt, minf(half * 2.0, 17.0), 1.8, 1 if turn == 0 else 0, Rect2(0, 0, 5, 1) if turn >= 0 else Rect2(5, 0, -5, 1), hue)
+	for s in [-1.0, 1.0]:
+		lit.panel(face + up * s * 0.96, rt, half * 2.0, 0.10, 3, Rect2(0, 0, roundf(half * 2.0), 1), Vector2.ONE * hue.x)
+	for i in 4: for k in 4:                                           # a little of it on the street, 8 m long
+		var o := func(x: int, y: int) -> Vector3: return v3.call(at + Vector2(-d.y, d.x) * (x / 2.0 - 1.0) * half + d * (y - 2.0) * 2.0) + up * 0.05
+		lit.add([o.call(k, i), o.call(k + 1, i), o.call(k + 1, i + 1), o.call(k, i + 1)], 2, Rect2(k / 2.0 - 1.0, i / 2.0 - 1.0, 0.5, 0.5), hue)
 	if turn != 0:
 		var e := CityMap.leg_dir(gate + 1)
 		for k in 3:                                                      # and on the outside of the corner
 			var c: Vector2 = CityMap.ROUTE[gate] + d * 11.5 + e * (k * 3.4 - 3.4)
 			if CityMap.on_road(c): continue
-			var o: Vector3 = v3.call(c)
-			lit.call([o - rt * 1.5 + up, o + rt * 1.5 + up, o + rt * 1.5 + up * 2.4, o - rt * 1.5 + up * 2.4], 0, Rect2(0, 0, 2, 1) if turn > 0 else Rect2(2, 0, -2, 1), Vector2.ONE * k * 0.1 * turn)
-	var mi := MeshInstance3D.new()
-	mi.mesh = st.commit()
-	mi.material_override = Psx.gate()
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.visibility_range_end = 270.0
-	add_child(mi)
+			var o: Vector3 = v3.call(c) + up * 1.7
+			quad(o - rt * 1.5 - up * 0.8, o + rt * 1.5 - up * 0.8, o + rt * 1.5 + up * 0.8, o - rt * 1.5 + up * 0.8, "gate_board", Rect2(k * 0.25, 0, 0.1875, 1))
+			lit.panel(o - f * 0.05, rt, 2.8, 1.4, 0, Rect2(k, 0, 1, 1) if turn > 0 else Rect2(k + 1, 0, -1, 1), hue)
+	lit.hang(self)
+
+
+## Where it begins: three lights out of old traffic lights, see Race._lamps.
+func _start_line() -> void:
+	var d := CityMap.leg_dir(1)
+	var at: Vector2 = CityMap.ROUTE[0] + d * 18.0                       # far enough out that you see it from the grid
+	var p := Vector3(at.x, CityMap.height(at), at.y)
+	var f := Vector3(d.x, 0, d.y)
+	var rt := Vector3(-f.z, 0, f.x)
+	var half: float = CityMap.LEG_HALF[0]
+	_gantry(p, f, half, "gate_start")
+	var lit := Lights.new()
+	var face := p + Vector3.UP * 6.6 - f * 0.05
+	for k in 3: lit.panel(face + rt * (k - 1) * 1.75, rt, 1.5, 1.5, 4, Rect2(-1, -1, 2, 2), Vector2.ONE * k)
+	for s in [-1.0, 1.0]: lit.panel(face + Vector3.UP * s * 0.96, rt, half * 2.0, 0.10, 3, Rect2(0, 0, roundf(half * 2.0), 1), Vector2.ONE * 0.13)
+	lit.hang(self)
+
+
+## Where it ends. Readable from behind as well: that is where you stop.
+func _finish_line() -> void:
+	var d := CityMap.leg_dir(CityMap.FINISH)
+	var at: Vector2 = CityMap.ROUTE[CityMap.FINISH]
+	var end := Vector3(at.x, CityMap.height(at), at.y)
+	var f := Vector3(d.x, 0, d.y)
+	var r := Vector3(-f.z, 0, f.x)
+	_gantry(end, f, 8.0, "gate_finish", "gate_finish")
+	var lit := Lights.new()
+	for way in [-1.0, 1.0]:
+		var face: Vector3 = end + Vector3.UP * 6.6 + f * way * 0.05
+		for s in [-1.0, 1.0]: lit.panel(face + r * s * 5.4, r, 4.8, 1.8, 5, Rect2(0, 0, 8, 3))
+	lit.hang(self)
+	for k in 4:
+		var a := end + r * (k * 4.0 - 8.0) + Vector3.UP * 0.05
+		quad(a - f * 1.5, a + r * 4.0 - f * 1.5, a + r * 4.0 + f * 1.5, a + f * 1.5, "checker_road", Rect2(k * 0.25, 0, 0.25, 1))
 
 
 func _route_markers() -> void:
@@ -1005,17 +1049,8 @@ func _route_markers() -> void:
 		for k in 3:                                                      # a plain bend: road signs on the outside of it
 			var o: Vector3 = v3.call(CityMap.ROUTE[i] + (d - e).normalized() * 7.5 + (d + e).normalized() * (k - 1) * 4.5)
 			quad(o - rt * 1.5 + Vector3.UP * 1.0, o + rt * 1.5 + Vector3.UP * 1.0, o + rt * 1.5 + Vector3.UP * 2.4, o - rt * 1.5 + Vector3.UP * 2.4, "arrows", Rect2(1, 0, -1, 1) if turn < 0 else Rect2(0, 0, 1, 1))
-	var s := CityMap.leg_dir(1)
-	_banner(v3.call(CityMap.ROUTE[0] + s * 10.0), Vector3(s.x, 0, s.y), CityMap.LEG_HALF[0], "banner_start")
-	var f2 := CityMap.leg_dir(CityMap.FINISH)
-	var f := Vector3(f2.x, 0, f2.y)
-	var r := Vector3(-f.z, 0, f.x)
-	var end: Vector3 = v3.call(CityMap.ROUTE[CityMap.FINISH])
-	_banner(end, f, 8.0, "banner_finish")
-	_sign(end, f, "checker")
-	for k in 4:
-		var a := end + r * (k * 4.0 - 8.0) + Vector3.UP * 0.05
-		quad(a - f * 1.5, a + r * 4.0 - f * 1.5, a + r * 4.0 + f * 1.5, a + f * 1.5, "checker_road", Rect2(k * 0.25, 0, 0.25, 1))
+	_start_line()
+	_finish_line()
 
 
 # ---------------------------------------------------------------- off-grid mountain road

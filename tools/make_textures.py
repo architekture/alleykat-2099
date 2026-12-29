@@ -5,7 +5,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 from texlib import Tex, text_mask, glyph
 from walls_tex import shop, weather, win
-import bags_tex, bike_tex, cities_tex, cities2_tex, cities3_tex, cities4_tex, tops_tex, bottoms_tex, hats_tex, shoes_tex, people_tex, pads_tex, street_art_tex, cars_tex, walls_tex, crowd_tex, nature_tex, trophy_tex, den_tex
+import bags_tex, bike_tex, cities_tex, cities2_tex, cities3_tex, cities4_tex, tops_tex, bottoms_tex, hats_tex, shoes_tex, people_tex, pads_tex, street_art_tex, cars_tex, walls_tex, crowd_tex, nature_tex, trophy_tex, den_tex, gate_tex
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets")
 GLOW = 40
@@ -195,8 +195,6 @@ def signs():
     for y in range(0, 32, 8):
         for x in range((y // 8 % 2) * 8, 128, 16): t.rect(x, y, 8, 8, "#141414")
     out(t, "checker")
-    t = Tex(128, 32, "#141018"); t.rect(0, 0, 128, 2, "#ff3a9a", GLOW); t.rect(0, 30, 128, 2, "#28e0d0", GLOW); t.text("ALLEYKAT 2099", 64, 6, "#ffffff", 1, GLOW, True); t.text("START", 64, 17, "#ffe83a", 1, GLOW, True); out(t, "banner_start")
-    t = Tex(128, 32, "#141018"); t.rect(0, 0, 128, 2, "#a8ff48", GLOW); t.rect(0, 30, 128, 2, "#ff3a9a", GLOW); t.text("FINISH", 64, 9, "#a8ff48", 2, GLOW, True); out(t, "banner_finish")
     t = Tex(32, 32, "#e8641c")
     for x in range(-32, 64, 16): t.line(x, 0, x + 32, 32, "#f0ece0", 7)
     out(t, "barrier")
@@ -461,13 +459,12 @@ def garage():
     t.rect(132, 78, 52, 14, "#38e8ff"); t.text("KATATK", 140, 82, "#17171c"); t.rect(144, 97, 30, 22, "#f4ecd8"); t.text("RENT", 148, 100, "#c2271f"); t.text("DUE", 151, 109, "#c2271f")
     t.scratches(26, ["#7a7882", "#2c2a30"], 12); t.circle(118, 116, 5, "#8a7a68", 3.6); out(t, "laptop")
     t = Tex(64, 64, "#c89a64", seed=303).noise(6); t.rect(4, 4, 56, 56, "#d8ac74"); t.circle(32, 30, 20, "#c2271f", 17); t.text("SLICE", 17, 21, "#c2271f"); t.text("OR DIE", 15, 32, "#c2271f"); t.circle(48, 52, 6, "#a8743c"); t.circle(12, 50, 4, "#a8743c"); out(t, "pizzabox")
-    t = Tex(64, 64, "#e8b04a", seed=304).noise(12); t.circle(32, 32, 31, "#d89038", 27); [t.circle(x, y, 4.4, "#a82a20") for x, y in ((18, 22), (38, 14), (44, 36), (24, 42), (34, 28), (14, 34))]; t.noise(8); out(t, "pizza")
     t = Tex(64, 96, "#17171c", seed=305).noise(5); t.rect(4, 4, 56, 88, "#c2271f"); t.text("DEAD", 9, 10, "#f4ecd8", 2); t.text("SPOKES", 15, 28, "#f4ecd8"); t.circle(32, 56, 17, "#f4ecd8", 14.5); [t.line(32, 56, 32 + 15 * np.cos(a), 56 + 15 * np.sin(a), "#f4ecd8") for a in np.arange(0, 5.2, .7)]; t.rect(8, 80, 48, 10, "#17171c"); t.text("SOLD OUT", 9, 82, "#ffd21e"); t.scratches(10, ["#e8a08a", "#7a1a14"], 8); out(t, "poster_a")
     t = Tex(64, 96, "#1c5a5c", seed=306).noise(5); t.circle(32, 40, 24, "#ff7a1e"); [t.rect(4, y, 56, 2, "#1c5a5c") for y in (42, 48, 54, 60)]; t.line(8, 76, 24, 56, "#17171c", 3); t.line(24, 56, 42, 70, "#17171c", 3); t.line(42, 70, 56, 52, "#17171c", 3); t.text("CHAIN", 17, 6, "#f4ecd8"); t.text("WITCH", 17, 82, "#f4ecd8"); t.scratches(10, ["#3a8a8c", "#103a3c"], 8); out(t, "poster_b")
     t = Tex(32, 32, "#2a66b8", seed=166).noise(5).shade_v(1.15, .85).scratches(5, ["#7aa8e0", "#1a3a6a"], 5); out(t, "standblue")
 
 PARTS = (fonts, rider, bike, ground, facades, signs, props, tucson, sanfran, fits, garage, crowd_tex.build, bags_tex.build, tops_tex.build, bottoms_tex.build, hats_tex.build, shoes_tex.build, people_tex.build,
-         cities_tex.build, cities2_tex.build, cities3_tex.build, cities4_tex.build, walls_tex.build, nature_tex.build, street_art_tex.build, cars_tex.build, trophy_tex.build, den_tex.build)      # no two of them write the same file
+         cities_tex.build, cities2_tex.build, cities3_tex.build, cities4_tex.build, walls_tex.build, nature_tex.build, street_art_tex.build, cars_tex.build, trophy_tex.build, den_tex.build, gate_tex.build)      # no two of them write the same file
 if __name__ == "__main__":
     with multiprocessing.get_context("fork").Pool(4) as pool:
         for job in [pool.apply_async(fn) for fn in PARTS]: job.get()

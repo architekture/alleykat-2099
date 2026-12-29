@@ -131,6 +131,19 @@ func workshop() -> void:
 		await frames(110)
 		await snap("workshop_%d" % i)
 
+## bed: what is on it, from close by
+func bed() -> void:
+	var m := _menu(Menu.OPTIONS)
+	await frames(20)
+	await snap("bed_0")
+	m.set_process(false)
+	m.ui.visible = false
+	for k in 6:
+		var at: Vector3 = Menu.BED + [Vector3(0.62, 0.55, -0.20), Vector3(-0.38, 0.60, -0.25), Vector3(0.1, 0.5, -0.1), Vector3(-0.44, 0.52, 0.0), Vector3(-0.56, 0.52, 0.10), Vector3(0.42, 0.52, 0.12)][k]
+		m.cam.look_at_from_position(at + [Vector3(-0.25, 0.42, 0.55), Vector3(0.12, 0.28, 0.36), Vector3(0.1, 0.75, 1.2), Vector3(0.05, 0.26, 0.20), Vector3(0.12, 0.28, 0.14), Vector3(0.0, 0.26, 0.20)][k], at)
+		await frames(3)
+		await snap("bed_%d" % (k + 1))
+
 ## The race list with each city picked.
 func globe() -> void:
 	var m := _menu()
@@ -698,6 +711,8 @@ func payday() -> void:
 	while r.player.state == Bike.S.RIDE: await _wait(1)
 	r.player.place = 1
 	r.purse = Save.raced(1, 200.0)
+	while r.over_time < r.prize_at(): await _wait(1)
+	r.seen_it()
 	while r.over_time < r.results_at() + Race.PAID: await _wait(1)
 	for k in 14:
 		await snap("payday_%02d" % k)
@@ -822,6 +837,19 @@ func gates() -> void:
 		for i in 4:
 			await _wait(80 if i == 0 else 70)
 			await snap("gates_%s_%d_%d" % [Game.args[2], g, i])
+		r.free()
+
+## lights <cities>: the countdown as you see it from the grid
+func lights() -> void:
+	for i in CityMap.LEVELS.size():
+		if not _wanted(i): continue
+		Game.level = i
+		CityMap.load_level(i)
+		var r := Race.new(true)
+		add_child(r)
+		for k in 5:
+			while r.countdown > [3.6, 2.6, 1.6, 0.0, 0.0][k] or r.time < [0.0, 0.0, 0.0, 0.25, 1.0][k]: await _wait(1)
+			await snap("lights_%s_%d" % [CityMap.LEVELS[i], k])
 		r.free()
 
 ## All three, from a few sides, for a short name and a long one
@@ -2195,7 +2223,10 @@ func subtitles() -> void:
 			r.over = true
 			r.player.place = 2
 			r.player.finish_time = 200.0
-		if k == 2: r.over_time = r.results_at() + 0.2
+		if k == 2:
+			r.over_time = r.prize_at()
+			r.seen_it()
+			r.over_time += 0.2
 		r.voices.hush = true
 		r.voices.captions = {"ann": ["RIDER DOWN! RIDER DOWN!", PixelUI.YEL, 9.0, true], "street": ["DRIVER: GET ON THE SIDEWALK!", Color("ffb03a"), 9.0, true]}
 		await _wait(4)

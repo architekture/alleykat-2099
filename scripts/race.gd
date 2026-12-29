@@ -9,7 +9,6 @@ var crowd := Crowd.new()
 var truce := 0.0               # seconds until a rival may swing at you again
 const PAID := 0.5              # seconds after the results: the purse lands,
 const COUNTS := 1.5            # and your total starts counting up to it
-const PRIZE := 3.8             # seconds the trophy has to itself, between the skid and the results
 const PHOTO := Vector3(0.66, 4.5, 1.6)      # the finish: camera angle off the road ahead of you, metres away, metres to the side to leave half the screen for the results
 const SLOT := 6               # riders in front of you on the grid
 const FILES := [0.48, 0.20, 0.76]      # across the road, as a share of our half: 0 is the centre line, 1 the kerb
@@ -24,6 +23,7 @@ var age := 0.0                 # seconds since the wheels started turning on thi
 var countdown := 3.99
 var over := false
 var over_time := 0.0
+var seen_at := INF             # when you had enough of the trophy
 var finished := 0
 var purse := 0                 # what you won
 var autopilot := false
@@ -263,18 +263,25 @@ func _process(dt: float) -> void:
 	if watching():
 		tape.play(dt)
 		_weather()
+		_lamps()
 		return
 	get_tree().physics_interpolation = true              # everybody moves 60 times a second, and many screens draw twice as often
 	RenderingServer.global_shader_parameter_set("between", Engine.get_physics_interpolation_fraction())
 	if mode != FILM: _camera(dt, fly != null)
 	if fly and fly.shoot(dt): land()
 	_weather()
+	_lamps()
 	if mode == PLAY and over and over_time > prize_at() + 0.4 and over_time < results_at():
 		if Input.is_action_just_pressed("accept") or Input.is_action_just_pressed("back"): seen_it()
 	elif mode == PLAY and over and over_time > results_at() + 0.4:
 		if Input.is_action_just_pressed("accept"): done.emit("retry")
 		elif Input.is_action_just_pressed("back"): done.emit("garage")
 		elif Input.is_action_just_pressed("spin") and tape.watchable(): tape.start()
+
+
+## The three lights over the start count with the numbers, then turn green.
+func _lamps() -> void:
+	Psx.gate().set_shader_parameter("lamps", 0 if fly else 4 - int(countdown) if countdown > 1.0 else 4)
 
 
 ## Rain and snow come along with the camera.
@@ -367,14 +374,13 @@ func prize_at() -> float:
 	return 2.8 if player.place > 0 else 1.2
 
 
-## And to the results.
+## And to the results: with a trophy, whenever you have seen enough of it.
 func results_at() -> float:
-	return prize_at() + (PRIZE if trophy() > 0 else 0.0)
+	return seen_at if trophy() > 0 else prize_at()
 
 
-## Enough of the trophy.
 func seen_it() -> void:
-	over_time = maxf(over_time, results_at())
+	seen_at = minf(seen_at, over_time)
 
 
 ## While you win something the music steps back.

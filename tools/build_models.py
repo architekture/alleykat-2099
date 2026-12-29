@@ -9,7 +9,7 @@ from mathutils.bvhtree import BVHTree
 from meshlib import Mesh, reset, export, dome, wall, block, columns
 import cities_models, cities2_models, cities3_models, cities4_models, people_models, gear_models, bike_models
 from trophy_models import trophies
-from den_models import den
+from den_models import den, can, pizza, noodles
 from crowd_models import pedestrians
 
 
@@ -559,10 +559,10 @@ def bedroom():
     m.box((0, 1.02, .55), (W + .10, .06, 1.10), "deskwood"); m.box((0, 0, .20), (W, L, .16), "deskwood"); [m.box((x, y, .06), (.09, .09, .12), "deskwood") for x in (-.78, .78) for y in (-.92, .92)]
     m.box((0, 0, .37), (W - .04, L - .04, .18), "ticking", (0, 0, 2, 2)); m.build("Bed")
     lap = (0.0, .10)
-    def lie(x, y):                                                              # how high the duvet lies: ridges, a kicked-back edge, flat under the laptop
+    def lie(x, y):                                                              # how high the duvet lies: ridges, a kicked-back edge
         a = abs(sin(x * 6.1 + y * 3.3 + 1.2 * sin(y * 4.7))); b = abs(sin(x * 3.1 - y * 7.4 + 1.6 * sin(x * 5.0))); c = abs(sin(x * 13 + y * 9 + 2 * sin(y * 11 - x * 4)))
         z = .025 + .085 * a ** 3 + .070 * b ** 4 + .022 * c + .10 * max(0, 1 - abs(y - .40) / .16) * (1 - .4 * sin(x * 8) ** 2)
-        d = max(abs(x - lap[0]) / .30, abs(y - lap[1]) / .27); k = min(1, max(0, (d - .85) / .5))
+        d = min(max(abs(x - u) / w, abs(y - v) / h) for u, v, w, h in ((*lap, .30, .27), (.62, .20, .27, .27), (-.38, .25, .13, .13))); k = min(1, max(0, (d - .85) / .5))      # flat under the laptop and under dinner
         return T + .035 + (z - .035) * k
     m = Mesh(); N, M = 34, 26; g = {}
     for i in range(N + 1):
@@ -584,11 +584,10 @@ def bedroom():
                 m.face([P(*k, 1) for k in (a, b, c, d)], uv, tex, True); m.face([P(*k, -1) for k in (d, c, b, a)], uv[::-1], tex, True)
     m.build("Pillows")
     m = Mesh(); R = lambda a: Matrix.Rotation(a, 3, "Z"); at = lambda x, y, up=0: (x, y, lie(x, y) + up)
-    c = at(.60, .20, .055); m.box(c, (.34, .34, .035), "noise#d8ac74", rot=R(.35), mats={"+z": "pizza"}); q = R(.35) @ Matrix.Rotation(-1.15, 3, "X"); o = R(.35) @ Vector((0, .17, .018)); m.box(tuple(Vector(c) + o + q @ Vector((0, 0, 0)) + R(.35) @ Vector((0, .07, .155))), (.34, .34, .012), "pizzabox", rot=q)
-    for x, y, a, c in ((-.40, .02, .5, "c2271f"), (-.56, -.10, 1.9, "2a8a5a"), (.42, -.12, -.6, "2458b8")):                                  # cans, dead soldiers
-        z = at(x, y, .038)[2]; d = Vector((cos(a), sin(a), 0)) * .055; p = Vector((x, y, z)); m.tube(p - d, p + d, .032, "noise#" + c, .030, 8); m.tube(p + d, p + d * 1.12, .030, "metal", .024, 8, caps=True); m.tube(p - d * 1.12, p - d, .024, "metal", .032, 8, caps=True)
-    x, y = -.36, .24; z = lie(x, y); m.tube((x, y, z), (x, y, z + .105), .036, "noise#f4ecd8", .050, 10); m.tube((x, y, z + .035), (x, y, z + .070), .0425, "noise#c2271f", .0465, 10); m.tube((x, y, z + .088), (x, y, z + .089), .044, "noise#d8a040", n=10, caps=True); m.path([(x + .01, y, z + .08), (x + .07, y + .02, z + .21)], .004, "noise#d8b48a", 4)      # instant noodles
-    c = Vector(at(.36, .30, .03)); m.box(c, (.09, .05, .028), "noise#8a8a94", rot=R(.5)); [m.tube(c + R(.5) @ Vector((s * .055, -.015, 0)), c + R(.5) @ Vector((s * .070, -.06, -.006)), .022, "noise#8a8a94", .015, 6, caps=True) for s in (-1, 1)]; [m.box(c + R(.5) @ Vector((x, .004, .016)), (.012, .012, .008), "noise#" + k, rot=R(.5)) for x, k in ((.040, "c2271f"), (.056, "ffd21e"), (-.050, "2a2a32"))]; m.path([c + Vector((0, .03, 0)), at(.30, .40, .02), at(.10, .46, .03), at(-.2, .44, .02)], .005, K, 4)      # gamepad
+    pizza(m, (.62, .20, T + .035), .35); noodles(m, (-.38, .25, T + .035))
+    for x, y, a, tex in ((-.44, .00, .5, "can_cog"), (-.56, -.10, 1.9, "can_doors"), (.42, -.12, -.6, "can_patch")):                         # dead soldiers, each on the highest fold under it
+        can(m, (x, y, .030 + max(lie(x + u * cos(a) - v * sin(a), y + u * sin(a) + v * cos(a)) for u in (-.06, -.03, 0, .03, .06) for v in (-.02, 0, .02))), a, -.85, tex)
+    c = Vector(at(.32, .38, .03)); m.box(c, (.09, .05, .028), "noise#8a8a94", rot=R(.5)); [m.tube(c + R(.5) @ Vector((s * .055, -.015, 0)), c + R(.5) @ Vector((s * .070, -.06, -.006)), .022, "noise#8a8a94", .015, 6, caps=True) for s in (-1, 1)]; [m.box(c + R(.5) @ Vector((x, .004, .016)), (.012, .012, .008), "noise#" + k, rot=R(.5)) for x, k in ((.040, "c2271f"), (.056, "ffd21e"), (-.050, "2a2a32"))]; m.path([c + Vector((0, .03, 0)), at(.26, .47, .02), at(.10, .50, .03), at(-.2, .44, .02)], .005, K, 4)      # gamepad
     m.path([at(-.62, .30, .02), at(-.54, .36, .025), at(-.50, .46, .02)], .034, "sock", 6); m.path([at(.74, -.16, .02), at(.66, -.24, .02), at(.68, -.36, .02)], .034, "noise#e8e4d4", 6)
     c = Vector(at(-.62, .08, .03)); m.loft([(0, .16, .12), (.03, .15, .13, .01, .01), (.055, .09, .06, -.03, .02), (.07, .03, .03, -.05, .02)], "shirt_lug", 9, (.25, 0, 1.25, 1)); n = 9 * 3 * 4 + 18; m.v[-n:] = [(p[0] + c.x, p[1] + c.y, p[2] + c.z - .015) for p in m.v[-n:]]      # yesterday's shirt
     m.path([(.20, lap[1] + .02, T + .05), at(.32, .02, .015), at(.50, -.06, .015), at(.66, -.02, .015), at(.80, .06, .02), (.95, .10, .30), (1.02, .20, .02)], .006, K, 4)                                   # charger

@@ -63,7 +63,7 @@ func _notification(what: int) -> void:
 # ---------------------------------------------------------------- writing it down
 func _physics_process(_dt: float) -> void:
 	if on or full or race.fly: return
-	if race.over and race.over_time > race.results_at() or last() >= MOST:
+	if race.over and race.over_time > minf(race.results_at(), race.prize_at() + 4.0) or last() >= MOST:
 		full = true
 		return
 	if _ticks % STEP == 0: _take()

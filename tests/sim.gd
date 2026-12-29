@@ -971,7 +971,9 @@ func mouse() -> void:
 		await ticks(20)
 		race.player.place = 1
 		race.over = true
-		race.over_time = race.results_at() + 1.0
+		race.over_time = race.prize_at()
+		race.seen_it()
+		race.over_time += 1.0
 		await ticks(5)
 		await click(Vector2((124.0 if race.player.stop_turn > 0.0 else 480.0 - 124.0) + ends[0], 208))
 		await until(func() -> bool: return main.screen != race and not main._busy, 120)
@@ -1321,6 +1323,8 @@ func saves() -> void:
 	q._finish_race()
 	q._finish_race()
 	check(Save.read(3).wins == 1 and Save.read(3).money == 145 and q.purse == 100 and Save.read(3).races == 1 and Save.read(3).log[0].city == "jakarta", "a win is on file the moment you cross the line, once")
+	await until(func() -> bool: return q.over_time > q.prize_at() + 0.5)
+	q.seen_it()
 	await until(func() -> bool: return q.over_time > q.results_at() + Race.PAID - 0.05)
 	_silence()
 	await ticks(6)
@@ -3607,13 +3611,12 @@ func trophies() -> void:
 		if place > 0: r.player.place = place
 		_silence()
 		r._finish_race()
-		var waited := r.results_at() - r.prize_at()
-		check((waited == Race.PRIZE) == (place in [1, 2, 3]), "place %d: %.1f s for a trophy" % [place, waited])
+		check(is_inf(r.results_at()) == (place in [1, 2, 3]), "place %d: %s" % [place, "a trophy, for as long as you like" if place in [1, 2, 3] else "straight to the results"])
 		while r.over_time < r.prize_at() + 0.3: await get_tree().physics_frame
 		check(_playing("trophy") == (place in [1, 2, 3]) and (r.hud.ui.prize != null) == (place in [1, 2, 3]), "  heard and seen, or not")
 		if place == 1:
-			while r.over_time < r.results_at() + 0.02: await get_tree().physics_frame
-			check(r.over_time < r.results_at() + 0.1, "  it leaves by itself")
+			while r.over_time < r.prize_at() + 12.0: await get_tree().physics_frame
+			check(is_inf(r.results_at()) and not r.paying(), "  twelve seconds later it is still there, and the music is back")
 		elif place == 2:
 			while r.over_time < r.prize_at() + 0.6: await get_tree().physics_frame
 			await key("accept")
@@ -3646,6 +3649,7 @@ func replay() -> void:
 		await get_tree().physics_frame
 		see.call()
 	check(r.over and p.place == 1, "over the line")
+	r.seen_it()                          # the trophy is in the way of the results
 	await ticks(90)
 	var heard: int = r.tape._notes.size()
 	var money: int = Save.mine.money
@@ -3680,7 +3684,7 @@ func replay() -> void:
 	check(off[4] == 0 and off[5] < 0.01, "and the people: %d more or fewer, %.3f m" % off.slice(4))
 	check(r.tape._said == heard and shots.has("fall") and shots.has("skid") and shots.size() > 6, "all %d sounds and messages, shots: %s" % [heard, " ".join(shots.keys())])
 	var is_ := [r.over_time, r.time, r.standings().map(func(b: Bike) -> String: return b.racer), p.pos, p.state, r.bikes[3].pos, r.traffic.cars.size(), r.crowd.peds.size(), r.tape.last()]
-	check(is_[0] - was[0] < 0.3 and is_[1] - was[1] < 0.3 and is_.slice(2, 5) == was.slice(2, 5) and is_[5].distance_to(was[5]) < 6.0 and absi(is_[6] - was[6]) < 6 and absi(is_[7] - was[7]) < 12 and is_[8] == was[8], "back to the same results: %s" % [is_.slice(0, 2)])
+	check(is_[0] - was[0] < 0.3 and is_[1] - was[1] < 0.3 and is_[2] == was[2] and is_[3].distance_to(was[3]) < 0.3 and is_[4] == was[4] and is_[5].distance_to(was[5]) < 6.0 and absi(is_[6] - was[6]) < 6 and absi(is_[7] - was[7]) < 12 and is_[8] == was[8], "back to the same results: %s" % [is_.slice(0, 2)])
 	check(Save.mine.money == money, "and nothing paid twice")
 	await ticks(10)
 	var c0: Array = r.traffic.cars.map(func(c: Traffic.Car) -> bool: return c.is_inside_tree())
