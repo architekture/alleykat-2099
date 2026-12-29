@@ -20,7 +20,6 @@ const AERO_GRIP := 0.12
 const KERB := 0.15
 const ROLLING := 0.06         # slopes that Game.GEAR is about: a rolling hill, a steep one, and the way down
 const STEEP := 0.12
-const GEAR_THEM := 0.5        # how much of it rivals feel
 const DESCENT := 0.06
 const SURE := [0.90, 0.78]    # share of its own top speed up to which a steady bike, and the most nervous one, turns as tightly as you ask
 const WIDE := [0.10, 0.34]    # share of the steering that is gone at top speed. A skid gets all of it back
@@ -355,12 +354,12 @@ func _drive(dt: float) -> void:
 	pos += vel * dt
 
 
-## Small rings for steep hills, middling ones for rolling country, big ones for the flat. Rivals feel less of it, or whoever has the right ones rides away from the rest.
+## Small rings for steep hills, middling ones for rolling country, big ones for the flat. The same for everybody.
 func gearing(grade: float) -> float:
 	var gain: float = lerpf(gear[0], gear[1], minf(1.0, (grade - ROLLING) / (STEEP - ROLLING)))
 	if grade <= 0.0: gain = gear[2] * minf(1.0, -grade / DESCENT)
 	elif grade < ROLLING: gain = gear[0] * grade / ROLLING
-	return 1.0 + gain * (1.0 if is_player else GEAR_THEM)
+	return 1.0 + gain
 
 
 ## How much of the steering is gone at this speed. Fast, nervous bikes start losing it sooner, and lose more.

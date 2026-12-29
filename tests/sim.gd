@@ -2342,7 +2342,8 @@ func pack() -> void:
 	var led := 0
 	var n := 0
 	var behind := []                                           # metres back to second place, while we lead
-	var spread := []                                           # first to fourth
+	var spread := []                                           # second to fifth: whoever is out in front may get away, the rest are a pack
+	var gone := []                                             # and how far that is, when it is not us
 	var close := 0
 	var lead_was := false
 	var changes := 0
@@ -2372,16 +2373,19 @@ func pack() -> void:
 			led += 1
 			behind.append(p.progress() - s[1].progress())
 			close += int(behind[-1] < 25.0)
-		spread.append(s[0].progress() - s[3].progress())
+		else: gone.append(s[0].progress() - s[1].progress())
+		spread.append(s[1].progress() - s[4].progress())
 	print("  RIVALS ", ", ".join(r.bikes.filter(func(b: Bike) -> bool: return b != p).map(func(b: Bike) -> String: return "%s x%d%s %d m" % [b.racer.get_slice(" ", 0), b.crashes, " OUT" if b.state == Bike.S.WRECKED else "", b.progress() - p.progress()])))
 	behind.sort()
 	spread.sort()
+	gone.sort()
 	passes.sort()
 	var mid := func(a: Array, q: float) -> float: return a[int((a.size() - 1) * q)] if a else 0.0
 	check(mid.call(behind, 0.5) < 130.0, "somebody stays in touch while you lead (%.0f m back)" % mid.call(behind, 0.5))
-	check(mid.call(spread, 0.5) < 230.0, "the pack holds together (first to fourth %.0f m)" % mid.call(spread, 0.5))
+	check(mid.call(spread, 0.5) < 200.0, "the pack holds together (second to fifth %.0f m)" % mid.call(spread, 0.5))
+	check(mid.call(gone, 0.5) < 200.0, "whoever gets away from it can be caught (%.0f m ahead)" % mid.call(gone, 0.5))
 	check(mid.call(passes, 0.5) < 2.5, "nobody zips past a rider at full speed (typically +%.1f m/s)" % mid.call(passes, 0.5))
-	print("  PACK %s: place %d, led %d%%, second place back: median %.0f m, 90%% %.0f m, within 25 m %d%% of the lead; first-to-fourth median %.0f m; lead changes %d; passed %d times, at most %.1f m/s faster; time %.0f" % [" ".join(Game.args), r.standings().find(p) + 1, 100 * led / maxi(1, spread.size()), mid.call(behind, 0.5), mid.call(behind, 0.9), 100 * close / maxi(1, led), mid.call(spread, 0.5), changes, passes.size(), mid.call(passes, 1.0), r.time])
+	print("  PACK %s: place %d, led %d%%, second place back: median %.0f m, 90%% %.0f m, within 25 m %d%% of the lead; second-to-fifth median %.0f m; a rival ahead of the rest by median %.0f m; lead changes %d; passed %d times, at most %.1f m/s faster; time %.0f" % [" ".join(Game.args), r.standings().find(p) + 1, 100 * led / maxi(1, spread.size()), mid.call(behind, 0.5), mid.call(behind, 0.9), 100 * close / maxi(1, led), mid.call(spread, 0.5), mid.call(gone, 0.5), changes, passes.size(), mid.call(passes, 1.0), r.time])
 
 
 # ---------------------------------------------------------------- clothes and hands must not pass through each other
