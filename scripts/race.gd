@@ -3,7 +3,7 @@ class_name Race extends Node3D
 
 signal done(action: String)
 
-var city := City.new()
+var city: City                # one that is already built, or a new one
 var traffic := Traffic.new()
 var crowd := Crowd.new()
 var truce := 0.0               # seconds until a rival may swing at you again
@@ -58,8 +58,11 @@ func _ready() -> void:
 	CityMap.load_level(level)
 	add_child(Psx.environment(CityMap.level.MOOD))
 	add_child(Psx.sun(CityMap.level.MOOD))
-	add_child(city)
-	city.build()
+	if city: add_child(city)
+	else:
+		city = City.new()
+		add_child(city)
+		city.build()
 	var dyes := Rival.dyes(riders)
 	if mode == PLAY: player = _add_bike("YOU", Game.outfit())
 	else:
@@ -84,6 +87,7 @@ func _ready() -> void:
 	add_child(traffic)
 	traffic.target = rules.traffic
 	traffic.setup(city, player.pos)
+	Weld.finish()
 	if not spot.is_empty(): clear_way()
 	add_child(crowd)
 	crowd.setup(self, rules.crowd)
@@ -243,6 +247,7 @@ func _physics_process(dt: float) -> void:
 
 func _process(dt: float) -> void:
 	get_tree().physics_interpolation = true              # everybody moves 60 times a second, and many screens draw twice as often
+	RenderingServer.global_shader_parameter_set("between", Engine.get_physics_interpolation_fraction())
 	if mode != FILM: _camera(dt, fly != null)
 	if fly and fly.shoot(dt): land()
 	if sky: sky.position = cam.position - cam.basis.z * (5.0 + player.speed() * (0.9 if CityMap.level.WEATHER == "snow" else 0.35)) + Vector3.UP * (4.5 if CityMap.level.WEATHER == "snow" else 6.0)

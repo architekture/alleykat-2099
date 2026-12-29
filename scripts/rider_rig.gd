@@ -100,6 +100,14 @@ func setup(build := {}, cap := Color.WHITE) -> void:
 		lock_bag.add_child(pocket)
 
 
+## Whatever moves on them in a race, for Weld.
+func bones() -> Array[Node3D]:
+	var out: Array[Node3D] = []
+	for n: String in parts: if n != "Bag": out.append(parts[n])
+	out.append_array([bar, lock_hand, lock_bag])
+	return out
+
+
 ## A piece of this rider: their own if there is one, or else the one everybody shares.
 func _make(object: String, swap := {}, tints := {}) -> MeshInstance3D:
 	var own := "rider_" + who

@@ -11,6 +11,7 @@ const SHOW := {"HEADWEAR": ["Head"], "TOP": ["Torso", "UpperArmL", "UpperArmR"],
 const FACING := {"HEADWEAR": 0.5, "TOP": 0.0, "BOTTOM": 0.4, "SHOES": 1.0, "BAG": PI - 0.3, "FRAME": 1.5 * PI, "RIMS": 1.5 * PI, "TIRES": 1.5 * PI, "CRANKS": 1.5 * PI + 0.35, "BARS": PI + 0.5, "CHAIN": 1.5 * PI}      # what you see first
 
 var turn := 0.0
+var spin := true
 var _table := Node3D.new()
 var _cam := Camera3D.new()
 var _shown := []
@@ -165,5 +166,5 @@ func _undress(m: MeshInstance3D) -> void:
 func _process(dt: float) -> void:
 	if render_target_update_mode == SubViewport.UPDATE_DISABLED: return
 	_pose(dt)
-	turn = fposmod(turn + dt * TURN, TAU)
+	if spin: turn = fposmod(turn + dt * TURN, TAU)
 	_table.rotation.y = PI - turn

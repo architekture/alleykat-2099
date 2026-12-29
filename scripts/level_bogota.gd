@@ -3,6 +3,7 @@ class_name LevelBogota
 ## The map is turned round: the mountains, east of the real city, are at -X.
 
 const NAME := "BOGOTA"
+const FOLK := {"LINE COOK": 3, "JOGGER": 3, "NANA": 3, "COWBOY": 1}
 const PLACE := "BOGOTA, CO"
 const FACTS := "3.1 KM, CLIMBS AT 19%"
 const TERRAIN := "HILLY"
@@ -12,14 +13,15 @@ const MOOD := 9
 const VIEW := 520.0
 const LIT := 2000.0
 const TREES := ["WaxPalm", "Oak", "FruitCart", "Eucalyptus"]
-const BUS := {"bus_side": "bus_side_bog", "bus_front": "bus_front_bog", "ad_0": "ad_16", "ad_1": "ad_17"}
+const BUS := {"bus_side": "bus_side_bog", "bus_front": "bus_front_bog", "ad_0": "ad_16"}
 const ART := {
 	"upper": {"norte": ["f_ladrillo", "f_ladrillo", "f_glass", "f_concreto"], "downtown": ["f_ladrillo", "f_concreto", "f_glass", "f_office"], "barrio": ["f_ladrillo", "f_concreto", "f_stucco"], "candelaria": ["f_colonial"]},
 	"shop": {"norte": ["s_bog4", "s_bog2", "s_lobby", "s_bog5"], "downtown": ["s_lobby", "s_bog2", "s_bog6", "s_bog3"], "barrio": ["s_bog1", "s_bog5", "s_bog6", "s_bog4"], "candelaria": ["s_bog1", "s_bog2", "s_bog3", "s_adobe"]},
 	"floors": {"norte": [3, 7], "downtown": [4, 9], "barrio": [2, 4], "candelaria": [1, 1]},
 	"tint": {"f_colonial": ["ffffff", "ffc84a", "58a8d8", "f07858", "78c890", "f0a0b8", "e85a4a", "f8e090"], "f_ladrillo": ["ffffff", "f0d8c8", "e8c0a8"]},
 	"narrow": ["candelaria"], "roof": "tileroof",
-	"signs": [60, 65], "ads": [16, 17], "murals": [27, 29], "neon": ["barrio"], "painted": ["barrio", "candelaria", "norte", "downtown"], "towers": 100.0}
+	"signs": [60, 65], "ads": [16, 17], "murals": [27, 29], "neon": ["barrio"], "painted": ["barrio", "candelaria", "norte", "downtown"], "towers": 100.0, "grime": 0.1, "boards": ["norte"],
+	"paint": {"barrio": [0.24, 0.42, 0.22, 0.06, 0.2], "candelaria": [0.1, 0.3, 0.0, 0.0, 0.0], "norte": [0.1, 0.26, 0.12, 0.08, 0.2], "downtown": [0.14, 0.32, 0.16, 0.1, 0.2]}}
 
 const NS := [["CARRERA 3", -430.0, -450.0, 290.0, 8.0], ["CARRERA 7", -260.0, -450.0, 290.0, 8.0], ["CARRERA 10", -90.0, -450.0, 290.0, 8.0],
 	["CARACAS", 80.0, -450.0, 290.0, 10.0], ["CARRERA 30", 270.0, -450.0, 290.0, 8.0]]

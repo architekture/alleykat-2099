@@ -1,34 +1,21 @@
 """Textures for the six cities of the second tour. Imported by make_textures.py, after cities_tex.py. Each city owns a run of numbers:
 city j (Melbourne = 0 ... Warsaw = 5) has sign_66+6j.., mural_30+3j.., street_81+10j.. and ad_18+2j, 19+2j (see scripts/level_*.gd)."""
 import numpy as np
+import cities_tex
 from texlib import Tex
-from cities_tex import GLOW, LIT, out, new, shop, win, signs, murals, ads, streets, bus, blob, neon
-
-def graffiti(name, first, words, door):
-    """A laneway wall: brick you can no longer see under twenty years of paint"""
-    t = new(128, 64, "#4a3430").noise(8); t.a[np.arange(64) % 4 == 0, :, :3] *= .82; c = ["#ff4a8a", "#38e8d8", "#ffd83a", "#8a5af0", "#ff7a2a", "#5ae05a", "#f0f0f0", "#2a6af0"]
-    for k in range(26): x, y = t.r.integers(0, 128), t.r.integers(4, 58); t.circle(x, y, t.r.uniform(3, 12), c[t.r.integers(8)], t.r.choice([0, 0, 3]))
-    for k in range(18): x, y = t.r.integers(0, 120), t.r.integers(4, 60); t.line(x, y, x + t.r.integers(-22, 22), y + t.r.integers(-14, 14), c[t.r.integers(8)], t.r.integers(1, 4))
-    for i, w in enumerate(words): x, y = (24, 104)[i], (12, 26)[(i + first) % 2]; [t.text(w, x + dx, y + dy, "#14101c", 2, center=True) for dx in (-2, 0, 2) for dy in (-2, 0, 2)]; t.text(w, x, y, c[(first + i * 3) % 8], 2, center=True)
-    if door: t.rect(50, 24, 26, 40, "#241c1a"); t.rect(53, 28, 20, 20, "#ffcf86", GLOW + 40); t.rect(53, 40, 20, 2, "#241c1a", 255); t.rect(38, 14, 50, 9, "#14101c"); t.text("ESPRESSO", 63, 15, "#ffe06a", alpha=GLOW, center=True)
-    else: t.rect(86, 36, 34, 28, "#8a8e94"); [t.rect(86, y, 34, 1, "#5a5e64") for y in range(36, 64, 3)]; t.circle(100, 50, 9, c[first % 8], 6)
-    t.noise(6); out(t, name)
+from cities_tex import GLOW, LIT, out, new, shop, tower, win, signs, streets, blob, neon
 
 # ---------------------------------------------------------------- Melbourne
 def melbourne():
     lace = lambda t: [(t.rect(0, y + 21, 64, 2, "#f0ece0", 255), [t.rect(x, y + 23, 1, 6, "#f0ece0", 255) for x in range(0, 64, 3)], t.rect(0, y + 29, 64, 1, "#f0ece0", 255), [t.circle(x, y + 3, 2.4, "#f0ece0", 1, 255) for x in range(2, 64, 6)], t.rect(0, y, 64, 2, "#5a7a6a", 255), [t.rect(x, y, 1, 32, "#f0ece0", 255) for x in (0, 31, 63)]) for y in (0, 32)]
     win("f_terrace", "#c8a888", "#f0ece0", "#2a3038", 4, 2, 8, 19, .35, extra=lace)
-    win("f_boom", "#c0a070", "#e8d4a8", "#2c3038", 4, 2, 7, 18, .35, arch=True, band="#e4cc98")                # gold-rush money
+    win("f_boom", "#c0a070", "#e8d4a8", "#2c3038", 4, 2, 7, 18, .35, wall="stone", arch=True, band="#e4cc98")                # gold-rush money
     win("f_wool", "#8a4a38", "#d8c8b0", "#28323a", 3, 2, 11, 17, .3, brick=True, band="#c8b898", sash=True)
-    win("f_lane", "#5a4038", "#3a3432", "#28303a", 3, 2, 8, 13, .35, brick=True, extra=lambda t: [t.line(t.r.integers(0, 64), t.r.integers(0, 64), t.r.integers(0, 64), t.r.integers(0, 64), c, 2, 255) for c in ("#ff4a8a", "#38e8d8", "#ffd83a", "#8a5af0", "#f0f0f0")])
+    win("f_lane", "#5a4038", "#3a3432", "#28303a", 3, 2, 8, 13, .35, brick=True)
     shop("s_mel1", "#2a2c30", "#17171c", "FLAT WHITE ONLY", "#ffdca0", alt="#3a3c44"); shop("s_mel2", "#c8b898", "#2a6a4a", "PIE SHOP * EST. 1880", "#ffe0a8"); shop("s_mel3", "#e0d8c8", "#d8a02a", "BRUNCH TIL LATE", "#fff0d0")
     shop("s_mel4", "#4a2a2a", "#7a1c24", "THE DROP BEAR HOTEL", "#ffb868", style="shutters"); shop("s_mel5", "#3a5a6a", "#e8e0d0", "SOUVLAKI + LAMINGTONS", "#ffe6b0"); shop("s_mel6", "#b8885a", "#3a4a8a", "FOOTY TIPS + VINYL", "#d8f0ff")
-    graffiti("s_lane1", 0, ("NEK", "YEAH"), True); graffiti("s_lane2", 1, ("OI", "NAH"), False); graffiti("s_lane3", 5, ("MOO", "RAT"), True)
     signs(66, [("PIES", "#ffb03a"), ("TRAMS", "#a8ff48"), ("LANEWAY/BAR", "#ff5ac8"), ("SMASHED/AVO", "#38ffb0"), ("COFFEE", "#ffe83a"), ("DIM SIMS", "#ff4a3a")])
-    murals(30, [("NED", "SAYS G'DAY", "#1c4a5a", "#e8a83a", "#f4f0d8"), ("NOT", "SYDNEY", "#5a2a6a", "#38c8b8", "#ffe45a"), ("SWOOP", "SEASON", "#2a2c3c", "#e8e8f0", "#ff7a3a")])
     streets(81, ["VICTORIA", "ELIZABETH", "COLLINS ST", "HOSIER LN", "FLINDERS", "ST KILDA", "DOMAIN RD", "ESPLANADE", "SWANSTON", "SOUTHBANK"], "#f0f0ea", "#1a3a6a", "#1a3a6a", 160)
-    t = new(128, 32, "#f0ede0").noise(4); t.rect(0, 4, 128, 13, "#1c2834"); [t.rect(x, 4, 3, 13, "#f0ede0") for x in range(0, 128, 18)]; [t.rect(x, 6, 12, 9, "#ffe0a0", GLOW + 60) for x in (22, 58, 94)]; t.rect(0, 18, 128, 14, "#1c7a3c"); t.rect(0, 17, 128, 2, "#f0c82a"); t.text("96 ST KILDA-ISH", 64, 22, "#ffffff", center=True); out(t, "bus_side_mel")
-    t = new(64, 64, "#f0ede0").noise(4); t.rect(4, 13, 56, 28, "#1c2834"); t.rect(31, 13, 2, 28, "#f0ede0"); t.rect(12, 2, 40, 10, "#101010"); t.text("96", 32, 4, "#ffa020", alpha=GLOW, center=True); t.rect(0, 44, 64, 20, "#1c7a3c"); t.rect(0, 43, 64, 2, "#f0c82a"); t.circle(32, 53, 4, "#fff4d0", alpha=GLOW); t.rect(4, 51, 9, 5, "#fff4d0", GLOW); t.rect(51, 51, 9, 5, "#fff4d0", GLOW); out(t, "bus_front_mel")
     t = new(64, 128, "#d8a848").noise(6)                                        # the station: ochre and brick red
     for y in (0, 44, 84): t.rect(0, y, 64, 5, "#a8543a"); t.rect(0, y + 5, 64, 1, "#5a3020")
     for x in (6, 36): t.rect(x, 56, 22, 28, "#4a2e22"); t.circle(x + 11, 58, 11, "#4a2e22"); t.rect(x + 3, 58, 16, 24, "#ffd890", GLOW + 50); t.circle(x + 11, 59, 8, "#ffd890", alpha=GLOW + 50); t.rect(x + 10, 50, 2, 34, "#4a2e22", 255); t.rect(x, 90, 22, 34, "#4a2e22"); t.rect(x + 3, 94, 16, 26, "#ffcf86", GLOW + 40); t.rect(x + 10, 94, 2, 26, "#4a2e22", 255)
@@ -51,16 +38,14 @@ def melbourne():
 # ---------------------------------------------------------------- Jakarta
 def jakarta():
     ac = lambda t: [(t.rect(x, y, 7, 4, "#e4e4e0", 255), t.rect(x + 1, y + 1, 3, 2, "#7a7a7a", 255)) for x, y in ((23, 20), (54, 21), (22, 52), (55, 52))]
-    win("f_ruko", "#d8cdb8", "#a89c88", "#2c3844", 2, 2, 17, 13, .5, band="#b8a890", extra=ac)
+    win("f_ruko", "#d8cdb8", "#a89c88", "#2c3844", 2, 2, 17, 13, .5, wall="concrete", band="#b8a890", extra=ac)
     win("f_kampung", "#c8b8a0", "#6a5a48", "#2a2c30", 3, 2, 9, 12, .5, extra=lambda t: [t.line(0, 28 + k, 64, 26 + k, "#1c1a1c", 1, 255) for k in (0, 32)] + [t.rect(x, 28 + (x % 5) + k, 5, 7, c, 255) for k in (0, 32) for x, c in ((4, "#e85a4a"), (15, "#38a8c8"), (29, "#f0e8d8"), (44, "#e8b83a"), (54, "#7a5ab8"))])      # washing
-    win("f_menara", "#3a5a78", "#5a86a8", "#1c3048", 5, 4, 10, 13, .4)
+    tower("f_menara", "#3a5a78", "#5a86a8", "#1c3048", 4, 4, .4)
     win("f_batavia", "#f0e8d8", "#2a5a42", "#2a2c30", 3, 2, 8, 19, .3, shut="#2a5a42", band="#d8ccb8")
     shop("s_jkt1", "#c8a078", "#c2271f", "NASI PADANG SEDERHANA", "#ffe0a0", style="open"); shop("s_jkt2", "#5a8a7a", "#e8c83a", "INDOMIE 24 JAM", "#ffe6a0", style="open"); shop("s_jkt3", "#d8d0c0", "#2a6ac8", "PULSA * TOKEN * ATM", "#d8f0ff")
     shop("s_jkt4", "#6a4a38", "#4a2a1c", "KOPI TUBRUK", "#ffc880"); shop("s_jkt5", "#a8483a", "#e8b83a", "BAKSO GRANAT", "#ffe0b0", style="open"); shop("s_jkt6", "#3a2a4a", "#e83a8a", "KARAOKE + PIJAT", "#ff9ad0", style="shutters")
     signs(72, [("BAKSO", "#ffb03a"), ("SATE", "#ff4a3a"), ("ES TEH", "#38e8ff"), ("INDOMIE", "#ffe83a"), ("KARAOKE", "#ff5ac8"), ("BENGKEL/24 JAM", "#a8ff48")])
-    murals(33, [("MACET", "LAGI, BOS", "#c2371f", "#f0a83a", "#fff0c8"), ("ONDEL", "ONDEL", "#1a5a7a", "#e85a8a", "#ffe45a"), ("SABAR", "INI UJIAN", "#2a5a3a", "#e8c83a", "#f4f0d8")])
     streets(91, ["SENAYAN", "SUDIRMAN", "MERDEKA S", "GAMBIR", "MERDEKA U", "HYM WURUK", "KOTA TUA", "PINTU AIR", "PELABUHAN", "THAMRIN"], "#1a5a3a", "#ffffff", "#ffffff", 130)
-    bus("jkt", "#2a62c8", "#f0f4f8", "TRANS-JKT * SABAR YA", "1 KOTA", ink="#1a3a8a")
     t = new(64, 64, "#9a7a68").noise(9); t.a[:, np.arange(64) % 4 == 0, :3] *= .75; t.a[:, np.arange(64) % 4 == 2, :3] *= 1.1
     for c in ("#a85a3a", "#7a8a92", "#8a4a34", "#6a7a80"): x, y = t.r.integers(0, 40), t.r.integers(0, 40); t.rect(x, y, 22, 18, c, mix=.6)
     [t.rect(0, y, 64, 1, "#4a3a34") for y in (0, 32)]; out(t, "tinroof")
@@ -83,17 +68,14 @@ def jakarta():
 
 # ---------------------------------------------------------------- Mexico City
 def cdmx():
-    win("f_porfir", "#b8a48c", "#e0d4bc", "#2c3038", 3, 2, 9, 21, .35, balcony="#1c1a1c", band="#d0c0a4")
+    win("f_porfir", "#b8a48c", "#e0d4bc", "#2c3038", 3, 2, 9, 21, .35, wall="stone", balcony="#1c1a1c", band="#d0c0a4")
     win("f_vecindad", "#f0ece4", "#fff8e8", "#2a2c30", 2, 2, 10, 15, .4, balcony="#2a2a2e", band="#e0d8cc")
     win("f_roma", "#d8c8b0", "#8a4a3a", "#2c3844", 3, 2, 12, 12, .4, arch=True, band="#b08a6a")
-    win("f_espejo", "#8a7a6a", "#a89478", "#4a4030", 4, 4, 14, 14, .35)
+    tower("f_espejo", "#8a7a6a", "#a89478", "#4a4030", 4, 4, .35)
     shop("s_mex1", "#f0e0c8", "#e83a2a", "TACOS EL TROMPO", "#ffe0a0", style="open"); shop("s_mex2", "#4a8a6a", "#e84a8a", "PULQUERIA LA RISA", "#ffd0a0"); shop("s_mex3", "#f0c83a", "#2a6a3a", "TORTILLERIA LUPITA", "#fff0c0")
     shop("s_mex4", "#2a5a9a", "#f0e8d8", "ABARROTES DON BETO", "#e0f0ff"); shop("s_mex5", "#c83a6a", "#f0c83a", "MASCARAS + LUCHA", "#ffe6b0"); shop("s_mex6", "#8a4a2a", "#e87a2a", "MEZCAL * PAN DULCE", "#ffc880", style="arches")
     signs(78, [("TACOS", "#ff7a2a"), ("AL PASTOR", "#ff4a3a"), ("LUCHA", "#38e8ff"), ("PULQUE", "#a8ff48"), ("CERVEZA/FRIA", "#ffe83a"), ("MARIACHI/24 HRS", "#ff5ac8")])
-    murals(36, [("VIVA", "LA CHILANGA", "#1a6a4a", "#e83a3a", "#f8f0d8"), ("CATRINA", "TE CUIDA", "#3a1a4a", "#f07a2a", "#f8e8d0"), ("AXOLOTL", "POWER", "#1a5a6a", "#f090b8", "#ffe0f0")])
     streets(101, ["REFORMA", "BUCARELI", "AV JUAREZ", "MADERO", "PINO SUARZ", "ALV OBREGN", "INSURGENTS", "COYOACAN", "EJE CENTRL", "XOCHIMILCO"], "#d81a6a", "#ffffff", "#ffffff", 130)
-    t = new(128, 32, "#c82020").noise(5); t.rect(0, 4, 128, 13, "#1c2834"); [t.rect(x, 4, 2, 13, "#c82020") for x in range(0, 128, 14)]; [t.rect(x, 6, 9, 9, "#ffe0a0", GLOW + 60) for x in (16, 44, 86, 100)]; t.rect(61, 0, 7, 32, "#24242a"); [t.rect(x, 0, 1, 32, "#4a4a52") for x in (62, 64, 66)]; t.rect(0, 19, 128, 1, "#f0ece0"); t.text("METRO", 28, 23, "#ffffff", center=True); t.text("BUSOTE", 98, 23, "#ffffff", center=True); out(t, "bus_side_mex")
-    t = new(64, 64, "#c82020").noise(5); t.rect(4, 14, 56, 28, "#1c2834"); t.rect(6, 3, 52, 9, "#101010"); t.text("INDIOS V", 32, 4, "#ffa020", alpha=GLOW, center=True); t.rect(0, 46, 64, 2, "#f0ece0"); t.rect(4, 51, 9, 6, "#fff4d0", GLOW); t.rect(51, 51, 9, 6, "#fff4d0", GLOW); out(t, "bus_front_mex")
     t = new(64, 64, "#7a3a34").noise(9)                                         # tezontle: red volcanic stone under pale window frames
     for y in range(0, 64, 8): t.rect(0, y, 64, 1, "#5a2a28"); [t.rect(x, y, 1, 8, "#5a2a28") for x in range((y // 8 % 2) * 5, 64, 11)]
     for x in (10, 42): t.rect(x, 16, 14, 32, "#e0d4b8"); t.rect(x + 3, 20, 8, 26, "#2c2c34"); t.rect(x + 3, 24, 8, 14, "#ffd890", GLOW + 60)
@@ -124,19 +106,8 @@ def cdmx():
 
 # ---------------------------------------------------------------- Paris
 def paris():
-    win("f_haussmann", "#dccdae", "#efe4cc", "#2c3440", 3, 2, 8, 21, .35, balcony="#1c1c22", band="#efe4cc")
-    win("f_faubourg", "#cfc4ac", "#e8dfc8", "#2a3038", 3, 2, 8, 18, .35, shut="#e8e4d8", band="#bdb196")
-    win("f_brique", "#b07a5c", "#ece0c8", "#2c3440", 3, 2, 10, 18, .35, brick=True, band="#e0d4b8", arch=True)
-    shop("s_par1", "#7a1c24", "#8a1c24", "BISTRO DE L'EXCES", "#ffcf86", alt="#f4ecd8"); shop("s_par2", "#d8b878", "#2a4a6a", "BOULANGERIE", "#ffe0a0"); shop("s_par3", "#1c3a2c", "#1c4a34", "TABAC * LOTO * PMU", "#ffd890", style="shutters")
-    shop("s_par4", "#2a3a5a", "#c8a03a", "FROMAGERIE DU PNEU", "#fff0c0"); shop("s_par5", "#1c1c22", "#17171c", "LIBRAIRIE FERMEE", "#ffdca0", alt="#2c2c34"); shop("s_par6", "#8a2a4a", "#f0e8d8", "CAFE DES FREINS", "#ffcf86")
     signs(84, [("TABAC", "#ff4a3a"), ("HOTEL", "#ffe08a"), ("PHARMACIE", "#38ff6a"), ("CAVE A/VIN", "#ff5a8a"), ("CREPES", "#ffb03a"), ("CABARET", "#ff5ac8")])
-    murals(39, [("NON", "MERCI", "#1c2a5a", "#e8e4d8", "#e83a3a"), ("GREVE", "SANS FIN", "#8a1c24", "#e8b83a", "#f8ecd0"), ("LIBERTE", "PIGNON FIXE", "#2a4a5a", "#f07a9a", "#f8f0d8")])
     streets(111, ["CLICHY", "OPERA", "HAUSSMANN", "ETOILE", "CHP ELYSEE", "CONCORDE", "RIVOLI", "PONT NEUF", "QUAI", "GRENELLE"], "#1c3a8a", "#ffffff", "#2a7a4a", 150)
-    bus("par", "#eef0ec", "#3ab8a0", "69 BASTILLE-OU-PAS", "69", ink="#17323a")
-    t = new(64, 64, "#78828e").noise(6); [t.rect(x, 0, 1, 64, "#5a6470") for x in range(0, 64, 10)]; [t.rect(x + 1, 0, 1, 64, "#98a4b0") for x in range(0, 64, 10)]; [t.rect(0, y, 64, 1, "#5a6470") for y in (0, 32)]; out(t, "zinc")
-    t = new(64, 32, "#78828e").noise(5); [t.rect(x, 0, 1, 32, "#5a6470") for x in range(0, 64, 10)]                     # attic storey: little windows in the zinc
-    for x in (8, 40): t.rect(x, 6, 16, 26, "#dccdae"); t.rect(x + 3, 10, 10, 20, "#ffd890" if x < 20 else "#2c3440", GLOW + 50 if x < 20 else 255); t.rect(x + 7, 10, 1, 20, "#dccdae", 255); t.rect(x - 1, 4, 18, 3, "#efe4cc")
-    out(t, "attic")
     t = new(128, 128, "#d0c4a8").noise(6)                                       # Notre-Dame, west front
     for x in (8, 48, 88): w = 32; t.rect(x, 88, w, 40, "#a89c80"); t.circle(x + w / 2, 90, w / 2, "#a89c80"); t.circle(x + w / 2, 91, w / 2 - 5, "#5a4a38"); t.rect(x + 5, 91, w - 10, 37, "#5a4a38"); t.rect(x + w // 2 - 1, 80, 2, 48, "#d0c4a8")
     t.rect(0, 70, 128, 8, "#b8ac90"); [t.rect(x, 70, 3, 8, "#6a5e4c") for x in range(3, 128, 6)]; t.circle(64, 48, 17, "#a89c80"); t.circle(64, 48, 14, "#3a4a8a", alpha=GLOW + 60); [t.line(64, 48, 64 + 14 * np.cos(a), 48 + 14 * np.sin(a), "#d0c4a8", 1, 255) for a in np.arange(12) * .5236]; t.circle(64, 48, 4, "#e85a6a", alpha=GLOW + 60)
@@ -153,21 +124,8 @@ def paris():
 
 # ---------------------------------------------------------------- New York
 def nyc():
-    esc = lambda t: [(t.rect(16, y + 22, 34, 2, "#1c1a1e", 255), [t.rect(x, y + 14, 1, 8, "#1c1a1e", 255) for x in range(16, 50, 4)], t.rect(16, y + 14, 34, 1, "#1c1a1e", 255), t.line(20, y + 22, 40, y - 8, "#1c1a1e", 2, 255)) for y in (8, 40)]
-    win("f_brownstone", "#6a4234", "#8a5a48", "#28303a", 3, 2, 9, 19, .35, band="#8a5a48", sash=True)
-    win("f_tenement", "#9a4838", "#e0d0b8", "#2a3038", 3, 2, 9, 17, .35, brick=True, band="#d0c0a4", extra=esc)
-    win("f_limestone", "#c0b8a4", "#d8d0bc", "#2c3440", 4, 2, 8, 18, .4, band="#a89c88")
-    win("f_setback", "#a8a090", "#c8c0b0", "#38424e", 4, 4, 6, 12, .45)
-    shop("s_nyc1", "#c8b030", "#c8281c", "BODEGA * CAT INSIDE", "#fff0b0"); shop("s_nyc2", "#c2271f", "#2a7a3a", "$1.50 SLICE ($9)", "#ffe0a0", style="open"); shop("s_nyc3", "#e8e0d0", "#2a4a9a", "BAGELS + ATTITUDE", "#fff0d0")
-    shop("s_nyc4", "#4a4a52", "#e8c83a", "PAWN * LOANS * REGRET", "#ffe06a"); shop("s_nyc5", "#5a3a2c", "#1c3a2c", "PASTRAMI ON WRY", "#ffdca0"); shop("s_nyc6", "#d87a9a", "#f0f0f0", "NAILS TO THE WALL", "#ffe0f0")
-    shop("s_ts1", "#17171c", "#ff3a8a", "TICKETS TICKETS", "#ffe0ff", alt="#38e8ff"); shop("s_ts2", "#1c1c30", "#ffe83a", "I <3 GIFT SHOPS", "#fff0c0", alt="#ff3a3a")
-    t = new(128, 64, "#6a4234").noise(8); [t.rect(0, y, 128, 1, "#553228") for y in range(0, 64, 8)]                    # parlour floor
-    for x in (46, 88): t.rect(x - 2, 14, 28, 36, "#8a5a48"); t.rect(x, 16, 24, 32, "#ffd890" if x == 46 else "#2a3038", GLOW + 50 if x == 46 else 255); t.rect(x + 11, 16, 2, 32, "#8a5a48", 255); t.rect(x, 31, 24, 1, "#8a5a48", 255)
-    t.rect(10, 8, 24, 56, "#8a5a48"); t.rect(0, 0, 128, 4, "#8a5a48"); t.rect(0, 58, 128, 6, "#4a2c22"); out(t, "s_stoop")
     signs(90, [("PIZZA", "#ff4a3a"), ("DELI", "#ffe83a"), ("BAGELS", "#ffb03a"), ("PSYCHIC/$10", "#b05aff"), ("LIQUOR", "#38e8ff"), ("PARKING/LOL", "#a8ff48")])
-    murals(42, [("STILL", "NOT MOVING", "#1c2a4a", "#e8c83a", "#f0f0e8"), ("BKLYN", "HAS NOTES", "#8a2a3a", "#38b8c8", "#f8e8c0"), ("HOWDY", "SAID NOBODY", "#2a4a3a", "#f07a5a", "#f8f0d0")])
     streets(121, ["ATLANTIC", "FLATBUSH", "FULTON ST", "BKLYN BRDG", "CANAL ST", "FIFTH AVE", "THE PARK", "59TH ST", "BROADWAY", "42ND ST"], "#1c7a44", "#ffffff", "#ffffff", 140)
-    bus("nyc", "#e8ecf0", "#1a5ac0", "M42 * WALKING SPEED", "M42 X")
     for i, (bg, a, b, c, d) in enumerate((("#c81c50", "ALLEY", "KAT", "THE MUSICAL", "#ffe83a"), ("#101c8a", "NO", "FUN", "SPONSORED", "#38e8ff"), ("#e8a81c", "HOT", "SLICE", "$49.99", "#c81c1c"), ("#14141c", "CATS", "AGAIN", "SOLD OUT", "#58ff6a"), ("#5a1c9a", "BUY", "NOW", "REGRETS", "#ff8af0"), ("#e8ecf4", "LOOK", "UP", "TOO LATE", "#c81c50"))):
         t = Tex(64, 64, bg, GLOW + 20, 900 + i).noise(4); [t.line(k, 64, k + 40, 0, d, 5, GLOW + 20) for k in range(-40 + i * 5, 70, 34)]; t.rect(3, 10, 58, 34, bg, GLOW + 20); t.text(a, 32, 11, d if i != 5 else "#c81c50", 2, GLOW, True); t.text(b, 32, 28, "#ffffff" if i != 5 else "#101c8a", 2, GLOW, True); t.rect(0, 50, 64, 11, "#101014", GLOW + 40); t.text(c, 32, 52, "#ffffff", 1, GLOW, True)
         [t.rect(0, y, 64, 1, "#000000", mix=.25) for y in range(0, 64, 3)]; out(t, "ts_%d" % i)
@@ -188,16 +146,13 @@ def nyc():
 # ---------------------------------------------------------------- Warsaw
 def warsaw():
     win("f_kamienica", "#f4f0e8", "#ffffff", "#2c3038", 2, 2, 9, 16, .4, band="#fff8e8", extra=lambda t: [t.rect(x, y, 13, 2, "#d8ccb4", 255) for x in (10, 42) for y in (4, 36)])
-    win("f_socreal", "#b8ae98", "#d8d0bc", "#2c3440", 3, 2, 9, 20, .4, band="#cfc6b0")
-    win("f_blok", "#c8c4b8", "#e8e4d8", "#34424e", 3, 4, 13, 9, .5, extra=lambda t: [t.rect(0, y, 64, 1, "#8a867c", 255) for y in range(0, 64, 16)] + [t.rect(x, 0, 1, 64, "#8a867c", 255) for x in (0, 21, 42)] + [t.rect(22, y + 9, 20, 6, c, 255) for y, c in ((0, "#d8843a"), (16, "#5a9a8a"), (32, "#d8843a"), (48, "#5a9a8a"))])
+    win("f_socreal", "#b8ae98", "#d8d0bc", "#2c3440", 3, 2, 9, 20, .4, wall="stone", band="#cfc6b0")
+    win("f_blok", "#c8c4b8", "#e8e4d8", "#34424e", 3, 4, 13, 9, .5, wall="concrete", extra=lambda t: [t.rect(0, y, 64, 1, "#8a867c", 255) for y in range(0, 64, 16)] + [t.rect(x, 0, 1, 64, "#8a867c", 255) for x in (0, 21, 42)] + [t.rect(22, y + 9, 20, 6, c, 255) for y, c in ((0, "#d8843a"), (16, "#5a9a8a"), (32, "#d8843a"), (48, "#5a9a8a"))])
     win("f_praga", "#8a4a3a", "#a87a60", "#282c34", 3, 2, 9, 18, .35, brick=True, band="#a87a60", extra=lambda t: [t.rect(t.r.integers(0, 50), t.r.integers(0, 56), t.r.integers(6, 16), t.r.integers(3, 8), "#b8a890", 255, .7) for _ in range(5)])
     shop("s_waw1", "#d8e4e8", "#2a7ac8", "BAR MLECZNY", "#fff8e0"); shop("s_waw2", "#e8c878", "#c8281c", "PIEROGI U BABCI", "#ffe0a0"); shop("s_waw3", "#4a5a4a", "#e8b83a", "ZAPIEKANKI 24H", "#ffdca0", style="open")
     shop("s_waw4", "#c83a3a", "#f0f0f0", "SKLEP NOCNY", "#f0f8ff"); shop("s_waw5", "#3a2a3a", "#6a2a4a", "WODKA + SLEDZIK", "#ffb868", style="shutters"); shop("s_waw6", "#a8a090", "#2a6a5a", "SERWIS ROWEROWY", "#d8f0c8")
     signs(96, [("KINO", "#ff4a8a"), ("BAR", "#38e8ff"), ("KEBAB", "#ffb03a"), ("NOCLEGI", "#a8ff48"), ("DANCING", "#ff5ac8"), ("CEPELIA", "#ffe83a")])
-    murals(45, [("PRAGA", "NIE SPI", "#1c3a4a", "#e8a03a", "#f0ece0"), ("SMOK", "TEZ NIE", "#3a5a2a", "#e85a3a", "#f8f0c8"), ("NEON", "MUZEUM", "#2a1c4a", "#38c8e8", "#ff8ad0")])
     streets(131, ["TARGOWA", "PONIATOWSK", "JEROZOLIMS", "JANA PAWLA", "SWIETOKRZY", "KRAKOWSKIE", "STAROWKA", "MARSZALKWS", "NOWY SWIAT", "WISLOSTRDA"], "#1c3a8a", "#ffffff", "#c8281c", 140)
-    t = new(128, 32, "#f0c82a").noise(4); t.rect(0, 4, 128, 13, "#1c2834"); [t.rect(x, 4, 3, 13, "#f0c82a") for x in range(0, 128, 18)]; [t.rect(x, 6, 12, 9, "#ffe0a0", GLOW + 60) for x in (22, 58, 94)]; t.rect(0, 18, 128, 14, "#c8281c"); t.text("9 GOCLAWEK, POWOLI", 64, 22, "#ffffff", center=True); out(t, "bus_side_waw")
-    t = new(64, 64, "#f0c82a").noise(4); t.rect(4, 13, 56, 28, "#1c2834"); t.rect(12, 2, 40, 10, "#101010"); t.text("9", 32, 4, "#ffa020", alpha=GLOW, center=True); t.rect(0, 44, 64, 20, "#c8281c"); t.circle(32, 53, 4, "#fff4d0", alpha=GLOW); t.rect(4, 51, 9, 5, "#fff4d0", GLOW); t.rect(51, 51, 9, 5, "#fff4d0", GLOW); out(t, "bus_front_waw")
     t = new(64, 64, "#c4b696").noise(5)                                         # a gift nobody could return
     for x in range(0, 64, 8): t.rect(x + 3, 0, 4, 64, "#5a5444"); [t.rect(x + 3, y, 4, 2, "#a8997a") for y in range(0, 64, 8)]; [t.rect(x + 3, y + 3, 4, 4, "#ffd890", GLOW + 60) for y in range(0, 64, 8) if t.r.random() < .42]; t.rect(x, 0, 1, 64, "#e0d4b4")
     out(t, "pkin")
@@ -210,10 +165,5 @@ def warsaw():
     t = new(128, 64, "#a8a498").noise(6); [t.line(k, 0, k + 14, 64, "#8a867c", 1) for k in range(-10, 128, 24)]; t.text("WWA", 64, 14, "#2a2a30", 3, center=True); t.text("<3 PKP", 64, 44, "#c8281c", center=True); out(t, "beton")
 
 def build():
-    ads(18, [("4 SEASONS", "SAME DAY DELIVERY", "#38e8ff", "#102a3a"), ("GOON", "IT COMES IN A BAG", "#ffb03a", "#3a1020"),                       # Melbourne
-             ("GO-NGEBUT", "THERE IN 5 MINUTES", "#a8ff48", "#102a1c"), ("KOPI+", "NOW WITH MORE KOPI", "#ffb03a", "#2a1c10"),                   # Jakarta
-             ("SALSA", "THE GREEN ONE LIES", "#a8ff48", "#3a1010"), ("LUCHA 99", "THIS SUNDAY! SUNDAY!", "#ff5ac8", "#101c3c"),                   # Mexico City
-             ("PARFUM", "EAU DE METRO", "#ffb0e0", "#2a1030"), ("VACANCES", "CLOSED ALL AUGUST", "#ffe83a", "#101c3c"),                           # Paris
-             ("BROKER", "FEE FOR THE FEE", "#ff4a4a", "#1c1030"), ("SHOE BOX", "STUDIO * $6900/MO", "#38e8ff", "#101c3c"),                         # New York
-             ("PALMA", "IT IS PLASTIC", "#a8ff48", "#102a24"), ("OGORKI", "PICKLES FOR ATHLETES", "#58ff6a", "#1c2a10")])                          # Warsaw
+    cities_tex._seed[0] = 1000
     for fn in (melbourne, jakarta, cdmx, paris, nyc, warsaw): fn()

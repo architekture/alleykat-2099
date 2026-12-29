@@ -3,6 +3,7 @@ class_name LevelLondon
 ## back over Tower Bridge and home below the Shard.
 
 const NAME := "LONDON"
+const FOLK := {"OFFICE GUY": 4, "PUNK": 4, "COMMUTER": 3, "TACO DAD": 1, "COWBOY": 0}
 const PLACE := "LONDON, UK"
 const FACTS := "2.8 KM, BRIDGES. KEEP LEFT"
 const FLAVOR := ["SORRY. EXCUSE ME. SORRY.", "MIND THE GAP BETWEEN THE", "BUS AND THE OTHER BUS.", "TRAFFIC KEEPS LEFT."]
@@ -12,14 +13,15 @@ const LEFT := true
 const VIEW := 480.0
 const LIT := 2000.0
 const TREES := ["Oak", "PhoneBox", "Oak"]
-const BUS := {"ad_0": "ad_12", "ad_1": "ad_13"}
+const BUS := {"ad_0": "ad_12"}
 const CARS := {"Bus": "DoubleDecker", "Robotaxi": "BlackCab"}
 const ART := {
 	"upper": {"westend": ["f_portland", "f_portland", "f_georgian", "f_redbrick"], "city": ["f_portland", "f_glass", "f_office", "f_redbrick"], "downtown": ["f_portland", "f_glass", "f_glass2", "f_office"], "south": ["f_georgian", "f_redbrick", "f_council", "f_georgian"]},
 	"shop": {"westend": ["s_ldn3", "s_ldn5", "s_ldn4", "s_ldn1"], "city": ["s_lobby", "s_ldn1", "s_ldn5"], "downtown": ["s_lobby", "s_ldn3", "s_ldn5"], "south": ["s_ldn2", "s_ldn4", "s_ldn6", "s_ldn1", "s_ldn3"]},
 	"floors": {"westend": [3, 5], "city": [3, 7], "downtown": [4, 9], "south": [2, 4]},
 	"tint": {"f_georgian": ["ffffff", "e8d0b8", "d8c0b0", "f0e0c8"], "f_council": ["ffffff", "e0d0c0"]},
-	"signs": [48, 53], "ads": [12, 13], "murals": [21, 23], "neon": ["south"], "painted": ["south"], "towers": 120.0, "edge": "city"}
+	"signs": [48, 53], "ads": [12, 13], "murals": [21, 23], "neon": ["south"], "painted": ["south"], "towers": 120.0, "grime": 0.1, "boards": ["city", "westend"],
+	"paint": {"south": [0.22, 0.38, 0.18, 0.08, 0.2], "westend": [0.02, 0.06, 0.0, 0.06, 0.0], "city": [0.05, 0.12, 0.0, 0.1, 0.1], "downtown": [0.05, 0.12, 0.0, 0.1, 0.12]}, "edge": "city"}
 
 const NS := [["WHITEHALL", -420.0, -400.0, 210.0, 8.0], ["KINGSWAY", -230.0, -400.0, 210.0, 8.0], ["BLACKFRIARS", -50.0, -400.0, 210.0, 8.0],
 	["BISHOPSGATE", 140.0, -400.0, 210.0, 8.0], ["TOWER BRIDGE", 330.0, -400.0, 210.0, 8.0]]

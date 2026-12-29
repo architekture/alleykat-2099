@@ -9,6 +9,7 @@ uniform sampler2D tex_far : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec3 cloth[16];
 varying vec3 col;
 varying float lit;
+// The picture's alpha: 1 takes the colour of the cloth, .5 keeps its own, 0 glows.
 
 vec3 bend(vec3 p, float pivot, float a) {          // about a joint's left-right axis; positive swings a hanging limb forward (-Z) and tips what is above backward
 	p.y -= pivot;
@@ -57,7 +58,7 @@ void vertex() {
 		torso = 1.0;
 	} else if (bone == 9) {                        // a skirt opens with the stride
 		float low = clamp(0.55 - p.y / h, 0.0, 0.5);
-		p.z += low * h * 0.32 * sin(ph) * go * clamp(p.x * 6.0, -1.0, 1.0) * -1.0;
+		p.z += low * h * 0.32 * sin(ph) * go * clamp(p.x * 12.0, -1.0, 1.0);
 		p.z *= 1.0 + low * (1.3 * go + 1.6 * panic);
 		p.y += low * h * 0.85 * squat;
 		p.z -= low * h * 0.45 * squat;
@@ -74,6 +75,7 @@ void vertex() {
 void fragment() {
 	vec2 px = UV * vec2(textureSize(tex, 0));
 	vec4 t = mix(texture(tex, UV), texture(tex_far, UV), smoothstep(0.7, 1.3, max(length(dFdx(px)), length(dFdy(px)))));
-	ALBEDO = t.rgb * col;
-	EMISSION = ALBEDO * (1.0 - t.a) * 1.6 + t.rgb * sqrt(col) * vec3(0.30, 0.62, 0.85) * lit;
+	vec3 dye = mix(vec3(1.0), col, clamp(t.a * 2.0 - 1.0, 0.0, 1.0));
+	ALBEDO = t.rgb * dye;
+	EMISSION = ALBEDO * clamp(1.0 - t.a * 2.0, 0.0, 1.0) * 1.6 + t.rgb * sqrt(dye) * vec3(0.30, 0.62, 0.85) * lit;
 }

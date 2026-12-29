@@ -77,8 +77,7 @@ class Overlay extends PixelUI:
 			var slam := maxf(0.0, 1.0 - (t - Film.LOGO) * 9.0)
 			txt("ALLEYKAT", W / 2, 84 - slam * 40, PixelUI.HOT, 9, 1, "logo")
 			txt("2099", W / 2 + 212, 156 + slam * 60, PixelUI.CYAN, 5, 2, "logo")
-			txt("NO BRAKES. NO MASTERS. ONE U-LOCK.", W / 2, 222, PixelUI.INK, 1, 1, "accent")
-			if slam > 0.0: draw_rect(Rect2(0, 0, W, H), Color(1, 1, 1, slam * 0.8))
+			if slam == 0.0: txt("NO BRAKES. NO MASTERS. ONE U-LOCK.", W / 2, 222, PixelUI.INK, 1, 1)
 			return
 		for y in [0.0, H - 22]: draw_rect(Rect2(0, y, W, 22), Color.BLACK)
 		if film.shot in Film.GOPRO:
@@ -91,7 +90,7 @@ class Overlay extends PixelUI:
 			var name_ := film.race.player.racer
 			draw_rect(Rect2(x - 6, H - 66, PixelUI.width(name_, 3, "name") + 12, 27), PixelUI.HOT)
 			txt(name_, x, H - 63, PixelUI.INK, 3, 0, "name")
-			txt(CityMap.level.PLACE, x, H - 35, PixelUI.YEL, 1, 0, "accent")
+			txt(CityMap.level.PLACE, x, H - 35, PixelUI.YEL, 1, 0)
 		if fmod(t, 1.0) < 0.6: txt("PRESS ANY BUTTON", W / 2, H - 14, PixelUI.DIM, 1, 1)
 
 
@@ -213,6 +212,7 @@ func _cut(cut: Array) -> void:
 	who = race.player
 	if shot == "lead":                                        # whoever is out in front
 		for o in race.bikes: if o.state == Bike.S.RIDE and o.progress() > who.progress(): who = o
+		who.invuln = maxf(who.invuln, _long * BAR)             # nobody falls off in their own close-up
 	var b := who
 	_near = -1
 	_follow(0.0)
@@ -252,6 +252,9 @@ func _clear_road(behind: float, ahead: float) -> void:
 	if shot == "orbit":
 		var ride := _path(who)
 		paths.append(range(ride.size()).map(func(i: int) -> Vector2: return ride[i] + _round(minf(i * 0.1 / (_long * BAR), 1.0), _rail(_s + who.speed() * i * 0.1)[1])))
+	if shot == "skid":
+		var stand := race.photo(who.stop_to, who.stop_turn)
+		paths.append(range(int(_long * BAR * 10.0) + 1).map(func(_i: int) -> Vector2: return stand))
 	for c in race.traffic.cars.duplicate():
 		if shot.begins_with("pose") and c.pos.distance_to(who.pos) < 130.0:      # nobody drives through the last picture, from any side: it stays up for 5 seconds, behind the logo
 			race.traffic.cars.erase(c)

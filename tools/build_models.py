@@ -8,6 +8,7 @@ from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 from meshlib import Mesh, reset, export, dome, wall, block, columns
 import cities_models, cities2_models, cities3_models, people_models, gear_models, bike_models
+from crowd_models import pedestrians
 
 
 # ============================================================ RIDER
@@ -258,7 +259,7 @@ def vehicles():
     def lights(m, w, yf, yr, z, sz=(.36, .16)):
         for s in (-1, 1):
             x = s * (w / 2 - .28)
-            m.quad((x + sz[0] / 2, yf + .012, z - sz[1] / 2), (x - sz[0] / 2, yf + .012, z - sz[1] / 2), (x - sz[0] / 2, yf + .012, z + sz[1] / 2), (x + sz[0] / 2, yf + .012, z + sz[1] / 2), "headlight")
+            m.quad((x + sz[0] / 2, yf + .012, z - sz[1] / 2), (x - sz[0] / 2, yf + .012, z - sz[1] / 2), (x - sz[0] / 2, yf + .012, z + sz[1] / 2), (x + sz[0] / 2, yf + .012, z + sz[1] / 2), "carlight")
             m.quad((x - sz[0] / 2, yr - .012, z - sz[1] / 2), (x + sz[0] / 2, yr - .012, z - sz[1] / 2), (x + sz[0] / 2, yr - .012, z + sz[1] / 2), (x - sz[0] / 2, yr - .012, z + sz[1] / 2), "taillight")
     def glow(m, w, l, c):                                                       # 2099 = underglow
         m.quad((-w / 2, -l / 2, .13), (w / 2, -l / 2, .13), (w / 2, l / 2, .13), (-w / 2, l / 2, .13), "headlight#" + c, double=True)
@@ -279,17 +280,23 @@ def vehicles():
             j = (i + 1) % 4; a = Vector(b[i]).lerp(Vector(b[j]), .5); c = Vector(t[i]).lerp(Vector(t[j]), .5); d = Vector((.012 if i == 1 else -.012, 0, 0)); e = Vector((0, .05 if i == 1 else -.05, 0))
             m.quad(a - e + d, a + e + d, c + e + d, c - e + d, roof)
     m = Mesh(); body(m, [(-2.2, .32, .82), (-2.1, .22, .92), (-1.2, .2, .95), (.9, .2, .92), (2.0, .22, .78), (2.2, .32, .66)], 1.84, "carpaint"); cabin(m, -1.75, 1.05, .92, 1.42, 1.6, "carpaint")
-    wheels(m, 1.84, (-1.35, 1.35)); lights(m, 1.84, 2.2, -2.2, .62); m.quad((.4, 2.21, .36), (-.4, 2.21, .36), (-.4, 2.21, .56), (.4, 2.21, .56), "grille"); glow(m, 1.5, 3.6, "38e8ff"); m.build("Sedan")
+    wheels(m, 1.84, (-1.35, 1.35)); lights(m, 1.84, 2.2, -2.2, .62); m.quad((.4, 2.215, .42), (-.4, 2.215, .42), (-.4, 2.215, .6), (.4, 2.215, .6), "grille"); glow(m, 1.5, 3.6, "38e8ff"); cities_models.car_skin(m, (-1.35, 1.35), .2, .95); cities_models.mirrors(m, .84, .72, .98); [m.box((0, y, .33), (1.7, .1, .14), "noise#141416") for y in (-2.2, 2.2)]; m.build("Sedan")
     m = Mesh(); body(m, [(-2.7, .45, 1.02), (-2.6, .4, 1.08), (.2, .4, 1.1), (1.2, .4, 1.12), (2.5, .4, 1.06), (2.7, .45, .98)], 2.0, "carpaint", .96); cabin(m, -.75, 1.35, 1.1, 1.85, 1.85, "carpaint", .5, .12)
     m.quad((-.82, -2.55, 1.095), (.82, -2.55, 1.095), (.82, -.85, 1.115), (-.82, -.85, 1.115), "noise#1c1c20"); m.box((-.3, -1.6, 1.24), (.8, 1.0, .3), "foodtruck", (.8, .5, 1, .9)); m.box((.45, -2.0, 1.2), (.4, .5, .22), "noise#c2271f")
-    wheels(m, 2.0, (-1.7, 1.75), .41); lights(m, 2.0, 2.7, -2.7, .82, (.4, .22)); m.quad((.55, 2.72, .52), (-.55, 2.72, .52), (-.55, 2.72, .92), (.55, 2.72, .92), "grille"); glow(m, 1.6, 4.4, "ff8a3a"); m.build("Pickup")
+    wheels(m, 2.0, (-1.7, 1.75), .41); lights(m, 2.0, 2.7, -2.7, .82, (.4, .22)); m.quad((.55, 2.72, .52), (-.55, 2.72, .52), (-.55, 2.72, .92), (.55, 2.72, .92), "grille"); glow(m, 1.6, 4.4, "ff8a3a"); cities_models.car_skin(m, (-1.7, 1.75), .4, 1.12, "pickup"); cities_models.mirrors(m, .94, .95, 1.2); [m.box((0, y, .52), (1.9, .12, .16), "noise#141416") for y in (-2.7, 2.7)]; m.build("Pickup")
     m = Mesh(); body(m, [(-1.9, .35, 1.0), (-1.75, .22, 1.2), (1.4, .22, 1.2), (1.9, .35, .85)], 1.8, "carpaint", .97); cabin(m, -1.75, 1.7, 1.18, 1.78, 1.72, "carpaint", .75, .4)
     m.box((0, -.1, 1.88), (.8, .22, .2), "sign_10", mats={"+x": "headlight#ffe83a", "-x": "headlight#ffe83a", "+z": "noise#202020", "-z": "noise#202020"})
-    wheels(m, 1.8, (-1.2, 1.2), .3); lights(m, 1.8, 1.9, -1.9, .68, (.5, .07)); glow(m, 1.5, 3.2, "a8ff48"); m.build("Robotaxi")
+    wheels(m, 1.8, (-1.2, 1.2), .3); lights(m, 1.8, 1.9, -1.9, .68, (.5, .07)); glow(m, 1.5, 3.2, "a8ff48"); cities_models.car_skin(m, (-1.2, 1.2), .22, 1.2, "hatch"); cities_models.mirrors(m, .84, 1.1, 1.24); m.build("Robotaxi")
     m = Mesh(); m.box((0, -.55, 1.45), (2.15, 4.1, 2.1), "carpaint", mats={"-z": "noise#202020"}); body(m, [(1.5, .4, 1.5), (2.55, .4, 1.35), (2.75, .45, 1.0)], 2.05, "carpaint", .96); cabin(m, 1.45, 2.6, 1.42, 2.25, 1.95, "carpaint", .55, 0)
-    m.box((1.082, -.55, 1.6), (.012, 2.4, 1.2), "ad_0", mats={}); m.box((-1.082, -.55, 1.6), (.012, 2.4, 1.2), "ad_1"); wheels(m, 2.1, (-1.75, 1.8), .38); lights(m, 2.05, 2.75, -2.6, .75); glow(m, 1.6, 4.4, "ff5ac8"); m.build("Van")
+    m.box((1.082, -.55, 1.6), (.012, 2.4, 1.2), "ad_0"); m.box((-1.082, -.55, 1.6), (.012, 2.4, 1.2), "ad_0"); wheels(m, 2.1, (-1.75, 1.8), .38); lights(m, 2.05, 2.75, -2.6, .75); glow(m, 1.6, 4.4, "ff5ac8"); cities_models.car_skin(m, (-1.75, 1.8), .4, 2.5, "van"); cities_models.mirrors(m, 1.02, 2.2, 1.5); [m.box((0, y, .52), (2.0, .12, .18), "noise#141416") for y in (-2.62, 2.75)]; m.build("Van")
+    m = Mesh(); cities_models.wedge(m); wheels(m, 2.0, (-1.72, 1.78), .42); glow(m, 1.6, 4.4, "7ab8ff"); m.build("Wedge")
     m = Mesh(); m.box((0, 0, 1.68), (2.55, 11.6, 2.75), "bus_side", mats={"+y": "bus_front", "-y": "bus_front", "+z": "noise#c8ccd0", "-z": "noise#202020"})
     m.box((0, -1.5, 3.15), (1.7, 3.4, .28), "noise#8d9298"); wheels(m, 2.55, (-3.6, 3.7), .5); lights(m, 2.55, 5.8, -5.8, .75, (.3, .2)); glow(m, 2.0, 10, "3a8aff"); m.build("Bus")
+    # what people tie on the roof: origin on the roof
+    def bars(m, w, l): [m.box((0, y, .05), (w, .06, .05), "noise#141416") for y in (-l, l)]
+    m = Mesh(); bars(m, 1.2, .5); m.box((-.2, .1, .22), (.72, .9, .3), "noise#7a4a2a", taper=(.96, .96)); m.box((.34, -.1, .19), (.34, .7, .24), "noise#2a5a7a"); m.box((-.1, 0, .47), (.6, .5, .2), "noise#b8a03a"); m.box((-.2, .1, .23), (.74, .08, .32), "noise#d8d0b8"); m.build("LoadBags")
+    m = Mesh(); bars(m, 1.2, .45); m.box((0, 0, .27), (1.7, .72, .3), "noise#a83a4a"); m.box((0, -.32, .55), (1.7, .2, .5), "noise#a83a4a", taper=(.96, .8)); [m.box((s * .82, .02, .42), (.18, .74, .32), "noise#8a2e3c") for s in (-1, 1)]; [m.box((s * .4, .06, .45), (.72, .5, .1), "noise#c04a5a") for s in (-1, 1)]; m.build("LoadSofa")
+    m = Mesh(); bars(m, 1.5, .9); [m.box((x, 0, .12), (.06, 3.4, .08), "noise#c8a03a") for x in (-.5, -.1)]; [m.box((-.3, -1.5 + k * .42, .12), (.36, .04, .04), "noise#c8a03a") for k in range(8)]; m.tube((.4, -1.6, .16), (.4, 1.6, .16), .1, "noise#d8d4c8", n=6, caps=True); m.build("LoadLadder")
     export("vehicles")
 
 
@@ -599,111 +606,6 @@ def bedroom():
     m = Mesh(); p = [(-1.35 + 2.7 * i / 18, 0, .10 - .16 * abs(sin(pi * i / 6)) ) for i in range(19)]; m.path(p, .004, K, 3, caps=False)      # string lights
     for i, q in enumerate(p[::1]): m.tube((q[0], -.012, q[2] - .010), (q[0], -.012, q[2] - .042), .014, "headlight#" + ("ff5ab0", "ffd86a", "6ae8ff")[i % 3], .006, 5, caps=True)
     m.build("Lights")
-
-# ============================================================ PEDESTRIANS
-# Eighteen adults, one texture sheet. Heights are fractions of the person's own height, so scripts/crowd.gd can find the joints:
-# hip .50, knee .27, shoulder .80, elbow .63, neck .845. Everybody has a phone, folded away until they look at it. Parts are named Ped<number>x<height in cm>_<bone>, modelled standing at the origin.
-# Colours #fefefe and #fdfdfd mean "top" and "bottom": those get a different colour on every copy.
-CELLS = "man woman oldman oldwoman beard specs shades visor plain stripe plaid floral tie hivis denim knit leather puffer scrubs dots hair curls shoe wood print cardigan apron tiedye track pleat bag glow".split()
-TOP, BOT = "fefefe", "fdfdfd"
-RIGHT = (1, 5, 12, 13)                                       # who holds their phone in the right hand: the others carry something in it
-
-class Bones:
-    def __init__(self): self.m = {}
-    def __call__(self, bone, shape, cell, col, *a, **k):
-        m = self.m.setdefault(bone, Mesh()); n = len(m.uv); getattr(m, shape)(*a, "peds#" + col, **k)
-        i = CELLS.index(cell); x, y = i % 4, i // 4; f = lambda v: min(.97, max(.03, v))
-        for j in range(n, len(m.uv)): m.uv[j] = [((x + f(u)) / 4, 1 - (y + 1 - f(v)) / 8) for u, v in m.uv[j]]
-        return self
-
-def person(num, H, skin, face, hair, haircol, top, bottom, shoes="2a2420", w=.20, chest=.115, waist=.15, belly=.11, gut=0, hips=.155, seat=.115, limb=1.0, topcol=TOP, botcol=BOT, sleeve="long", leg="long", extra=None, head=1.0):
-    p = Bones(); h = lambda f: f * H; k = .97 * head * (.94 + .06 * H / 1.75)
-    # torso, neck, head
-    p("Body", "loft", top, topcol, [(h(.475), hips * .96, seat), (h(.53), hips, seat, 0, -.008), (h(.60), waist, belly, 0, gut), (h(.69), (waist + w) * .5, (belly + chest) * .5, 0, gut * .5), (h(.765), w, chest), (h(.81), w * .93, chest * .8), (h(.842), w * .42, .065)], n=8, power=.85)
-    p("Body", "loft", "plain", skin, [(h(.822), .066, .066), (h(.88), .056, .060, 0, .008)], n=6, caps=(False, False)); z = h(1) - .262 * k; f = lambda *r: [(z + a * k, b * k, c * k, 0, d * k) for a, b, c, d in r]
-    p("Body", "loft", face, skin, f((-.01, .042, .048, .018), (.03, .064, .080, .020), (.10, .080, .098, .010), (.19, .084, .106, 0), (.245, .066, .084, 0), (.262, .030, .040, 0)), n=10, power=.9); p("Body", "box", "plain", skin, (0, (.118) * k, z + .098 * k), (.024, .034, .042), taper=(.6, .45))
-    for s in (-1, 1): p("Body", "box", "plain", skin, (s * .086 * k, -.004, z + .105 * k), (.014, .03, .046))
-    cap = lambda grow, cell, col, lo=.12, rows=None: p("Body", "loft", cell, col, rows or f((lo, .088 + grow, .106 + grow, -.016), (.19, .092 + grow, .113 + grow, -.004), (.25, .074 + grow, .092 + grow, -.004), (.278 + grow, .034, .044, -.004)), n=8, power=.9)
-    back = lambda lo, grow=.012, cell="hair", wide=.088: p("Body", "loft", cell, haircol, f((lo, wide * .8, .050, -.075), (.06, wide, .060 + grow, -.060), (.20, wide, .070 + grow, -.040)), n=6)
-    if hair == "short": cap(.004, "hair", haircol, .135)
-    elif hair == "ring": p("Body", "loft", "hair", haircol, f((.07, .088, .050, -.060), (.15, .094, .066, -.050)), n=8)
-    elif hair == "curls": cap(.020, "curls", haircol, .105); back(.04, .02, "curls", .100)
-    elif hair == "afro": cap(0, "curls", haircol, rows=f((.09, .120, .110, -.045), (.16, .160, .160, -.025), (.25, .160, .160, -.012), (.33, .110, .115, -.010), (.36, .045, .050, -.010)))
-    elif hair == "bun": cap(.006, "hair", haircol, .125); back(.08); p("Body", "loft", "hair", haircol, f((.20, .030, .030, -.125), (.235, .052, .050, -.130), (.275, .030, .030, -.125)), n=6)
-    elif hair == "long": cap(.010, "hair", haircol, .125); back(-.12, .015, "hair", .096)
-    elif hair == "bob": cap(.014, "hair", haircol, .125); back(.00, .02, "hair", .100)
-    elif hair == "pony": cap(.004, "hair", haircol, .130); p("Body", "tube", "hair", haircol, (0, -.105 * k, z + .20 * k), (0, -.175 * k, z - .02 * k), .034, r1=.014, n=5)
-    elif hair == "mohawk":
-        for i in range(5): a = radians(35 + i * 32); p("Body", "box", "hair", haircol, (0, cos(a) * .13 * k, z + (.16 + sin(a) * .13) * k), (.022, .070, .085), rot=Matrix.Rotation(a - pi / 2, 3, "X"))
-    elif hair == "dreads":
-        cap(.012, "curls", haircol, .125)
-        for i in range(7): a = radians(180 + 30 * i); p("Body", "tube", "curls", haircol, (cos(a) * .088 * k, sin(a) * .085 * k, z + .16 * k), (cos(a) * .115 * k, sin(a) * .115 * k - .01, z - .12 * k), .018, n=4)
-    # legs
-    hx = hips * .52; r = .072 * limb
-    for S, s in (("L", -1), ("R", 1)):
-        bare = leg in ("short", "skirt"); cloth = bottom
-        if leg != "gown": p("Thigh" + S, "loft", "plain" if leg == "skirt" else cloth, skin if leg == "skirt" else botcol, [(h(z_), rr * (1.0 if leg != "short" else 1.12), rr * 1.08, s * x_, 0) for z_, rr, x_ in ((.515, r * 1.12, hx), (.40, r * 1.08, hx), (.262, r * (.80 if leg != "short" else 1.02), hx * .95))], n=6)
-        p("Shin" + S, "loft", "plain" if bare else cloth, skin if bare else botcol, [(h(.285), r * .80, r * .84, s * hx * .95, 0), (h(.20), r * .78, r * .86, s * hx * .95, -.010), (h(.045), r * (.54 if bare or leg in ("tight", "gown") else .82), r * (.56 if bare or leg in ("tight", "gown") else .90), s * hx * .95, 0)], n=6)
-        p("Shin" + S, "box", "shoe", shoes, (s * hx * .95, .048, h(.022) + .004), (.082, .235, h(.050)), taper=(.86, .80))
-        a = (s * (w - .022), 0, h(.80)); e = (s * (w + .030), 0, h(.63)); q = (s * (w + .040), .005, h(.485)); ra = .046 * limb
-        p("Arm" + S, "tube", top if sleeve != "none" else "plain", topcol if sleeve != "none" else skin, (a[0], 0, h(.822)), e, ra * 1.22, r1=ra * (.92 if sleeve != "short" else 1.10), n=6, caps=True)
-        p("Arm" + S, "tube", top if sleeve != "none" else "plain", topcol if sleeve != "none" else skin, (a[0] - s * .028, 0, h(.842)), (a[0], 0, h(.821)), ra * .62, r1=ra * 1.22, n=6, caps=True)      # round shoulders
-        p("Fore" + S, "tube", top if sleeve == "long" else "plain", topcol if sleeve == "long" else skin, (e[0], 0, h(.64)), q, ra * .92, r1=ra * .66, n=6, caps=True); p("Fore" + S, "box", "plain", skin, (q[0], .008, h(.462)), (.040, .062, .085))
-    if leg == "skirt": p("Skirt", "loft", bottom, botcol, [(h(.27), hips * 1.18, seat * 1.35), (h(.42), hips * 1.10, seat * 1.18), (h(.60), waist * 1.03, belly * 1.05, 0, gut)], n=8, power=.9)
-    if leg == "gown": p("Skirt", "loft", bottom, botcol, [(h(.055), hips * 1.35, seat * 1.75), (h(.30), hips * 1.18, seat * 1.40), (h(.60), waist * 1.03, belly * 1.05, 0, gut)], n=8, power=.9)
-    hand = lambda s: (s * (w + .040), .02, h(.462))
-    if extra: extra(p, h, z, k, hand, f)
-    s = 1 if num in RIGHT else -1; x, y, z = hand(s); b = "Phone" + ("R" if s > 0 else "L")                # the screen is in front of a hanging hand, so it looks you in the face once the arm is up
-    p(b, "box", "plain", ("f4f4f8", "ff3a9a", "2a2a34", "38e8ff")[num % 4], (x, y + .035, z - .055), (.095, .020, .185)); p(b, "box", "glow", "ffffff", (x, y + .047, z - .055), (.083, .006, .165))
-    for bone, m in p.m.items(): m.build("Ped%02dx%d_%s" % (num, round(H * 100), bone))
-
-def pedestrians():
-    reset()
-    def brim(p, z, k, rx, ry, lift, cell, col, drop=0): p("Body", "loft", cell, col, [(z + (lift - drop) * k, rx, ry), (z + (lift + .012) * k, rx * .34, ry * .42)], n=10, caps=(True, False))
-    def beard(p, z, k, col, low=-.05, cell="curls", deep=.02): p("Body", "loft", cell, col, [(z + low * k, .030, .030, 0, .058 * k), (z + .02 * k, .062 * k, .050, 0, .050 * k), (z + .068 * k, .070 * k, .052 + deep * .5, 0, .040 * k)], n=8)
-    def purse(p, h, col, s=1, big=1.0, cell="bag"): p("Body", "box", cell, col, (s * .245, -.01, h(.50)), (.07 * big, .22 * big, .17 * big)); p("Body", "path", "plain", col, [(s * .235, 0, h(.55)), (s * .10, .10, h(.72)), (-s * .02, .03, h(.838))], .011, n=3)
-    def held(p, at, dy, dz, size, cell, col, side="R"): p("Fore" + side, "box", cell, col, (at[0], at[1] + dy, at[2] + dz), size)
-    def cup(p, at): p("ForeR", "tube", "plain", "f0ece0", (at[0], at[1] + .05, at[2] - .07), (at[0], at[1] + .05, at[2] + .05), .032, r1=.040, n=6, caps=True)
-
-    def office(p, h, z, k, at, f): p("Body", "quad", "tie", "ffffff", (-.055, .121, h(.655)), (.055, .121, h(.655)), (.085, .104, h(.808)), (-.085, .104, h(.808))); held(p, at(1), 0, -.17, (.07, .36, .25), "bag", "5a3420")
-    person(0, 1.80, "e0ac8c", "specs", "short", "4a3428", "plain", "plain", topcol="3a4254", botcol="3a4254", extra=office)                                                                  # salaryman, briefcase
-    def boss(p, h, z, k, at, f): p("Body", "quad", "plain", "f4e8e0", (-.03, .112, h(.68)), (.03, .112, h(.68)), (.060, .098, h(.808)), (-.060, .098, h(.808))); purse(p, h, "8a2030", -1)
-    person(1, 1.70, "8a5a40", "woman", "bun", "1c1614", "plain", "plain", shoes="8a2030", w=.175, chest=.110, waist=.120, belly=.095, hips=.165, leg="skirt", limb=.86, extra=boss)                    # exec
-    def aloha(p, h, z, k, at, f): beard(p, z, k, "8a5a34"); held(p, at(1), .05, .02, (.09, .09, .06), "plaid", "f0d090")
-    person(2, 1.78, "f0b898", "man", "short", "8a5a34", "floral", "plain", shoes="a87848", w=.245, chest=.150, waist=.235, belly=.205, gut=.055, hips=.215, seat=.155, limb=1.3, topcol=TOP, sleeve="short", leg="short", extra=aloha)      # big fella, taco
-    def nana(p, h, z, k, at, f): p("ForeR", "path", "wood", "8a5a3a", [(at(1)[0], .10, .02), (at(1)[0], .06, h(.47)), (at(1)[0], -.03, h(.485))], .013, n=4); purse(p, h, "6a4a7a", -1, 1.1)
-    person(3, 1.54, "f0c8b0", "oldwoman", "curls", "e8e4e8", "cardigan", "pleat", shoes="7a6a5a", w=.175, chest=.125, waist=.165, belly=.140, gut=.015, hips=.185, seat=.135, limb=.95, leg="skirt", extra=nana)     # cane and handbag
-    def pops(p, h, z, k, at, f):
-        for s in (-1, 1): p("Body", "path", "plain", "a83224", [(s * .10, .165, h(.56)), (s * .10, .150, h(.70)), (s * .09, .075, h(.822)), (s * .06, -.125, h(.70)), (s * .04, -.12, h(.56))], .013, n=3)
-        brim(p, z, k, .105, .150, .185, "plaid", "9a9078"); p("Body", "loft", "plaid", "9a9078", f((.19, .104, .130, .008), (.235, .100, .124, .004), (.255, .055, .070, 0)), n=8)
-    person(4, 1.68, "e8b8a0", "oldman", "ring", "e4e0dc", "plain", "plain", w=.195, chest=.125, waist=.190, belly=.170, gut=.045, hips=.170, topcol="e8e2d0", botcol=BOT, extra=pops)                             # braces, flat cap
-    def jogger(p, h, z, k, at, f): p("Body", "loft", "plain", "ff3a9a", f((.165, .092, .114, 0), (.195, .092, .114, 0)), n=8, caps=(False, False)); held(p, at(-1), 0, .10, (.055, .065, .05), "plain", "ffffff", "L")
-    person(5, 1.76, "6a4230", "woman", "pony", "17120f", "track", "track", shoes="38e8ff", w=.170, chest=.110, waist=.115, belly=.090, hips=.150, limb=.88, sleeve="none", leg="tight", botcol="26262e", extra=jogger)     # runner
-    def hardhat(p, h, z, k, at, f): p("Body", "loft", "plain", "ffb01e", f((.165, .104, .130, .004), (.215, .104, .128, 0), (.275, .074, .092, 0), (.300, .030, .036, 0)), n=8); brim(p, z, k, .120, .165, .165, "plain", "ffb01e"); held(p, at(1), 0, -.12, (.16, .34, .16), "bag", "c23a24")
-    person(6, 1.84, "b87850", "beard", "short", "2a1c14", "hivis", "denim", shoes="a86a34", w=.235, chest=.140, waist=.185, belly=.140, gut=.015, hips=.170, limb=1.2, topcol="ffffff", botcol="5a6a8a", sleeve="short", extra=hardhat)  # builder
-    def punk(p, h, z, k, at, f): [p("Body", "box", "plain", "d8dce4", (s * .17, y, h(.822)), (.022, .022, .04), taper=(.2, .2)) for s in (-1, 1) for y in (-.05, 0, .05)]; p("Body", "path", "plain", "d8dce4", [(.15, .06, h(.52)), (.18, .04, h(.44)), (.13, -.10, h(.50))], .008, n=3)
-    person(7, 1.74, "f4d0bc", "man", "mohawk", "3aff6a", "leather", "plaid", shoes="17171c", w=.185, chest=.105, waist=.130, belly=.095, hips=.135, limb=.82, topcol="2a2a32", botcol="b83a3a", leg="tight", extra=punk)
-    def chef(p, h, z, k, at, f): p("Body", "loft", "plain", "f4f4f0", f((.17, .094, .116, 0), (.22, .092, .114, 0), (.24, .125, .140, 0), (.36, .130, .145, 0), (.39, .070, .080, 0)), n=8); p("Body", "quad", "apron", "ffffff", (-.14, .175, h(.33)), (.14, .175, h(.33)), (.12, .172, h(.72)), (-.12, .172, h(.72)), double=True); p("Body", "box", "hair", "1a1614", (0, .108 * k, z + .062 * k), (.085, .02, .016))
-    person(8, 1.66, "c89068", "man", "short", "1a1614", "plain", "plaid", w=.200, chest=.130, waist=.180, belly=.155, gut=.015, hips=.170, limb=1.05, topcol="f0f0ec", botcol="8a8a92", extra=chef)              # cook on a break
-    def nurse(p, h, z, k, at, f): p("Body", "path", "plain", "2a2a34", [(-.06, .02, h(.835)), (-.055, .118, h(.74)), (.02, .125, h(.70))], .009, n=3); p("Body", "box", "print", "ffffff", (.09, .122, h(.73)), (.05, .008, .07)); cup(p, at(1))
-    person(9, 1.64, "d8a078", "woman", "bob", "2a1a1a", "scrubs", "scrubs", shoes="f0f0f0", w=.180, chest=.120, waist=.150, belly=.120, hips=.180, seat=.130, limb=1.0, sleeve="short", extra=nurse)
-    def goth(p, h, z, k, at, f): brim(p, z, k, .26, .27, .195, "plain", "17141c"); p("Body", "loft", "plain", "17141c", f((.19, .096, .118, 0), (.31, .080, .098, 0), (.32, .050, .060, 0)), n=8); purse(p, h, "2a1a30", 1, .8)
-    person(10, 1.72, "f4e4e0", "shades", "long", "17121a", "plain", "pleat", shoes="17141c", w=.165, chest=.105, waist=.110, belly=.085, hips=.150, limb=.80, topcol="221c2a", botcol="2a2034", leg="gown", extra=goth)
-    def cowboy(p, h, z, k, at, f): brim(p, z, k, .22, .19, .190, "plain", "c8a878", -.02); p("Body", "loft", "plain", "c8a878", f((.18, .096, .120, 0), (.29, .086, .108, 0), (.335, .040, .090, 0)), n=8); p("Body", "box", "hair", "b8a898", (0, .112 * k, z + .058 * k), (.095, .024, .034)); p("Body", "box", "plain", "e8c860", (0, .125, h(.545)), (.075, .03, .055))
-    person(11, 1.88, "d89a78", "oldman", "ring", "b8a898", "plaid", "denim", shoes="6a3a20", w=.205, chest=.115, waist=.150, belly=.115, hips=.145, limb=.95, botcol="6a7a9a", extra=cowboy)
-    def sun(p, h, z, k, at, f): held(p, at(-1), 0, -.20, (.16, .30, .30), "stripe", "f0d8a0", "L"); p("Body", "path", "plain", "ffd21e", [(-.075, .07, h(.835)), (0, .13, h(.79)), (.075, .07, h(.835))], .013, n=4)
-    person(12, 1.68, "5a3626", "woman", "afro", "17100c", "dots", "dots", shoes="ffb01e", w=.210, chest=.155, waist=.200, belly=.165, gut=.012, hips=.245, seat=.175, limb=1.3, botcol=TOP, sleeve="short", leg="skirt", extra=sun)      # sundress, shopping
-    def turban(p, h, z, k, at, f): p("Body", "loft", "pleat", "e8641c", f((.135, .100, .122, -.006), (.20, .122, .140, -.008), (.27, .112, .128, -.006), (.325, .050, .060, 0)), n=8); beard(p, z, k, "c8c4c0", -.10)
-    person(13, 1.77, "a86c48", "specs", "none", "c8c4c0", "puffer", "plain", w=.215, chest=.140, waist=.180, belly=.150, gut=.010, hips=.165, limb=1.05, extra=turban)
-    def hijab(p, h, z, k, at, f): p("Body", "loft", "plain", TOP, f((-.10, .135, .115, -.010), (-.02, .100, .100, -.012), (.05, .096, .092, -.035), (.13, .098, .098, -.030), (.20, .098, .120, -.004), (.26, .078, .098, -.004), (.288, .030, .040, 0)), n=10); purse(p, h, "a87848", 1); cup(p, at(1))
-    person(14, 1.65, "d0a080", "woman", "none", "000000", "plain", "plain", shoes="4a3a3a", w=.180, chest=.120, waist=.150, belly=.120, hips=.175, limb=.95, topcol="6a6a7e", botcol="6a6a7e", leg="gown", extra=hijab)
-    def techbro(p, h, z, k, at, f): held(p, at(1), .03, -.06, (.20, .02, .14), "shoe", "a8acb4"); p("Body", "loft", "puffer", "4a4e5a", [(h(.52), .165, .128), (h(.66), .172, .132), (h(.80), .176, .110)], n=8, power=.85, caps=(False, False))
-    person(15, 1.91, "f0c0a4", "visor", "short", "c89a5a", "plaid", "plain", shoes="e8e8ec", w=.185, chest=.100, waist=.135, belly=.098, hips=.135, limb=.82, topcol="c0d8f0", botcol="b0a084", extra=techbro)                          # visor and vest
-    def tourist(p, h, z, k, at, f): brim(p, z, k, .165, .185, .165, "plain", "f0e8d0", .02); p("Body", "loft", "plain", "f0e8d0", f((.17, .096, .118, 0), (.255, .084, .102, 0), (.27, .050, .060, 0)), n=8); p("Body", "box", "bag", "38a8c8", (0, .185, h(.555)), (.20, .06, .09)); p("Body", "box", "shoe", "22222a", (0, .165, h(.695)), (.11, .06, .075)); p("Body", "path", "plain", "22222a", [(-.055, .15, h(.70)), (-.06, .06, h(.835))], .008, n=3); p("Body", "path", "plain", "22222a", [(.055, .15, h(.70)), (.06, .06, h(.835))], .008, n=3)
-    person(16, 1.62, "f4b8a0", "shades", "bob", "d8a850", "tiedye", "denim", shoes="f0f0f0", w=.190, chest=.135, waist=.180, belly=.150, gut=.012, hips=.195, seat=.145, limb=1.1, topcol="ffffff", botcol="c8d0e0", sleeve="short", leg="short", extra=tourist)
-    def dj(p, h, z, k, at, f): [p("Body", "box", "plain", "e83a3a", (s * .100 * k, -.004, z + .11 * k), (.030, .07, .075)) for s in (-1, 1)]; p("Body", "path", "plain", "2a2a32", [(-.098 * k, 0, z + .13 * k), (-.075 * k, 0, z + .27 * k), (0, 0, z + .305 * k), (.075 * k, 0, z + .27 * k), (.098 * k, 0, z + .13 * k)], .011, n=4); p("Body", "box", "bag", "3a4a6a", (0, -.20, h(.68)), (.27, .14, .38))
-    person(17, 1.93, "4a2e22", "beard", "dreads", "2a1c14", "print", "track", shoes="ffffff", w=.205, chest=.115, waist=.140, belly=.105, hips=.145, limb=.95, sleeve="short", extra=dj)
-    export("peds")
 
 only = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []              # e.g. `-- milan tokyo` rebuilds just those
 for f in (rider, riders, bike, vehicles, landmarks, tucson, sanfran, garage, pedestrians) + cities_models.CITIES + cities2_models.CITIES + cities3_models.CITIES:

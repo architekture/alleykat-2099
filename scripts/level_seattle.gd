@@ -2,6 +2,7 @@ class_name LevelSeattle
 ## Seattle in the drizzle: Pioneer Square, the waterfront, straight up Pike past the market, Capitol Hill, under the monorail to the Space Needle.
 
 const NAME := "SEATTLE"
+const FOLK := {"STARTUP GUY": 4, "PUNK": 3, "GOTH": 3, "COWBOY": 0, "NURSE": 3}
 const PLACE := "SEATTLE, WA"
 const FACTS := "2.8 KM, HILLS UP TO 21%"
 const TERRAIN := "HILLY"
@@ -12,13 +13,14 @@ const WEATHER := "rain"
 const VIEW := 520.0
 const LIT := 2000.0
 const TREES := ["Fir", "Oak", "Fir"]
-const BUS := {"bus_side": "bus_side_sea", "bus_front": "bus_front_sea", "ad_0": "ad_6", "ad_1": "ad_7"}
+const BUS := {"bus_side": "bus_side_sea", "bus_front": "bus_front_sea", "ad_0": "ad_6"}
 const ART := {
 	"upper": {"pioneer": ["f_seabrick", "f_seabrick", "f_brick"], "downtown": ["f_glass", "f_condo", "f_office", "f_glass2"], "hill": ["f_craft", "f_craft", "f_condo", "f_seabrick"], "belltown": ["f_condo", "f_condo", "f_seabrick", "f_glass"]},
 	"shop": {"pioneer": ["s_sea3", "s_sea6", "s_sea5", "s_sea1"], "downtown": ["s_lobby", "s_sea1", "s_lobby", "s_sea4"], "hill": ["s_sea1", "s_sea6", "s_sea4", "s_sea3"], "belltown": ["s_sea1", "s_sea2", "s_sea4", "s_lobby"]},
 	"floors": {"pioneer": [2, 5], "downtown": [4, 11], "hill": [1, 3], "belltown": [3, 7]},
 	"tint": {"f_craft": ["ffffff", "e8a890", "f0dca0", "a8b8d8", "d8d8d0", "c8a0a8"]},
-	"signs": [30, 35], "ads": [6, 7], "murals": [12, 14], "neon": ["pioneer", "hill"], "painted": ["hill", "pioneer", "belltown"], "towers": 130.0}
+	"signs": [30, 35], "ads": [6, 7], "murals": [12, 14], "neon": ["pioneer", "hill"], "painted": ["hill", "pioneer", "belltown"], "towers": 130.0, "grime": 0.09, "boards": ["belltown", "pioneer"],
+	"paint": {"pioneer": [0.16, 0.3, 0.14, 0.06, 0.16], "hill": [0.12, 0.3, 0.1, 0.05, 0.14], "belltown": [0.1, 0.24, 0.1, 0.1, 0.2], "downtown": [0.04, 0.12, 0.0, 0.1, 0.18]}}
 
 const NS := [["ALASKAN WAY", -400.0, -560.0, 350.0, 8.0], ["1ST AVE", -270.0, -560.0, 350.0, 8.0], ["3RD AVE", -130.0, -560.0, 350.0, 8.0],
 	["5TH AVE", 20.0, -560.0, 350.0, 8.0], ["BROADWAY", 200.0, -560.0, 350.0, 8.0]]
@@ -80,7 +82,7 @@ static func _water(c: City) -> void:
 	for k in 4: c._landmark("PortCrane", Vector3(-600, 0.1, 360 + k * 62), Vector2.ZERO, 1.0, -PI / 2)
 	for k in 5: c._landmark("Containers", Vector3(-505, 0.1, 350 + k * 22), Vector2.ZERO)
 	for k in 26: c.prop("Fir", Vector3(-431, 0.15, -540 + k * 34), k, 0.4, 0.55)
-	c.glide("Ferry", Vector3(-600, -4, -190), Vector3(-1350, -4, -420), 90.0, 8.0)
+	c.glide("Ferry", Vector3(-600, -4, -190), Vector3(-1245, -4, -388), 79.0, 8.0)
 	c.glide("Ferry", Vector3(-1200, -4, 260), Vector3(-640, -4, 110), 80.0, 8.0)
 	for k in 9:                                                          # islands across the sound
 		c._slab(Rect2(-1560 + (k % 3) * 40, -1000 + k * 220, 190, 190), -3.6, "grass", 16, 95)

@@ -3,6 +3,7 @@ class_name LevelSeoul
 ## along Jongno and up the Namsan road to the tower. The map is folded to fit it in.
 
 const NAME := "SEOUL"
+const FOLK := {"OFFICE GUY": 4, "STARTUP GUY": 3, "EXECUTIVE": 3, "GOTH": 3, "COWBOY": 0}
 const PLACE := "SEOUL, KR"
 const FACTS := "2.9 KM, TOWER AT THE TOP"
 const TERRAIN := "ROLLING"
@@ -12,7 +13,7 @@ const MOOD := 19
 const VIEW := 520.0
 const LIT := 2000.0
 const TREES := ["Ginkgo", "Ginkgo", "Scooter"]
-const BUS := {"bus_side": "bus_side_seo", "bus_front": "bus_front_seo", "ad_0": "ad_36", "ad_1": "ad_37"}
+const BUS := {"bus_side": "bus_side_seo", "bus_front": "bus_front_seo", "ad_0": "ad_36"}
 const CARS := {"Robotaxi": "OrangeTaxi"}
 const ART := {
 	"upper": {"gangnam": ["f_gangnam", "f_gangnam", "f_glass", "f_office"], "jongno": ["f_seoul", "f_seoul", "f_gangnam", "f_office"], "itaewon": ["f_villa", "f_villa", "f_seoul"], "hanok": ["f_hanok"]},
@@ -20,7 +21,8 @@ const ART := {
 	"floors": {"gangnam": [6, 16], "jongno": [3, 8], "itaewon": [2, 4], "hanok": [1, 1]},
 	"tint": {"f_seoul": ["ffffff", "e8d8c8", "d0dce4"], "f_villa": ["ffffff", "e8d0c0", "f0e0d0"]},
 	"front": {"f_hanok": ["Lanterns"]}, "top": {"f_hanok": ["HanokRoof"]}, "narrow": ["jongno", "itaewon", "hanok"],
-	"signs": [120, 125], "ads": [36, 37], "murals": [57, 59], "neon": ["jongno", "itaewon", "gangnam"], "painted": ["itaewon", "jongno"], "towers": 90.0}
+	"signs": [120, 125], "ads": [36, 37], "murals": [57, 59], "neon": ["jongno", "itaewon", "gangnam"], "painted": ["itaewon", "jongno"], "towers": 90.0, "grime": 0.07, "boards": ["gangnam", "itaewon"],
+	"paint": {"itaewon": [0.16, 0.3, 0.12, 0.06, 0.18], "jongno": [0.12, 0.2, 0.0, 0.06, 0.12], "gangnam": [0.02, 0.08, 0.0, 0.1, 0.16]}}
 
 const NS := [["HANGANG", -380.0, -500.0, 340.0, 8.0], ["NAMDAEMUN", -210.0, -500.0, 340.0, 8.0], ["SEJONG", -40.0, -500.0, 340.0, 10.0], ["BANPO", 130.0, -500.0, 340.0, 8.0], ["DONGHO", 300.0, -500.0, 340.0, 8.0]]
 const EW := [["JONGNO", -500.0, -460.0, 300.0, 8.0], ["EULJIRO", -360.0, -380.0, 300.0, 8.0], ["TOEGYERO", -220.0, -380.0, 300.0, 8.0], ["ITAEWON", -80.0, -380.0, 300.0, 8.0],

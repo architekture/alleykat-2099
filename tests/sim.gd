@@ -653,9 +653,12 @@ func flow() -> void:
 		var floor_ := []
 		for n in m.find_children("*", "MeshInstance3D", true, false):
 			if not n.get_parent() is City: continue
+			var pack: Pack = n.get_parent().pack
 			for s in n.mesh.get_surface_count():
-				if Psx.mat("sidewalk") in [n.material_override, n.get_active_material(s)]:
-					for v in n.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]: floor_.append((n.global_transform * v).y)
+				if n.get_active_material(s) != pack.mat: continue
+				var arr: Array = n.mesh.surface_get_arrays(s)
+				for v in arr[Mesh.ARRAY_VERTEX].size():
+					if int(arr[Mesh.ARRAY_CUSTOM0][v]) == pack.slot(Psx.mat("sidewalk")): floor_.append((n.global_transform * arr[Mesh.ARRAY_VERTEX][v]).y)
 		check(not floor_.is_empty() and absf(floor_.min()) < 0.01 and absf(floor_.max()) < 0.01, "%s: the workshop floor is level, under your feet (%s to %s m)" % [CityMap.LEVELS[i], floor_.min(), floor_.max()])
 		m.free()
 	Game.level = picked
@@ -704,7 +707,7 @@ func flow() -> void:
 	check(Game.difficulty == (dif + 1) % 3, "difficulty row changes the difficulty")
 	while Game.difficulty != 0: await key("opt_prev")
 	await key("go")
-	await ticks(20)
+	await until(func() -> bool: return main.screen is Race and not main._busy)
 	check(main.screen is Race, "R / Start starts the race")
 	r = main.screen
 	check(r.fly != null and r.countdown > 3.9, "with a look at the city first")
@@ -940,7 +943,7 @@ func mouse() -> void:
 	await click(Vector2(240, 133))
 	check(m.leave < 0 and m.page == "garage", "STAY")
 	await click(Vector2(384, 216))
-	await until(func() -> bool: return main.screen is Race, 60)
+	await until(func() -> bool: return main.screen is Race and not main._busy)
 	check(main.screen is Race and main.screen.fly != null, "and the big button starts the race")
 	await click(Vector2(240, 135))
 	check(main.screen.fly == null, "a click skips the way in")
@@ -1399,6 +1402,7 @@ func attract() -> void:
 	await ticks(60 * 3)
 	var seen := []
 	for i in 2:
+		await until(func() -> bool: return not main._busy)
 		check(main.screen is Race and main.screen.mode == Race.DEMO, "then a demo race")
 		if not main.screen is Race: return
 		r = main.screen
@@ -1416,11 +1420,13 @@ func attract() -> void:
 	check(main.screen is Menu and main.screen.page == "title", "any key: title")
 	main.idle = main.patience
 	await ticks(20)
+	await until(func() -> bool: return not main._busy)
 	check(main.screen is Race, "another demo")
 	await press(KEY_K)
 	check(main.screen is Menu and main.screen.page == "title" and not get_tree().paused, "any key: title")
 	main.idle = main.patience
 	await ticks(20)
+	await until(func() -> bool: return not main._busy)
 	for i in 6:                                              # a stick pushed over and let go streams events
 		axis(JOY_AXIS_LEFT_X, 0.65 + i * 0.05)
 		await ticks(1)
@@ -1792,6 +1798,36 @@ func voices() -> void:
 	check(v.captions.get("street", ["-"])[0].trim_prefix("DUMMY: ") in v.lines.r0_draft.lines, "drafting someone annoys them: %s" % v.captions.get("street", ["-"])[0])
 	r._on_event("finish", {}, p)
 	check(p.place == 1 and v.captions.ann[0] in v.lines.ann_win.lines, "announcer on a win: %s" % v.captions.ann[0])
+
+func nudge() -> void:
+	boot()
+	put(Vector2(-134, -1200), Vector2.DOWN, 3, 11.0)
+	var c := car_at(Vector2(0, 0), Vector2.DOWN)
+	r.traffic.set_physics_process(false)
+	var bill := [0.0]
+	p.event.connect(func(kind: String, d: Dictionary) -> void:
+		if kind == "hurt": bill[0] += d.amount)
+	var lean := func(ticks: int, off: float) -> float:       # beside it at the same speed, pushing 2 m/s sideways into it
+		var was: float = bill[0]
+		for i in ticks:
+			c.velocity = Vector2(0, 11.0)
+			p.invuln = 0.0
+			c.pos = p.pos + Vector2(c.hw + Bike.RADIUS * 0.75 - 0.02 + off, 0.0)
+			r.traffic._rebucket()
+			p.vel = Vector2(2.0, 11.0)
+			await get_tree().physics_frame
+		return bill[0] - was
+	await lean.call(30, 3.0)
+	var bump: float = await lean.call(5, 0.0)
+	check(bump > 2.0 and bump < 6.0, "touching a car is one bump (%.1f)" % bump)
+	var rub: float = await lean.call(180, 0.0)
+	check(p.state == Bike.S.RIDE and absf(rub - 3.0 * Bike.RUB) < 2.0, "leaning on it for three seconds more is wear, not a hundred bumps (%.1f)" % rub)
+	await lean.call(60, 3.0)
+	var again: float = await lean.call(5, 0.0)
+	check(again > 2.0 and again < 6.0, "coming back a second later is a new bump (%.1f)" % again)
+	c.queue_free()
+	r.traffic.cars.clear()
+
 
 func drivers() -> void:
 	boot()
@@ -2625,7 +2661,8 @@ func crowd() -> void:
 	r.crowd._build_meshes()
 	var talls := Crowd._meshes.map(func(m: Array) -> float: return m[1])
 	check(Crowd._meshes.size() == 18 and talls.min() >= 1.5 and talls.max() <= 1.95, "eighteen adults, %.2f to %.2f m tall" % [talls.min(), talls.max()])
-	var tris: Array = Crowd._meshes.map(func(m: Array) -> int: return m[0].surface_get_array_index_len(0) / 3)
+	var tris := []
+	for m in Crowd._meshes: for look: ArrayMesh in m[0]: tris.append(look.surface_get_array_index_len(0) / 3)
 	check(tris.min() > 200 and tris.max() < 1000, "low-poly: %d to %d triangles" % [tris.min(), tris.max()])
 	for k in Crowd.KINDS: check(Voices.lines.has("ped_" + k[1]) and Voices.lines.has("ped_hit_" + k[1]), k[0] + " has something to say")
 	# they fill the sidewalks round you, and never set foot in the road
@@ -3237,9 +3274,14 @@ func hops() -> void:
 func fluid() -> void:
 	var main := _switch_on()
 	await ticks(10)
+	var town: City
 	for go in 2:
 		main.race(true)
 		await until(func() -> bool: return main.screen is Race and not main._busy and main.screen.age > 1.0)
+		check(main.get_children().all(func(n: Node) -> bool: return not n is Loading or n.is_queued_for_deletion()), "  the loading screen is gone")
+		if go: check(main.screen.city == town and town.is_inside_tree(), "a restart keeps the city")
+		town = main.screen.city
+		check(not get_tree().paused and main.screen.cam.current, "  the race is on, seen from behind the player")
 		await ticks(10)
 		check(get_tree().physics_interpolation, "%s: smoothing is on" % ("after a restart" if go else "first race"))
 		var q: Race = main.screen
@@ -3254,3 +3296,248 @@ func fluid() -> void:
 	r = Race.new()
 	add_child(r)
 	check(not get_tree().physics_interpolation, "and while a city is built, or its landmarks are drawn in the middle of the map (tests/shots.gd drawn)")
+
+
+## Boats and trains go back and forth for ever: nothing they pass may be in the way.
+func gliders() -> void:
+	for n in Game.args.slice(1):
+		if not n in CityMap.LEVELS: continue
+		CityMap.load_level(CityMap.LEVELS.find(n))
+		var c := City.new()
+		add_child(c)
+		c.build()
+		var moving := c.get_children().filter(func(m: Node) -> bool: return m.has_meta("glide"))
+		var still := c.find_children("*", "MeshInstance3D", true, false).filter(func(m: Node) -> bool: return not m in moving)
+		check(not moving.is_empty(), "%s: %d boats, trains and cabins" % [n, moving.size()])
+		for g: MeshInstance3D in moving:
+			var ends: Array = g.get_meta("glide")
+			var from := Transform3D(g.basis, ends[0])
+			var way: Vector3 = g.basis.inverse() * (ends[1] - ends[0])
+			var hull := g.mesh.get_aabb().grow(-0.4)
+			hull = hull.intersection(AABB(Vector3(-500, maxf(0.6, -3.4 - ends[0].y), -500), Vector3.ONE * 1000))      # from just above the water, or the rail
+			var hits := {}
+			for m: MeshInstance3D in still:
+				var here := from.affine_inverse() * m.global_transform
+				if not _in_the_way(here * m.mesh.get_aabb(), hull, way): continue
+				var f := here * m.mesh.get_faces()
+				for i in range(0, f.size(), 3):
+					var at := _touches(f[i], f[i + 1], f[i + 2], hull, way)
+					if at != Vector3.INF: hits["%s %s" % [m.name, (from * at).snapped(Vector3.ONE * 10)]] = true
+			check(hits.is_empty(), "%s: nothing in the way of the %s from %s to %s %s" % [n, g.name, ends[0], ends[1], hits.keys().slice(0, 12)])
+		c.free()
+
+
+## Where a box that slides along this way first meets a triangle, to within a metre and a half.
+func _touches(a: Vector3, b: Vector3, d: Vector3, hull: AABB, way: Vector3) -> Vector3:
+	var box := AABB(a, Vector3.ZERO).expand(b).expand(d)
+	if not _in_the_way(box, hull, way): return Vector3.INF
+	if box.get_longest_axis_size() < 1.5: return box.get_center()
+	var ab := (a + b) * 0.5
+	var bd := (b + d) * 0.5
+	var da := (d + a) * 0.5
+	for t: Array in [[a, ab, da], [ab, b, bd], [da, bd, d], [ab, bd, da]]:
+		var at := _touches(t[0], t[1], t[2], hull, way)
+		if at != Vector3.INF: return at
+	return Vector3.INF
+
+
+func _in_the_way(box: AABB, hull: AABB, way: Vector3) -> bool:
+	var first := 0.0
+	var last := 1.0
+	for k in 3:
+		var s := box.position[k] - hull.end[k]
+		var e := box.end[k] - hull.position[k]
+		if absf(way[k]) < 0.01:
+			if s > 0.0 or e < 0.0: return false
+			continue
+		first = maxf(first, minf(s / way[k], e / way[k]))
+		last = minf(last, maxf(s / way[k], e / way[k]))
+	return first <= last
+
+
+## A city built behind the loading screen, with pauses for the next picture, is the same as one built in one go.
+func pieces() -> void:
+	for n in Game.args.slice(1):
+		if not n in CityMap.LEVELS: continue
+		CityMap.load_level(CityMap.LEVELS.find(n))
+		var made := []
+		for breathe: Callable in [Callable(), func() -> void: await get_tree().process_frame]:
+			var c := City.new()
+			add_child(c)
+			var from := Engine.get_process_frames()
+			await c.build(breathe)
+			var corners := 0
+			for m in c.find_children("*", "MeshInstance3D", true, false): for k in m.mesh.get_surface_count(): corners += m.mesh.surface_get_array_len(k)
+			made.append([c.get_child_count(), corners, c.rng.state])
+			check((Engine.get_process_frames() > from) == breathe.is_valid(), "%s: built %s" % [n, "with pauses" if breathe.is_valid() else "in one go"])
+			c.free()
+		check(made[0] == made[1], "%s: the same city either way: %d pieces, %d corners" % [n, made[0][0], made[0][1]])
+
+
+## Everybody who might turn up, in one piece each: nothing gets lost on the way, every corner hangs on its own bone, and the pictures fit on one pile.
+func welded() -> void:
+	var pieces := func(root: Node) -> Array: return root.find_children("*", "MeshInstance3D", true, false)
+	var corners := func(all: Array) -> int:
+		var n := 0
+		for m: MeshInstance3D in all: if m.mesh: for k in m.mesh.get_surface_count(): n += m.mesh.surface_get_array_len(k)
+		return n
+	var loose := {}
+	var lost := []
+	var astray := []
+	for k in Rival.ROSTER.size():
+		var b := BikeVisual.new()
+		var r := RiderRig.new()
+		add_child(b)
+		add_child(r)
+		var fit := Rival.outfit(k, Rival.DYES[k % Rival.DYES.size()])
+		b.setup(fit)
+		r.setup(fit)
+		for root: Node3D in [b, r]:
+			var before: int = corners.call(pieces.call(root))
+			var bones: Array[Node3D] = root.bones()
+			if bones.size() >= Weld.MOST: astray.append("%s has too many bones" % Rival.ROSTER[k][0])
+			b.pose(0.2, 0.0)
+			r.ride(b, 0.5, 0.3)
+			var spot := func(m: MeshInstance3D) -> Vector3: return root.global_transform.affine_inverse() * m.global_transform * m.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX][0]
+			var first: MeshInstance3D = pieces.call(root).filter(func(m: MeshInstance3D) -> bool: return m.is_visible_in_tree() and Weld._fits(m))[-1]
+			var at: Vector3 = spot.call(first)
+			var w := Weld.of(root, bones)
+			if corners.call(pieces.call(root)) != before: lost.append(Rival.ROSTER[k][0])
+			for m: MeshInstance3D in pieces.call(root): if m != w and m.mesh: loose[m.name] = true
+			var arr := w.mesh.surface_get_arrays(0)
+			var close := INF
+			for i in arr[Mesh.ARRAY_VERTEX].size():
+				var row := int(arr[Mesh.ARRAY_CUSTOM0][i * 4]) * 3
+				var v: Vector3 = arr[Mesh.ARRAY_VERTEX][i]
+				var c := [w._is[row], w._is[row + 1], w._is[row + 2]]
+				close = minf(close, at.distance_to(Vector3(c[0].x, c[0].y, c[0].z) * v.x + Vector3(c[1].x, c[1].y, c[1].z) * v.y + Vector3(c[2].x, c[2].y, c[2].z) * v.z + Vector3(c[0].w, c[1].w, c[2].w)))
+			if close > 0.001: astray.append("%s, %s" % [Rival.ROSTER[k][0], first.name])
+		b.free()
+		r.free()
+	check(lost.is_empty(), "%d riders and their bikes in one piece, not a corner missing %s" % [Rival.ROSTER.size(), lost])
+	check(astray.is_empty(), "  and everything where it was %s" % [astray])
+	check(loose.keys().all(func(id: String) -> bool: return id.begins_with("Frame") or id.begins_with("Fork")), "  only the frames with the biggest pictures are drawn apart: %s" % [loose.keys()])
+	var riders := Weld._layers.duplicate()
+	var most := 0
+	for l in CityMap.LEVELS.size():
+		CityMap.load_level(l)
+		Weld.forget()
+		Traffic.stock()
+		most = maxi(most, riders.merged(Weld._layers).size())
+	CityMap.load_level(0)
+	check(most < 256, "%d pictures on everybody and every car of a city: any graphics card takes 256" % most)
+
+
+## Nothing is fetched from disk to dress a car once the race is on: that is a hitch.
+func stocked() -> void:
+	for n in Game.args.slice(1):
+		if not n in CityMap.LEVELS: continue
+		Psx._mats.clear()
+		CityMap.load_level(CityMap.LEVELS.find(n))
+		Traffic.stock()
+		var ready := Psx._mats.size() + Weld._layers.size() + Weld._fleet.size()
+		var loose := {}
+		for k in 1500:
+			var car := Traffic.dressed(Traffic.MIX[k % Traffic.MIX.size()], -1, true)
+			if car.mesh.get_surface_count() > 1: loose[car.name] = true
+			car.free()
+		check(loose.is_empty(), "%s: every car is drawn in one go %s" % [n, loose.keys()])
+		var now := Psx._mats.size() + Weld._layers.size() + Weld._fleet.size()
+		check(now == ready, "%s: %d looks ready before the start, %d more turned up later" % [n, ready, now - ready])
+
+
+## Every vehicle of every city, in every state it can be in, has all of its pictures; and the washed and the wrecked are the few.
+## No picture hangs next to itself: posters, letters, tags, shutters, murals, whole house ends and adverts, on every wall of every city.
+func pictures() -> void:
+	var used := {}
+	for l in CityMap.LEVELS.size():
+		CityMap.load_level(l)
+		var c := City.new()
+		add_child(c)
+		c.build()
+		var twins := []
+		var count := 0
+		for kind: String in c.hung:
+			var up: Array = c.hung[kind]
+			count += up.size()
+			for one: Array in up:
+				used["%s_%d" % [kind, one[0]]] = true
+				var next := INF
+				var twin := INF
+				for other: Array in up:
+					if is_same(one, other): continue
+					var d: float = one[1].distance_to(other[1])
+					next = minf(next, d)
+					if other[0] == one[0]: twin = minf(twin, d)
+				if twin < {"gable": 200.0, "lane": 40.0}.get(kind, 50.0) or (twin <= next and twin < 150.0): twins.append("%s_%d, %d m" % [kind, one[0], int(twin)])
+		check(twins.is_empty(), "%s: %d pictures, none next to itself or within 50 m of itself (a whole house end 200, a wall in the lane 40) %s" % [CityMap.LEVELS[l], count, twins.slice(0, 5)])
+		c.free()
+	var missing := []
+	for kind: String in ["mural", "gable", "lane"]: for i in {"mural": 72, "gable": 34, "lane": 14}[kind]:
+		if not used.has("%s_%d" % [kind, i]): missing.append("%s_%d" % [kind, i])
+	for kind: String in City.SHEET: for i: int in City.SHEET[kind][1]:
+		if not used.has("%s_%d" % [kind, i]): missing.append("%s_%d" % [kind, i])
+	check(missing.is_empty(), "every picture hangs somewhere %s" % [missing])
+	CityMap.load_level(0)
+
+
+func states() -> void:
+	var gone := {}
+	for l in CityMap.LEVELS.size():
+		CityMap.load_level(l)
+		for kind in Traffic.KINDS: for how in Traffic.STATE.size(): for again in 8:
+			var car := Traffic.dressed(kind, how)
+			for m: MeshInstance3D in [car] + car.find_children("*", "MeshInstance3D", true, false): for i in m.mesh.get_surface_count():
+				var skin: ShaderMaterial = m.get_surface_override_material(i)
+				if skin.get_shader_parameter("tex") == null: gone["%s %s: %s" % [CityMap.LEVELS[l], kind, m.mesh.surface_get_material(i).resource_name]] = true
+			car.free()
+	check(gone.is_empty(), "every car has its paint, glass and wheels %s" % [gone.keys()])
+	CityMap.load_level(0)
+	var seen := {}
+	for k in 2000:
+		var car := Traffic.dressed("Sedan")
+		for i in car.mesh.get_surface_count():
+			if car.mesh.surface_get_material(i).resource_name != "carpaint": continue
+			var id: String = car.get_surface_override_material(i).get_shader_parameter("tex").resource_path.get_file()
+			seen[id] = seen.get(id, 0) + 1
+		car.free()
+	var clean: int = seen.get("carpaint_new.png", 0)
+	var rough: int = seen.get("carpaint_old.png", 0) + seen.get("carpaint_old_b.png", 0)
+	check(absi(clean - 400) < 90 and absi(rough - 400) < 90, "one in five just washed (%d of 2000), one in five a wreck (%d), the rest in between" % [clean, rough])
+	var smoky := func(kind: String, how: int) -> int:
+		var n := 0
+		for k in 200:
+			var car := Traffic.dressed(kind, how)
+			n += car.find_children("*", "CPUParticles3D", true, false).size()
+			car.free()
+		return n
+	check(smoky.call("Sedan", 0) == 0 and smoky.call("Sedan", 3) == 200 and smoky.call("Sedan", 4) == 200, "every clunker smokes, nothing just washed does")
+	check(absi(smoky.call("Sedan", 1) - 70) < 35, "and some of the cars in between")
+	var steel := []
+	for l in CityMap.LEVELS.size():
+		CityMap.load_level(l)
+		var n := 0
+		for k in 60:
+			var car := Traffic.dressed("Pickup")
+			n += int(range(car.mesh.get_surface_count()).any(func(i: int) -> bool: return car.mesh.surface_get_material(i).resource_name == "steel"))
+			car.free()
+		if n > 0: steel.append(CityMap.LEVELS[l])
+	CityMap.load_level(0)
+	check(steel == ["austin", "tucson", "sf"], "the steel truck lives in %s" % [steel])
+	check(smoky.call("Robotaxi", 4) == 0 and smoky.call("Bus", 4) == 0, "robot cabs and buses do not")
+
+
+## Who you meet depends on the city, but not how hard it is to get past them: they walk, jump clear and stare at phones about as much everywhere.
+func folk() -> void:
+	var mean := func(who: Array, what: int) -> float: return who.reduce(func(sum: float, k: int) -> float: return sum + Crowd.KINDS[k][what], 0.0) / who.size()
+	var even := range(Crowd.KINDS.size())
+	var names := Crowd.KINDS.map(func(k: Array) -> String: return k[0])
+	for l in CityMap.LEVELS.size():
+		CityMap.load_level(l)
+		check(CityMap.opt("FOLK", {}).keys().all(func(k: String) -> bool: return k in names), CityMap.LEVELS[l] + " knows its people")
+		var here := Crowd.folk()
+		var off: Array = [2, 3, 4].map(func(what: int) -> float: return mean.call(here, what) / mean.call(even, what) - 1.0)
+		check(off.all(func(d: float) -> bool: return absf(d) < 0.1), "  pace %+.0f%%, jumps %+.0f%%, phones %+.0f%%" % off.map(func(d: float) -> float: return d * 100.0))
+	Crowd._build_meshes()
+	check(Crowd._meshes.all(func(m: Array) -> bool: return m[0].size() == 3), "everybody has something for any day, for the heat and for the cold")
+	check(Crowd.LOOKS.hot[2] == 0 and Crowd.LOOKS.cold[1] == 0, "no coats in the heat, no bare arms in the snow")

@@ -3,6 +3,7 @@ class_name LevelPittsburgh
 ## over another bridge, and up the south side slopes to Canton Avenue, the steepest street in the country. The map is folded to fit it in.
 
 const NAME := "PITTSBURGH"
+const FOLK := {"FOREMAN": 5, "NURSE": 4, "GOTH": 1}
 const PLACE := "PITTSBURGH, PA"
 const FACTS := "2.7 KM, ONE WALL AT 29%"
 const TERRAIN := "HILLY"
@@ -13,14 +14,15 @@ const VIEW := 520.0
 const LIT := 2000.0
 const ROADS := {"CANTON": "setts_worn", "SYCAMORE": "setts_red", "SMITHFIELD": "road_tram"}
 const TREES := ["RustTree", "RustTree", "ParkingChair"]
-const BUS := {"bus_side": "bus_side_pit", "bus_front": "bus_front_pit", "ad_0": "ad_32", "ad_1": "ad_33"}
+const BUS := {"bus_side": "bus_side_pit", "bus_front": "bus_front_pit", "ad_0": "ad_32"}
 const ART := {
 	"upper": {"downtown": ["f_terra", "f_office", "f_glass", "f_terra"], "strip": ["f_ware", "f_ware", "f_pghbrick"], "north": ["f_pghbrick", "f_pghbrick", "f_siding"], "slopes": ["f_siding", "f_siding", "f_pghbrick"], "carson": ["f_pghbrick", "f_ware", "f_terra"]},
 	"shop": {"downtown": ["s_lobby", "s_pit6", "s_pit2", "s_lobby"], "strip": ["s_pit1", "s_pit2", "s_pit5", "s_pit4"], "north": ["s_pit3", "s_pit4", "s_pit6"], "slopes": ["s_pit3", "s_pit1", "s_pit4", "s_pit5"], "carson": ["s_pit3", "s_pit2", "s_pit6", "s_pit1"]},
 	"floors": {"downtown": [4, 12], "strip": [2, 4], "north": [1, 3], "slopes": [1, 2], "carson": [2, 3]},
 	"tint": {"f_siding": ["ffffff", "c8dcd0", "f4e4b8", "d8b8a8", "b8c8dc", "e8e8e0"], "f_pghbrick": ["ffffff", "e8d0c0", "f8e0c8"], "f_terra": ["ffffff", "f0e0c8", "e0d8d0"]},
 	"front": {"f_siding": ["Awning"], "f_pghbrick": ["Awning"]}, "top": {"f_siding": ["Attic"]}, "narrow": ["slopes", "north"],
-	"signs": [108, 113], "ads": [32, 33], "murals": [51, 53], "neon": ["carson", "strip"], "painted": ["strip", "carson", "north"], "towers": 135.0, "edge": "slopes"}
+	"signs": [108, 113], "ads": [32, 33], "murals": [51, 53], "neon": ["carson", "strip"], "painted": ["strip", "carson", "north"], "towers": 135.0, "grime": 0.11, "boards": ["strip"],
+	"paint": {"strip": [0.18, 0.32, 0.18, 0.08, 0.26], "carson": [0.16, 0.32, 0.16, 0.06, 0.22], "north": [0.12, 0.24, 0.1, 0.06, 0.16], "slopes": [0.04, 0.14, 0.0, 0.03, 0.0], "downtown": [0.06, 0.14, 0.0, 0.1, 0.18]}, "edge": "slopes"}
 
 const COLS := [["", -380.0, 0, 0, 8.0], ["", -230.0, 0, 0, 8.0], ["", -90.0, 0, 0, 8.0], ["", 50.0, 0, 0, 8.0], ["", 200.0, 0, 0, 8.0], ["", 360.0, 0, 0, 8.0]]
 const NS := [["ALLEGHENY", -380.0, -460.0, -330.0, 8.0], ["COMMONWEALTH", -380.0, -180.0, 80.0, 8.0], ["WOODRUFF", -380.0, 250.0, 470.0, 8.0], ["FEDERAL", -230.0, -460.0, -330.0, 8.0], ["STANWIX", -230.0, -180.0, 80.0, 8.0],
@@ -89,7 +91,7 @@ static func _north(c: City) -> void:
 	c._landmark("HillChurch0", Vector3(130, 0.15, -478), Vector2.ZERO)
 	c.map.add_rect(Rect2(118, -515, 24, 35))
 	for x in [-90.0, 200.0, 360.0]: c._landmark("SisterBridge", Vector3(x, 0.15, -255), Vector2.ZERO, 1.0)
-	c.glide("Barge", Vector3(-700, -4, -235), Vector3(900, -4, -235), 190.0, 2.0, true)
+	c.glide("Barge", Vector3(-180, -4, -235), Vector3(-515, -4, -235), 70.0, 12.0)      # between two bridges: they are lower than its funnels
 	c._landmark("Cathedral", Vector3(640, 0, -20), Vector2.ZERO, 1.1, -PI / 2)
 
 
@@ -105,7 +107,7 @@ static func _downtown(c: City) -> void:
 static func _south(c: City) -> void:
 	c._landmark("SmithfieldBridge", Vector3(50, 0.15, 165), Vector2.ZERO)
 	c._landmark("SisterBridge", Vector3(360, 0.15, 165), Vector2.ZERO, 1.16)
-	c.glide("Barge", Vector3(900, -4, 140), Vector3(-700, -4, 140), 210.0, 2.0, true)
+	c.glide("Barge", Vector3(-465, -4, 140), Vector3(5, -4, 140), 95.0, 12.0)
 	c._landmark("Furnace", Vector3(-160, 0.15, 222), Vector2.ZERO)
 	c.box(Rect2(-218, 190, 116, 45), -4.6, 4.7, "ashlar", Vector2(8, 4), "asphalt")
 	c._landmark("MountWash", Vector3(-705, -4, 470), Vector2.ZERO)
