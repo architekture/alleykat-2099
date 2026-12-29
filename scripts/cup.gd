@@ -9,7 +9,7 @@ class_name Cup
 const RACES := 6
 const CONTINUES := 3
 const PURSE := [200, 100, 50]                 # on top of what the races paid
-const BEEF := 3                               # hits that make a nemesis
+const BEEF := 4                               # hits that make a nemesis: two knock somebody down
 const YOU := "you"
 const TH := ["", "1ST", "2ND", "3RD", "4TH", "5TH", "6TH", "7TH", "8TH", "9TH", "10TH"]
 const IDS := ["flat", "rolling", "hills", "grime"]
