@@ -1338,11 +1338,17 @@ func saves() -> void:
 	main.race()
 	await until(func() -> bool: return main.screen != q and main.screen is Race and not main._busy)
 	main.screen.player.hp = 0.5
+	main.screen.stats = {"hop": 2, "top": 9.0, "rivals": {"LADY BIRD": {"hit": 1}}}
 	main.screen.player.crash("WALL", Vector2.LEFT, 9.0)
 	await until(func() -> bool: return main.screen.over)
 	check(Save.read(3).wins == 1 and Save.read(3).races == 2 and Save.read(3).money == 145 and Save.read(3).log[1].place == 0, "a totaled bike is a race, not a win, and pays nothing")
+	main.race()
+	await until(func() -> bool: return main.screen is Race and not main.screen.over and not main._busy)
+	main.screen.stats = {"hop": 1, "top": 12.5, "rivals": {"LADY BIRD": {"hit": 2}}}
 	main.menu("garage")
 	await ticks(20)
+	var st: Dictionary = Save.read(3).stats
+	check(Save.read(3).races == 2 and st.hop == 3 and st.top == 12.5 and st.rivals["LADY BIRD"].hit == 3 and st.down.WALL == 1 and st.totaled == 1, "lifetime stats: the race you finish and the one you walk out on both count, once")
 	m = main.screen
 	check(m.page == "garage" and str([Game.loadout, Game.rider, Game.level, Game.difficulty]) == had, "back in the garage, nothing has changed")
 	await key("back")
@@ -2386,6 +2392,43 @@ func pack() -> void:
 	check(mid.call(gone, 0.5) < 200.0, "whoever gets away from it can be caught (%.0f m ahead)" % mid.call(gone, 0.5))
 	check(mid.call(passes, 0.5) < 2.5, "nobody zips past a rider at full speed (typically +%.1f m/s)" % mid.call(passes, 0.5))
 	print("  PACK %s: place %d, led %d%%, second place back: median %.0f m, 90%% %.0f m, within 25 m %d%% of the lead; second-to-fifth median %.0f m; a rival ahead of the rest by median %.0f m; lead changes %d; passed %d times, at most %.1f m/s faster; time %.0f" % [" ".join(Game.args), r.standings().find(p) + 1, 100 * led / maxi(1, spread.size()), mid.call(behind, 0.5), mid.call(behind, 0.9), 100 * close / maxi(1, led), mid.call(spread, 0.5), mid.call(gone, 0.5), changes, passes.size(), mid.call(passes, 1.0), r.time])
+
+
+# ---------------------------------------------------------------- lifetime stats
+## Everything that is counted, done once each, and nothing after the end.
+func stats() -> void:
+	boot(false, true)
+	p.ai = null
+	var rival: Bike = r.bikes.filter(func(b: Bike) -> bool: return b != p)[0]
+	for b in r.bikes:
+		if b != p: b.ai = null
+	while r.time < 0.5: await get_tree().physics_frame
+	check(r.stats.get("starts") == 1, "a start is counted at GO")
+	var was: float = r.stats.get("metres", 0.0)
+	var from := r.time
+	p.vel = p.forward() * 10.0
+	var gone := 0.0
+	while r.time < from + 1.0:
+		var at := p.pos
+		await get_tree().physics_frame
+		gone += p.pos.distance_to(at)
+	check(gone > 3.0 and absf(r.stats.metres - was - gone) < 0.5 and r.stats.top >= 9.9 and r.stats.top < 11.0, "every metre counts (%.1f of %.1f, top speed %.1f m/s)" % [r.stats.metres - was, gone, r.stats.top])
+	p.balance = 1000.0
+	p.invuln = 0.0
+	p.struck(rival, Vector2.RIGHT)
+	p.balance = 1.0
+	p.struck(rival, Vector2.RIGHT)
+	var them: Dictionary = r.stats.rivals[rival.racer]
+	check(r.stats.struck == 2 and them.struck == 2 and r.stats.down == {"U-LOCK": 1} and them.downed == 1, "hit twice by the same rival, and down once (%s)" % r.stats)
+	rival.balance = 1.0
+	rival.struck(p, Vector2.RIGHT)
+	check(r.stats.takedowns == 1 and them.takedowns == 1, "taking them down counts for both of you")
+	p.state = Bike.S.RIDE
+	p.hp = 0.1
+	p.crash("BUS", Vector2.LEFT, 9.0)
+	check(r.over and r.stats.is_empty(), "totaled: the race is over and its stats are handed in")
+	p.event.emit("hop", {})
+	check(r.stats.is_empty(), "nothing counts after that")
 
 
 # ---------------------------------------------------------------- clothes and hands must not pass through each other

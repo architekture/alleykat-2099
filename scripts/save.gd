@@ -36,7 +36,7 @@ static func fresh() -> Dictionary:
 	var fit := _keys(starters())
 	var owned := {}
 	for cat in fit: owned[cat] = [fit[cat]]
-	return {"version": 1, "money": CASH, "rider": Riders.all[0].id, "city": CityMap.LEVELS[0], "difficulty": "NORMAL", "loadout": fit, "owned": owned, "races": 0, "wins": 0, "trophies": {}, "log": []}
+	return {"version": 1, "money": CASH, "rider": Riders.all[0].id, "city": CityMap.LEVELS[0], "difficulty": "NORMAL", "loadout": fit, "owned": owned, "races": 0, "wins": 0, "trophies": {}, "stats": {}, "log": []}
 
 
 ## What is in a slot, from its backup if need be. Empty if nobody is there, and {"broken": true} if somebody was but neither file can be read.
@@ -146,16 +146,32 @@ static func trophy(level: int) -> int:
 
 
 ## You crossed the line, or totaled the bike: then the place is 0. Pays the purse, and says how much that is.
-static func raced(won_place: int, time: float) -> int:
+static func raced(won_place: int, time: float, stats := {}) -> int:
 	if slot == 0: return 0
 	var won := Shop.purse(won_place)
 	mine.races += 1
 	mine.money += won
 	if won_place == 1: mine.wins += 1
+	_add(mine.stats, stats)
 	_shelve(mine, CityMap.LEVELS[Game.level], won_place)
 	_note({"city": CityMap.LEVELS[Game.level], "difficulty": Game.DIFFICULTY[Game.difficulty][0], "place": won_place, "time": snappedf(time, 0.01), "won": won})
 	write()
 	return won
+
+
+## You left before the end. What happened until then still happened.
+static func left(stats: Dictionary) -> void:
+	if slot == 0 or stats.is_empty(): return
+	_add(mine.stats, stats)
+	write()
+
+
+## Lifetime stats, see Race._count. It all adds up, except your top speed.
+static func _add(to: Dictionary, what: Dictionary) -> void:
+	for k in what:
+		if what[k] is Dictionary: _add(to.get_or_add(k, {}), what[k])
+		elif k == "top": to[k] = maxf(to.get(k, 0.0), what[k])
+		else: to[k] = to.get(k, 0) + what[k]
 
 
 ## Everything won and bought, with the date, to tune the prices by.

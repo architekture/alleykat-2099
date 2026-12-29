@@ -116,7 +116,7 @@ These are the defaults. Remap them in the game under **Options > Controls** in t
 | Controller button pictures | `tools/pads_tex.py`, in text as `{A}`, `{LB}`, `{D-PAD UP}` (`buttons()` in `scripts/pixel_ui.gd`) |
 | Prices and payouts | `scripts/shop.gd`. Every race and purchase is noted in the save, with the date |
 | Test shortcuts: M is $1,000 in the garage, T and Y fill an empty save slot | `tests/stock.gd`. Exported builds do not have them |
-| Save slots: what is kept, starting money | `scripts/save.gd` (screen: `_slots` in `scripts/menu.gd`). Items are saved by the key in `PARTS`, so never change a key once a version is out |
+| Save slots: what is kept, starting money | `scripts/save.gd` (screen: `_slots` in `scripts/menu.gd`). Lifetime stats: `_count` in `scripts/race.gd`. Items are saved by the key in `PARTS`, so never change a key once a version is out |
 | Free starting outfit | the first item of each kind in `PARTS`, or `FREE`, in `scripts/game.gd` |
 | Voice lines, voices | `assets/voice/lines.json`, `VOICES` in `tools/make_voices.py` |
 | When people speak | `scripts/voices.gd` |

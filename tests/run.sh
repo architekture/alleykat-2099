@@ -70,6 +70,7 @@ garage
 smooth
 flow
 saves
+stats
 shop
 binds
 options

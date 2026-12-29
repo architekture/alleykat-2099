@@ -47,6 +47,7 @@ var _loops := {}
 var _marks := ImmediateMesh.new()
 var _trails := {}             # bike -> strip of rubber: [point, half width] or null for a gap
 var _best := {}
+var stats := {}               # of this race, see _count. Empty once they are saved
 
 
 func _init(p_autopilot := false, flyover := false) -> void:
@@ -233,11 +234,13 @@ func _physics_process(dt: float) -> void:
 		if countdown <= 1.0:
 			countdown = 0.0
 			for b in bikes: b.state = Bike.S.RIDE
+			_tick("starts")
 			hud.flash("GO!", 1.0)
 			voices.announce("ann_go", 1)
 	else:
 		age += dt
 		time += dt                        # keeps running after you finish so rivals get real times
+		_ridden(dt)
 	if over:
 		over_time += dt
 		if trophy() > 0 and over_time >= prize_at() + 0.1 and over_time - dt < prize_at() + 0.1: Game.sfx("trophy", -2.0, [1.0, 0.944, 0.891][trophy() - 1])
@@ -291,6 +294,7 @@ func _weather() -> void:
 
 func _on_event(kind: String, data: Dictionary, b: Bike) -> void:
 	if tape: tape.event(kind, data, b)
+	_count(kind, data, b)
 	var dist := b.pos.distance_to(player.pos)
 	var vol := -dist * 0.45
 	blood.on_event(kind, data, b)
@@ -354,6 +358,47 @@ func _on_event(kind: String, data: Dictionary, b: Bike) -> void:
 				_finish_race()
 
 
+## Lifetime stats: what happens to you between GO and the end of your race.
+##   starts, metres, secs, skidded (metres), top (m/s), swing, hit, struck, hop, boost, eat, bump, person (knocked over or clipped), takedowns, totaled
+##   down      what put you on the ground: {"CAR": times, ...}, by the kind Bike.crash gets
+##   rivals    {name: {"hit", "takedowns": you to them, "struck", "downed": they to you}}
+func _count(kind: String, data: Dictionary, b: Bike) -> void:
+	if b != player:
+		if kind in ["crash", "wrecked"] and b.taken_by == player: _tick("takedowns", b)
+		return
+	match kind:
+		"crash", "wrecked":
+			_tick(data.kind, null, "down")
+			if kind == "wrecked": _tick("totaled")
+			if data.kind == "U-LOCK": _tick("downed", player.taken_by)
+		"struck": _tick("struck", data.by)
+		"hit": _tick("hit", data.victim)
+		"swing", "hop", "boost", "eat", "bump", "person": _tick(kind)
+
+
+func _tick(what: String, rival: Bike = null, group := "") -> void:
+	if mode != PLAY or over: return
+	var to: Dictionary = stats.get_or_add(group, {}) if group else stats
+	to[what] = to.get(what, 0) + 1
+	if rival:
+		var them: Dictionary = stats.get_or_add("rivals", {}).get_or_add(rival.racer, {})
+		them[what] = them.get(what, 0) + 1
+
+
+func _ridden(dt: float) -> void:
+	if mode != PLAY or over or player.state != Bike.S.RIDE: return
+	var v := player.speed()
+	stats.metres = stats.get("metres", 0.0) + v * dt
+	stats.secs = stats.get("secs", 0.0) + dt
+	stats.top = maxf(stats.get("top", 0.0), v)
+	if player.skidding: stats.skidded = stats.get("skidded", 0.0) + v * dt
+
+
+func _exit_tree() -> void:
+	if mode == PLAY: Save.left(stats)
+	stats = {}
+
+
 ## You put them on the ground: that pays one nutrition bar, up to a full pocket.
 func _takedown(b: Bike) -> void:
 	var room := player.bars < Bike.MAX_BARS
@@ -394,7 +439,9 @@ func _finish_race() -> void:
 		return
 	over = true
 	if player.place > 0 and mode != FILM: Game.sfx("go", -3.0)
-	if mode == PLAY: purse = Save.raced(player.place, time)
+	if mode == PLAY:
+		purse = Save.raced(player.place, time, stats)
+		stats = {}
 
 
 # ---------------------------------------------------------------- presentation
