@@ -8,6 +8,7 @@ PY="${BLENDER_PYTHON:-$(ls "$(dirname "$BLENDER")"/../Resources/*/python/bin/pyt
 A=$!
 "$PY" -B tools/make_audio.py &
 B=$!
+"$PY" -B tools/make_money.py
 "$PY" -B tools/make_songs.py &
 C=$!
 wait $A; wait $B; wait $C

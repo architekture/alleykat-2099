@@ -2,6 +2,7 @@ class_name LevelBarcelona
 ## Barcelona at golden hour: the beach, La Rambla, Gaudi on Passeig de Gracia, Diagonal, under the Arc de Triomf, and a cathedral that is nearly done.
 
 const NAME := "BARCELONA"
+const FOLK := {"TOURIST": 5, "JOGGER": 4, "DJ": 3, "SHOPPER": 3, "COWBOY": 0}
 const PLACE := "BARCELONA, ES"
 const FACTS := "2.8 KM, FLAT, SANDY"
 const FLAVOR := ["DINNER IS AT ELEVEN. THE", "RACE IS NOW. THE CHURCH", "WILL BE FINISHED SOON,", "SAYS EVERYONE, SINCE 1882."]
@@ -12,14 +13,15 @@ const LIT := 2000.0
 const PAVE := "panot"
 const ROADS := {"MALL": "ramblapave"}
 const TREES := ["Oak", "Palm", "Oak"]
-const BUS := {"bus_side": "bus_side_bcn", "bus_front": "bus_front_bcn", "ad_0": "ad_10", "ad_1": "ad_11"}
+const BUS := {"bus_side": "bus_side_bcn", "bus_front": "bus_front_bcn", "ad_0": "ad_10"}
 const ART := {
 	"upper": {"eixample": ["f_eixample", "f_eixample", "f_moderna"], "gotic": ["f_gotic", "f_gotic", "f_eixample"], "born": ["f_gotic", "f_moderna", "f_eixample"], "beach": ["f_eixample", "f_condo", "f_gotic"]},
 	"shop": {"eixample": ["s_bcn3", "s_bcn5", "s_bcn1", "s_bcn3"], "gotic": ["s_bcn4", "s_bcn1", "s_bcn2", "s_bcn6"], "born": ["s_bcn6", "s_bcn4", "s_bcn2", "s_bcn5"], "beach": ["s_bcn2", "s_bcn1", "s_bcn5"]},
 	"floors": {"eixample": [5, 5], "gotic": [3, 4], "born": [3, 5], "beach": [3, 6]},
 	"tint": {"f_eixample": ["ffffff", "ffe0c0", "f0d0c8", "fff0c8", "e0d8d0"], "f_gotic": ["ffffff", "f0d8b8", "e8c8a8"]},
 	"chamfer": ["eixample"], "roof": "tileroof",
-	"signs": [42, 47], "ads": [10, 11], "murals": [18, 20], "neon": ["gotic", "born"], "painted": ["gotic", "born"], "towers": 60.0}
+	"signs": [42, 47], "ads": [10, 11], "murals": [18, 20], "neon": ["gotic", "born"], "painted": ["gotic", "born"], "towers": 60.0, "grime": 0.09, "boards": ["eixample", "beach", "born"],
+	"paint": {"gotic": [0.24, 0.36, 0.1, 0.05, 0.0], "born": [0.24, 0.36, 0.12, 0.06, 0.1], "eixample": [0.08, 0.14, 0.0, 0.05, 0.0], "beach": [0.12, 0.22, 0.1, 0.08, 0.18]}}
 
 const NS := [["PARALLEL", -430.0, -440.0, 300.0, 8.0], ["MALL", -250.0, -440.0, 300.0, 7.0], ["PASSEIG DE GRACIA", -70.0, -440.0, 300.0, 8.0],
 	["PASSEIG SANT JOAN", 120.0, -440.0, 300.0, 8.0], ["MARINA", 320.0, -440.0, 300.0, 8.0]]

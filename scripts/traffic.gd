@@ -4,7 +4,12 @@ class_name Traffic extends Node3D
 
 const KINDS := {"Sedan": [0.95, 2.25, 19.5], "Pickup": [1.02, 2.75, 19.5], "Robotaxi": [0.92, 1.95, 18.5], "Van": [1.08, 2.8, 18.5], "Bus": [1.30, 5.85, 17.5]}      # half width, half length, cruise m/s
 const MIX := ["Sedan", "Sedan", "Sedan", "Pickup", "Pickup", "Robotaxi", "Robotaxi", "Van", "Bus", "Bus"]
-const PAINT := ["d84a3a", "3a6ad8", "e8e4dc", "38383e", "7a9a5a", "c8a03a", "8a4a9a", "5ab0b8"]
+## The states a car can be in: just washed, a normal week (two of them), a normal decade (two): endings of its paint, and of its wheels and glass.
+const STATE := [["_new", "_new"], ["", ""], ["_b", ""], ["_old", "_old"], ["_old_b", "_old"]]
+const BUSES := [Color(1.1, 1.1, 1.1), Color.WHITE, Color.WHITE, Color(0.86, 0.79, 0.7), Color(0.86, 0.79, 0.7)]      # the same for a bus, which has one coat of paint
+const LOADS := {"Sedan": [Vector3(0, 1.42, 0.35), "LoadBags", "LoadSofa", "LoadLadder"], "Van": [Vector3(0, 2.5, 0.55), "LoadLadder", "LoadBags"]}      # where its roof is, and what may be tied to it
+const ELECTRIC := ["Robotaxi", "Wedge"]
+const PAINT := ["d84a3a", "3a6ad8", "e8e4dc", "4a4a54", "7a9a5a", "c8a03a", "8a4a9a", "5ab0b8"]
 const GREEN := 15.0         # for the axis the player is riding; the cross street gets GREEN_CROSS
 const GREEN_CROSS := 5.0
 const CLEAR := 1.8
@@ -41,6 +46,8 @@ class Car extends Node3D:
 	var lane_f := 0.0          # where it really is between lanes during a lane change
 	var change_cd := 0.0
 	var warned := 0.0          # seconds the player has been hearing this horn
+	var from := -1             # for the replay: its first frame, and where it was from then on: [place, turn] over and over
+	var went := PackedVector3Array()
 	var beside := 0.0          # race.gd: which side of the player's front wheel it was on last tick
 
 	func to_local2(p: Vector2) -> Vector2:
@@ -65,6 +72,7 @@ var _tick := 0
 func setup(p_city: City, p_focus: Vector2) -> void:
 	city = p_city
 	focus = p_focus
+	stock()
 	for i in target * 14:
 		if cars.size() < target: _spawn(25.0, 240.0)
 	_rebucket()
@@ -180,6 +188,87 @@ func _seen(p: Vector2) -> bool:
 	return true
 
 
+## A car in the city's own version, about the same size, in any colour and state. how: which entry of STATE, or any. whole: in one piece, see Weld.
+static func dressed(kind: String, how := -1, whole := false) -> MeshInstance3D:
+	var local: Dictionary = CityMap.opt("CARS", {})
+	var object: String = local.get(kind, kind)
+	if kind == "Pickup" and CityMap.opt("WEDGE", false) and randf() < 0.35: object = "Wedge"
+	if how < 0: how = 0 if randf() < 0.2 else (3 + randi() % 2 if randf() < 0.25 else 1 + randi() % 2)
+	var state: Array = STATE[how]
+	var model := CityMap.city if local.has(kind) else "vehicles"
+	var swap := _worn(model, object, state)
+	if randf() < 0.7: swap["ad_0"] = "vansign_%d%s" % [randi() % 6, "_t" if how > 2 or randf() < 0.3 else ""]
+	var paint := randi() % PAINT.size()
+	var mi := Psx.neon(Psx.part(model, object, swap, _colors(paint, how)))
+	if LOADS.has(object) and randf() < 0.25:
+		var load_: Array = LOADS[object]
+		var tied := Psx.part("vehicles", load_[randi() % (load_.size() - 1) + 1])
+		tied.position = load_[0]
+		mi.add_child(tied)
+	if kind != "Bus" and not object in ELECTRIC and (how > 2 or how > 0 and randf() < 0.35): mi.add_child(_exhaust(mi.mesh.get_aabb().end.z, how > 2))      # some buses are trams
+	if whole: Weld.car(mi, "%s %d" % [object, how], Color(PAINT[paint]), swap.get("ad_0", "ad_0"))
+	return mi
+
+
+## Its textures in one of STATE.
+static func _worn(model: String, object: String, state: Array) -> Dictionary:
+	var swap: Dictionary = CityMap.level.BUS.duplicate()
+	var mesh := Psx.mesh(model, object)
+	for i in mesh.get_surface_count():
+		var id: String = mesh.surface_get_material(i).resource_name
+		var bare := id.get_slice("#", 0)
+		if bare in ["carpaint", "carwheel", "steel"]: swap[id] = id.replace(bare, bare + state[0 if bare == "carpaint" else 1])
+	swap["carglass"] = "carglass" + ("_cab" if object == "Robotaxi" else state[1])
+	return swap
+
+
+static func _colors(paint: int, how: int) -> Dictionary:
+	return {"carpaint": Color(PAINT[paint]), "bus_side": BUSES[how], "bus_front": BUSES[how]}
+
+
+## Every picture any car of this city can wear, fetched before the race: during it, each would cost a hitch.
+static func stock() -> void:
+	var local: Dictionary = CityMap.opt("CARS", {})
+	for kind: String in KINDS:
+		var model := CityMap.city if local.has(kind) else "vehicles"
+		for object: String in [local.get(kind, kind)] + (["Wedge"] if kind == "Pickup" and CityMap.opt("WEDGE", false) else []):
+			for how in STATE.size():
+				var swap := _worn(model, object, STATE[how])
+				for paint in PAINT.size(): Psx.neon(Psx.part(model, object, swap, _colors(paint, how))).free()
+				for advert: String in ["vansign_0", swap.get("ad_0", "ad_0")]:
+					var mi := Psx.neon(Psx.part(model, object, swap.merged({"ad_0": advert}, true), _colors(0, how)))
+					Weld.car(mi, "%s %d" % [object, how], Color.WHITE, advert)
+					mi.free()
+	for k in 6: for old in ["", "_t"]:
+		Psx.mat("vansign_%d%s" % [k, old])
+		Weld.layer(load("res://assets/textures/vansign_%d%s.png" % [k, old]))
+	for on: Array in LOADS.values(): for id: String in on.slice(1): Psx.part("vehicles", id).free()
+	for sooty in [true, false]: _exhaust(0.0, sooty).free()
+
+
+## Puffs from the tailpipe, much fainter than a skid. sooty: a clunker's.
+static func _exhaust(tail: float, sooty: bool) -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	p.amount = 14 if sooty else 9
+	p.lifetime = 0.9 if sooty else 0.6
+	p.randomness = 0.6
+	p.local_coords = false
+	p.position = Vector3(0.42, 0.32, tail)
+	p.direction = Vector3(0, 0.25, 1)
+	p.spread = 18.0
+	p.initial_velocity_min = 0.5
+	p.initial_velocity_max = 1.3
+	p.gravity = Vector3(0, 0.7, 0)
+	p.scale_amount_min = 0.6
+	p.scale_amount_max = 1.2
+	var swell := Curve.new()
+	for at: Vector2 in [Vector2(0, 0.35), Vector2(0.6, 1.0), Vector2(1, 0.0)]: swell.add_point(at)
+	p.scale_amount_curve = swell
+	p.mesh = Psx.puff(0.65, Color(0.56, 0.52, 0.55, 0.46)) if sooty else Psx.puff(0.45, Color(0.72, 0.7, 0.76, 0.22))
+	p.visibility_range_end = 70.0
+	return p
+
+
 func _make(kind: String) -> Car:
 	var c := Car.new()
 	var k: Array = KINDS[kind]
@@ -189,8 +278,7 @@ func _make(kind: String) -> Car:
 	c.cruise = k[2] * randf_range(0.93, 1.12)
 	c.rude = randf() < get_parent().rules.rude
 	c.spd = c.cruise
-	var local: Dictionary = CityMap.opt("CARS", {})          # the city's own version of a vehicle, about the same size
-	c.add_child(Psx.neon(Psx.part(CityMap.city if local.has(kind) else "vehicles", local.get(kind, kind), CityMap.level.BUS, {"carpaint": Color(PAINT[randi() % PAINT.size()])})))
+	c.add_child(dressed(kind, -1, true))
 	c.add_child(Psx.blob(Vector2(c.hw * 2.6, c.hl * 2.4)))
 	c.physics_interpolation_mode = PHYSICS_INTERPOLATION_MODE_ON
 	add_child(c)
@@ -292,7 +380,7 @@ func _physics_process(dt: float) -> void:
 	_rebucket()
 	if city:
 		for g in [[city.lamp_ns, _green(true)], [city.lamp_ew, _green(false)]]:
-			g[0].set_shader_parameter("tint", Color("30ff70") if g[1] else Color("ff3020"))
+			_lamp(g[0], g[1])
 	var about := 0                                             # not counting those on their way out, still in sight
 	for i in range(cars.size() - 1, -1, -1):
 		var c := cars[i]
@@ -300,7 +388,8 @@ func _physics_process(dt: float) -> void:
 		var leaving := away.length() > OUT and away.dot(c.velocity) > 0.0
 		if away.length() > 270.0 or (leaving and not _in_sight(c.pos, c.facing * c.hl)) or c.gone or (c.next.is_empty() and c.curve.is_empty() and not c.rail):
 			cars.remove_at(i)
-			c.queue_free()
+			if get_parent().tape: get_parent().tape.keep(c)
+			else: c.queue_free()
 			continue
 		if not leaving: about += 1
 		_drive(c, dt)
@@ -309,6 +398,10 @@ func _physics_process(dt: float) -> void:
 			var had := cars.size()
 			_spawn(130.0, 250.0)
 			about += cars.size() - had
+
+
+static func _lamp(which: ShaderMaterial, go: bool) -> void:
+	which.set_shader_parameter("tint", Color("30ff70") if go else Color("ff3020"))
 
 
 func _drive(c: Car, dt: float) -> void:

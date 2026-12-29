@@ -122,6 +122,28 @@ func rooms() -> void:
 		m.queue_free()
 		await frames(2)
 
+## The workshop from every station, without the menus.
+func workshop() -> void:
+	var m := _menu()
+	m.ui.visible = false
+	for i in 5:
+		m._pan(i)
+		await frames(110)
+		await snap("workshop_%d" % i)
+
+## bed: what is on it, from close by
+func bed() -> void:
+	var m := _menu(Menu.OPTIONS)
+	await frames(20)
+	await snap("bed_0")
+	m.set_process(false)
+	m.ui.visible = false
+	for k in 6:
+		var at: Vector3 = Menu.BED + [Vector3(0.62, 0.55, -0.20), Vector3(-0.38, 0.60, -0.25), Vector3(0.1, 0.5, -0.1), Vector3(-0.44, 0.52, 0.0), Vector3(-0.56, 0.52, 0.10), Vector3(0.42, 0.52, 0.12)][k]
+		m.cam.look_at_from_position(at + [Vector3(-0.25, 0.42, 0.55), Vector3(0.12, 0.28, 0.36), Vector3(0.1, 0.75, 1.2), Vector3(0.05, 0.26, 0.20), Vector3(0.12, 0.28, 0.14), Vector3(0.0, 0.26, 0.20)][k], at)
+		await frames(3)
+		await snap("bed_%d" % (k + 1))
+
 ## The race list with each city picked.
 func globe() -> void:
 	var m := _menu()
@@ -150,6 +172,19 @@ func menu() -> void:
 	await snap("menu_pan")
 	await frames(80)
 	await snap("menu_bike")
+
+## The city list, with one city of each kind picked, or the ones named.
+func cities() -> void:
+	post()
+	var m := Menu.new()
+	add_child(m)
+	await frames(30)
+	m.page = "garage"
+	for id in (["austin", "tucson", "sf"] if Game.args.size() < 3 or Game.args[2].begins_with("--") else Game.args[2].split(",")):
+		m._travel(CityMap.LEVELS.find(id))
+		m.row = Game.level
+		await frames(150)
+		await snap("cities_" + id)
 
 ## Is everything drawn where it stands? For each city named (or all of them), the share of the picture that changes when it is put there again: should be 0.
 ## Run with --fixed-fps 120: at 60 nothing is ever drawn between two steps.
@@ -311,6 +346,106 @@ func riders() -> void:
 	m.page = "title"
 	await frames(120)
 	await snap("rider_title")
+
+func slots() -> void:                                       # who is riding: two riders with something to show for it, and room for a third
+	for k in [["odarka", 28445, 31, 9, "jakarta", "HARD", {"FRAME": 14, "RIMS": 8, "TOP": 24, "HEADWEAR": 27, "BOTTOM": 14, "BAG": 6}], ["mina", 35, 2, 1, "tokyo", "NORMAL", {}]]:
+		Save.open(2 if k[0] == "mina" else 1)
+		Game.rider = k[0]
+		Game.level = CityMap.LEVELS.find(k[4])
+		Game.difficulty = 2 if k[5] == "HARD" else 1
+		Game.loadout.merge(k[6], true)
+		Save.mine.merge({"money": k[1], "wins": k[2]}, true)
+		for cat in Game.PARTS:
+			if k[3] > 1: Save.mine.owned[cat] = Game.PARTS[cat].slice(0, k[3]).map(func(o: Array) -> String: return o[1])
+			for i in [Game.loadout[cat]]: if not Save.owns(i, cat): Save.mine.owned[cat].append(Game.PARTS[cat][i][1])
+		Save.write()
+	var m := _menu(Menu.RACES)
+	m.enter()
+	for k in ["odarka", "mina", "new"]:
+		await frames(60)
+		await snap("slots_" + k)
+		m._deal((m.card + 1) % Save.SLOTS)
+	m._ask_wipe()
+	await frames(10)
+	await snap("slots_erase")
+	m._wiped(0)
+	var f := FileAccess.open(Save.path(3), FileAccess.WRITE)
+	f.store_string("{")
+	f.close()
+	m._look_in()
+	m._deal(2)
+	await frames(10)
+	await snap("slots_damaged")
+	for n in Save.SLOTS: Save.erase(n + 1)
+
+func shop() -> void:                                        # somebody a few races in, with $85
+	Save.open(1)
+	load(Menu.CHEATS).few()
+	var m := _menu(Menu.BIKE)
+	m.cheats = null
+	m._swap(1)
+	await frames(70)
+	await snap("shop_try_frame")
+	m._open_rack()
+	await frames(70)
+	await snap("shop_too_dear")
+	m._look_round()
+	await frames(50)
+	await snap("shop_whole_bike")
+	m._close()
+	m._close()
+	for k in [["BARS", 1], ["CHAIN", 0], ["CHAIN", 3], ["CHAIN", 7], ["CRANKS", 0]]:
+		m._move(Menu.CATS[Menu.BIKE].find(k[0]) - m.row)
+		if k[0] == "CRANKS":
+			Save.mine.money = 1240
+			m._swap(-1)
+		m._open_rack()
+		m._browse(k[1])
+		await frames(70)
+		await snap("shop_%s_%d" % [k[0].to_lower(), k[1]])
+		for turn in 2 if k[0] == "CHAIN" and k[1] == 3 else 0:
+			m.window.turn += 0.8
+			await frames(4)
+			await snap("shop_chain_turn%d" % turn)
+		if k[0] != "CRANKS": m._close()
+	m._take()
+	await frames(10)
+	await snap("shop_buy")
+	m._bought(-1)
+	m._close()
+	m._pan(2)
+	m._move(1)
+	m._swap(1)
+	await frames(130)
+	await snap("shop_try_top")
+	m._open_rack()
+	await frames(70)
+	await snap("shop_top")
+	m._look_round()
+	await frames(50)
+	await snap("shop_whole_fit")
+	Save.erase(1)
+
+## Every frame, straight from the side.
+func bikes() -> void:
+	var w := Node3D.new()
+	add_child(w)
+	w.add_child(Psx.environment())
+	w.add_child(Psx.sun())
+	var cam := Camera3D.new()
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.size = 5.6
+	w.add_child(cam)
+	cam.position = Vector3(20, 0.45, 0)
+	cam.look_at(Vector3(0, 0.45, 0))
+	for i in Game.PARTS.FRAME.size():
+		var b := BikeVisual.new()
+		w.add_child(b)
+		b.setup({"FRAME": i, "BARS": 0, "RIMS": 0, "CRANKS": 0, "TIRES": 0})
+		b.pose(0, 0)
+		b.position = Vector3(0, 2.0 - (i / 5) * 1.33, (i % 5 - 2) * -1.85)
+	await frames(8)
+	await snap("bikes")
 
 func station() -> void:                                     # the repair stand, row by row
 	var m := _menu(1)
@@ -554,12 +689,50 @@ func finish() -> void:
 				r.traffic.cars.erase(c)
 				c.queue_free()
 		while r.player.state == Bike.S.RIDE: await _wait(1)
+		if "paid" in Game.args and Save.slot == 0:
+			Save.open(1)
+			r.player.place = 1
+			r.purse = Save.raced(1, 200.0)
 		if "win" in Game.args: r.player.stop_style = RiderRig.POSES.LOCK
 		for k in 9:
 			await snap("finish_%s_%d" % [CityMap.LEVELS[i], k])
 			await _wait([18, 18, 24, 24, 36, 40, 50, 90, 1][k])
+		if Save.slot > 0: Save.erase(Save.slot)
 		r.queue_free()
 		await _wait(3)
+
+## Being paid, moment by moment, and what a purchase does to the money box.
+func payday() -> void:
+	post()
+	Save.open(1)
+	Game.level = CityMap.LEVELS.find("paris")
+	CityMap.load_level(Game.level)
+	var r := await _stage(CityMap.FINISH, CityMap.ROUTE[CityMap.FINISH] - CityMap.leg_dir(CityMap.FINISH) * 30.0, 13.5)
+	while r.player.state == Bike.S.RIDE: await _wait(1)
+	r.player.place = 1
+	r.purse = Save.raced(1, 200.0)
+	while r.over_time < r.prize_at(): await _wait(1)
+	r.seen_it()
+	while r.over_time < r.results_at() + Race.PAID: await _wait(1)
+	for k in 14:
+		await snap("payday_%02d" % k)
+		await _wait([7, 4, 4, 2, 4, 6, 8, 8, 10, 8, 10, 14, 14, 1][k])
+	r.queue_free()
+	await _wait(3)
+	Save.mine.money = 1240
+	var m := _menu(Menu.FITS)
+	m.cheats = null
+	m._move(1)
+	m._swap(1)
+	m._open_rack()
+	await frames(70)
+	m._take()
+	m._bought(0)
+	for k in 5:
+		await frames([3, 9, 14, 20, 40][k])
+		await snap("spent_%d" % k)
+	Save.erase(1)
+
 
 ## Each closing pose, in the slide and at rest, close up.
 func stops() -> void:
@@ -654,6 +827,175 @@ func _stage(gate: int, at: Vector2, speed := 14.0) -> Race:
 	r.crowd.resize(r.rules.crowd)
 	r._camera(1.0, true)
 	return r
+
+## gates <city> <gates>: up to a checkpoint and through it, as you see it in a race
+func gates() -> void:
+	Game.level = CityMap.LEVELS.find(Game.args[2])
+	CityMap.load_level(Game.level)
+	for g in Array(Game.args).slice(3).map(func(x: String) -> int: return int(x)):
+		var r := await _stage(g, CityMap.ROUTE[g] - CityMap.leg_dir(g) * 95.0)
+		for i in 4:
+			await _wait(80 if i == 0 else 70)
+			await snap("gates_%s_%d_%d" % [Game.args[2], g, i])
+		r.free()
+
+## lights <cities>: the countdown as you see it from the grid
+func lights() -> void:
+	for i in CityMap.LEVELS.size():
+		if not _wanted(i): continue
+		Game.level = i
+		CityMap.load_level(i)
+		var r := Race.new(true)
+		add_child(r)
+		for k in 5:
+			while r.countdown > [3.6, 2.6, 1.6, 0.0, 0.0][k] or r.time < [0.0, 0.0, 0.0, 0.25, 1.0][k]: await _wait(1)
+			await snap("lights_%s_%d" % [CityMap.LEVELS[i], k])
+		r.free()
+
+## trophies [city ...]: every city's in its place from 1st to 3rd, or these ones in all three, from the front and from the side
+func trophies() -> void:
+	var cities: Array = Game.args.slice(2) if Game.args.size() > 2 else Array(CityMap.LEVELS)
+	var some := Game.args.size() > 2
+	for sheet in ceili(cities.size() / (1.0 if some else 8.0)):
+		var views := []
+		for i in (6 if some else 8):
+			var n: int = sheet if some else sheet * 8 + i
+			if n >= cities.size(): break
+			var v := GearView.new(Vector2i(630, 530) if some else Vector2i(470, 530))
+			v.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+			v.spin = false
+			add_child(v)
+			v.show_trophy((i if some else n) % 3 + 1, CityMap.LEVELS.find(cities[n]))
+			v.turn = PI - (float(i / 3) * 1.9 if some else 0.25)
+			var p := TextureRect.new()
+			p.texture = v.get_texture()
+			p.position = Vector2(10 + (i % 3) * 635, 5 + (i / 3) * 535) if some else Vector2(10 + (i % 4) * 475, 5 + (i / 4) * 535)
+			p.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			add_child(p)
+			views.append_array([v, p])
+		await frames(6)
+		await snap("trophies_%s" % (cities[sheet] if some else str(sheet + 1)))
+		for v in views: v.free()
+
+## den: the garage, station by station and on the way between them, with a trophy from everywhere
+func den() -> void:
+	Save.open(1)
+	for i in CityMap.LEVELS.size(): Save.mine.trophies[CityMap.LEVELS[i]] = [1, 1, 2, 3, 2, 1, 3][i % 7]
+	post()
+	var m := Menu.new()
+	add_child(m)
+	m.cheats = null
+	await frames(60)
+	await snap("den_0_title")
+	m.page = "garage"
+	await frames(110)
+	await snap("den_1_races")
+	m._move(4)
+	await frames(110)
+	await snap("den_1_races2")
+	for k in 4:
+		m._pan(1)
+		await frames(9)
+		await snap("den_%d_way" % (k + 2))
+		await frames(5)
+		await snap("den_%d_way2" % (k + 2))
+		await frames(110)
+		await snap("den_%d_there" % (k + 2))
+	m.set_process(false)
+	m.ui.visible = false
+	for k in 5:
+		m.cam.look_at_from_position([Vector3(-2.2, 1.3, -0.6), Vector3(7.0, 1.5, 0.9), Vector3(1.4, 1.4, -0.2), Vector3(-4.4, 1.8, -0.2), Vector3(0.6, 1.9, 4.6)][k], [Vector3(-2.2, 1.35, -3.0), Vector3(7.2, 1.3, -2.4), Vector3(1.8, 1.2, -3.1), Vector3(-4.5, 1.7, -3.1), Vector3(1.0, 1.3, -3.1)][k])
+		await frames(3)
+		await snap("den_x%d" % k)
+	Save.erase(1)
+
+## prize <1, 2 or 3>: the trophy after the skid, moment by moment
+func prize() -> void:
+	post()
+	Save.open(1)
+	Game.level = CityMap.LEVELS.find("paris")
+	CityMap.load_level(Game.level)
+	var r := await _stage(CityMap.FINISH, CityMap.ROUTE[CityMap.FINISH] - CityMap.leg_dir(CityMap.FINISH) * 30.0, 13.5)
+	while r.player.state == Bike.S.RIDE: await _wait(1)
+	r.player.place = int(Game.args[2])
+	r.purse = Save.raced(r.player.place, 200.0)
+	while r.over_time < r.prize_at(): await _wait(1)
+	for k in 12:
+		await _wait([6, 8, 8, 4, 5, 8, 12, 24, 40, 60, 60, 50][k])
+		await snap("prize_%s_%02d" % [Game.args[2], k])
+	Save.erase(1)
+
+## replay <city> <seconds> <pictures> [camera]: a race with the computer riding for you, with a fall seven seconds before the end, then its replay
+func replay() -> void:
+	post()
+	Game.level = CityMap.LEVELS.find(Game.args[2])
+	CityMap.load_level(Game.level)
+	seed(7)
+	var r := Race.new(true)
+	add_child(r)
+	r.countdown = 2.0
+	var stop := int(Game.args[3]) * 60
+	Engine.time_scale = 3.0
+	Engine.physics_ticks_per_second = 180
+	while r.time * 60.0 < stop - 420: await _wait(1)
+	r.player.crash("CAR", r.player.forward(), 7.0)
+	while r.time * 60.0 < stop: await _wait(1)
+	r.player.place_at(CityMap.ROUTE[-1] - CityMap.leg_dir(CityMap.FINISH) * 60.0, atan2(-CityMap.leg_dir(CityMap.FINISH).x, -CityMap.leg_dir(CityMap.FINISH).y))
+	r.player.vel = CityMap.leg_dir(CityMap.FINISH) * 13.0
+	r.player.gate = CityMap.FINISH
+	while not r.tape.full: await _wait(1)
+	Engine.time_scale = 1.0
+	Engine.physics_ticks_per_second = 60
+	await _wait(60)
+	await snap("replay_%s_results" % Game.args[2])
+	print("  %d pictures" % r.tape.last())
+	r.tape.start()
+	for c in r.tape._cuts: print("  %5.1f %s %s" % [c[0] / Replay.RATE, c[1], r.tape._name(c[3])])
+	if Game.args.size() > 5:                    # a view, or one shot of the crew all the way
+		if not Game.args[5].is_valid_int(): r.tape._plans[1] = r.tape._plan(0, [Game.args[5]])
+		r.tape.watch(int(Game.args[5]) if Game.args[5].is_valid_int() else 1)
+	if "bare" in Game.args: r.tape.strip()
+	var n := int(Game.args[4])
+	for k in n:
+		while r.tape.at < r.tape.last() * (k + 0.5) / n: await frames(1)
+		await snap("replay_%s_%02d_%s" % [Game.args[2], k, r.tape.shot])
+	r.tape.leave()
+	await _wait(5)
+	await snap("replay_%s_after" % Game.args[2])
+
+## Full lock at top speed on the fastest bike, until it goes.
+func slideout() -> void:
+	post()
+	for k in {"FRAME": 2, "RIMS": 2, "BARS": 2, "CRANKS": 2}: Game.loadout[k] = 2
+	Game.level = CityMap.LEVELS.find("austin")
+	CityMap.load_level(Game.level)
+	var r := await _stage(3, Vector2(-134, -1000))
+	r.player.ai = null
+	r.player.pos.x = -126.0
+	r.crowd.resize(0)
+	r.traffic.target = 0
+	for c in r.traffic.cars: c.queue_free()
+	r.traffic.cars.clear()
+	r.city.map._hash.clear()
+	r.player.invuln = 0.0
+	r.player.vel = r.player.forward() * r.player.top
+	Input.action_press("throttle")
+	Input.action_press("left")
+	for i in 14:
+		await get_tree().create_timer(0.17).timeout
+		await snap("slideout_%02d" % i)
+		print("  %d: %.0f mph, balance %.0f, state %d" % [i, r.player.speed() * 2.237, r.player.steady(), r.player.state])
+
+## The title screen, and what Esc asks on it.
+func leaving() -> void:
+	post()
+	var m := Menu.new()
+	add_child(m)
+	await frames(30)
+	await snap("leaving_title")
+	m.ask_exit()
+	await frames(5)
+	await snap("leaving_ask")
 
 func _wait(n: int) -> void:
 	for i in n: await get_tree().physics_frame
@@ -897,6 +1239,11 @@ func film() -> void:
 				next = f.t + 0.12
 				await snap("%s_%05.2f_%s" % [Game.args[2], f.t, f.shot])
 		return
+	if Game.args[2].begins_with("end"):                      # frame by frame into the logo: run it with --fixed-fps 30
+		while f.t < 31.4:
+			await get_tree().process_frame
+			if f.t > 29.9: await snap("%s_%06.3f_%s" % [Game.args[2], f.t, f.card if f.card else f.shot])
+		return
 	while f.t < 33.0:
 		await get_tree().process_frame
 		if f.t >= next:
@@ -946,56 +1293,44 @@ func demos() -> void:
 		print("DEMO %s %s: %.0f s, place %d of %d, %d crashes, finished %d, %s" % [c, r.player.racer, r.age, r.standings().find(r.player) + 1, r.bikes.size(), r.player.crashes, r.player.place, Bike.S.keys()[r.player.state]])
 		r.free()
 
-## fonts: the big text in every look of PixelUI.LOOKS, in the places it turns up
+## fonts: the small text, in the places with the most to read
 func fonts() -> void:
 	post()
-	get_window().size = Vector2i(1920, 1080)
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var each := func(what: String) -> void:
-		for i in PixelUI.LOOKS.size():
-			PixelUI.wear(i)
-			for n in 3: await get_tree().process_frame
-			await snap("fonts_%d_%s" % [i, what])
-	var m := Menu.new()
-	m.process_mode = Node.PROCESS_MODE_PAUSABLE
-	add_child(m)
-	await frames(30)
-	m.t = 0.1
-	get_tree().paused = true
-	m.ui.process_mode = Node.PROCESS_MODE_ALWAYS
-	await each.call("1title")
-	get_tree().paused = false
+		for n in 3: await get_tree().process_frame
+		await snap("fonts_" + what)
+	Save.open(1)
+	load(Menu.CHEATS).few()
+	var m := _menu()
+	m.cheats = null
+	await frames(60)
+	m.t = 100.1
+	await each.call("races")
+	m._pan(1)
+	m._swap(1)
+	m._open_rack()
+	await frames(80)
+	await each.call("shop")
+	m._close()
+	m._pan(3)
+	await frames(120)
+	await each.call("laptop")
 	m.free()
-	var film_ := Film.new()
-	film_.sync = false
-	film_.picks = [Film.RACES[1]]
-	film_.process_mode = Node.PROCESS_MODE_PAUSABLE
-	add_child(film_)
-	while film_.t < 3.6: await get_tree().process_frame
-	get_tree().paused = true
-	film_.ui.process_mode = Node.PROCESS_MODE_ALWAYS
-	film_._named = 2.9
-	await each.call("2name")
-	film_.card = "NO INSURANCE"
-	await each.call("3card")
-	film_.card = ""
-	film_.t = 31.6
-	await each.call("4logo")
-	get_tree().paused = false
-	film_.free()
+	Save.erase(1)
 	var r := Film.demo("paris")
 	r.mode = Race.PLAY
 	r.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(r)
 	while r.age < 3.0: await get_tree().process_frame
-	r.hud.flash("DOORED!", 99.0, Color("ff4a4a"))
 	get_tree().paused = true
-	await each.call("5race")
-	r.player.place = 2
-	r.over = true
-	r.over_time = 9.0
-	await each.call("6result")
+	await each.call("race")
 	get_tree().paused = false
+	r.voices.captions = {"ann": ["RIDER DOWN! RIDER DOWN!", PixelUI.YEL, 99.0, true], "street": ["DRIVER: GET ON THE SIDEWALK!", Color("ffb03a"), 99.0, true]}
+	r.player.balance = 40.0
+	for words in [["DOORED!", Color("ff3a3a")], ["NUTRITION!", Color("ffb03a")], ["WRONG WAY", PixelUI.HOT], ["SEINE LANGUAGE TAKEN DOWN!", Color("a8ff48")], ["SEINE LANGUAGE DOWN! +1 BAR", Color("a8ff48")]]:
+		r.hud.flash(words[0], 9.0, words[1])
+		await each.call("popup_" + words[0].get_slice("!", 0).replace(" ", "_").to_lower())
 
 ## scenic <cities>: a small picture of every leg from the saddle, to pick good stretches from (scripts/film.gd)
 func scenic() -> void:
@@ -1166,8 +1501,70 @@ func tris() -> void:
 			var mesh: Mesh = Psx._scenes[m][o]
 			dump.call(f, m + "/" + o, mesh, Transform3D.IDENTITY, func(s: int) -> String: return mesh.surface_get_material(s).resource_name)
 
+## Everything that drives, from in front and from behind.
+func cars() -> void:
+	var root := Node3D.new()
+	add_child(root)
+	root.add_child(Psx.environment())
+	root.add_child(Psx.sun())
+	var cam := Camera3D.new()
+	cam.fov = 34
+	root.add_child(cam)
+	var all := []
+	for l in ["austin", "cdmx", "jakarta", "kigali", "lisbon", "london", "melbourne", "nyc", "paris", "seoul", "seattle", "bogota"]:
+		CityMap.load_level(CityMap.LEVELS.find(l))
+		var local: Dictionary = CityMap.opt("CARS", {})
+		for kind in Traffic.KINDS:
+			if local.has(kind) or l == "austin" or kind == "Bus": all.append(Traffic.dressed(kind, all.size() % 5))
+	CityMap.load_level(0)
+	for kind in ["Sedan", "Pickup", "Van"]: for how in Traffic.STATE.size(): all.append(Traffic.dressed(kind, how))
+	for i in all.size():
+		all[i].position.x = i * 40.0
+		root.add_child(all[i])
+		var long: float = all[i].mesh.get_aabb().size.z
+		for back in 2:
+			cam.position = Vector3(i * 40.0 + long * 0.9 + 1.4, 2.0 + long * 0.08, (long * 0.95 + 1.6) * (1 if back else -1))
+			cam.look_at(Vector3(i * 40.0, 0.8 + long * 0.05, 0))
+			for w in 2: await get_tree().process_frame
+			await snap("cars_%02d_%d" % [i, back])
+
+## The steel truck, new, used and old, from all round; then a row of cars every four seconds, for the lights underneath.
+func wedge() -> void:
+	CityMap.load_level(0)
+	var root := Node3D.new()
+	add_child(root)
+	root.add_child(Psx.environment())
+	root.add_child(Psx.sun())
+	var cam := Camera3D.new()
+	cam.fov = 34
+	root.add_child(cam)
+	for how in [0, 1, 3]:
+		var car := Traffic.dressed("Pickup", how)
+		while not range(car.mesh.get_surface_count()).any(func(i: int) -> bool: return car.mesh.surface_get_material(i).resource_name == "steel"):
+			car.free()
+			car = Traffic.dressed("Pickup", how)
+		root.add_child(car)
+		for k in 6:
+			var a := k * TAU / 6.0 + 0.5
+			cam.position = Vector3(sin(a) * 9.0, 2.2, -cos(a) * 9.0)
+			cam.look_at(Vector3(0, 0.9, 0))
+			for w in 2: await get_tree().process_frame
+			await snap("wedge_%d_%d" % [how, k])
+		car.free()
+	var kinds := ["Sedan", "Pickup", "Robotaxi", "Van", "Bus"]
+	for k in 5:
+		var car := Traffic.dressed(kinds[k], 1)
+		car.position = Vector3(k * 4.4 - 8.8, 0, 0)
+		car.rotation.y = 0.5
+		root.add_child(car)
+	cam.position = Vector3(0, 3.4, -21)
+	cam.look_at(Vector3(0, 0.4, 0))
+	for k in 5:
+		await snap("glow_%d" % k)
+		await get_tree().create_timer(4.0).timeout
+
 ## Everybody in the crowd, front and back, standing and mid-stride; then on the street.
-func peds() -> void:
+func peds() -> void:                                        # everybody in every look; `peds 0 1 2 10` for some of them, `phones` to have them read
 	var root := Node3D.new()
 	add_child(root)
 	root.add_child(Psx.environment())
@@ -1176,32 +1573,30 @@ func peds() -> void:
 	cam.fov = 24
 	root.add_child(cam)
 	Crowd._build_meshes()
-	for back in 2:
-		for k in Crowd.KINDS.size():
-			var m := MultiMesh.new()
-			m.transform_format = MultiMesh.TRANSFORM_3D
-			m.use_custom_data = true
-			m.use_colors = true
-			m.mesh = Crowd._meshes[k][0]
-			m.instance_count = 1
-			m.set_instance_transform(0, Transform3D(Basis(Vector3.UP, 0.35 + PI * back), Vector3(k % 6 * 1.05, 0, -20.0 * (k / 6) - 80.0 * back)))
-			m.set_instance_color(0, Color((1.0 if k in Crowd.RIGHT else -1.0) if "phones" in Game.args else 0.0, 0.0, 0.0))
-			m.set_instance_custom_data(0, Color(k * 0.7, 0.9 if back else 0.0, 0.0, (k * 5 + 2) % 16 * 16 + (k * 7 + 1) % 16))
-			var n := MultiMeshInstance3D.new()
-			n.multimesh = m
-			n.material_override = Crowd._look
-			root.add_child(n)
-	for v in 6:
-		var z := -20.0 * (v % 3) - 80.0 * (v / 3)
-		cam.position = Vector3(2.6, 1.15, z - 8.2)
-		cam.look_at(Vector3(2.6, 0.98, z))
-		await _wait(3)
-		await snap("peds_%d" % v)
-		for half in 2:
-			cam.position = Vector3(1.05 + 3.15 * half, 1.45, z - 5.2)
-			cam.look_at(Vector3(1.05 + 3.15 * half, 0.98, z))
+	var some: Array = range(Crowd.KINDS.size()).filter(func(k: int) -> bool: return str(k) in Game.args)
+	for k: int in some if some else range(Crowd.KINDS.size()):
+		for back in 2:
+			var row := Node3D.new()
+			root.add_child(row)
+			for l in Crowd._meshes[k][0].size():
+				var m := MultiMesh.new()
+				m.transform_format = MultiMesh.TRANSFORM_3D
+				m.use_custom_data = true
+				m.use_colors = true
+				m.mesh = Crowd._meshes[k][0][l]
+				m.instance_count = 1
+				m.set_instance_transform(0, Transform3D(Basis(Vector3.UP, PI * back + [0.45, 0.0, -0.45][l]), Vector3(1.05 * l, 0, 0)))
+				m.set_instance_color(0, Color((1.0 if k in Crowd.RIGHT else -1.0) if "phones" in Game.args else 0.0, 0.0, 0.0))
+				m.set_instance_custom_data(0, Color(k * 0.7, 0.9 if back else 0.0, 0.0, (k * 5 + 2 + l * 3) % 16 * 16 + (k * 7 + 1 + l * 2) % 16))
+				var n := MultiMeshInstance3D.new()
+				n.multimesh = m
+				n.material_override = Crowd._look
+				row.add_child(n)
+			cam.position = Vector3(1.05, 1.45, -5.2)
+			cam.look_at(Vector3(1.05, 0.96, 0))
 			await _wait(3)
-			await snap("pedclose_%d_%d" % [v, half])
+			await snap("peds_%02d_%d" % [k, back])
+			row.queue_free()
 
 func walkers() -> void:
 	for v in [[0, 4, Vector2(9.6, -300)], [0, 6, Vector2(300, 10.2)], [1, 2, Vector2(-10, -260)], [2, 1, Vector2(250, 12)], [2, 4, Vector2(-489.5, -120)]]:
@@ -1214,6 +1609,63 @@ func walkers() -> void:
 			await snap("walkers_%d_%d_%d" % [v[0], v[1], k])
 		r.queue_free()
 		await _wait(2)
+
+## People on a city's sidewalk, from close by. Numbers after it: only these kinds.
+func folk(level: int) -> void:
+	Game.level = level
+	CityMap.load_level(level)
+	var gate := 2
+	while CityMap.ROUTE[gate].distance_to(CityMap.ROUTE[gate - 1]) < 150.0: gate += 1
+	var d := CityMap.leg_dir(gate)
+	var r := await _stage(gate, CityMap.ROUTE[gate - 1] + d * 90.0, 0.0)
+	r.player.invuln = INF
+	r.hud.visible = false
+	var some: Array = range(Crowd.KINDS.size()).filter(func(k: int) -> bool: return str(k) in Game.args)
+	for q in r.crowd.peds:
+		if some.is_empty(): break
+		q.kind = some[randi() % some.size()]
+		q.look = r.crowd._dress()
+		q.phone = 0
+		q.read = 0.0
+	var cam := Camera3D.new()
+	cam.fov = 45
+	cam.far = 3000
+	add_child(cam)
+	cam.make_current()
+	await _wait(40)
+	var near := r.crowd.peds.filter(func(q: Crowd.Ped) -> bool: return not CityMap.on_road(q.pos))
+	near.sort_custom(func(a: Crowd.Ped, b: Crowd.Ped) -> bool: return a.pos.distance_to(r.player.pos) < b.pos.distance_to(r.player.pos))
+	for k in 4:
+		var q: Crowd.Ped = near[k * 2]
+		var at := q.pos + q.facing.rotated(0.5) * 5.0
+		cam.position = Vector3(at.x, CityMap.hill(at) + 1.6, at.y)
+		cam.look_at(Vector3(q.pos.x, CityMap.hill(q.pos) + 1.05, q.pos.y))
+		await _wait(2)
+		await snap("folk_%s_%d" % [CityMap.LEVELS[level], k])
+
+## What comes out of cars, from right behind them: clunkers under way, clunkers standing still, then cars that are merely not new.
+func fumes(level: int) -> void:
+	Game.level = level
+	CityMap.load_level(level)
+	var r := await _stage(2, CityMap.ROUTE[1] + CityMap.leg_dir(2) * 60.0, 0.0)
+	r.player.invuln = INF
+	r.hud.visible = false
+	var cam := Camera3D.new()
+	cam.fov = 45
+	cam.far = 3000
+	add_child(cam)
+	cam.make_current()
+	await _wait(90)
+	for want: Array in [["move", 14, true], ["stop", 14, false], ["faint", 9, true]]:
+		var got := r.traffic.cars.filter(func(c: Traffic.Car) -> bool: return (c.spd > 8.0) == want[2] and c.curve.is_empty() and c.find_children("*", "CPUParticles3D", true, false).any(func(p: CPUParticles3D) -> bool: return p.amount == want[1]))
+		for k in mini(2, got.size()):
+			for t in 50:
+				if not is_instance_valid(got[k]): break
+				var at: Vector2 = got[k].pos - got[k].facing.rotated(0.35) * (got[k].hl + 5.5)
+				cam.position = Vector3(at.x, CityMap.hill(at) + 1.7, at.y)
+				cam.look_at(got[k].position + Vector3.UP * 0.7)
+				await _wait(1)
+			await snap("fumes_%s_%s_%d" % [CityMap.LEVELS[level], want[0], k])
 
 ## Riding into somebody, frame by frame.
 func pedhit() -> void:
@@ -1327,9 +1779,10 @@ func zoo(level: int) -> void:
 	cam.fov = 35
 	cam.far = 5000
 	root.add_child(cam)
+	RenderingServer.global_shader_parameter_set("grime", CityMap.opt("grime", 0.08))
 	Psx._load(CityMap.LEVELS[level])
 	for o in Psx._scenes[CityMap.LEVELS[level]]:
-		var m := Psx.part(CityMap.LEVELS[level], o)
+		var m := Psx.part(CityMap.LEVELS[level], o, {}, {}, true)
 		root.add_child(m)
 		var b := m.mesh.get_aabb()
 		var r := b.size.length() * 0.5
@@ -1480,10 +1933,11 @@ func people() -> void:
 	const OUTFITS := [["none", "tee/shirt", "cutoffs/cut_blue", "none", 0], ["cap/cap_molto", "jersey/jersey_molto", "lycra/lycra_molto", "messenger/bag", 2], ["beanie_pom/knit_gran", "hoodie/hoodie_hook", "work/work_tan", "sling/bag_c", 1],
 		["none", "tank/tank_black", "runner/run_pink", "rolltop/bag_roll", 0], ["helmet/helmet_stickers", "surplus/surplus_olive", "cargo/cargo_tiger", "none", 1], ["bucket/bucket_denim", "wind/wind_chute", "lycra/lycra_black", "none", 2],
 		["racer_bowl/racer_bowl", "jersey/jersey_turbo", "lycra/lycra_black", "none", 1], ["racer_drop/racer_gum", "tee/shirt", "cutoffs/cut_blue", "messenger/bag", 2], ["racer_aero/racer_smooth", "wind/wind_chute", "lycra/lycra_black", "rolltop/bag_roll", 0]]
+	var some := Riders.ids().filter(func(id: String) -> bool: return id in Game.args)
 	var wanted := range(OUTFITS.size()).filter(func(i: int) -> bool: return str(i) in Game.args)
 	for f in wanted if wanted else range(OUTFITS.size()):
 		var k: Array = OUTFITS[f]
-		for id in Riders.ids():
+		for id in some if some else Riders.ids():
 			var fit := {"WHO": id, "HEADWEAR": place.call("HEADWEAR", k[0]), "TOP": place.call("TOP", k[1]), "BOTTOM": place.call("BOTTOM", k[2]), "BAG": place.call("BAG", k[3]), "SHOES": f % 3 if f < 6 else [14, 18, 7][f - 6], "BARS": k[4]}
 			var r := RiderRig.new()
 			root.add_child(r)
@@ -1553,7 +2007,7 @@ func fidget() -> void:
 		var n := 0
 		while t < float(a[2]):
 			var k := smoothstep(0.0, 1.0, minf(1.0, minf(t - float(a[1]), float(a[2]) - 0.1 - t) * 2.4))      # as fast as in the menu
-			r.idle(t, {} if a[5] == "idle" else {a[5]: maxf(k, 0.0)})
+			r.idle(t, {} if a[5] == "idle" else {a[5]: t if a[5] == "POSE" else maxf(k, 0.0)})
 			cam.look_at_from_position(Vector3(sin(v[1]), 0.1, -cos(v[1])) * (3.0 if a[5] in ["idle", "HEADWEAR"] else 4.6) + Vector3(0, 1.45 if a[5] in ["idle", "HEADWEAR"] else 1.05, 0), Vector3(0, 1.42 if a[5] in ["idle", "HEADWEAR"] else 1.02, 0))
 			await frames(2)
 			await snap("%s-%s-%02d" % [a[0], v[0], n])
@@ -1805,7 +2259,10 @@ func subtitles() -> void:
 			r.over = true
 			r.player.place = 2
 			r.player.finish_time = 200.0
-		if k == 2: r.over_time = r.results_at() + 0.2
+		if k == 2:
+			r.over_time = r.prize_at()
+			r.seen_it()
+			r.over_time += 0.2
 		r.voices.hush = true
 		r.voices.captions = {"ann": ["RIDER DOWN! RIDER DOWN!", PixelUI.YEL, 9.0, true], "street": ["DRIVER: GET ON THE SIDEWALK!", Color("ffb03a"), 9.0, true]}
 		await _wait(4)
@@ -1918,3 +2375,14 @@ func _bust(root: Node3D, fit: Dictionary, row: int, col: int, called: String) ->
 	l.rotation.y = PI
 	l.no_depth_test = true
 	root.add_child(l)
+
+
+## The loading screen of every city, or of those named.
+func loading() -> void:
+	for level in CityMap.LEVELS.size():
+		if Game.args.size() > 2 and not Game.args[2].begins_with("--") and not CityMap.LEVELS[level] in Game.args[2].split(","): continue
+		var card := Loading.new(level)
+		add_child(card)
+		await get_tree().create_timer(0.4 + 0.13 * level).timeout
+		await snap("loading_" + CityMap.LEVELS[level])
+		card.free()

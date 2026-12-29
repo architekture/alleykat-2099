@@ -13,8 +13,6 @@ var idle := 0.0                            # seconds on the title with nothing p
 var patience := PATIENCE
 var _deck := []                            # cities left to demo before any comes up twice
 var _calm := 0.0                           # a stick pushed over counts once, not all the way there and back
-var _tag: PixelUI                          # which look is on
-var _tag_t := 0.0
 var _busy := false                         # loading
 
 
@@ -64,25 +62,38 @@ func menu(page: String) -> void:
 func race(autopilot := false, flyover := false) -> void:
 	var r := Race.new(autopilot, flyover)
 	r.done.connect(_on_race)
-	_open(func() -> Race: return r, "NOW LOADING", "")
-
-
-## Loading a city takes a moment: say so first.
-func _open(make: Callable, big: String, small: String) -> void:
+	if not (screen is Race and screen.level == r.level):
+		_open(r)
+		return
 	_busy = true
-	var wait := PixelUI.new()
-	var l := CanvasLayer.new()
-	l.layer = 5
-	l.add_child(wait)
-	add_child(l)
-	wait.draw.connect(func() -> void:
-		wait.draw_rect(Rect2(Vector2.ZERO, wait.size), Color(0.05, 0.02, 0.09))
-		wait.txt(big, wait.size.x / 2, wait.size.y / 2 - 10, PixelUI.YEL, 3, 1)
-		wait.txt(small, wait.size.x / 2, wait.size.y / 2 + 20, PixelUI.CYAN, 1, 1))
 	await get_tree().process_frame
-	await get_tree().process_frame
-	_swap(make.call())
-	l.queue_free()
+	r.city = screen.city                    # once more: the same city, everybody back to the start
+	screen.remove_child(r.city)
+	_swap(r)
+	_busy = false
+
+
+## Building a city takes a moment: the loading screen stays up until it has been drawn once.
+func _open(r: Race) -> void:
+	_busy = true
+	var card := Loading.new(r.level, r.mode == Race.DEMO)
+	add_child(card)
+	for k in 2: await get_tree().process_frame
+	var site := Node3D.new()
+	_swap(site)
+	CityMap.load_level(r.level)
+	Weld.forget()
+	var city := City.new()
+	site.add_child(city)
+	await city.build(card.breathe)
+	site.remove_child(city)
+	r.city = city
+	_swap(r)
+	get_tree().paused = true
+	await city.rehearse()
+	while card.showing(): await get_tree().process_frame
+	get_tree().paused = false
+	card.queue_free()
 	_busy = false
 
 
@@ -99,7 +110,7 @@ func attract() -> void:
 		_deck = CityMap.LEVELS.duplicate()
 		_deck.shuffle()
 	var city: String = _deck.pop_back()
-	_open(Film.demo.bind(city), "DEMO RACE", CityMap.info(CityMap.LEVELS.find(city)).PLACE)
+	_open(Film.demo(city))
 
 
 func _curtain(wait: float) -> void:
@@ -111,44 +122,26 @@ func _attracting() -> bool:
 	return screen is Film or screen is Race and screen.mode == Race.DEMO
 
 
-## Tab: try the next look on (while we are choosing).
-func _looks() -> void:
-	PixelUI.wear(PixelUI.look + 1)
-	if _tag == null:
-		var l := CanvasLayer.new()
-		l.layer = 20
-		_tag = PixelUI.new()
-		_tag.draw.connect(func() -> void:
-			_tag.draw_rect(Rect2(0, 0, _tag.size.x, 13), Color.BLACK)
-			_tag.txt("TAB  FONTS %d/%d: %s" % [PixelUI.look + 1, PixelUI.LOOKS.size(), PixelUI.LOOKS[PixelUI.look][0]], _tag.size.x / 2, 2, PixelUI.YEL, 1, 1))
-		l.add_child(_tag)
-		add_child(l)
-	_tag.visible = true
-	_tag.queue_redraw()
-	_tag_t = 2.5
-
-
 func _input(e: InputEvent) -> void:
 	PixelUI.watch(e)
-	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT and screen is Race and screen.mode == Race.PLAY and (screen.hud.paused or screen.over):
+	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT and screen is Race and screen.mode == Race.PLAY and (screen.hud.paused or screen.over or screen.watching()):
 		get_viewport().set_input_as_handled()
 		screen.hud.ui.click()
-		return
-	if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_TAB:
-		_looks()
-		get_viewport().set_input_as_handled()
 		return
 	if e is InputEventKey and e.physical_keycode == KEY_F11:
 		if e.pressed and not e.echo: Game.toggle_fullscreen()
 		get_viewport().set_input_as_handled()
 		return
 	if e is InputEventJoypadMotion and _calm > 0.0 or not Game.any_press(e): return
-	var title: bool = screen is Menu and screen.page == "title"
+	var title: bool = screen is Menu and screen.page == "title" and screen.leave < 0
 	var showing: bool = screen is Credits or screen is Race and screen.fly != null      # skipped a piece at a time
 	if _busy or not (title or showing or _attracting()): return
 	if e is InputEventJoypadMotion: _calm = 0.6
 	get_viewport().set_input_as_handled()
-	if title: screen.enter()
+	if title:
+		idle = 0.0
+		if e.is_action("back"): screen.ask_exit()
+		elif not (e is InputEventMouseButton and screen.ui.click()): screen.enter()
 	elif screen is Credits: screen.skip()
 	elif showing: screen.land()
 	else: _curtain(PATIENCE)
@@ -182,17 +175,15 @@ func _pause(on: bool) -> void:
 
 func _process(dt: float) -> void:
 	_calm = maxf(0.0, _calm - dt)
-	_tag_t -= dt
-	if _tag and _tag_t <= 0.0: _tag.visible = false
 	if _busy: return
 	if screen is Menu and screen.page == "title":
-		idle += dt
+		idle = 0.0 if screen.leave >= 0 else idle + dt
 		if idle > patience: attract()
 	if not (screen is Race): return
 	if screen.mode == Race.DEMO:
 		if screen.age > DEMO or screen.over_time > 8.0: _curtain(LOOPING)
 		return
-	if screen.over or screen.fly or screen.landed == Engine.get_process_frames(): return      # what skipped the flyover does not pause the race too
+	if screen.over or screen.watching() or screen.fly or screen.landed == Engine.get_process_frames(): return      # what skipped the flyover does not pause the race too
 	var on := func(a: String) -> bool: return Input.is_action_just_pressed(a)
 	if not get_tree().paused:
 		if on.call("pause"): _pause(true)

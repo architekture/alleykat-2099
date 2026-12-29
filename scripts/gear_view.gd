@@ -8,9 +8,10 @@ const PACE := 7.0                          # metres a second on the bike: 70 tur
 const TURN := 0.49                         # radians a second: once round in thirteen seconds
 const DUMMY := Color("57506e")
 const SHOW := {"HEADWEAR": ["Head"], "TOP": ["Torso", "UpperArmL", "UpperArmR"], "BOTTOM": ["Pelvis", "ThighL", "ThighR"], "SHOES": ["FootL", "FootR"], "BAG": ["Bag"]}
-const FACING := {"HEADWEAR": 0.5, "TOP": 0.0, "BOTTOM": 0.4, "SHOES": 1.0, "BAG": PI - 0.3, "FRAME": 1.5 * PI, "RIMS": 1.5 * PI, "TIRES": 1.5 * PI, "CRANKS": 1.5 * PI + 0.35}      # what you see first
+const FACING := {"HEADWEAR": 0.5, "TOP": 0.0, "BOTTOM": 0.4, "SHOES": 1.0, "BAG": PI - 0.3, "FRAME": 1.5 * PI, "RIMS": 1.5 * PI, "TIRES": 1.5 * PI, "CRANKS": 1.5 * PI + 0.35, "BARS": PI + 0.5, "CHAIN": 1.5 * PI}      # what you see first
 
 var turn := 0.0
+var spin := true
 var _table := Node3D.new()
 var _cam := Camera3D.new()
 var _shown := []
@@ -89,7 +90,8 @@ func _part(cat: String, i: int) -> AABB:
 	b.wheel_f.position += Vector3(0, 0, 0.17)
 	b.wheel_r.position -= Vector3(0, 0, 0.17)
 	var box := AABB()
-	for p: MeshInstance3D in {"FRAME": [b.frame, b.fork], "RIMS": [b.wheel_f, b.wheel_r], "TIRES": [b.wheel_f, b.wheel_r], "CRANKS": [b.crank] + b.pedals}[cat]:
+	if cat == "CHAIN": b.add_child(folded(i))
+	for p: MeshInstance3D in {"FRAME": [b.frame, b.fork], "BARS": [b.handlebar], "RIMS": [b.wheel_f, b.wheel_r], "TIRES": [b.wheel_f, b.wheel_r], "CRANKS": [b.crank] + b.pedals, "CHAIN": [b.get_child(-1)]}[cat]:
 		var at := (b.steer_node.transform if p.get_parent() == b.steer_node else Transform3D.IDENTITY) * p.transform
 		p.reparent(_table, false)
 		p.transform = at
@@ -98,10 +100,28 @@ func _part(cat: String, i: int) -> AABB:
 	return box
 
 
+## A chain off the bike, folded up.
+static func folded(i: int) -> MeshInstance3D:
+	return Psx.part("bike", "Chain_folded", {"chain#6a5a4a": Game.PARTS.CHAIN[i][1]})
+
+
 func _clear() -> void:
 	for c in _table.get_children(): c.free()
 	_rig = null
 	_bike = null
+
+
+## What you won. It gets all the light there is.
+func show_trophy(place: int, level: int) -> void:
+	_clear()
+	_shown = ["TROPHY", place, level]
+	var it := Trophy.make(place, level)
+	_table.add_child(it)
+	var tall: float = it.get_meta("tall")
+	it.position.y = -tall / 2.0
+	_cam.look_at_from_position(Vector3(0, 0.10, 1).normalized() * (0.35 + tall * 0.55) / 2.0 / tan(deg_to_rad(_cam.fov / 2)), Vector3.ZERO)
+	turn = PI
+	_table.rotation.y = 0.0
 
 
 ## The whole thing. BIKE: only the bike, to look at the details. WHO: `fit` riding it. FITS: `fit` on foot, passing the time.
@@ -159,5 +179,5 @@ func _undress(m: MeshInstance3D) -> void:
 func _process(dt: float) -> void:
 	if render_target_update_mode == SubViewport.UPDATE_DISABLED: return
 	_pose(dt)
-	turn = fposmod(turn + dt * TURN, TAU)
+	if spin: turn = fposmod(turn + dt * TURN, TAU)
 	_table.rotation.y = PI - turn

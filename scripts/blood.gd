@@ -49,6 +49,7 @@ func _layer(mesh: Mesh, material: Material, n: int) -> MultiMesh:
 ## `n` drops from `at`, going `way` more or less.
 func spray(at: Vector3, way: Vector3, n: int, wild := 1.0) -> void:
 	if not Game.blood: return
+	if race.tape: race.tape.note("spray", [at, way, n, wild])
 	for i in mini(n, DROPS - drops.size()):
 		var off := Vector3(randf_range(-1, 1), randf_range(-0.2, 1), randf_range(-1, 1)) * 1.5 * wild
 		drops.append([at + off * 0.04, way * randf_range(0.5, 1.0) + off, randf_range(0.18, 0.42)])
@@ -60,10 +61,19 @@ func on_event(kind: String, data: Dictionary, b: Bike) -> void:
 		"crash", "wrecked": spray(b._rider_pos + Vector3.UP * 0.5, b._rider_vel * 0.7, 10)
 		"thud":                                              # where they came down
 			spray(data.at, Vector3(b._rider_vel.x, 1.2, b._rider_vel.z) * 0.5, 6, 1.2)
-			if Game.blood: stain(data.at, randf_range(1.1, 1.4), 0)
+			if Game.blood:
+				var size := randf_range(1.1, 1.4)
+				stain(data.at, size, 0)
+				if race.tape: race.tape.note("stain", [data.at, size, 0])
 		"struck":
 			var push: Vector2 = (b.pos - data.by.pos).normalized() * 2.0 + b.vel * 0.8
 			spray(b.position + Vector3.UP * 1.45, Vector3(push.x, 0.8, push.y), 7, 0.8)
+
+
+func clean() -> void:
+	drops.clear()
+	_next = [0, 0]
+	for m in _ground: m.visible_instance_count = 0
 
 
 func stain(at: Vector3, size: float, shape: int) -> void:

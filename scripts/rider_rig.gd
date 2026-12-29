@@ -84,6 +84,7 @@ func setup(build := {}, cap := Color.WHITE) -> void:
 	if combed: parts.Head.add_child(hair)
 	else: hat_node = hair
 	parts.Head.add_child(hat_node)
+	if who != Riders.all[0].id and Psx.has("rider_" + who, "Glasses") and not "SKIN" in build: parts.Head.add_child(_make("Glasses"))      # nobody borrows those
 	bar = _make( "Bar")
 	bar.visible = false
 	add_child(bar)
@@ -98,6 +99,14 @@ func setup(build := {}, cap := Color.WHITE) -> void:
 		var pocket := _make( "Pocket_" + pants, swap, tints)
 		pocket.rotation.z = PI
 		lock_bag.add_child(pocket)
+
+
+## Whatever moves on them in a race, for Weld.
+func bones() -> Array[Node3D]:
+	var out: Array[Node3D] = []
+	for n: String in parts: if n != "Bag": out.append(parts[n])
+	out.append_array([bar, lock_hand, lock_bag])
+	return out
 
 
 ## A piece of this rider: their own if there is one, or else the one everybody shares.

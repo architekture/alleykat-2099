@@ -18,6 +18,14 @@ A PS1-style messenger race through condensed, near-future cities. Godot 4.8 + Bl
 - **Paris:** the Moulin Rouge, the Opera, straight through the Arc de Triomphe, the Champs-Elysees, the Louvre, over the Seine, and a finish under the Eiffel Tower.
 - **New York:** Coney Island, Brooklyn brownstones, over the Brooklyn Bridge, Canal Street, up Fifth Avenue, through Central Park, and down Broadway to Times Square.
 - **Warsaw:** Praga and the stadium, over the Vistula, the Palace of Culture, Krakowskie Przedmiescie, and through the Barbican into the old town. The buses are trams.
+- **Lisbon** (hilly): along the river towards the red bridge, up the Alecrim, down the Calcada da Gloria at 24%, over Alfama, and up to the lookout on cobbles and tram rails.
+- **Pittsburgh** (hilly): the north shore, two yellow bridges, the Strip, the furnace on Carson Street, then Sycamore and the 29% wall of Canton Avenue.
+- **Kigali** (rolling): one long roller after another through town, then the cobbled climb of Kimihurura to the glowing dome.
+- **Seoul** (rolling): out of Gangnam over the rainbow bridge, the hump of Itaewon, the palace gate, Jongno, and up the Namsan road to the tower.
+- **Hong Kong** (hilly): along the ferry piers, back down the tram road, up under the escalator to Hollywood Road, and up Old Peak Road to the lookout. Traffic keeps left.
+- **Valparaiso** (hilly, mostly downhill): from the top of the painted hills, back and forth past the lookouts and the funicular, down the cobbles of Urriola and out along the port.
+- **Los Angeles** (rolling): along the beach past the pier, up to Wilshire and the tar pits, under the freeway, Hollywood, and up the canyon to the observatory.
+- **Rome** (rolling, cobbled): along the Tiber, over the bridge of statues, past the domes and the steps, round the Colosseum, and out through the gate onto the Appian Way.
 
 **Play:** open the folder in Godot and press Play, or run
 
@@ -36,11 +44,17 @@ A PS1-style messenger race through condensed, near-future cities. Godot 4.8 + Bl
 | Look back / reset / pause | D-pad down / Back / Start | Q / R / Esc |
 | Fullscreen | | F11 |
 
-**Menu:** any button gets you off the title screen. Q / E (LB / RB) pans between Races, Bike, Rider, Fits and Options, and goes round at the ends. Up / down (W / S) picks a row. Left / right (A / D, D-pad) changes it, and in Fits, Enter (A) opens the rack: every variant of what you have on, turning slowly. Enter (A) there puts it on, Esc (B) leaves things as they were. V (Y) on Bike, Rider and Fits opens the whole thing in the middle of the screen, turning at the same speed: the bare bike, the rider pedaling it, or the rider standing around in the outfit; V (Y) or Esc (B) closes it. On Races, left / right crosses to the other column. Enter on a city, or R (Start) anywhere, starts the race. Esc (B) asks whether to go back to the title screen or exit the game.
+**Money:** first pays $100, second $50, third $25, on any difficulty; nobody else gets anything, nor does a totaled bike. In BIKE and FITS, left and right also show what you do not own, only to look at. Enter opens the rack to buy it, V there shows the whole bike or outfit. The first of a type costs the most, more of the same are cheaper. Nothing can be sold.
+
+**Saves:** any button on the title screen leads to three slots, each with its own rider, outfit, bike, money, wins, city and difficulty. Enter (A) rides, X (X) or Delete erases, after asking. To switch, leave the garage for the title screen. Sound, controls and display are the same for all three. Each slot is a file in the game's user folder (`garage_slot_1.json`, with a `.bak` beside it that takes over if the file is damaged). It saves when you race, cross the line, leave the garage or close the window.
+
+**Menu:** Q / E (LB / RB) pans between Races, Bike, Rider, Fits and Options, and goes round at the ends. Up / down (W / S) picks a row. Left / right (A / D, D-pad) changes it, and in Bike and Fits, Enter (A) opens the rack: every variant of what is on that row, turning slowly. Enter (A) there puts it on or buys it, Esc (B) leaves things as they were. V (Y) on Bike, Rider and Fits opens the whole thing in the middle of the screen, turning at the same speed: the bare bike, the rider pedaling it, or the rider standing around in the outfit; V (Y) or Esc (B) closes it. On Races, left / right crosses to the other column. Enter on a city, or R (Start) anywhere, starts the race. Esc (B) asks whether to go back to the title screen or exit the game.
 
 **Mouse:** everything in the menu can be clicked: sections, rows, arrows, sliders (drag them), and the prompts along the bottom. The first click on a row picks it, the second does what Enter does. On the clothes rack that is look, then wear. The wheel scrolls. Pause and results work too. Any key or button puts the pointer away.
 
 **RESET**, under the parts on BIKE and FITS, goes back to what the game gave you. It asks once. BIKE leaves your clothes alone, and FITS leaves your bike and rider alone.
+
+**Replay:** V or Y on the results screen plays your race again. A race director follows the action, whoever it is about. W/S or up/down changes the view: director, you, the other nine as they lined up, then the cameras on your bike. A/D or left/right jumps ten seconds, R or START starts over, E or RB skips the song, Q or LB hides the text, Esc or B goes back to the results. `scripts/replay.gd` records and directs it, `scripts/shots.gd` has the cameras it shares with the opening film.
 
 **Into a race** from the garage: two sights of the city, then down to the start. Any button skips it. RESTART and RACE AGAIN go straight to the start. `scripts/flyover.gd` has the sights.
 
@@ -61,17 +75,18 @@ A PS1-style messenger race through condensed, near-future cities. Godot 4.8 + Bl
 
 - **The finish:** everybody skids to a stop sideways past the line, each to a spot of their own. Steer as you cross to choose which way you come round.
 - **Draft:** sit close behind the wheel ahead for more speed, for as long as you stay there: within 6 m for 20% on EASY, 3.7 m for 17% on NORMAL, 2.4 m for 14% on HARD. Opponents always get 2 m and 12%.
-- **Gearing:** the 46T climbs steep hills about 8% faster than the 53T, and is about 7% slower on the flat and more than that downhill. The 48T is in between.
+- **Gearing:** 46T for steep hills, 48T for rolling ones, 53T for the flat and the way down. The right pair is worth a few seconds a race, never the whole race. Rivals feel it as much as you do. The numbers are `GEAR` in `scripts/game.gd`.
 - **Nutrition bars:** start with 3 on Easy, 1 on Normal, 0 on Hard. Taking a rider down with the U-lock earns one, up to 3. They work best when you are losing: 20% more speed for 4 s in the lead, up to 40% for 9 s when far behind. Swinging your lock, powersliding, getting hit by a rival or crashing ends the boost. Shoulder bumps and glancing scrapes do not.
-- **Aero tuck:** hold it for 4.5% more top speed. Steering is 14% slower and grip 12% lower. Skidding, swinging or eating sits you up.
-- **Rivals:** ten riders a race, you included. There is one rival per city (Rainier Shine, Lady Bird, Karl Fogg, Sonoran Dog, Mindy Gap, Raspoutine, Shibuya Later, Rambla On, Aperol Flynn, Arepa Knievel, Tram Stoker, Jakarta Blanche, Chilango Fast, Eiffel Over, Flatbush Gordon, Pole Position). The local always shows up; the other eight are drawn at random. Each has one of the six riders' bodies, a skin tone of their own and hair in its natural color, or dyed: half the field, a new color every race. They take turns swinging at you.
+- **Aero tuck:** hold it for 4.5% more top speed. Steering is 14% slower and grip 12% lower, and close to top speed the turns get wider still. Skidding, swinging or eating sits you up.
+- **Fast corners:** from about 80 to 90% of its own top speed a bike turns wider, fast and nervous ones sooner and more. Leaning hard on the bars there eats into your balance: the bike wobbles, then goes down (never on Easy). A skid turns tight at any speed and costs no balance. The numbers are `SURE`, `WIDE` and `LOAD` in `scripts/bike.gd`.
+- **Rivals:** ten riders a race, you included. There is one rival per city (Rainier Shine, Lady Bird, Karl Fogg, Sonoran Dawg, Mindy Gap, Raspoutine, Shibuya Later, Rambla On, Aperol Flynn, Eva Knievel, Tram Stoker, Monas Lisa, Chilango Fast, Eiffel Over, Flatbush Gordon, Pole Position, Lisbon Voyage, Steel The Show, Hill Repeater, Seoul Survivor, Victoria Pique, Val Paradizzy, Will Shire, Nero Brakes). The local always shows up; the other eight are drawn at random. Each has one of the seven riders' bodies, a skin tone of their own and hair in its natural color, or dyed: half the field, a new color every race. They take turns swinging at you.
 - **The pack:** rivals behind you gain speed in a straight line with distance, from nothing at 6 m to a cap at 90 m (10 / 16 / 19% on Easy / Normal / Hard). Rivals far ahead ease off a little. Rivals more than 35 m behind also crash less and get up faster (`LUCK` in `scripts/rival.gd`). Tune it with `chase` and `band` in `DIFFICULTY` (`scripts/game.gd`).
 - **Hills:** climbs slow you down. Descents let you spin up to 14% past your normal top speed.
 - **Traffic:** every car is faster than you, both ways. Most drivers overtake. The ones leaning on the horn will not stop, so look back and move.
 - **Pedestrians:** 40 / 60 / 80 of them on the sidewalks around you on Easy / Normal / Hard. Two in three walk with their head in a phone and notice you less. Hit one squarely and you both go down, boost and all. Clip a shoulder and you lose about a quarter of your speed but keep the boost. Below about 10 mph you just bump them. Some jump clear, more often if they can see you coming; NANA rarely does. A dash along the sidewalk can work, a whole street of it will not.
 - **Car-free streets:** La Rambla, Central Park, the Galleria, Hosier Lane, Madero, Stare Miasto and the malls of Austin and Tucson have no cars but are full of people, curb to curb. They leave a gap that winds down the street, 4 / 3.4 / 2.8 m wide on Easy / Normal / Hard. A few stand in it anyway. Near a start or a finish the street is open.
 
-These are the defaults. Remap them in the game under **Options > Controls** in the main menu; choices are saved with your bike.
+These are the defaults. Remap them in the game under **Options > Controls** in the main menu; choices are the same for every save slot.
 
 **Rebuild assets:** `tools/build_assets.sh` (needs Blender). Hand edits to `assets/blend/*.blend` are overwritten by this. To keep one, export it to `assets/models/*.glb` yourself and stop running the script for it. Material names (`denim`, `noise#ff0000`) map to `assets/textures/` through `scripts/psx.gd`.
 
@@ -81,7 +96,7 @@ These are the defaults. Remap them in the game under **Options > Controls** in t
 
 **Mac build:** `tools/build_mac.sh` makes a zipped app in `build/mac/` (Apple Silicon, macOS 13 or later). Needs a Mac and the same export templates. It is signed but not notarized: a Mac that downloaded it refuses the first time, until you allow it under System Settings > Privacy & Security > Open Anyway.
 
-**Record a video:** `tools/record.sh film`, `tools/record.sh demo tokyo` (any city), `tools/record.sh attract` (two intros, two demos, the titles between) or `tools/record.sh flyovers` (the way into every city, to hear the announcer) puts a 1080p60 MP4 with sound in `build/videos/`. Add `small` for half the file size. A game window opens while it records and closes by itself. You can cover or minimise it, just do not close it. Needs Blender, which does the MP4. `attract` uses about 5 GB of disk while it works.
+**Record a video:** `tools/record.sh film`, `tools/record.sh demo tokyo` (any city), `tools/record.sh attract` (two intros, two demos, the titles between), `tools/record.sh flyovers` (the way into every city, to hear the announcer), `tools/record.sh teaser` (the six riders) or `tools/record.sh trailer` (four cities by drone, the riders, the money and the races, cut to one song) puts a 1080p60 MP4 with sound in `build/videos/`. Add `small` for half the file size. A game window opens while it records and closes by itself. You can cover or minimise it, just do not close it. Needs Blender, which does the MP4. `attract` uses about 5 GB of disk while it works.
 
 **Test:** `tests/run.sh` (a couple of minutes, headless). Every screen with a prompt on it: `prompts`, with `--pad` for the controller's buttons. Clothes, front and back, one sheet each: `wardrobe`, `wardrobe bag` or `wardrobe headwear racer` in `tests/shots.tscn`. Flicker checks: `tests/flicker.py`. Screenshots: `tests/shots.tscn` with `tour_tokyo`, `ride_tokyo`, `zoo_tokyo` (any city), or `look_tokyo x,z,x,z` to stand somewhere and look somewhere else. Frame times: `legs tokyo` (every street), `drive tokyo` (55 s of a race), and `census` to count what a city makes the renderer draw.
 
@@ -97,8 +112,12 @@ These are the defaults. Remap them in the game under **Options > Controls** in t
 | What hills do to each gear, nutrition bar boost | constants at the top of `scripts/bike.gd`, `GEAR` in `scripts/game.gd` |
 | Top speed, acceleration | `setup()` in `scripts/bike.gd` |
 | Blood: how much, how big, how long it stays | `scripts/blood.gd` |
-| Songs | 1 to 8: `tools/make_audio.py`. 9 to 20: `tools/make_songs.py`, played by `tools/band.py` (name songs to render only those). List in `SONGS` in `scripts/game.gd` |
+| Songs | 1 to 8: `tools/make_audio.py`. 9 to 20, and `slots` for the save screen: `tools/make_songs.py`, played by `tools/band.py` (name songs to render only those). List in `SONGS` in `scripts/game.gd` |
 | Controller button pictures | `tools/pads_tex.py`, in text as `{A}`, `{LB}`, `{D-PAD UP}` (`buttons()` in `scripts/pixel_ui.gd`) |
+| Prices and payouts | `scripts/shop.gd`. Every race and purchase is noted in the save, with the date |
+| Test shortcuts: M is $1,000 in the garage, T and Y fill an empty save slot | `tests/stock.gd`. Exported builds do not have them |
+| Save slots: what is kept, starting money | `scripts/save.gd` (screen: `_slots` in `scripts/menu.gd`). Lifetime stats: `_count` in `scripts/race.gd`. Items are saved by the key in `PARTS`, so never change a key once a version is out |
+| Free starting outfit | the first item of each kind in `PARTS`, or `FREE`, in `scripts/game.gd` |
 | Voice lines, voices | `assets/voice/lines.json`, `VOICES` in `tools/make_voices.py` |
 | When people speak | `scripts/voices.gd` |
 | Default controls | `ACTIONS` in `scripts/game.gd` |

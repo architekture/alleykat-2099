@@ -20,6 +20,7 @@ var bars := "chop"
 var frame: Node3D
 var fork: Node3D
 var steer_node: Node3D
+var handlebar: Node3D
 var wheel_f: Node3D
 var wheel_r: Node3D
 var crank: Node3D
@@ -42,7 +43,8 @@ func setup(build: Dictionary) -> void:
 	add_child(steer_node)
 	fork = Psx.part("bike", "Fork_" + key)
 	steer_node.add_child(fork)
-	steer_node.add_child(Psx.part("bike", "Bars_" + bars))
+	handlebar = Psx.part("bike", "Bars_" + bars)
+	steer_node.add_child(handlebar)
 	var rims: String = "Wheel_" + Game.option("RIMS", build)[1]
 	var tire: Array = TIRES[Game.option("TIRES", build)[1]]
 	wheel_f = Psx.part("bike", rims, {"tread#202022": tire[0], "sidewall#202022": tire[1]})
@@ -60,6 +62,11 @@ func setup(build: Dictionary) -> void:
 		add_child(p)
 		pedals.append(p)
 	pose(0.0, 0.0)
+
+
+## Whatever moves on it, for Weld.
+func bones() -> Array[Node3D]:
+	return [steer_node, wheel_f, wheel_r, crank, pedals[0], pedals[1]]
 
 
 func roll(distance: float, locked: bool) -> void:

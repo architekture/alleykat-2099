@@ -2,6 +2,7 @@ class_name LevelMilan
 ## Milan at aperitivo time: Porta Nuova, straight through the Galleria, the Duomo, the castle, the Arch of Peace, and along the canal.
 
 const NAME := "MILAN"
+const FOLK := {"EXECUTIVE": 5, "SHOPPER": 3, "JOGGER": 3, "COWBOY": 0, "STARTUP GUY": 1}
 const PLACE := "MILAN, IT"
 const FACTS := "3.0 KM, FLAT, TRAM TRACKS"
 const FLAVOR := ["EVERYONE HERE IS BETTER", "DRESSED THAN YOU. RIDE", "THROUGH THE GALLERIA AND", "LAST ONE BUYS THE SPRITZ."]
@@ -12,7 +13,7 @@ const LIT := 2000.0
 const PAVE := "ashlar"
 const ROADS := {"VIA DANTE": "road_tram", "PIAZZA DEL DUOMO": "road_tram", "CORSO SEMPIONE": "road_tram", "GIOIA": "road_tram", "MALL": "cobble"}
 const TREES := ["Oak", "Oak", "Scooter"]
-const BUS := {"ad_0": "ad_14", "ad_1": "ad_15"}
+const BUS := {"ad_0": "ad_14"}
 const CARS := {"Bus": "Tram"}
 const ART := {
 	"upper": {"centro": ["f_palazzo", "f_milano", "f_palazzo"], "brera": ["f_milano", "f_ringhiera", "f_milano"], "navigli": ["f_ringhiera", "f_milano", "f_ringhiera"], "porta": ["f_glass", "f_palazzo", "f_office", "f_glass2"]},
@@ -20,7 +21,8 @@ const ART := {
 	"floors": {"centro": [3, 5], "brera": [2, 4], "navigli": [2, 3], "porta": [5, 11]},
 	"tint": {"f_milano": ["ffffff", "ffe0b0", "f0c8b0", "fff0d0", "e8d0c0"], "f_ringhiera": ["ffffff", "ffd8a0", "f0c0b0", "e8d8b0"]},
 	"roof": "tileroof",
-	"signs": [54, 59], "ads": [14, 15], "murals": [24, 26], "neon": ["navigli", "brera"], "painted": ["navigli"], "towers": 80.0}
+	"signs": [54, 59], "ads": [14, 15], "murals": [24, 26], "neon": ["navigli", "brera"], "painted": ["navigli"], "towers": 80.0, "grime": 0.07, "boards": ["porta", "centro"],
+	"paint": {"navigli": [0.18, 0.34, 0.12, 0.05, 0.0], "brera": [0.08, 0.18, 0.0, 0.05, 0.0], "centro": [0.02, 0.06, 0.0, 0.06, 0.0], "porta": [0.0, 0.1, 0.0, 0.1, 0.18]}}
 
 const NS := [["CORSO SEMPIONE", -430.0, -430.0, 300.0, 8.0], ["VIA DANTE", -260.0, -430.0, 300.0, 8.0], ["VIA MANZONI", -80.0, -430.0, 300.0, 8.0],
 	["MALL", 110.0, -430.0, 300.0, 7.0], ["CORSO VENEZIA", 300.0, -430.0, 300.0, 8.0]]

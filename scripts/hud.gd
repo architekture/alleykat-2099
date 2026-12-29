@@ -11,11 +11,15 @@ var ui: Panel_
 
 
 class Panel_ extends PixelUI:
+	const HITS := [0.08, 0.24]      # the two chords in paid.wav,
+	const COUNT := 0.6              # and how long count.wav rattles before it locks: both from tools/make_money.py
+	const LOST := 0.25              # seconds the wrong way before it says so
 	var hud: Hud
 	var msg := ""
 	var msg_t := 0.0
 	var msg_col := PixelUI.INK
 	var hurt := 0.0
+	var prize: GearView             # what you won, turning
 	var _right_at := 0.0            # last time you were heading the right way
 
 	func _process(dt: float) -> void:
@@ -26,7 +30,7 @@ class Panel_ extends PixelUI:
 	func _draw() -> void:
 		fresh()
 		_page()
-		if hud.paused or hud.race.over and hud.race.mode == Race.PLAY: pointer()
+		if hud.paused or hud.race.watching() or hud.race.over and hud.race.mode == Race.PLAY: pointer()
 
 	func _page() -> void:
 		var r := hud.race
@@ -36,12 +40,16 @@ class Panel_ extends PixelUI:
 		if r.fly:
 			_way_in(r.fly, W, H)
 			return
+		if r.watching():
+			_replay(r.tape, W, H)
+			return
 		if r.rush > 0.02 and not r.over: _speed_lines(r.rush, Color("ffd890") if p.fuel > 0.0 else Color("d8f4ff"), W, H)
 		if hurt > 0.0: draw_rect(Rect2(0, 0, W, H), Color(0.9, 0.1, 0.1, hurt * 0.25))
 		if r.over:
 			if r.over_time > r.results_at(): _results(r, W, H)
-			_captions(W, H - 24)
-			if r.over_time <= r.results_at(): txt("BIKE TOTALED" if p.place == 0 else "FINISH!", W / 2, H * (0.36 if p.place == 0 else 0.10), PixelUI.HOT if p.place == 0 else PixelUI.YEL, 4, 1)
+			elif r.over_time > r.prize_at(): _trophy(r, r.over_time - r.prize_at(), W, H)
+			_captions(W if r.over_time <= r.prize_at() else (W * 1.5 if p.stop_turn > 0.0 else W * 0.5), H - 24)      # with a trophy or the results up: in the other half
+			if r.over_time <= r.prize_at(): txt("BIKE TOTALED" if p.place == 0 else "FINISH!", W / 2, H * (0.36 if p.place == 0 else 0.10), PixelUI.HOT if p.place == 0 else PixelUI.YEL, 4, 1)
 			return
 		# standing and clock
 		var order := r.standings()
@@ -65,8 +73,8 @@ class Panel_ extends PixelUI:
 			if turn < CityMap.FINISH:
 				var bend := CityMap.leg_dir(turn).angle_to(CityMap.leg_dir(turn + 1))
 				var left := bend < 0.0
-				s = ("ONTO " if absf(bend) < 1.0 else ("LEFT ON " if left else "RIGHT ON ")) + CityMap.LEG_NAMES[turn]
-				if absf(bend) > 1.0 and d < 110.0 and int(r.time * 5.0) % 2 == 0:
+				s = ("STRAIGHT ONTO " if CityMap.turn(turn) == 0 else ("BEAR " if absf(bend) < 1.0 else "") + ("LEFT ON " if left else "RIGHT ON ")) + CityMap.LEG_NAMES[turn]
+				if CityMap.turn(turn) != 0 and d < 110.0 and int(r.time * 5.0) % 2 == 0:
 					var cx := W / 2 + (-74 if left else 74)
 					for k in 3:
 						var x := cx + (-12 if left else 12) * k
@@ -75,7 +83,7 @@ class Panel_ extends PixelUI:
 			txt(s, W / 2, 8, PixelUI.INK, 1, 1)
 			txt("%d M" % int(d), W / 2, 19, PixelUI.CYAN, 1, 1)
 			if not (p.state == Bike.S.RIDE and p.speed() > 3.0 and CityMap.wrong_way(p.pos, p.vel, p.gate)): _right_at = r.time
-			if r.time - _right_at > 0.5 and int(r.time * 3.0) % 2 == 0:
+			if r.time - _right_at > LOST and int((r.time - _right_at - LOST) * 3.0) % 2 == 0:
 				txt("WRONG WAY", W / 2, 60, PixelUI.HOT, 3, 1)
 		_map(r, p, W, H)
 		# bike condition + speed
@@ -92,26 +100,25 @@ class Panel_ extends PixelUI:
 				draw_rect(Rect2(35 + i * 13, H - 42, 11, 7), Color(0.03, 0.01, 0.06, 0.9))
 				draw_rect(Rect2(36 + i * 13, H - 41, 9, 5), Color("8a3ae0") if have else Color(0.2, 0.14, 0.28))
 				if have: draw_rect(Rect2(39 + i * 13, H - 41, 3, 5), PixelUI.YEL)
-			if p.bars > 0 and p.state == Bike.S.RIDE and r.off_lead(p) > 60.0 and fmod(r.time, 0.8) < 0.5: txt("%s TO EAT" % Game.label("eat"), 38 + Bike.MAX_BARS * 13, H - 42, PixelUI.YEL)
-		if p.balance < 99.0:
+			if p.bars > 0 and p.state == Bike.S.RIDE and r.off_lead(p) > 60.0 and fmod(r.time, 0.8) < 0.5: txt("%s TO EAT" % Game.label("eat"), 38 + Bike.MAX_BARS * 13, H - 42, PixelUI.YEL, 1, 0, "accent")
+		if p.steady() < 99.0:
 			txt("BALANCE", 112, H - 26, PixelUI.DIM)
-			meter(Rect2(112, H - 13, 42, 4), p.balance / 100.0, PixelUI.HOT)
+			meter(Rect2(112, H - 13, 42, 4), p.steady() / 100.0, PixelUI.HOT)
 		var mph := str(int(p.speed() * 2.237))
-		txt(mph, W - 32, H - 34, PixelUI.CYAN if p.boost > 0.0 or p.draft > 0.3 else (Color("ffb03a") if p.fuel > 0.0 else PixelUI.INK), 4, 2)
-		txt("MPH", W - 8, H - 15, PixelUI.DIM, 1, 2)
-		if p.skidding: txt("SKID", W - 8, H - 27, PixelUI.HOT, 1, 2)
-		if p.drafting: txt("DRAFTING", W - 8, H - 46, PixelUI.CYAN, 1, 2)
-		if p.tuck > 0.5: txt("AERO", W - 8 - (54 if p.drafting else 0), H - 46, PixelUI.YEL, 1, 2)
+		txt(mph, W - 42, H - 42, PixelUI.CYAN if p.boost > 0.0 or p.draft > 0.3 else (Color("ffb03a") if p.fuel > 0.0 else PixelUI.INK), 4, 2)
+		txt("MPH", W - 18, H - 23, PixelUI.DIM, 1, 2)
+		if p.skidding: txt("SKID", W - 18, H - 35, PixelUI.HOT, 1, 2, "accent")
+		if p.drafting: txt("DRAFTING", W - 18, H - 54, PixelUI.CYAN, 1, 2, "accent")
+		if p.tuck > 0.5: txt("AERO", W - 18 - (54 if p.drafting else 0), H - 54, PixelUI.YEL, 1, 2, "accent")
 		if r.countdown > 1.0:
 			txt(str(int(r.countdown)), W / 2, H * 0.30, PixelUI.YEL, 8, 1)
 			txt("%s PEDAL   %s SKID   %s STEER   %s HOP   %s SWING U-LOCK" % [Game.label("throttle"), Game.label("skid"), Game.steer_label(), Game.label("hop"), Game.label("attack")], W / 2, H * 0.62, PixelUI.INK, 1, 1)
 			txt("%s %s AERO TUCK   %s NUTRITION BAR   %s LOOK BACK" % ["PRESS" if Game.aero_toggle else "HOLD", Game.label("aero"), Game.label("eat"), Game.label("look_back")], W / 2, H * 0.62 + 13, PixelUI.CYAN, 1, 1)
 			txt("DRAFT BEHIND RACERS.  KNOCK ONE DOWN TO EARN A NUTRITION BAR", W / 2, H * 0.62 + 26, Color("a8ff48"), 1, 1)
 		elif msg_t > 0.0:
-			var sc := 3 if msg.length() < 18 else 2
-			txt(msg, W / 2, H * 0.27, msg_col, sc, 1)
+			_message(W, H)
 		if p.state in [Bike.S.DOWN, Bike.S.GETUP, Bike.S.RUN, Bike.S.LIFT] and int(r.time * 8.0) % 2 == 0:
-			txt(buttons("MASH {A}!") if Game.has_pad() else "MASH %s!" % Game.label("attack"), W / 2, H * 0.68, PixelUI.YEL, 2, 1)
+			txt(buttons("MASH {A}!") if Game.has_pad() else "MASH %s!" % Game.label("attack"), W / 2, H * 0.68, PixelUI.YEL, 2, 1, "accent")
 		_captions(W, H - 57)
 		if r.age > 0.5 and r.age < 6.5 and r.countdown <= 0.0 and not hud.paused:
 			var w := hud.now_playing.length() * 6 + 14
@@ -126,14 +133,46 @@ class Panel_ extends PixelUI:
 				"DRAFT A RIDER FOR FREE SPEED", "%s: AERO TUCK. FAST, CAN'T TURN" % Game.label("aero"), "%s: LOOK BACK. CARS ARE FASTER" % Game.label("look_back")]
 			txt(tips[int(r.age / 5.0) % tips.size()], 278, H - 14, PixelUI.CYAN, 1, 1)
 		if hud.paused:
-			ask("PAUSED", Hud.PAUSE, hud.row, hud.picked.emit, "{B} RESUME" if Game.has_pad() else "ESC RESUME")
+			ask("PAUSED", Hud.PAUSE, hud.row, hud.picked.emit, "{B} RESUME" if Game.has_pad() else "[ESC] RESUME")
 			txt(hud.now_playing, W / 2, 108, PixelUI.CYAN, 1, 1)
+
+	func _message(W: float, H: float) -> void:
+		var sc := 3 if msg.length() < 18 else 2
+		txt(msg, W / 2, H * 0.27, msg_col, sc, 1, "loud" if sc == 3 else "accent")
+
+	## Your race again: what it said, who is filming whom, and what you can do about it.
+	func _replay(t: Replay, W: float, H: float) -> void:
+		var r := hud.race
+		var pad := Game.has_pad()
+		if t.chasing() and r.rush > 0.02: _speed_lines(r.rush, Color("ffd890") if r.player.fuel > 0.0 else Color("d8f4ff"), W, H)
+		if t.bare:
+			if t.told > 0.0: txt(buttons(("{LB}" if pad else "[Q]") + " BRINGS THE TEXT BACK"), W / 2, H - 14, Color(PixelUI.INK, minf(t.told * 2.0, 1.0)), 1, 1)
+			return
+		if fmod(t.clock, 1.2) < 0.8: draw_circle(Vector2(13, 14), 4.0, PixelUI.HOT)
+		txt("REPLAY", 22, 6, PixelUI.INK, 2)
+		txt(t.camera(), 22, 26, PixelUI.CYAN)
+		txt(PixelUI.clock(r.time), W - 8, 6, PixelUI.INK, 2, 2)
+		if t._with_you():
+			if r.countdown > 1.0: txt(str(int(r.countdown)), W / 2, H * 0.30, PixelUI.YEL, 8, 1)
+			elif msg_t > 0.0: _message(W, H)
+		var star := t.star()
+		txt(str(star[0]), 8, H - 79, PixelUI.YEL, 3)
+		txt(star[1], 16 + width(str(star[0]), 3), H - 71, PixelUI.INK, 2, 0, "accent")
+		_captions(W, H - 40)
+		if t.told > 0.0: txt(hud.now_playing, W - 8, 26, Color(PixelUI.YEL, minf(t.told * 2.0, 1.0)), 1, 2)
+		draw_rect(Rect2(8, H - 24, W - 16, 2), Color(0.2, 0.14, 0.28))
+		draw_rect(Rect2(8, H - 24, (W - 16) * t.at / t.last(), 2), PixelUI.HOT)
+		prompts(_replay_keys(t, pad), H - 14, PixelUI.CYAN)
+
+	func _replay_keys(t: Replay, pad: bool) -> Array:
+		return [["{D-PAD UP/DOWN} CAMERA" if pad else "[W][S] CAMERA", t.watch.bind(t.view + 1)], ["{D-PAD LEFT} BACK" if pad else "[A] BACK", t.leap.bind(-Replay.LEAP)], ["{D-PAD RIGHT} SKIP" if pad else "[D] SKIP", t.leap.bind(Replay.LEAP)],
+			["{START} RESTART" if pad else "[R] RESTART", t.seek.bind(0.0)], ["{RB} SONG" if pad else "[E] SONG", t.skip_song], ["{LB} HIDE TEXT" if pad else "[Q] HIDE TEXT", t.strip], ["{B} RESULTS" if pad else "[ESC] RESULTS", t.leave]]
 
 	## Crushed speech needs subtitles. The street has the line at y, the announcer always the one above it.
 	func _captions(W: float, y: float) -> void:
 		for who in (hud.race.voices.captions if Game.subtitles else {}):
 			var c: Array = hud.race.voices.captions[who]
-			txt(c[0], W / 2, y - (11 if who == "ann" else 0), c[1], 1, 1)
+			txt(c[0], W / 2, y - (11 if who == "ann" else 0), c[1], 1, 1, "accent")
 
 	## Over the flyover: where we are, on a banner that comes in fast and leaves faster.
 	func _way_in(f: Flyover, W: float, H: float) -> void:
@@ -179,6 +218,42 @@ class Panel_ extends PixelUI:
 			var q: Vector2 = pt.call(b.pos)
 			if box.grow(-1).has_point(q): draw_rect(Rect2((q - Vector2.ONE).floor(), Vector2(3, 3)), PixelUI.CYAN if b == p else PixelUI.HOT)
 
+	## Your trophy, spun into view where the results will be: fast at first, then slow enough to read the sticker.
+	func _trophy(r: Race, t: float, W: float, H: float) -> void:
+		if prize == null:
+			prize = GearView.new(Vector2i(400, 460))
+			prize.spin = false
+			prize.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+			add_child(prize)
+			prize.show_trophy(r.trophy(), r.level)
+		prize.turn = PI - 15.0 * exp(-2.3 * t) + 0.5 * (t - 2.3)
+		spot(Rect2(0, 0, W, H), r.seen_it, false)
+		var X := 124.0 if r.player.stop_turn > 0.0 else W - 124.0
+		var in_ := smoothstep(0.0, 0.18, t)
+		var hit := maxf(t - 0.40, 0.0)                         # the third chord in trophy.wav
+		var jolt := exp(-hit * 7.0) if t > 0.40 else 0.0
+		draw_rect(Rect2(X - 124.0 * in_, 0, 248 * in_, H), Color(0.03, 0.01, 0.06, 0.62))
+		var mid := Vector2(X, 141)
+		var ray: Color = Trophy.METAL[r.trophy()]
+		var long := 118.0 * smoothstep(0.0, 0.15, hit) + 14.0 * jolt
+		if long > 1.0:
+			for k in 12:
+				var a := TAU * k / 12.0 + t * 0.35
+				draw_colored_polygon(PackedVector2Array([mid, mid + Vector2.from_angle(a) * long, mid + Vector2.from_angle(a + TAU / 24.0) * long]), Color(ray, 0.20 + 0.45 * jolt))
+		var s := (1.0 - pow(1.0 - in_, 3.0)) * (1.0 + 0.16 * jolt)
+		draw_texture_rect(prize.get_texture(), Rect2(mid - Vector2(100, 115) * s, Vector2(200, 230) * s), false)
+		for k in 5:                                            # glints, one after the other
+			var g := fmod(t * 1.3 + k * 0.37, 1.0)
+			var big_ := 7.0 * sin(g * PI) * in_ if g < 0.5 else 0.0
+			var at := mid + Vector2([-34, 26, 6, -20, 38][k], [-62, -84, -24, 46, 20][k])
+			for d in [Vector2(big_, 0), Vector2(0, big_)]:
+				var w: Vector2 = Vector2(d.y, d.x) * 0.16
+				if big_ > 1.0: draw_colored_polygon(PackedVector2Array([at - d, at - w, at + d, at + w]), Color.WHITE)
+		if t > 0.40:
+			big(["1ST PLACE", "2ND PLACE", "3RD PLACE"][r.trophy() - 1], Vector2(X, 22), 4.0 + 1.6 * jolt, PixelUI.YEL.lerp(Color.WHITE, jolt), 1, "loud", -0.04)
+			txt(Trophy.says(r.level), X, 239, PixelUI.INK, 1, 1, "accent")
+		if t > 0.9: prompts([["{A} TAKE IT" if Game.has_pad() else "[ENTER] TAKE IT", r.seen_it]], 255, PixelUI.CYAN if fmod(t, 1.1) < 0.8 else PixelUI.DIM, X)
+
 	## Down one side, so you and the finish line stay in view on the other (Race._camera).
 	func _results(r: Race, W: float, H: float) -> void:
 		var X := 124.0 if r.player.stop_turn > 0.0 else W - 124.0
@@ -201,8 +276,37 @@ class Panel_ extends PixelUI:
 		if r.mode == Race.DEMO:
 			txt("PRESS ANY BUTTON", X, 204, PixelUI.YEL if fmod(r.over_time, 0.8) < 0.5 else PixelUI.DIM, 1, 1)
 			return
+		if Save.slot > 0:                                      # what it paid, and your money counting up to it
+			if r.purse > 0: _payday(r.purse, r.over_time - r.results_at() - Race.PAID, X)
+			else:
+				txt("ONLY THE TOP THREE GET PAID.", X, 224, PixelUI.DIM, 1, 1)
+				txt("YOU HAVE " + Shop.cash(Save.mine.money), X, 238, PixelUI.CYAN, 1, 1)
 		var pad := Game.has_pad()
-		prompts([["{A} RACE AGAIN" if pad else "ENTER RACE AGAIN", r.done.emit.bind("retry")], ["{B} GARAGE" if pad else "ESC GARAGE", r.done.emit.bind("garage")]], 204, PixelUI.CYAN, X)
+		prompts([["{A} RACE AGAIN" if pad else "[ENTER] RACE AGAIN", r.done.emit.bind("retry")], ["{B} GARAGE" if pad else "[ESC] GARAGE", r.done.emit.bind("garage")]], 204, PixelUI.CYAN, X)
+		if r.tape.watchable(): prompts([["{Y} WATCH REPLAY" if pad else "[V] WATCH REPLAY", r.tape.start]], 215, PixelUI.YEL, X)
+
+	## The purse lands on two chords and swells once. Then it steps aside, and your total counts up to it. t: since the sound started.
+	func _payday(won: int, t: float, X: float) -> void:
+		var roll := Race.COUNTS - Race.PAID
+		var aside := smoothstep(roll - 0.22, roll - 0.02, t)
+		if aside > 0.0:
+			var over := clampf((t - roll) / COUNT, 0.0, 1.0)
+			var lock := exp(-(t - roll - COUNT) * 9.0) if over == 1.0 else 0.0
+			big(Shop.cash(Save.mine.money - won + int(won * over)), Vector2(X + 100, 240), 3.0 + 0.7 * lock, Color(PixelUI.CYAN.lerp(PixelUI.INK, lock), aside), 2)
+		if t < HITS[0]: return
+		var hit: float = HITS[int(t >= HITS[1])]
+		var jolt := exp(-(t - hit) * 18.0)
+		var size_ := 4.2 + 2.0 * jolt
+		if hit == HITS[1]:
+			size_ = 4.9 + 2.0 * jolt + 0.5 * maxf(sin(clampf((t - hit - 0.18) / 0.36, 0.0, 1.0) * PI), 0.0)
+			var burst := PackedVector2Array()
+			var wide := (1.0 - exp(-(t - hit) * 20.0)) * (1.0 - aside)
+			var beat := int(t * 9.0)                               # redrawn by a nervous hand nine times a second
+			for k in 28: burst.append(Vector2(X, 243) + Vector2(98, 25).lerp(Vector2(76, 19), float(k % 2)) * wide * (1.0 + 0.07 * sin(k * 7.3 + beat * 2.1)) * Vector2.from_angle(TAU * (k + 0.3 * sin(beat * 1.7)) / 28))
+			if wide > 0.3: draw_colored_polygon(burst, PixelUI.HOT)
+		var at := Vector2(X, 243).lerp(Vector2(X - 100 + big_width("+" + Shop.cash(won), 3.0) / 2, 240), aside)
+		at += Vector2(sin(t * 91.0), cos(t * 77.0)) * 3.0 * jolt
+		big("+" + Shop.cash(won), at, lerpf(size_, 3.0, aside), PixelUI.YEL.lerp(Color.WHITE, jolt), 1, "loud", -0.06 * (1.0 - aside))
 
 
 func _init() -> void:
@@ -218,6 +322,7 @@ func _ready() -> void:
 
 
 func flash(s: String, t: float, col := PixelUI.YEL) -> void:
+	if race.tape: race.tape.note("flash", [s, t, col])
 	ui.msg = s
 	ui.msg_t = t
 	ui.msg_col = col

@@ -3,19 +3,23 @@ class_name LevelSf
 ## the winding road through the Presidio, and across the Golden Gate Bridge into the fog.
 
 const NAME := "SAN FRANCISCO"
+const FOLK := {"STARTUP GUY": 5, "JOGGER": 3, "PUNK": 3, "COWBOY": 0}
 const PLACE := "SAN FRANCISCO, CA"
 const FACTS := "3.3 KM, HILLS UP TO 24%"
+const TERRAIN := "HILLY"
 const FLAVOR := ["EVERY HILL IS PERSONAL. THE", "FOG HAS A NAME. THE CARS", "DRIVE THEMSELVES, BADLY.", "FINISH ON THE GOLDEN GATE."]
 const LATLON := Vector2(37.77, -122.42)      # where the star goes on the menu globe
 const MOOD := 2
 const VIEW := 520.0
 const TREES := ["Oak", "Oak", "Palm"]
+const WEDGE := true
 const BUS := {"bus_side": "bus_side_sf", "bus_front": "bus_front_sf"}
 const ART := {
 	"upper": {"downtown": ["f_ribbon", "f_office", "f_glass", "f_brick", "f_glass2"], "soma": ["f_brick", "f_office", "f_ribbon"], "castro": ["f_vict", "f_vict", "f_stucco"], "vict": ["f_vict"], "marina": ["f_stucco", "f_stucco", "f_vict"]},
 	"shop": {"downtown": ["s_lobby", "s_sf6", "s_sf4", "s_lobby"], "soma": ["s_sf3", "s_sf5", "s_sf6", "s_sf4"], "castro": ["s_sf1", "s_sf2", "s_sf3", "s_sf1"], "vict": ["s_vict"], "marina": ["s_vict", "s_vict", "s_sf5"]},
 	"floors": {"downtown": [3, 10], "soma": [1, 4], "castro": [1, 2], "vict": [2, 2], "marina": [1, 2]},
-	"signs": [18, 23], "murals": [6, 8], "neon": ["castro", "soma"], "painted": ["soma", "castro"], "towers": 110.0,
+	"signs": [18, 23], "murals": [6, 8], "neon": ["castro", "soma"], "painted": ["soma", "castro"], "towers": 110.0, "grime": 0.09,
+	"paint": {"soma": [0.24, 0.4, 0.22, 0.1, 0.28], "castro": [0.1, 0.22, 0.0, 0.05, 0.0], "downtown": [0.05, 0.14, 0.0, 0.1, 0.24]},
 	"pride": Vector2(-300, 150)}           # the crossing with rainbow crosswalks
 
 const NS := [["DIVISADERO", -480.0, -450.0, 150.0, 8.0], ["CASTRO", -300.0, -450.0, 150.0, 8.0], ["VAN NESS", -80.0, -450.0, 150.0, 8.0],

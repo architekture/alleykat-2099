@@ -114,25 +114,19 @@ def austin():
     tee("shirt_austin", "#b4643a", 302, front)
 
 def barcelona():
-    C = ("#e0503c", "#f0b83c", "#3a9ad0", "#4cae6a", "#f4ead0", "#e8804a", "#2c5a9a")
+    C = ("#e0503c", "#f0b83c", "#3a9ad0", "#4cae6a", "#f4ead0", "#e8804a", "#2c5a9a"); D = "#2a2438"
     def front(t):
-        m = np.zeros((t.h, t.w), bool); keep = t.a.copy()                         # lizard seen from above, in broken tiles
-        def limb(pts, r0, r1):
-            n = 0; L = sum(np.hypot(c - a, d - b) for (a, b), (c, d) in zip(pts, pts[1:]))
-            for (a, b), (c, d) in zip(pts, pts[1:]):
-                q = np.hypot(c - a, d - b)
-                for k in np.linspace(0, 1, 14): e = r0 + (r1 - r0) * (n + q * k) / L; m[blob(t, a + (c - a) * k, b + (d - b) * k, e, e, C[0])] = True
-                n += q
-        limb([(118, 54), (106, 55), (97, 52), (91, 45), (92, 37), (99, 34), (103, 39)], 7, 1.6); m |= blob(t, 129, 53, 18, 9.5, C[0]); limb([(142, 53), (152, 53)], 6.5, 6.5); m |= blob(t, 159, 53, 11, 8.5, C[0]); m |= blob(t, 167, 53, 6, 5, C[0])
-        for s in (-1, 1):
-            for x, k in ((142, 1), (118, -1)):
-                limb([(x, 53 + s * 6), (x - k * 2, 53 + s * 16), (x + k * 7, 53 + s * 22)], 3.6, 2.6)
-                for a in (-.7, 0, .7): limb([(x + k * 7, 53 + s * 22), (x + k * (7 + 7 * np.cos(a)), 53 + s * 22 + 7 * np.sin(a))], 1.5, 1.5)
-        r = np.random.default_rng(9); p = r.uniform([80, 15], [184, 90], (190, 2)); yy, xx = np.mgrid[0:t.h, 0:t.w]; d = np.hypot(xx[..., None] - p[:, 0], yy[..., None] - p[:, 1]); o = np.sort(d, 2)
-        tile = np.array([rgb(C[i % 7]) for i in range(190)])[d.argmin(2)]; tile[o[..., 1] - o[..., 0] < .9] = rgb("#28344a"); t.a = keep; t.a[m, :3] = tile[m]
-        [t.circle(162, 53 + s * 5.5, 2.8, CREAM) and t.circle(163, 53 + s * 5.5, 1.5, INK) for s in (-1, 1)]
-        say(t, "MY WALLET", 128, 13, CREAM); say(t, "LIVES IN", 128, 86, CREAM); say(t, "BARCELONA", 128, 98, CREAM, 1, 2, bold=True)
-    tee("shirt_barca", "#5c86a8", 303, front, lambda t: say(t, "SO DOES", 128, 34, CREAM, 1, 2) and say(t, "MY PHONE", 128, 52, CREAM, 1, 2))
+        yy, xx = np.mgrid[0:t.h, 0:t.w]; r = np.random.default_rng(9); p = r.uniform([84, 8], [172, 92], (150, 2)); d = np.hypot(xx[..., None] - p[:, 0], yy[..., None] - p[:, 1]); o = np.sort(d, 2)      # a disc of broken tiles
+        tile = np.array([rgb(C[i % 7]) for i in range(150)])[d.argmin(2)]; tile[o[..., 1] - o[..., 0] < .9] = rgb("#e8dcc0"); disc = np.hypot(xx - 128, yy - 48) < 37; t.a[disc, :3] = tile[disc]
+        for x, top, w in ((106, 34, 6), (150, 34, 6), (117, 20, 7), (139, 20, 7), (128, 12, 6)):              # the towers: fat below, a long curve to the top, slots all the way up, a cross on the tip
+            for y in range(top, 86):
+                h = w * (1 - (1 - min(1, (y - top + 2) / 52)) ** 2.4); t.rect(int(round(x - h)), y, int(round(2 * h)) + 1, 1, D)
+            [t.rect(x + k, y, 1, 3, "#f0b83c") for y in range(top + 14, 74, 6) for k in ((-2, 2) if y > top + 24 else (0,))]
+            t.rect(x, top - 5, 1, 6, D); t.rect(x - 1, top - 4, 3, 1, D); t.rect(x - 1, top, 3, 3, C[(x + top) % 4])
+        [poly(t, [(x - 6, 86), (x - 5, 76), (x, 69), (x + 5, 76), (x + 6, 86)], c) for x, c in ((114, "#f4ead0"), (142, "#f4ead0"), (128, "#f0b83c"))]; [poly(t, [(x - 3, 86), (x, 75), (x + 3, 86)], D) for x in (114, 142, 128)]
+        t.rect(163, 16, 2, 70, "#d8402c"); t.rect(136, 19, 40, 2, "#d8402c"); t.line(164, 12, 138, 19, "#d8402c"); t.line(164, 12, 175, 19, "#d8402c"); t.rect(171, 21, 5, 4, "#d8402c"); t.line(144, 21, 144, 31, D); t.rect(142, 31, 5, 3, "#f4ead0")      # and the crane that comes with it
+        say(t, "ALMOST DONE", 128, 94, CREAM, 1, 2, bold=True)
+    tee("shirt_barca", "#5c86a8", 303, front, lambda t: say(t, "SINCE", 128, 34, CREAM, 1, 2) and say(t, "1882", 128, 52, CREAM, 2, 2))
 
 EAST = """.....#.....
 ###########

@@ -3,8 +3,11 @@ class_name LevelMontreal
 ## and up the mountain to the cross.
 
 const NAME := "MONTREAL"
+const CLIMATE := "cold"
+const FOLK := {"LINE COOK": 3, "PUNK": 3, "COWBOY": 0}
 const PLACE := "MONTREAL, QC"
 const FACTS := "3.1 KM, CLIMBS 100 M"
+const TERRAIN := "HILLY"
 const FLAVOR := ["TWO SEASONS: WINTER, AND", "CONES. OLD PORT TO THE", "CROSS. YOUR FINGERS ARE", "NOT COMING WITH YOU."]
 const LATLON := Vector2(45.5, -73.57)
 const MOOD := 3
@@ -14,14 +17,15 @@ const LIT := 2000.0
 const LAWN := "snow"
 const PAVE := "pave_snow"
 const TREES := ["BareTree", "BareTree", "Cone"]
-const BUS := {"bus_side": "bus_side_mtl", "bus_front": "bus_front_mtl", "ad_0": "ad_4", "ad_1": "ad_5"}
+const BUS := {"bus_side": "bus_side_mtl", "bus_front": "bus_front_mtl", "ad_0": "ad_4"}
 const ART := {
 	"upper": {"plateau": ["f_triplex", "f_triplex", "f_triplex", "f_greystone"], "downtown": ["f_office", "f_glass", "f_greystone", "f_ribbon"], "oldport": ["f_greystone", "f_greystone", "f_brick"]},
 	"shop": {"plateau": ["s_mtl1", "s_mtl1", "s_mtl1", "s_mtl3", "s_mtl5"], "downtown": ["s_lobby", "s_mtl2", "s_mtl4", "s_mtl6"], "oldport": ["s_mtl5", "s_mtl6", "s_mtl4", "s_mtl2"]},
 	"floors": {"plateau": [2, 2], "downtown": [3, 9], "oldport": [2, 4]},
 	"tint": {"f_triplex": ["ffffff", "e8d0c0", "ffd8b8", "c8c0c8", "f0b8a0"], "f_greystone": ["ffffff", "e8e0d8", "d8dce4"]},
 	"front": {"f_triplex": ["Stairs"]}, "narrow": ["plateau"], "roof": "snow",
-	"signs": [24, 29], "ads": [4, 5], "murals": [9, 11], "neon": ["downtown"], "painted": ["plateau", "downtown"], "towers": 95.0, "edge": "downtown"}
+	"signs": [24, 29], "ads": [4, 5], "murals": [9, 11], "neon": ["downtown"], "painted": ["plateau", "downtown"], "towers": 95.0, "grime": 0.09, "boards": ["oldport"],
+	"paint": {"plateau": [0.0, 0.16, 0.0, 0.0, 0.0], "downtown": [0.14, 0.26, 0.12, 0.1, 0.22], "oldport": [0.05, 0.12, 0.0, 0.05, 0.0]}, "edge": "downtown"}
 
 const NS := [["PARC", -420.0, -450.0, 290.0, 8.0], ["UNIVERSITY", -200.0, -450.0, 290.0, 8.0], ["SAINT-LAURENT", 0.0, -450.0, 290.0, 8.0],
 	["SAINT-DENIS", 200.0, -450.0, 290.0, 8.0], ["BERRI", 400.0, -450.0, 290.0, 8.0]]

@@ -3,6 +3,7 @@ class_name LevelNyc
 ## Central Park, and Broadway down to the big screens of Times Square.
 
 const NAME := "NEW YORK"
+const FOLK := {"DJ": 4, "OFFICE GUY": 3, "FOREMAN": 3, "COWBOY": 1}
 const PLACE := "NEW YORK, NY"
 const FACTS := "2.8 KM, FLAT, ONE BRIDGE"
 const FLAVOR := ["BROOKLYN TO TIMES SQUARE,", "THE LONG WAY, THROUGH THE", "PARK. EVERYONE IS LATE AND", "IT IS YOUR FAULT."]
@@ -12,7 +13,7 @@ const VIEW := 480.0
 const LIT := 2000.0
 const ROADS := {"MALL": "asphalt"}
 const TREES := ["Oak", "HotDogs", "Hydrant", "Steam"]
-const BUS := {"bus_side": "bus_side_nyc", "bus_front": "bus_front_nyc", "ad_0": "ad_26", "ad_1": "ad_27"}
+const BUS := {"bus_side": "bus_side_nyc", "bus_front": "bus_front_nyc", "ad_0": "ad_26"}
 const CARS := {"Robotaxi": "YellowCab", "Sedan": "YellowCab"}
 const ART := {
 	"upper": {"downtown": ["f_setback", "f_glass", "f_limestone", "f_office"], "timessq": ["f_glass2", "f_setback", "f_glass"], "uptown": ["f_limestone", "f_limestone", "f_setback"], "brownstone": ["f_brownstone"], "shops": ["f_tenement", "f_tenement", "f_brownstone"]},
@@ -20,7 +21,8 @@ const ART := {
 	"floors": {"downtown": [6, 14], "timessq": [7, 13], "uptown": [4, 9], "brownstone": [2, 3], "shops": [2, 4]},
 	"tint": {"f_brownstone": ["ffffff", "f0d8c8", "d8b8a8", "ffe8d8"], "f_tenement": ["ffffff", "f0e0d0", "e0c8b8"]},
 	"front": {"f_brownstone": ["Stoop"]}, "bump": {"Stoop": [-1.8, 0.9, 0.95]}, "top": {"f_tenement": ["WaterTower"], "f_setback": ["WaterTower"], "f_limestone": ["WaterTower"]}, "narrow": ["brownstone"],
-	"signs": [90, 95], "ads": [26, 27], "murals": [42, 44], "neon": ["timessq", "shops"], "painted": ["shops"], "towers": 190.0}
+	"signs": [90, 95], "ads": [26, 27], "murals": [42, 44], "neon": ["timessq", "shops"], "painted": ["shops"], "towers": 190.0, "grime": 0.11, "boards": ["uptown"],
+	"paint": {"shops": [0.28, 0.45, 0.22, 0.1, 0.26], "brownstone": [0.0, 0.12, 0.0, 0.0, 0.0], "downtown": [0.1, 0.25, 0.0, 0.12, 0.2], "timessq": [0.08, 0.2, 0.0, 0.1, 0.0], "uptown": [0.0, 0.08, 0.0, 0.06, 0.0]}}
 
 # Manhattan stops at the river and Brooklyn starts on the other side, so the streets are shorter than the grid
 const COLS := [["BROADWAY", -300.0, 0, 0, 8.0], ["SEVENTH", -90.0, 0, 0, 8.0], ["FIFTH", 120.0, 0, 0, 8.0], ["BOWERY", 300.0, 0, 0, 8.0]]

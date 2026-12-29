@@ -3,6 +3,7 @@ class_name LevelCdmx
 ## Roma, Coyoacan, and down to the painted boats of Xochimilco.
 
 const NAME := "MEXICO CITY"
+const FOLK := {"DJ": 4, "LINE COOK": 4, "PUNK": 3, "TACO DAD": 1, "COWBOY": 1}
 const PLACE := "MEXICO CITY, MX"
 const FACTS := "2.8 KM, FLAT, 2240 M UP"
 const FLAVOR := ["22 MILLION PEOPLE ON TOP OF", "A LAKE. THE CITY IS SINKING", "AND YOU ARE NOT HELPING.", "THE GREEN SALSA LIES."]
@@ -12,7 +13,7 @@ const VIEW := 480.0
 const LIT := 2000.0
 const ROADS := {"MALL": "cobble"}
 const TREES := ["Jacaranda", "Puesto", "Jacaranda", "PricklyPear"]
-const BUS := {"bus_side": "bus_side_mex", "bus_front": "bus_front_mex", "ad_0": "ad_22", "ad_1": "ad_23"}
+const BUS := {"bus_side": "bus_side_mex", "bus_front": "bus_front_mex", "ad_0": "ad_22"}
 const CARS := {"Sedan": "Vocho", "Robotaxi": "Taxi", "Van": "Microbus"}
 const ART := {
 	"upper": {"downtown": ["f_espejo", "f_glass", "f_office", "f_porfir"], "centro": ["f_porfir", "f_porfir", "f_vecindad"], "roma": ["f_roma", "f_porfir", "f_roma"], "coyo": ["f_vecindad"]},
@@ -20,7 +21,8 @@ const ART := {
 	"floors": {"downtown": [5, 12], "centro": [2, 4], "roma": [2, 5], "coyo": [1, 2]},
 	"tint": {"f_vecindad": ["ffb84a", "f07858", "58a8d8", "f0a0b8", "78c890", "e85a6a", "f8e090", "b088d8"], "f_roma": ["ffffff", "f0d0c0", "d8e0d0", "f8e0a8"], "f_porfir": ["ffffff", "f0d8c8"]},
 	"top": {"f_vecindad": ["Tinaco"], "f_roma": ["Tinaco"]}, "narrow": ["coyo"],
-	"signs": [78, 83], "ads": [22, 23], "murals": [36, 38], "neon": ["roma"], "painted": ["roma", "coyo", "centro"], "towers": 130.0}
+	"signs": [78, 83], "ads": [22, 23], "murals": [36, 38], "neon": ["roma"], "painted": ["roma", "coyo", "centro"], "towers": 130.0, "grime": 0.1,
+	"paint": {"roma": [0.16, 0.3, 0.12, 0.06, 0.14], "coyo": [0.06, 0.18, 0.0, 0.0, 0.0], "centro": [0.18, 0.28, 0.1, 0.06, 0.12], "downtown": [0.08, 0.18, 0.0, 0.1, 0.22]}}
 
 const NS := [["CHAPULTEPEC", -440.0, -400.0, 280.0, 8.0], ["INSURGENTES", -250.0, -400.0, 280.0, 8.0], ["BUCARELI", -60.0, -400.0, 280.0, 8.0],
 	["EJE CENTRAL", 120.0, -400.0, 280.0, 8.0], ["PINO SUAREZ", 310.0, -400.0, 280.0, 8.0]]
@@ -105,7 +107,7 @@ static func _south(c: City) -> void:
 	for s in [-1.0, 1.0]: c.avenue("Jacaranda", Vector2(-240, -80 + s * 10.2), Vector2(290, -80 + s * 10.2), 23.0, 0.4, 1.0)
 	c.sea(Rect2(-900, 298, 1700, 66), -1.0)                              # the last of the lake
 	c.quay(Vector2(-494, 298), Vector2(432, 298), Vector2.DOWN, "gg_rail#e8842a", "ashlar", -1.2)
-	c._slab(Rect2(-900, 364, 1700, 220), -0.6, "grass", 8.0, 40.0)
+	c._slab(Rect2(-900, 364, 1700, 220), -0.6, "grass", 16.0, 40.0)
 	var k := 0
 	for x in range(-440, 330, 13):                                       # book early for Sundays
 		c.prop("Trajinera%d" % (k % 3), Vector3(x, -1.0, 306.4 if k % 5 else 326.0), [0.04, -0.06, 0.02, 0.1][k % 4] if k % 5 else PI / 2, 0.0, 1.0)

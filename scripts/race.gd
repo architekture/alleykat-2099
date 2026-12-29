@@ -3,10 +3,12 @@ class_name Race extends Node3D
 
 signal done(action: String)
 
-var city := City.new()
+var city: City                # one that is already built, or a new one
 var traffic := Traffic.new()
 var crowd := Crowd.new()
 var truce := 0.0               # seconds until a rival may swing at you again
+const PAID := 0.5              # seconds after the results: the purse lands,
+const COUNTS := 1.5            # and your total starts counting up to it
 const PHOTO := Vector3(0.66, 4.5, 1.6)      # the finish: camera angle off the road ahead of you, metres away, metres to the side to leave half the screen for the results
 const SLOT := 6               # riders in front of you on the grid
 const FILES := [0.48, 0.20, 0.76]      # across the road, as a share of our half: 0 is the centre line, 1 the kerb
@@ -15,12 +17,15 @@ var player: Bike
 var hud: Hud
 var voices := Voices.new(self)
 var blood := Blood.new(self)
+var tape: Replay               # your races only
 var time := 0.0
 var age := 0.0                 # seconds since the wheels started turning on this screen; time may start later in the race
 var countdown := 3.99
 var over := false
 var over_time := 0.0
+var seen_at := INF             # when you had enough of the trophy
 var finished := 0
+var purse := 0                 # what you won
 var autopilot := false
 enum {PLAY, DEMO, FILM}      # DEMO: the computer plays for whoever walks past. FILM: extras and a set; scripts/film.gd holds the camera
 var mode := PLAY
@@ -42,6 +47,7 @@ var _loops := {}
 var _marks := ImmediateMesh.new()
 var _trails := {}             # bike -> strip of rubber: [point, half width] or null for a gap
 var _best := {}
+var stats := {}               # of this race, see _count. Empty once they are saved
 
 
 func _init(p_autopilot := false, flyover := false) -> void:
@@ -55,8 +61,11 @@ func _ready() -> void:
 	CityMap.load_level(level)
 	add_child(Psx.environment(CityMap.level.MOOD))
 	add_child(Psx.sun(CityMap.level.MOOD))
-	add_child(city)
-	city.build()
+	if city: add_child(city)
+	else:
+		city = City.new()
+		add_child(city)
+		city.build()
 	var dyes := Rival.dyes(riders)
 	if mode == PLAY: player = _add_bike("YOU", Game.outfit())
 	else:
@@ -81,6 +90,8 @@ func _ready() -> void:
 	add_child(traffic)
 	traffic.target = rules.traffic
 	traffic.setup(city, player.pos)
+	Weld.finish()
+	if mode == PLAY: Psx.mesh("trophies", "Top_austin")       # off the disk now rather than at the finish
 	if not spot.is_empty(): clear_way()
 	add_child(crowd)
 	crowd.setup(self, rules.crowd)
@@ -114,6 +125,10 @@ func _ready() -> void:
 	_marks.surface_begin(Mesh.PRIMITIVE_TRIANGLES)           # same for the first skid mark: draw a speck now
 	for k in [Vector3.ZERO, Vector3(0, 0, 0.01), Vector3(0.01, 0, 0)]: _marks.surface_add_vertex(player.position + Vector3.UP * 0.04 + k)
 	_marks.surface_end()
+	if mode == PLAY:
+		tape = Replay.new()
+		tape.race = self
+		add_child(tape)
 	if mode == FILM:
 		hud.visible = false
 		voices.hush = true
@@ -209,6 +224,7 @@ func _passing() -> void:
 
 
 func _physics_process(dt: float) -> void:
+	if watching(): return
 	if fly: pass
 	elif countdown > 0.0:
 		var n := int(countdown)
@@ -218,13 +234,20 @@ func _physics_process(dt: float) -> void:
 		if countdown <= 1.0:
 			countdown = 0.0
 			for b in bikes: b.state = Bike.S.RIDE
+			_tick("starts")
 			hud.flash("GO!", 1.0)
 			voices.announce("ann_go", 1)
 	else:
 		age += dt
 		time += dt                        # keeps running after you finish so rivals get real times
+		_ridden(dt)
 	if over:
 		over_time += dt
+		if trophy() > 0 and over_time >= prize_at() + 0.1 and over_time - dt < prize_at() + 0.1: Game.sfx("trophy", -2.0, [1.0, 0.944, 0.891][trophy() - 1])
+		if purse > 0:
+			for cue in [[PAID, "paid", -3.0], [COUNTS, "count", -5.0]]:
+				var at: float = results_at() + cue[0]
+				if over_time >= at and over_time - dt < at: Game.sfx(cue[1], cue[2])
 	truce = maxf(0.0, truce - dt)
 	traffic.focus = player.pos
 	_passing()
@@ -234,17 +257,44 @@ func _physics_process(dt: float) -> void:
 	_skid_marks()
 
 
+## Is this the replay?
+func watching() -> bool:
+	return tape != null and tape.on
+
+
 func _process(dt: float) -> void:
+	if watching():
+		tape.play(dt)
+		_weather()
+		_lamps()
+		return
 	get_tree().physics_interpolation = true              # everybody moves 60 times a second, and many screens draw twice as often
+	RenderingServer.global_shader_parameter_set("between", Engine.get_physics_interpolation_fraction())
 	if mode != FILM: _camera(dt, fly != null)
 	if fly and fly.shoot(dt): land()
-	if sky: sky.position = cam.position - cam.basis.z * (5.0 + player.speed() * (0.9 if CityMap.level.WEATHER == "snow" else 0.35)) + Vector3.UP * (4.5 if CityMap.level.WEATHER == "snow" else 6.0)
-	if mode == PLAY and over and over_time > results_at() + 0.4:
+	_weather()
+	_lamps()
+	if mode == PLAY and over and over_time > prize_at() + 0.4 and over_time < results_at():
+		if Input.is_action_just_pressed("accept") or Input.is_action_just_pressed("back"): seen_it()
+	elif mode == PLAY and over and over_time > results_at() + 0.4:
 		if Input.is_action_just_pressed("accept"): done.emit("retry")
 		elif Input.is_action_just_pressed("back"): done.emit("garage")
+		elif Input.is_action_just_pressed("spin") and tape.watchable(): tape.start()
+
+
+## The three lights over the start count with the numbers, then turn green.
+func _lamps() -> void:
+	Psx.gate().set_shader_parameter("lamps", 0 if fly else 4 - int(countdown) if countdown > 1.0 else 4)
+
+
+## Rain and snow come along with the camera.
+func _weather() -> void:
+	if sky: sky.position = cam.position - cam.basis.z * (5.0 + player.speed() * (0.9 if CityMap.level.WEATHER == "snow" else 0.35)) + Vector3.UP * (4.5 if CityMap.level.WEATHER == "snow" else 6.0)
 
 
 func _on_event(kind: String, data: Dictionary, b: Bike) -> void:
+	if tape: tape.event(kind, data, b)
+	_count(kind, data, b)
 	var dist := b.pos.distance_to(player.pos)
 	var vol := -dist * 0.45
 	blood.on_event(kind, data, b)
@@ -255,7 +305,7 @@ func _on_event(kind: String, data: Dictionary, b: Bike) -> void:
 				shake = 1.0
 				if Game.has_pad() and mode == PLAY: Input.start_joy_vibration(Input.get_connected_joypads()[0], 0.8, 1.0, 0.45)
 				voices.announce("ann_crash" if kind == "crash" else "ann_total", 2 if kind == "crash" else 4)
-				if kind == "crash": hud.flash({"BUS": "FLATTENED BY A BUS!", "CAR": "DOORED!", "U-LOCK": "KNOCKED OFF!", "REAR": "REAR-ENDED! LOOK BACK!", "PED": "SIDEWALKS ARE FOR WALKING!", "TRIP": "HOP OVER IT NEXT TIME!"}.get(data.kind, "WIPEOUT!"), 1.6, Color("ff4a4a"))
+				if kind == "crash": hud.flash({"BUS": "FLATTENED BY A BUS!", "CAR": "DOORED!", "U-LOCK": "KNOCKED OFF!", "REAR": "REAR-ENDED! LOOK BACK!", "PED": "SIDEWALKS ARE FOR WALKING!", "SLIDE": "LOST THE FRONT!", "TRIP": "HOP OVER IT NEXT TIME!"}.get(data.kind, "WIPEOUT!"), 1.6, Color("ff4a4a"))
 			elif b.taken_by == player and not over: _takedown(b)
 			elif kind == "wrecked": hud.flash(b.racer + " IS OUT!", 2.0, Color("ffb03a"))
 			elif data.kind == "U-LOCK" and dist < 12.0: hud.flash(b.racer + " TAKEN DOWN!", 1.8, Color("a8ff48"))
@@ -308,6 +358,47 @@ func _on_event(kind: String, data: Dictionary, b: Bike) -> void:
 				_finish_race()
 
 
+## Lifetime stats: what happens to you between GO and the end of your race.
+##   starts, metres, secs, skidded (metres), top (m/s), swing, hit, struck, hop, boost, eat, bump, person (knocked over or clipped), takedowns, totaled
+##   down      what put you on the ground: {"CAR": times, ...}, by the kind Bike.crash gets
+##   rivals    {name: {"hit", "takedowns": you to them, "struck", "downed": they to you}}
+func _count(kind: String, data: Dictionary, b: Bike) -> void:
+	if b != player:
+		if kind in ["crash", "wrecked"] and b.taken_by == player: _tick("takedowns", b)
+		return
+	match kind:
+		"crash", "wrecked":
+			_tick(data.kind, null, "down")
+			if kind == "wrecked": _tick("totaled")
+			if data.kind == "U-LOCK": _tick("downed", player.taken_by)
+		"struck": _tick("struck", data.by)
+		"hit": _tick("hit", data.victim)
+		"swing", "hop", "boost", "eat", "bump", "person": _tick(kind)
+
+
+func _tick(what: String, rival: Bike = null, group := "") -> void:
+	if mode != PLAY or over: return
+	var to: Dictionary = stats.get_or_add(group, {}) if group else stats
+	to[what] = to.get(what, 0) + 1
+	if rival:
+		var them: Dictionary = stats.get_or_add("rivals", {}).get_or_add(rival.racer, {})
+		them[what] = them.get(what, 0) + 1
+
+
+func _ridden(dt: float) -> void:
+	if mode != PLAY or over or player.state != Bike.S.RIDE: return
+	var v := player.speed()
+	stats.metres = stats.get("metres", 0.0) + v * dt
+	stats.secs = stats.get("secs", 0.0) + dt
+	stats.top = maxf(stats.get("top", 0.0), v)
+	if player.skidding: stats.skidded = stats.get("skidded", 0.0) + v * dt
+
+
+func _exit_tree() -> void:
+	if mode == PLAY: Save.left(stats)
+	stats = {}
+
+
 ## You put them on the ground: that pays one nutrition bar, up to a full pocket.
 func _takedown(b: Bike) -> void:
 	var room := player.bars < Bike.MAX_BARS
@@ -319,9 +410,28 @@ func _takedown(b: Bike) -> void:
 	voices.later(0.5, voices.rider.bind(b, "down", 3))
 
 
-## Seconds from the end of your race to the results: long enough to see the skid.
-func results_at() -> float:
+## Which trophy you won, if any.
+func trophy() -> int:
+	return player.place if mode == PLAY and player.place in [1, 2, 3] else 0
+
+
+## Seconds from the end of your race to the trophy: long enough to see the skid.
+func prize_at() -> float:
 	return 2.8 if player.place > 0 else 1.2
+
+
+## And to the results: with a trophy, whenever you have seen enough of it.
+func results_at() -> float:
+	return seen_at if trophy() > 0 else prize_at()
+
+
+func seen_it() -> void:
+	seen_at = minf(seen_at, over_time)
+
+
+## While you win something the music steps back.
+func paying() -> bool:
+	return trophy() > 0 and over_time > prize_at() - 0.2 and over_time < prize_at() + 2.2 or purse > 0 and over_time > results_at() + PAID - 0.3 and over_time < results_at() + COUNTS + 0.8
 
 
 func _finish_race() -> void:
@@ -329,6 +439,9 @@ func _finish_race() -> void:
 		return
 	over = true
 	if player.place > 0 and mode != FILM: Game.sfx("go", -3.0)
+	if mode == PLAY:
+		purse = Save.raced(player.place, time, stats)
+		stats = {}
 
 
 # ---------------------------------------------------------------- presentation
@@ -373,18 +486,24 @@ func _camera(dt: float, snap := false) -> void:
 
 
 func _audio() -> void:
-	var v := player.speed()
-	var on := player.state in [Bike.S.RIDE, Bike.S.DONE]
-	_loops.skid.volume_db = -9.0 if on and player.skidding else -80.0
+	var b := tape.who if watching() and tape.who else player
+	var v := b.speed()
+	var on := b.state in [Bike.S.RIDE, Bike.S.DONE]
+	_loops.skid.volume_db = -9.0 if on and b.skidding else (lerpf(-28.0, -12.0, b.loose()) if on and b.loose() > 0.02 else -80.0)      # tires complain before they go
 	_loops.skid.pitch_scale = 0.8 + v * 0.02
 	_loops.wind.volume_db = linear_to_db(clampf(v / 18.0, 0.001, 1.0)) - 7.0 + rush * 5.0
 	_loops.wind.pitch_scale = 1.0 + rush * 0.45
-	_loops.chain.volume_db = -16.0 if on and v > 1.0 and not player.skidding else -80.0
+	_loops.chain.volume_db = -16.0 if on and v > 1.0 and not b.skidding else -80.0
 	_loops.chain.pitch_scale = clampf(v / 11.0, 0.3, 2.2)
 
 
 ## Yours all race long; everybody's when they skid across the line.
 func _skid_marks() -> void:
+	if _rub(): _draw_marks()
+
+
+## Puts down rubber. Returns whether there is any to draw.
+func _rub() -> bool:
 	var fresh := false
 	for b in bikes:
 		if b != player and b.state != Bike.S.DONE: continue
@@ -402,8 +521,10 @@ func _skid_marks() -> void:
 		else: continue
 		fresh = true
 		if trail.size() > 700: _trails[b] = trail.slice(100)
-	if not fresh:
-		return
+	return fresh
+
+
+func _draw_marks() -> void:
 	_marks.clear_surfaces()
 	var quads := []
 	for trail in _trails.values():

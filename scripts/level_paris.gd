@@ -3,6 +3,7 @@ class_name LevelParis
 ## back along the quai to finish between the feet of the Eiffel Tower.
 
 const NAME := "PARIS"
+const FOLK := {"EXECUTIVE": 4, "TOURIST": 4, "LINE COOK": 3, "JOGGER": 3, "COWBOY": 0}
 const PLACE := "PARIS, FR"
 const FACTS := "2.7 KM, FLAT, SOME COBBLES"
 const FLAVOR := ["THEY RACE HERE EVERY JULY.", "NOT LIKE THIS. FINISH UNDER", "THE BIG IRON ONE. EVERYONE", "IS ON STRIKE EXCEPT YOU."]
@@ -12,7 +13,7 @@ const VIEW := 480.0
 const LIT := 2000.0
 const ROADS := {"CHAMPS ELYSEES": "cobble", "RIVOLI": "cobble"}
 const TREES := ["Oak", "Terrasse", "Morris", "Oak"]
-const BUS := {"bus_side": "bus_side_par", "bus_front": "bus_front_par", "ad_0": "ad_24", "ad_1": "ad_25"}
+const BUS := {"bus_side": "bus_side_par", "bus_front": "bus_front_par", "ad_0": "ad_24"}
 const CARS := {"Robotaxi": "Deuche"}
 const ART := {
 	"upper": {"luxe": ["f_haussmann"], "faubourg": ["f_haussmann", "f_faubourg", "f_brique", "f_faubourg"]},
@@ -20,7 +21,8 @@ const ART := {
 	"floors": {"luxe": [4, 5], "faubourg": [3, 5]},
 	"tint": {"f_haussmann": ["ffffff", "f8f0e0", "f0ecec"], "f_faubourg": ["ffffff", "f8e8d0", "e8e8f0"]},
 	"attic": {"f_haussmann": "attic", "f_faubourg": "attic", "f_brique": "attic"}, "top": {"f_haussmann": ["Chimneys"], "f_faubourg": ["Chimneys"], "f_brique": ["Chimneys"]},
-	"signs": [84, 89], "ads": [24, 25], "murals": [39, 41], "neon": [], "painted": ["faubourg"], "towers": 60.0}
+	"signs": [84, 89], "ads": [24, 25], "murals": [39, 41], "neon": [], "painted": ["faubourg"], "towers": 60.0, "grime": 0.07, "boards": ["faubourg"],
+	"paint": {"faubourg": [0.18, 0.3, 0.1, 0.06, 0.0], "luxe": [0.0, 0.06, 0.0, 0.05, 0.0]}}
 
 const NS := [["GRENELLE", -680.0, -470.0, 320.0, 8.0], ["ETOILE", -380.0, -470.0, 320.0, 8.0], ["CONCORDE", -200.0, -470.0, 320.0, 8.0],
 	["OPERA", -20.0, -470.0, 320.0, 8.0], ["SEBASTOPOL", 150.0, -470.0, 320.0, 8.0], ["BASTILLE", 330.0, -470.0, 320.0, 8.0]]

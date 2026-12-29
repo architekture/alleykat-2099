@@ -1,15 +1,22 @@
 class_name City extends Node3D
 ## Builds a level from its data file (level_*.gd): roads, blocks, filler buildings, props. Seeded, so it is the same every run.
 
+## Paint on walls: which picture, how many of them are on it, its size, where they start, how many to a row, the size of one. See SHEETS in tools/street_art_tex.py
+const SHEET := {"hoard": ["hoard_sheet", 8, Vector2i(256, 344), Vector2i(0, 0), 2, Vector2i(128, 48)], "shutter": ["hoard_sheet", 10, Vector2i(256, 344), Vector2i(0, 192), 3, Vector2i(78, 38)],
+	"throw": ["throw_sheet", 8, Vector2i(288, 296), Vector2i(0, 0), 2, Vector2i(144, 56)], "tag": ["throw_sheet", 14, Vector2i(288, 296), Vector2i(0, 224), 6, Vector2i(48, 24)]}
+const REPEAT := {"gable": 450.0, "mural": 250.0}      # metres before the same picture may turn up again; 150 for what is not here
 const WALK := 4.5
-const CHUNK := 80.0
+const CHUNK := 160.0           # everything of one texture in a square this big is drawn in one go
 var map := CityMap.new()
+var pack := Pack.new()
 var rng := RandomNumberGenerator.new()
 var art: Dictionary
+var hung := {}                  # kind of picture -> [which, where] for every one put up so far
 var _chunks := {}
 var _paved: Array[Rect2] = []      # ground already covered, so nothing is laid underneath it
 var _bridges: Array[Rect2] = []
 var _props := {}
+var _tall := 0.0                # height above sea level of the roof of the building put up last
 var terrain: Callable         # ground height beside the off-grid road
 var _flush_ids := false     # tests/shots.gd: remember which texture each surface uses
 var pave := "sidewalk"      # some cities have their own paving, tarmac and lawns
@@ -17,24 +24,51 @@ var lawn_ := "grass"
 var lamp_ns: ShaderMaterial
 var lamp_ew: ShaderMaterial
 
+const HANGING := ["Blade", "Estendal", "HKNeon", "Scaffold"]      # things on a front that leave the ground floor free
 const TILE := {"f_glass": Vector2(16, 16), "f_glass2": Vector2(16, 16), "f_office": Vector2(14, 14), "f_brick": Vector2(12, 8)}
 
 
-func build() -> void:
+## breathe: called between the pieces, to wait for the next picture when it is time for one. Without it everything is there at once.
+func build(breathe := Callable()) -> void:
 	rng.seed = 2099
 	art = CityMap.level.ART
+	RenderingServer.global_shader_parameter_set("grime", art.get("grime", 0.0))
 	pave = CityMap.opt("PAVE", pave)
 	lawn_ = CityMap.opt("LAWN", lawn_)
 	lamp_ns = Psx.mat("headlight", Color(0.99, 1, 1)).duplicate()
 	lamp_ew = lamp_ns.duplicate()
+	for m in [lamp_ns, lamp_ew]: pack.loose(m)
 	_roads()
 	for b in CityMap.level.BLOCKS:
 		_block(Rect2(b[0], b[2], b[1] - b[0], b[3] - b[2]), b[4], b[5])
+		if breathe: await breathe.call()
 	CityMap.level.dress(self)
+	if breathe: await breathe.call()
 	_mouth()
 	_street_props()
 	_route_markers()
-	_flush()
+	await _flush(breathe)
+
+
+## Draws all of the city once, from high up, behind whatever is in front of it: the graphics driver needs a moment for everything it has never drawn before.
+func rehearse() -> void:
+	var before := get_viewport().get_camera_3d()
+	var ends := {}
+	for n in get_children():
+		if n is GeometryInstance3D:
+			ends[n] = n.visibility_range_end
+			n.visibility_range_end = 0.0
+	var eye := Camera3D.new()
+	eye.position.y = 2500.0
+	eye.rotation.x = -PI / 2
+	eye.fov = 100.0
+	eye.far = 4000.0
+	add_child(eye)
+	eye.make_current()
+	for k in 2: await get_tree().process_frame
+	for n in ends: n.visibility_range_end = ends[n]
+	eye.free()
+	if before: before.make_current()
 
 
 # ---------------------------------------------------------------- mesh batching
@@ -82,52 +116,62 @@ func beam(a: Vector3, b: Vector3, w: float, id: String) -> void:
 		quad(a + k[0], b + k[0], b + k[1], a + k[1], id, Rect2(0, 0, l, 1))
 
 
-func _flush() -> void:
+func _flush(breathe := Callable()) -> void:
 	for key in _chunks:
-		var mesh := ArrayMesh.new()
-		for id in _chunks[key]:
-			var m: Dictionary = _chunks[key][id]
-			var arr := []
-			arr.resize(Mesh.ARRAY_MAX)
-			arr[Mesh.ARRAY_VERTEX] = m.v
-			arr[Mesh.ARRAY_NORMAL] = m.n
-			arr[Mesh.ARRAY_TEX_UV] = m.u
-			arr[Mesh.ARRAY_COLOR] = m.c
-			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-			var mat: Material
-			match id:
-				"@pool": mat = Psx.soft("glow", Color(1.0, 0.62, 0.3, 0.42))
-				"@fog": mat = Psx.soft("glow", Color(0.85, 0.56, 0.54, 0.16))
-				"@lamp_ns": mat = lamp_ns
-				"@lamp_ew": mat = lamp_ew
-				_: mat = Psx.mat(id)
-			mesh.surface_set_material(mesh.get_surface_count() - 1, mat)
-		var mi := MeshInstance3D.new()
-		if _flush_ids: mi.set_meta("ids", _chunks[key].keys())
-		mi.mesh = mesh
-		mi.visibility_range_end = 1500.0 if CityMap.bridge_s < INF and key.x * CHUNK < CityMap.level.RAIL_X else CityMap.level.VIEW
-		add_child(mi)
+		_flush_chunk(key)
+		if breathe: await breathe.call()
 	_chunks.clear()
-	for key in _props:                              # repeated props become multimeshes per chunk
-		var p: Dictionary = _props[key]
-		var src: MeshInstance3D = Psx.part(Psx.model_of(p.name), p.name)
-		var mesh: Mesh = src.mesh.duplicate()
-		for i in mesh.get_surface_count():
-			mesh.surface_set_material(i, src.get_surface_override_material(i))
-		src.free()
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = mesh
-		mm.instance_count = p.xf.size()
-		for i in p.xf.size():
-			mm.set_instance_transform(i, p.xf[i])
-		var mmi := MultiMeshInstance3D.new()
-		mmi.multimesh = mm
-		var tall: float = mesh.get_aabb().size.y * p.xf.map(func(x: Transform3D) -> float: return x.basis.get_scale().y).max()
-		var most: float = 260.0 if CityMap.level.MOOD == 0 else (420.0 if tall < 25.0 else CityMap.level.VIEW)
-		mmi.visibility_range_end = 900.0 if p.name == "MoonTower" else minf(most, 80.0 + tall * 96.0)      # gone once it is two pixels high (the 80 m is half a chunk)
-		add_child(mmi)
+	for key in _props:
+		_flush_props(key)
+		if breathe: await breathe.call()
 	_props.clear()
+	pack.finish()
+
+
+func _flush_chunk(key: Vector2i) -> void:
+	var parts := []
+	for id in _chunks[key]:
+		var m: Dictionary = _chunks[key][id]
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = m.v
+		arr[Mesh.ARRAY_NORMAL] = m.n
+		arr[Mesh.ARRAY_TEX_UV] = m.u
+		arr[Mesh.ARRAY_COLOR] = m.c
+		var mat: Material
+		match id:
+			"@pool": mat = Psx.soft("glow", Color(1.0, 0.62, 0.3, 0.42))
+			"@fog": mat = Psx.soft("glow", Color(0.85, 0.56, 0.54, 0.16))
+			"@lamp_ns": mat = lamp_ns
+			"@lamp_ew": mat = lamp_ew
+			_: mat = Psx.mat(id)
+		parts.append([arr, mat])
+	var mesh := pack.mesh(parts)
+	var mi := MeshInstance3D.new()
+	if _flush_ids: mi.set_meta("ids", _chunks[key].keys())
+	mi.mesh = mesh
+	mi.visibility_range_end = 1500.0 if CityMap.bridge_s < INF and key.x * CHUNK < CityMap.level.RAIL_X else CityMap.level.VIEW + 56.0      # measured from the middle of the piece: its nearest corner may be this much closer than in one of 80 m
+	add_child(mi)
+
+
+## Repeated props become multimeshes, one per chunk.
+func _flush_props(key: String) -> void:
+	var p: Dictionary = _props[key]
+	var src: MeshInstance3D = Psx.part(Psx.model_of(p.name), p.name, {}, {}, true)
+	var mesh := pack.mesh(range(src.mesh.get_surface_count()).map(func(i: int) -> Array: return [src.mesh.surface_get_arrays(i), src.get_surface_override_material(i)]))
+	src.free()
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mesh
+	mm.instance_count = p.xf.size()
+	for i in p.xf.size():
+		mm.set_instance_transform(i, p.xf[i])
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	var tall: float = mesh.get_aabb().size.y * p.xf.map(func(x: Transform3D) -> float: return x.basis.get_scale().y).max()
+	var most: float = 260.0 if CityMap.level.MOOD == 0 else (420.0 if tall < 25.0 else CityMap.level.VIEW)
+	mmi.visibility_range_end = 900.0 if p.name == "MoonTower" else minf(most, 80.0 + tall * 96.0)      # gone once it is two pixels high (the 80 m is half a chunk)
+	add_child(mmi)
 
 
 ## In town, y is height above the (possibly sloping) ground.
@@ -276,7 +320,7 @@ func _block(r: Rect2, zone: String, sides: String) -> void:
 		var paths: Array = CityMap.level.PATHS
 		var step := 6.0 if CityMap.hilly else 16.0
 		_slab_around(r, ([g] if lawn else []) + paths, 0.15, pave, 4.0, step)
-		if lawn: _slab_around(g, paths, 0.15, lawn_, 6.0, step)
+		if lawn: _slab_around(g, paths, 0.15, lawn_, 12.0, step)
 	elif CityMap.hilly:                                    # fine steps where you can see (and ride), coarse ones under the buildings
 		var core := r.grow(-WALK)
 		for k in [Rect2(r.position, Vector2(r.size.x, WALK)), Rect2(r.position.x, core.end.y, r.size.x, WALK), Rect2(r.position.x, core.position.y, WALK, core.size.y), Rect2(core.end.x, core.position.y, WALK, core.size.y)]:
@@ -339,13 +383,17 @@ func _frontage(lot: Rect2, side: String, from: float, to: float, depth: float, z
 		var z := zone
 		var c := r.get_center()
 		if zone == "downtown" and art.floors.has("sixth") and absf(c.y) < 26.0 and c.x > 0: z = "sixth"
-		_building(r, z, side)
+		var ends: Array[Vector3] = []
+		if side in "NS" and z in art.get("gable", art.painted):                # the last house in the row shows its bare side to the cross street
+			if is_equal_approx(r.position.x, lot.position.x): ends.append(Vector3.LEFT)
+			if is_equal_approx(r.end.x, lot.end.x): ends.append(Vector3.RIGHT)
+		_building(r, z, side, ends)
 		at += w
 		if zone in ["campus", "ua"]: at += rng.randf_range(14, 24)
 		elif rng.randf() < 0.12 and to - at > 20: at += 5.0
 
 
-func _building(r: Rect2, zone: String, side: String) -> void:
+func _building(r: Rect2, zone: String, side: String, ends: Array[Vector3]) -> void:
 	map.add_rect(r)
 	var floors: int = rng.randi_range(art.floors[zone][0], art.floors[zone][1])
 	var up: String = art.upper[zone][rng.randi() % art.upper[zone].size()]
@@ -362,18 +410,19 @@ func _building(r: Rect2, zone: String, side: String) -> void:
 		var low := g
 		for k in [r.position, r.end, Vector2(r.position.x, r.end.y), Vector2(r.end.x, r.position.y)]: low = minf(low, CityMap.hill(k))
 		if g - low > 0.05: box(r, low, g - low + 0.15, "curb", Vector2(8, 4), "")
-	box(r, g + 0.15, h, shop, Vector2(8, 4.2), "" if floors > 0 else "roof", tint)
 	if parapet > 0: box(r, g + h + 0.15, parapet, "f_metal", Vector2(8, 8), "roof", tint * 0.9)
-	if floors > 0: box(r, g + h + 0.15, floors * 4.0, up, TILE.get(up, Vector2(8, 8)), "tileroof" if zone in ["campus", "ua"] else art.get("roof", "roof"), tint, tint * Color(1.05, 0.9, 0.98))
+	_tall = g + 0.15 + h + parapet + floors * 4.0
 	# street-facing dressing
 	var out: Vector3 = {"N": Vector3.FORWARD, "S": Vector3.BACK, "E": Vector3.RIGHT, "W": Vector3.LEFT}[side]
 	var along := Vector3(-out.z, 0, out.x)
 	var c := r.get_center()
 	var face := Vector3(c.x, g, c.y) + out * (r.size.x if side in "EW" else r.size.y) * 0.5
 	var width := r.size.y if side in "EW" else r.size.x
+	var free := true                                                     # nothing stands in front of the ground floor
 	if art.get("front", {}).has(up) and rng.randf() < 0.85:              # things that stick out of the front: stairs, balconies, awnings
 		var kind: Array = art.front[up]
 		var id: String = kind[rng.randi() % kind.size()]
+		free = HANGING.any(id.begins_with)
 		prop(id, Vector3(face.x, 0.15 if not CityMap.hilly else 0.15 + g - CityMap.hill(Vector2(face.x, face.z)), face.z) + out * 0.02, atan2(out.x, out.z))
 		if art.get("bump", {}).has(id):                                    # solid ones: metres to the right, metres out, radius
 			var b: Array = art.bump[id]
@@ -405,24 +454,195 @@ func _building(r: Rect2, zone: String, side: String) -> void:
 		var q := p + out * 2.6
 		quad(p, q, q + Vector3.UP * 1.3, p + Vector3.UP * 1.3, id)
 		quad(q, p, p + Vector3.UP * 1.3, q + Vector3.UP * 1.3, id)
-	if zone in art.painted and rng.randf() < 0.45 and width >= 16.0:           # painted walls
-		var id := "mural_%d" % rng.randi_range(art.murals[0], art.murals[1])
-		var o := face + out * 0.06 + Vector3.UP * 0.15
-		var a := o + along * 7.0
-		var b := o - along * 7.0
-		if (b - a).cross(Vector3.UP).dot(out) < 0: var t := a; a = b; b = t
-		_wall(a, b, 4.4, id, Vector2(14, 4.4), 3.5)
-	if zone == "downtown" and floors > 4 and rng.randf() < 0.45 and width > 12.5:           # holo billboards
-		var o := face + out * 0.8 + Vector3.UP * 11.0
-		var a := o + along * 6.0
-		var b := o - along * 6.0
-		if (b - a).cross(Vector3.UP).dot(out) < 0: var t := a; a = b; b = t
-		quad(a, b, b + Vector3.UP * 6, a + Vector3.UP * 6, "ad_%d" % rng.randi_range(art.get("ads", [0, 3])[0], art.get("ads", [0, 3])[1]))
+	var tile: Vector2 = TILE.get(up, Vector2(8, 8))
+	var walled: Array[Rect2] = []                                        # parts of the front without a shop or a window, in metres from its lower left corner
+	var walled_up: Array[Rect2] = []
+	var mural: bool = zone in art.painted and rng.randf() < 0.45 and width >= 16.0
+	var picture: int = rng.randi_range(art.murals[0], art.murals[1]) if mural else 0
+	if art.get("paint", {}).has(zone):
+		if mural and free:
+			var wide := _bays(width, 8.0, 15.0)
+			walled.append(Rect2(0, 0, wide, h))
+			var right := Vector3.UP.cross(out)
+			var a := face + right * (wide * 0.5 - width * 0.5 - 7.0) + out * 0.06 + Vector3.UP * 0.15
+			_wall(a, a + right * 14.0, 4.1, _mural(face, _dice(face), picture), Vector2(14, 4.1), 3.5)
+		walled += _paint(face, out, width, art.paint[zone], free and not mural, zone in art.painted and zone in art.get("narrow", []))
+		if floors in [1, 2, 3, 4] and width >= 15.0 and not art.get("attic", {}).has(up) and not art.get("top", {}).has(up): _roof_ad(Vector3(face.x, _tall, face.z), out, art.paint[zone][4])
+	if shop in ["s_ware", "s_lane1"]:                                     # a garage door that somebody has been at, or a lane where no two walls are the same
+		var right := Vector3.UP.cross(out)
+		for bay in floori(width / 8.0):
+			var p := face + right * (bay * 8.0 - width * 0.5) + out * 0.02 + Vector3.UP * 0.15
+			if shop == "s_lane1": quad(p, p + right * 8.0, p + right * 8.0 + Vector3.UP * h, p + Vector3.UP * h, "s_lane%d" % (1 + _fresh("lane", p, _dice(p), range(14))), Rect2(0, 0, 1, 1))
+			elif _dice(p).randf() < 0.6 and not walled.any(func(q: Rect2) -> bool: return q.has_point(Vector2(bay * 8.0 + 2.0, 1.0))): _picture("throw", p + right * 0.55 + Vector3.UP * 0.9, right * 3.1, 1.2, _dice(p))
+	var ad := ""
+	if zone == "downtown" and floors > 4 and rng.randf() < 0.45 and width > 12.5:
+		ad = _ad(face, _dice(face), rng.randi_range(art.get("ads", [0, 3])[0], art.get("ads", [0, 3])[1]))
+	elif zone in art.get("boards", []) and floors > 3 and width > 12.5 and _dice(face + out).randf() < 0.3:
+		ad = _ad(face, _dice(face), int(art.ads[0]))
+	if ad != "":
+		var wide := _bays(width, tile.x, 12.5)
+		walled_up.append(Rect2(0, 4, wide, 8))
+		_billboard(face + Vector3.UP.cross(out) * (wide - width) * 0.5, out, ad)
+	var bare := up.replace("f_", "b_")
+	if not ResourceLoader.exists("res://assets/textures/%s.png" % bare): bare = "b_concrete"
+	var blind := ends.filter(func(end: Vector3) -> bool: return _gable(r, end, _tall))
+	_storeys(r, g + 0.15, h, shop, Vector2(8, 4.2), bare, tile, "" if floors > 0 else "roof", tint, tint, blind, out, walled)
+	if floors > 0: _storeys(r, g + h + 0.15, floors * 4.0, up, tile, bare, tile, "tileroof" if zone in ["campus", "ua"] else art.get("roof", "roof"), tint, tint * Color(1.05, 0.9, 0.98), blind, out, walled_up)
+
+
+## The first whole bays of a front that come to at least so many metres, or all of it if next to nothing would be left over.
+func _bays(width: float, bay: float, least: float) -> float:
+	var wide := ceilf(least / bay) * bay
+	return width if width - wide < 4.0 else wide
+
+
+## box(), for houses: bare wall on the blind sides, and on the walled parts of the front.
+func _storeys(r: Rect2, y: float, h: float, id: String, tile: Vector2, bare: String, bare_tile: Vector2, roof: String, col: Color, col_top: Color, blind: Array, out: Vector3, walled: Array[Rect2]) -> void:
+	var c := r.get_center()
+	for side: Vector3 in [Vector3.BACK, Vector3.RIGHT, Vector3.FORWARD, Vector3.LEFT]:
+		var right := Vector3.UP.cross(side)
+		var w := absf(right.x) * r.size.x + absf(right.z) * r.size.y
+		var a := Vector3(c.x, y, c.y) + side * (r.size.x if side.x != 0.0 else r.size.y) * 0.5 - right * w * 0.5
+		if side in blind: _wall(a, a + right * w, h, bare, bare_tile, 8.0, col, col_top)
+		elif side != out or walled.is_empty(): _wall(a, a + right * w, h, id, tile, 8.0, col, col_top)
+		else:
+			var xs := _cuts(w, 8.0, walled.map(func(q: Rect2) -> Array: return [q.position.x, q.end.x]))
+			var ys := _cuts(h, 16.0, walled.map(func(q: Rect2) -> Array: return [q.position.y, q.end.y]))
+			for i in xs.size() - 1:
+				for j in ys.size() - 1:
+					var cell := Rect2(xs[i], ys[j], xs[i + 1] - xs[i], ys[j + 1] - ys[j])
+					var is_bare := walled.any(func(q: Rect2) -> bool: return q.has_point(cell.get_center()))
+					var t := bare_tile if is_bare else tile
+					var p := a + right * cell.position.x + Vector3.UP * cell.position.y
+					quad(p, p + right * cell.size.x, p + right * cell.size.x + Vector3.UP * cell.size.y, p + Vector3.UP * cell.size.y, bare if is_bare else id, Rect2(cell.position / t, cell.size / t), col, col_top)
+	if roof != "":
+		var u := y + h
+		quad(Vector3(r.position.x, u, r.end.y), Vector3(r.end.x, u, r.end.y), Vector3(r.end.x, u, r.position.y), Vector3(r.position.x, u, r.position.y), roof, Rect2(Vector2.ZERO, r.size / 6.0))
+
+
+## Where to cut a length into pieces: at every step, and wherever a walled part starts or ends.
+func _cuts(length: float, step: float, edges: Array) -> Array:
+	var cuts := [0.0, length]
+	for i in range(1, ceili(length / step)): cuts.append(i * step)
+	for e in edges: cuts += e.map(func(v: float) -> float: return minf(v, length))
+	cuts.sort()
+	var kept := [0.0]
+	for v: float in cuts: if v > kept[-1] + 0.01: kept.append(v)
+	return kept
+
+
+func _billboard(face: Vector3, out: Vector3, id: String) -> void:
+	var a := face + out * 0.4 + Vector3.UP * 9.35 - Vector3.UP.cross(out) * 6.0
+	var b := a + Vector3.UP.cross(out) * 12.0
+	quad(a, b, b + Vector3.UP * 6, a + Vector3.UP * 6, id)
+
+
+## Paint and paper roll their own dice, so that a city's houses and lamp posts stay where they are whatever gets stuck on them.
+func _dice(at: Vector3) -> RandomNumberGenerator:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = hash(Vector2i(roundi(at.x), roundi(at.z)))
+	return dice
+
+
+## Which of these pictures to put up here: any, as long as the same one is not already up within REPEAT. If they all are, the one that is furthest off.
+## first: the one to take if it can be had, half the time.
+func _fresh(kind: String, at: Vector3, dice: RandomNumberGenerator, all: Array, first := -1) -> int:
+	var up: Array = hung.get_or_add(kind, [])
+	var gap := {}
+	for i: int in all: gap[i] = INF
+	for one: Array in up:
+		if gap.has(one[0]): gap[one[0]] = minf(gap[one[0]], at.distance_to(one[1]))
+	var free := all.filter(func(i: int) -> bool: return gap[i] > REPEAT.get(kind, 150.0))
+	var luck := dice.randi()
+	var pick: int = free[luck % free.size()] if not free.is_empty() else all.reduce(func(a: int, b: int) -> int: return a if gap[a] >= gap[b] else b)
+	if first in free and luck >> 16 & 1: pick = first
+	up.append([pick, at])
+	return pick
+
+
+## A mural: one of the city's own, or one of the twelve that turn up everywhere.
+func _mural(at: Vector3, dice: RandomNumberGenerator, first: int) -> String:
+	return "mural_%d" % _fresh("mural", at, dice, range(art.murals[0], art.murals[1] + 1) + range(60, 72), first)
+
+
+## An advert: the city's own (which) or one of the ten or so everywhere-brands that are running a campaign here.
+func _ad(at: Vector3, dice: RandomNumberGenerator, which: int) -> String:
+	return "ad_%d" % _fresh("ad", at, dice, [which] + range(10).map(func(k: int) -> int: return 40 + (int(art.murals[0]) / 3 * 7 + k) % 20), which)
+
+
+## One picture off a sheet. p: its lower left corner. along: its lower edge.
+func _picture(kind: String, p: Vector3, along: Vector3, tall: float, dice: RandomNumberGenerator) -> void:
+	var k: Array = SHEET[kind]
+	var i := _fresh(kind, p, dice, range(k[1]))
+	var cell := Vector2(k[5]) / Vector2(k[2])
+	var at := Vector2(k[3]) / Vector2(k[2]) + cell * Vector2(i % k[4], i / k[4])
+	quad(p, p + along, p + along + Vector3.UP * tall, p + Vector3.UP * tall, k[0], Rect2(at.x, 1.0 - at.y - cell.y, cell.x, cell.y))
+
+
+## Street art on the front of a building, and the bays of it that are bare wall for that. odds: a painted garage door (each bay), a tag (each bay, on anything),
+## big letters (each bay), a wall of posters (each bay), a billboard on the roof (each low building). A front of two bays or more keeps at least one shop.
+## small: these houses are too narrow for a mural of the usual size, so half of the bare bays get one that fits
+func _paint(face: Vector3, out: Vector3, width: float, odds: Array, bays: bool, small: bool) -> Array[Rect2]:
+	var dice := _dice(face)
+	var right := Vector3.UP.cross(out)
+	var left := face - right * width * 0.5 + Vector3.UP * 0.15
+	var put := func(kind: String, x: float, y: float, w: float, tall: float, off: float) -> void: _picture(kind, left + right * x + Vector3.UP * y + out * off, right * w, tall, dice)
+	var walled: Array[Rect2] = []
+	var count := floori(width / 8.0)
+	for bay in count:
+		var x := bay * 8.0
+		var luck := dice.randf()
+		if bays and luck < odds[3] + odds[0] * 0.7 + odds[2] * 0.6 and walled.size() < maxi(1, count - 1):
+			walled.append(Rect2(x, 0, 8, 4.2))
+			if small and dice.randf() < 0.5:
+				var p := left + right * (x + 0.2) + Vector3.UP * 0.2 + out * 0.05
+				_wall(p, p + right * 7.6, 2.4, _mural(face, dice, art.murals[0] + dice.randi_range(0, 2)), Vector2(7.6, 2.4), 3.8)
+			elif luck < odds[3]: put.call("hoard", x + 0.2, 0.25, 7.6, 2.85, 0.05)
+			elif luck < odds[3] + odds[0] * 0.7:
+				var p := left + right * (x + 1.3) + out * 0.03
+				quad(p, p + right * 5.4, p + right * 5.4 + Vector3.UP * 2.85, p + Vector3.UP * 2.85, "curb", Rect2(0, 0, 0.7, 0.7), Color(0.5, 0.5, 0.52))
+				put.call("shutter", x + 1.5, 0.0, 5.0, 2.65, 0.07)
+			else: put.call("throw", x + 0.4, 0.5, 7.2, 2.8, 0.05)
+		elif dice.randf() < odds[1]: put.call("tag", x + dice.randf_range(0.3, 5.6), dice.randf_range(0.35, 1.1), 2.0, 1.0, 0.08)
+	return walled
+
+
+## A painting over the whole blind side of a house: the city's own, or one of those that turn up everywhere. False if this side has windows instead.
+func _gable(r: Rect2, out: Vector3, top: float) -> bool:
+	var dice := _dice(Vector3(r.position.x, 0, r.position.y) + out)
+	if dice.randf() > 0.6: return false
+	var x := r.position.x if out.x < 0 else r.end.x
+	var low := 0.4
+	if CityMap.hilly: low += maxf(CityMap.hill(Vector2(x, r.position.y)), CityMap.hill(Vector2(x, r.end.y)))
+	var size := minf(minf(14.0, r.size.y - 1.0), top - low - 0.3)
+	if size < 7.0: return false
+	var right := Vector3.UP.cross(out)
+	var p := Vector3(x, low, r.get_center().y) + out * 0.06 - right * size * 0.5
+	var own := int(art.murals[0]) / 3
+	var id := "gable_%d" % _fresh("gable", p, dice, [own] + range(20, 34), own)
+	_wall(p, p + right * size, size, id, Vector2(size, size), 5.0)
+	return true
+
+
+## Two adverts back to back on posts, sideways on to the street so that they face whoever is coming.
+func _roof_ad(edge: Vector3, out: Vector3, odds: float) -> void:
+	var dice := _dice(edge + out)
+	if dice.randf() > odds: return
+	var local := int(art.get("ads", [0, 3])[0])
+	var side := Vector3.UP.cross(out)
+	var a := edge - out * 1.0 + Vector3.UP * 1.3
+	var b := a - out * 10.0
+	for p in [a - out * 1.5, b + out * 1.5]: beam(p + Vector3.DOWN * 1.4, p + Vector3.UP * 5.0, 0.3, "taillight#2a2830")
+	for k in [[a, b, side], [b, a, -side]]:
+		var u: Vector3 = k[0] + k[2] * 0.18
+		var v: Vector3 = k[1] + k[2] * 0.18
+		if (v - u).cross(Vector3.UP).dot(k[2]) < 0: var t := u; u = v; v = t
+		quad(u, v, v + Vector3.UP * 5.0, u + Vector3.UP * 5.0, _ad(a + k[2], dice, local + dice.randi_range(0, 1)))
 
 
 ## One of a kind. For anything a city has several of use prop(): each of these is drawn on its own, from any distance.
 func _landmark(object: String, p: Vector3, footprint: Vector2, scale_ := 1.0, yaw := 0.0) -> void:
-	var mi := Psx.part(Psx.model_of(object), object)
+	var mi := Psx.part(Psx.model_of(object), object, {}, {}, true)
 	mi.position = p + Vector3.UP * CityMap.hill(Vector2(p.x, p.z))
 	mi.basis = Basis(Vector3.UP, yaw).scaled(Vector3.ONE * scale_)
 	mi.add_to_group("landmark")
@@ -452,11 +672,13 @@ func block_at(i: int, j: int) -> Rect2:
 
 ## Something beside the off-grid road, facing it. s = metres along it from the edge of town, lat = metres right of centre.
 func roadside(object: String, s: float, lat: float, scale_ := 1.0, up := 0.0, turn := 0.0) -> Vector3:
-	var at := CityMap.line_point(CityMap.line_s[CityMap.rail_i] + s)
+	s += CityMap.line_s[CityMap.rail_i]
+	var at := CityMap.line_point(s)
 	var d: Vector2 = at[1]
 	var p: Vector2 = at[0] + Vector2(-d.y, d.x) * lat
 	var face := Vector2(d.y, -d.x) * signf(lat)
-	var o := Vector3(p.x, terrain.call(p) + up, p.y)
+	var y: float = terrain.call(p) if absf(lat) > 15.0 else CityMap.rail_height(s) - (absf(lat) - 8.0) / 14.0      # the verge covers the ground beside the road
+	var o := Vector3(p.x, y + up, p.y)
 	_landmark(object, o, Vector2.ZERO, scale_, atan2(face.x, face.y) + turn)
 	return o
 
@@ -497,7 +719,7 @@ func edges(d := {}) -> void:
 
 
 ## Open water, or anything else flat and big.
-func sea(r: Rect2, y := -4.0, id := "water", tile := 12.5) -> void:
+func sea(r: Rect2, y := -4.0, id := "water", tile := 25.0) -> void:
 	var nx := ceili(r.size.x / 60.0)
 	var nz := ceili(r.size.y / 60.0)
 	var q := Vector2(r.size.x / nx, r.size.y / nz)
@@ -582,6 +804,8 @@ func viaduct(x: float, half: float, z0: float, z1: float, beams: Array, y := 7.4
 ## Something that goes back and forth for ever: a train, a ferry, a gondola.
 func glide(object: String, a: Vector3, b: Vector3, seconds: float, wait := 3.0, turn := false) -> void:
 	var mi := Psx.part(Psx.model_of(object), object)
+	mi.name = object
+	mi.set_meta("glide", [a, b])
 	mi.position = a
 	mi.rotation.y = atan2(a.x - b.x, a.z - b.z)
 	add_child(mi)
@@ -694,55 +918,153 @@ func _street_props() -> void:
 					quad(c - rt * 0.17 - Vector3.UP * 0.4, c + rt * 0.17 - Vector3.UP * 0.4, c + rt * 0.17 + Vector3.UP * 0.4, c - rt * 0.17 + Vector3.UP * 0.4, "@lamp_ns" if is_ns else "@lamp_ew")
 
 
-## Overhead banner across the route. Base height comes from p.y, so it works on the mountain road too.
-func _gantry(p: Vector3, f: Vector3, half: float, id: String, rows: Array, flip := false) -> void:
+## Two posts and a board across the route. Base height comes from p.y, so it works on the mountain road too.
+func _gantry(p: Vector3, f: Vector3, half: float, id := "gate_board", back := "gate_board") -> void:
 	var rt := Vector3(-f.z, 0, f.x)
 	for s in [-1.0, 1.0]:
 		var c: Vector3 = p + rt * s * (half + 0.5)
-		box(Rect2(c.x - 0.2, c.z - 0.2, 0.4, 0.4), p.y - 0.4, 8.4, "metal", Vector2(1, 1))
+		box(Rect2(c.x - 0.2, c.z - 0.2, 0.4, 0.4), p.y - 0.4, 8.4, "gate_post", Vector2(0.4, 8.4))
 		map.add_circle(Vector2(c.x, c.z), 0.25)
-	var a := p - rt * half * 0.8 + Vector3.UP * 5.6
-	var b := p + rt * half * 0.8 + Vector3.UP * 5.6
-	quad(a, b, b + Vector3.UP * 2.0, a + Vector3.UP * 2.0, id, Rect2(1, 0, -1, 1) if flip else Rect2(0, 0, 1, 1))
-	quad(b, a, a + Vector3.UP * 2.0, b + Vector3.UP * 2.0, id, Rect2(1, 0, -1, 1) if not flip else Rect2(0, 0, 1, 1))
-	for r in rows:
-		quad(p - rt * 3 + Vector3.UP * 7.7, p + rt * 3 + Vector3.UP * 7.7, p + rt * 3 + Vector3.UP * 9.2, p - rt * 3 + Vector3.UP * 9.2, r)
+	var up := Vector3.UP
+	var a := p - rt * (half + 0.4) + up * 5.6
+	var b := p + rt * (half + 0.4) + up * 5.6
+	quad(a, b, b + up * 2.0, a + up * 2.0, id)
+	quad(b, a, a + up * 2.0, b + up * 2.0, back)
+
+
+func _sign(p: Vector3, f: Vector3, id: String) -> void:
+	var rt := Vector3(-f.z, 0, f.x) * 3.0
+	quad(p - rt + Vector3.UP * 7.7, p + rt + Vector3.UP * 7.7, p + rt + Vector3.UP * 9.2, p - rt + Vector3.UP * 9.2, id)
+
+
+## Lights for one gate, see gate.gdshader for the parts.
+class Lights:
+	var st := SurfaceTool.new()
+
+	func _init() -> void:
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+
+	## Corners as in quad(). hue: at its left and right end.
+	func add(q: Array, part: int, uv: Rect2, hue := Vector2.ZERO) -> void:
+		for k in [0, 2, 1, 0, 3, 2]:
+			var far := int(k in [1, 2])
+			st.set_uv(uv.position + uv.size * Vector2(far, int(k > 1)))
+			st.set_uv2(Vector2(part, hue[far]))
+			st.add_vertex(q[k])
+
+	## w wide and h high around c.
+	func panel(c: Vector3, rt: Vector3, w: float, h: float, part: int, uv: Rect2, hue := Vector2.ZERO) -> void:
+		var x := rt * w * 0.5
+		var y := Vector3.UP * h * 0.5
+		add([c - x - y, c + x - y, c + x + y, c - x + y], part, uv, hue)
+
+	func hang(on: Node3D) -> void:
+		var mi := MeshInstance3D.new()
+		mi.mesh = st.commit()
+		mi.material_override = Psx.gate()
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.visibility_range_end = 270.0
+		on.add_child(mi)
+
+
+## A checkpoint: the street it leads onto, and which way that is.
+func _checkpoint(gate: int) -> void:
+	var v3 := func(q: Vector2) -> Vector3: return Vector3(q.x, CityMap.height(q), q.y)
+	var d := CityMap.leg_dir(gate)
+	var at: Vector2 = CityMap.ROUTE[gate] - d * 21.0
+	var half: float = CityMap.LEG_HALF[gate - 1]
+	while CityMap.on_road(at + d.orthogonal() * (half + 0.5)): half += 1.0      # the street can be wider here than where the leg began
+	var p: Vector3 = v3.call(at)
+	var f := Vector3(d.x, 0, d.y)
+	var rt := Vector3(-f.z, 0, f.x)
+	_gantry(p, f, half)
+	_sign(p, f, "street_%d" % CityMap.LEG_SIGNS[gate])
+	var lit := Lights.new()
+	var up := Vector3.UP
+	var turn := CityMap.turn(gate)
+	var hue := Vector2(0.0, 0.10) + Vector2.ONE * gate * 0.21
+	var face := p + up * 6.6 - f * 0.05
+	lit.panel(face, rt, minf(half * 2.0, 17.0), 1.8, 1 if turn == 0 else 0, Rect2(0, 0, 5, 1) if turn >= 0 else Rect2(5, 0, -5, 1), hue)
+	for s in [-1.0, 1.0]:
+		lit.panel(face + up * s * 0.96, rt, half * 2.0, 0.10, 3, Rect2(0, 0, roundf(half * 2.0), 1), Vector2.ONE * hue.x)
+	for i in 4: for k in 4:                                           # a little of it on the street, 8 m long
+		var o := func(x: int, y: int) -> Vector3: return v3.call(at + Vector2(-d.y, d.x) * (x / 2.0 - 1.0) * half + d * (y - 2.0) * 2.0) + up * 0.05
+		lit.add([o.call(k, i), o.call(k + 1, i), o.call(k + 1, i + 1), o.call(k, i + 1)], 2, Rect2(k / 2.0 - 1.0, i / 2.0 - 1.0, 0.5, 0.5), hue)
+	if turn != 0:
+		var e := CityMap.leg_dir(gate + 1)
+		for k in 3:                                                      # and on the outside of the corner
+			var c: Vector2 = CityMap.ROUTE[gate] + d * 11.5 + e * (k * 3.4 - 3.4)
+			if CityMap.on_road(c): continue
+			var o: Vector3 = v3.call(c) + up * 1.7
+			quad(o - rt * 1.5 - up * 0.8, o + rt * 1.5 - up * 0.8, o + rt * 1.5 + up * 0.8, o - rt * 1.5 + up * 0.8, "gate_board", Rect2(k * 0.25, 0, 0.1875, 1))
+			lit.panel(o - f * 0.05, rt, 2.8, 1.4, 0, Rect2(k, 0, 1, 1) if turn > 0 else Rect2(k + 1, 0, -1, 1), hue)
+	lit.hang(self)
+
+
+## Where it begins: three lights out of old traffic lights, see Race._lamps.
+func _start_line() -> void:
+	var d := CityMap.leg_dir(1)
+	var at: Vector2 = CityMap.ROUTE[0] + d * 18.0                       # far enough out that you see it from the grid
+	var p := Vector3(at.x, CityMap.height(at), at.y)
+	var f := Vector3(d.x, 0, d.y)
+	var rt := Vector3(-f.z, 0, f.x)
+	var half: float = CityMap.LEG_HALF[0]
+	_gantry(p, f, half, "gate_start")
+	var lit := Lights.new()
+	var face := p + Vector3.UP * 6.6 - f * 0.05
+	for k in 3: lit.panel(face + rt * (k - 1) * 1.75, rt, 1.5, 1.5, 4, Rect2(-1, -1, 2, 2), Vector2.ONE * k)
+	for s in [-1.0, 1.0]: lit.panel(face + Vector3.UP * s * 0.96, rt, half * 2.0, 0.10, 3, Rect2(0, 0, roundf(half * 2.0), 1), Vector2.ONE * 0.13)
+	lit.hang(self)
+
+
+## Where it ends. Readable from behind as well: that is where you stop.
+func _finish_line() -> void:
+	var d := CityMap.leg_dir(CityMap.FINISH)
+	var at: Vector2 = CityMap.ROUTE[CityMap.FINISH]
+	var end := Vector3(at.x, CityMap.height(at), at.y)
+	var f := Vector3(d.x, 0, d.y)
+	var r := Vector3(-f.z, 0, f.x)
+	_gantry(end, f, 8.0, "gate_finish", "gate_finish")
+	var lit := Lights.new()
+	for way in [-1.0, 1.0]:
+		var face: Vector3 = end + Vector3.UP * 6.6 + f * way * 0.05
+		for s in [-1.0, 1.0]: lit.panel(face + r * s * 5.4, r, 4.8, 1.8, 5, Rect2(0, 0, 8, 3))
+	lit.hang(self)
+	for k in 4:
+		var a := end + r * (k * 4.0 - 8.0) + Vector3.UP * 0.05
+		quad(a - f * 1.5, a + r * 4.0 - f * 1.5, a + r * 4.0 + f * 1.5, a + f * 1.5, "checker_road", Rect2(k * 0.25, 0, 0.25, 1))
 
 
 func _route_markers() -> void:
 	var v3 := func(p: Vector2) -> Vector3: return Vector3(p.x, CityMap.height(p), p.y)
 	for i in range(1, CityMap.FINISH):
+		if CityMap.LEG_NAMES[i] != CityMap.LEG_NAMES[i - 1]:
+			_checkpoint(i)
+			continue
+		var turn := CityMap.turn(i)
+		if turn == 0: continue
 		var d := CityMap.leg_dir(i)
 		var e := CityMap.leg_dir(i + 1)
-		var left := d.cross(e) < 0
-		var named: bool = CityMap.LEG_NAMES[i] != CityMap.LEG_NAMES[i - 1]
-		if named:
-			var at: Vector2 = CityMap.ROUTE[i] - d * 21.0
-			var half: float = CityMap.LEG_HALF[i - 1]
-			while CityMap.on_road(at + d.orthogonal() * (half + 0.5)): half += 1.0      # the street can be wider here than where the leg began
-			_gantry(v3.call(at), v3.call(d) * Vector3(1, 0, 1), half, "arrows", ["street_%d" % CityMap.LEG_SIGNS[i]], left)
-		elif absf(d.angle_to(e)) < 0.5: continue
-		for k in 3:                                                      # chevrons on the outside of the corner
-			var c: Vector2 = CityMap.ROUTE[i] + d * 11.5 + e * (k * 3.4 - 3.4) if named else CityMap.ROUTE[i] + (d - e).normalized() * 7.5 + (d + e).normalized() * (k - 1) * 4.5
-			if named and CityMap.on_road(c): continue
-			var o: Vector3 = v3.call(c)
-			var rt := Vector3(-d.y, 0, d.x)
-			quad(o - rt * 1.5 + Vector3.UP * 1.0, o + rt * 1.5 + Vector3.UP * 1.0, o + rt * 1.5 + Vector3.UP * 2.4, o - rt * 1.5 + Vector3.UP * 2.4, "arrows", Rect2(1, 0, -1, 1) if left else Rect2(0, 0, 1, 1))
-	var s := CityMap.leg_dir(1)
-	_gantry(v3.call(CityMap.ROUTE[0] + s * 10.0), Vector3(s.x, 0, s.y), CityMap.LEG_HALF[0], "banner_start", [])
-	var f2 := CityMap.leg_dir(CityMap.FINISH)
-	var f := Vector3(f2.x, 0, f2.y)
-	var r := Vector3(-f.z, 0, f.x)
-	var end: Vector3 = v3.call(CityMap.ROUTE[CityMap.FINISH])
-	_gantry(end, f, 8.0, "banner_finish", ["checker"])
-	for k in 4:
-		var a := end + r * (k * 4.0 - 8.0) + Vector3.UP * 0.05
-		quad(a - f * 1.5, a + r * 4.0 - f * 1.5, a + r * 4.0 + f * 1.5, a + f * 1.5, "checker", Rect2(k * 0.25, 0, 0.25, 1))
+		var rt := Vector3(-d.y, 0, d.x)
+		for k in 3:                                                      # a plain bend: road signs on the outside of it
+			var o: Vector3 = v3.call(CityMap.ROUTE[i] + (d - e).normalized() * 7.5 + (d + e).normalized() * (k - 1) * 4.5)
+			quad(o - rt * 1.5 + Vector3.UP * 1.0, o + rt * 1.5 + Vector3.UP * 1.0, o + rt * 1.5 + Vector3.UP * 2.4, o - rt * 1.5 + Vector3.UP * 2.4, "arrows", Rect2(1, 0, -1, 1) if turn < 0 else Rect2(0, 0, 1, 1))
+	_start_line()
+	_finish_line()
 
 
 # ---------------------------------------------------------------- off-grid mountain road
+func _tuft(soil: String, at: Vector3, dice: RandomNumberGenerator) -> void:
+	var a := dice.randf() * PI
+	var size := dice.randf_range(0.7, 1.3)
+	for k in 2:
+		var w := Vector3(cos(a + k * PI / 2), 0, sin(a + k * PI / 2)) * size * 0.75
+		for s in [w, -w]:
+			quad(at - s, at + s, at + s + Vector3.UP * size, at - s + Vector3.UP * size, "tuft_" + soil, Rect2(0, 0, 1, 1), Color(0.8, 0.8, 0.8), Color.WHITE)
+
+
 ## Road, shoulders and terrain along the part of the racing line that leaves the grid.
-## soil / steep = ground textures; land(s, point) = 1 on dry land, 0 where the ground drops into the sea; plants = [prop, weight] ...
+## soil / steep = ground textures (tools/nature_tex.py); land(s, point) = 1 on dry land, 0 where the ground drops into the sea; plants = [prop, weight] ...
 func mountain_road(areas: Array, peaks: float, soil: String, steep: String, plants: Array, count: int, cliff := 6.0, land := func(_s: float, _p: Vector2) -> float: return 1.0) -> void:
 	var n := CityMap.line.size()
 	var edge := func(i: int, lat: float, dy: float) -> Vector3:
@@ -752,12 +1074,13 @@ func mountain_road(areas: Array, peaks: float, soil: String, steep: String, plan
 	for i in range(CityMap.rail_i, n - 1):
 		var v0 := CityMap.line_s[i] / 16.0
 		var v1 := CityMap.line_s[i + 1] / 16.0
+		var side := Rect2(0, v0 * 1.25, 1, (v1 - v0) * 1.25)
 		for k in 4:
 			var a := k * 4.0 - 8.0
-			quad(edge.call(i, a, 0.0), edge.call(i, a + 4.0, 0.0), edge.call(i + 1, a + 4.0, 0.0), edge.call(i + 1, a, 0.0), "road", Rect2(k * 0.25, v0, 0.25, v1 - v0))
+			quad(edge.call(i, a, 0.0), edge.call(i, a + 4.0, 0.0), edge.call(i + 1, a + 4.0, 0.0), edge.call(i + 1, a, 0.0), CityMap.opt("ROADS", {}).get("RAIL", "road"), Rect2(k * 0.25, v0, 0.25, v1 - v0))
 		if CityMap.line_s[i + 1] > CityMap.bridge_s: continue            # the level builds its own bridge deck
-		quad(edge.call(i, 8.0, 0.0), edge.call(i, 15.0, -0.5), edge.call(i + 1, 15.0, -0.5), edge.call(i + 1, 8.0, 0.0), soil, Rect2(0, v0 * 2, 0.8, (v1 - v0) * 2))
-		quad(edge.call(i, -15.0, -0.5), edge.call(i, -8.0, 0.0), edge.call(i + 1, -8.0, 0.0), edge.call(i + 1, -15.0, -0.5), soil, Rect2(0, v0 * 2, 0.8, (v1 - v0) * 2))
+		quad(edge.call(i, 8.0, 0.0), edge.call(i, 15.0, -0.5), edge.call(i + 1, 15.0, -0.5), edge.call(i + 1, 8.0, 0.0), soil + "_edge", side)
+		quad(edge.call(i, -15.0, -0.5), edge.call(i, -8.0, 0.0), edge.call(i + 1, -8.0, 0.0), edge.call(i + 1, -15.0, -0.5), soil + "_edge", Rect2(1, side.position.y, -1, side.size.y))
 		var turn := (CityMap.line[i] - CityMap.line[i - 1]).angle_to(CityMap.line[i + 1] - CityMap.line[i])
 		if absf(turn) > 0.05:                                            # guardrail on the outside of bends
 			var o := -13.6 * signf(turn)
@@ -783,9 +1106,16 @@ func mountain_road(areas: Array, peaks: float, soil: String, steep: String, plan
 		var open := 1.0 if CityMap.bridge_s < INF else 1.0 - 0.92 * smoothstep(fin - 30.0, fin + 90.0, s)          # canyon opens onto the valley past the finish
 		var town := smoothstep(CityMap.line_s[CityMap.rail_i], CityMap.line_s[CityMap.rail_i] + 170.0, s)
 		var h := CityMap.rail_height(s) - 0.7 - 1.3 * (1.0 - smoothstep(9.0, 21.0, d))      # well clear of the underside of the road
-		h += open * town * (maxf(0.0, d - 17.0) * 0.30 + (0.5 + 0.5 * ridge.get_noise_2dv(p)) * peaks * smoothstep(16.0, 90.0, d))
+		h += open * town * (maxf(0.0, d - 17.0) * CityMap.opt("RISE", 0.30) + (0.5 + 0.5 * ridge.get_noise_2dv(p)) * peaks * smoothstep(16.0, 90.0, d))
 		return lerpf(-14.0, h, land.call(s, p))
 	terrain = ground
+	var wild := RandomNumberGenerator.new()                              # its own dice: what grows by the road moves nothing else
+	wild.seed = 5
+	for i in range(CityMap.rail_i + 4, n - 2):
+		if CityMap.line_s[i + 1] > CityMap.bridge_s: break
+		for k in roundi((CityMap.line_s[i + 1] - CityMap.line_s[i]) * wild.randf_range(0.0, 0.32)):
+			var lat := 9.0 + 6.0 * sqrt(wild.randf())
+			_tuft(soil, edge.call(i, lat if wild.randf() < 0.5 else -lat, (8.0 - lat) / 14.0), wild)
 	var cell := 12.0
 	for area: Rect2 in areas:
 		var nx := int(area.size.x / cell)
@@ -799,7 +1129,14 @@ func mountain_road(areas: Array, peaks: float, soil: String, steep: String, plan
 				var h := [hs[(j + 1) * (nx + 1) + i], hs[(j + 1) * (nx + 1) + i + 1], hs[j * (nx + 1) + i + 1], hs[j * (nx + 1) + i]]
 				if h.max() < -6.0: continue                              # sea bed
 				var c := Color(1, 1, 1) * rng.randf_range(0.88, 1.05)
-				quad(Vector3(q.x, h[0], q.y + cell), Vector3(q.x + cell, h[1], q.y + cell), Vector3(q.x + cell, h[2], q.y), Vector3(q.x, h[3], q.y), steep if h.max() - h.min() > cliff else soil, Rect2(0, 0, 2, 2), c)
+				quad(Vector3(q.x, h[0], q.y + cell), Vector3(q.x + cell, h[1], q.y + cell), Vector3(q.x + cell, h[2], q.y), Vector3(q.x, h[3], q.y), steep if h.max() - h.min() > cliff * 1.25 else soil + "_mix" if h.max() - h.min() > cliff * 0.8 else soil, Rect2(0, 0, 1, 1), c)
+				if h.max() - h.min() > cliff * 1.25 or absf(CityMap.rail_at(q + Vector2(6, 6)).y) > 60.0: continue
+				for k in wild.randi_range(0, 4):
+					var f := Vector2(wild.randf(), wild.randf())
+					var p := q + f * cell
+					if absf(CityMap.rail_at(p).y) < 16.0: continue
+					var y: float = h[3] + (h[2] - h[3]) * f.x + (h[1] - h[2]) * f.y if f.x > f.y else h[3] + (h[1] - h[0]) * f.x + (h[0] - h[3]) * f.y
+					if y > -1.0: _tuft(soil, Vector3(p.x, y, p.y), wild)
 	for k in count:                                                      # forest, of trees or of saguaros
 		var i := rng.randi_range(CityMap.rail_i + 6, n - 2)
 		var lat := rng.randf_range(15.5, 85.0) * (1.0 if rng.randf() < 0.5 else -1.0)

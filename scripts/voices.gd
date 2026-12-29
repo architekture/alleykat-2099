@@ -56,8 +56,13 @@ func _say(who: String, group: String, prefix: String, col: Color, volume := 0.0,
 	var i := randi() % list.size()
 	if i == _last.get(group, -1): i = (i + 1) % list.size()
 	_last[group] = i
+	if race.tape: race.tape.note("speak", [who, group, i, prefix, col, volume, pitch])
+	speak(who, group, i, prefix, col, volume, pitch)
+
+
+func speak(who: String, group: String, i: int, prefix: String, col: Color, volume: float, pitch: float) -> void:
 	var p: AudioStreamPlayer = _out[who]
-	var text := String(list[i]).get_slice("|", 0)
+	var text := String(lines[group].lines[i]).get_slice("|", 0)
 	var length := 0.6 + text.length() * 0.06
 	p.stop()
 	if ResourceLoader.exists(path(group, i)):                # a line you just typed in shows as a caption until it is recorded
@@ -68,6 +73,11 @@ func _say(who: String, group: String, prefix: String, col: Color, volume := 0.0,
 		p.play()
 		length = p.stream.get_length() / pitch
 	captions[who] = [prefix + text, col, length + 0.5, Game.volumes[bus_of(group)] > 0]
+
+
+func silence() -> void:
+	captions.clear()
+	for id in _out: _out[id].stop()
 
 
 ## A more important line cuts off a less important one.
@@ -109,7 +119,8 @@ func _physics_process(dt: float) -> void:
 		if captions[k][2] <= 0.0: captions.erase(k)
 	var heard := func(k: String) -> bool: return captions.has(k) and captions[k][3]      # no dip in the music for a voice you turned off
 	if hush: return
-	Game.duck(6.0 if heard.call("ann") else (3.0 if heard.call("street") else 0.0))
+	Game.duck(9.0 if race.paying() else 6.0 if heard.call("ann") else (3.0 if heard.call("street") else 0.0))
+	if race.watching(): return
 	_quiet = maxf(0.0, _quiet - dt)
 	_place_cd = maxf(0.0, _place_cd - dt)
 	for l in _later.duplicate():

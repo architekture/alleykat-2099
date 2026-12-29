@@ -40,6 +40,14 @@ levels 1 cdmx
 levels 1 paris
 levels 1 nyc
 levels 1 warsaw
+levels 1 lisbon
+levels 1 pittsburgh
+levels 1 kigali
+levels 1 seoul
+levels 1 hongkong
+levels 1 valparaiso
+levels 1 la
+levels 1 rome
 jam
 traffic 1 normal jakarta
 traffic 1 normal cdmx
@@ -51,6 +59,7 @@ wheels
 draft
 bar
 drivers
+nudge
 voices easy
 voices hard
 stall
@@ -60,6 +69,9 @@ blood
 garage
 smooth
 flow
+saves
+stats
+shop
 binds
 options
 attract
@@ -94,6 +106,14 @@ demo 1 cdmx
 demo 1 paris
 demo 1 nyc
 demo 1 warsaw
+demo 1 lisbon
+demo 1 pittsburgh
+demo 1 kigali
+demo 1 seoul
+demo 1 hongkong
+demo 1 valparaiso
+demo 1 la
+demo 1 rome
 finish 1 austin
 finish 1 tucson
 finish 1 sf
@@ -110,12 +130,21 @@ finish 1 cdmx
 finish 1 paris
 finish 1 nyc
 finish 1 warsaw
+finish 1 lisbon
+finish 1 pittsburgh
+finish 1 kigali
+finish 1 seoul
+finish 1 hongkong
+finish 1 valparaiso
+finish 1 la
+finish 1 rome
 clip gus
 clip vik
 clip sol
 clip mina
 clip odarka
 clip walker
+clip dave
 aero
 unboost
 impacts
@@ -133,6 +162,14 @@ streets 1 normal quick tokyo
 streets 1 normal quick bogota
 streets 1 normal quick cdmx
 streets 1 normal quick nyc
+streets 1 normal quick lisbon
+streets 1 normal quick pittsburgh
+streets 1 normal quick kigali
+streets 1 normal quick seoul
+streets 1 normal quick hongkong
+streets 1 normal quick valparaiso
+streets 1 normal quick la
+streets 1 normal quick rome
 race 1 normal montreal
 race 2 hard seattle
 race 1 normal tokyo
@@ -146,8 +183,24 @@ race 1 normal cdmx
 race 2 hard paris
 race 1 normal nyc
 race 2 hard warsaw
+race 1 normal lisbon
+race 1 normal pittsburgh
+race 1 normal kigali
+race 1 normal seoul
+race 1 normal hongkong
+race 1 normal valparaiso
+race 1 normal la
+race 1 normal rome
 race 1 easy novice tokyo
 race 1 easy novice bogota
+race 1 easy novice lisbon
+race 1 easy novice pittsburgh
+race 1 easy novice kigali
+race 1 easy novice seoul
+race 1 easy novice hongkong
+race 1 easy novice valparaiso
+race 1 easy novice la
+race 1 easy novice rome
 grid 1 normal austin
 grid 1 normal tucson
 grid 1 normal sf
@@ -164,6 +217,14 @@ grid 1 normal cdmx
 grid 1 normal paris
 grid 1 normal nyc
 grid 1 normal warsaw
+grid 1 normal lisbon
+grid 1 normal pittsburgh
+grid 1 normal kigali
+grid 1 normal seoul
+grid 1 normal hongkong
+grid 1 normal valparaiso
+grid 1 normal la
+grid 1 normal rome
 crowd 1 montreal
 crowd 1 seattle
 crowd 1 tokyo
@@ -177,20 +238,45 @@ crowd 1 cdmx
 crowd 1 paris
 crowd 1 nyc
 crowd 1 warsaw
+crowd 1 lisbon
+crowd 1 pittsburgh
+crowd 1 kigali
+crowd 1 seoul
+crowd 1 hongkong
+crowd 1 valparaiso
+crowd 1 la
+crowd 1 rome
 blend
 rivals
 looks
 grounded
+states
+pictures
+pieces austin sf kigali seoul hongkong valparaiso
+welded
+tubes
+stocked austin tucson sf montreal seattle tokyo barcelona london milan bogota rome
+stocked melbourne jakarta cdmx paris nyc warsaw lisbon pittsburgh kigali seoul hongkong valparaiso
+folk
+trophies
+replay
+gliders pittsburgh seattle lisbon
+gliders paris barcelona nyc
+gliders hongkong valparaiso
 seam
 hops
 signs
 edges austin barcelona london milan
+edges rome
 edges sf bogota montreal seattle
 edges melbourne jakarta paris tokyo
 edges tucson nyc warsaw cdmx
+edges lisbon pittsburgh kigali seoul
+edges hongkong valparaiso
 slipstream
 tuck
 gears
+slideout
 fluid
 mall 1 normal austin
 mall 1 normal tucson
@@ -203,6 +289,6 @@ mall 1 normal nyc
 mall 1 easy warsaw
 LIST
 xargs -P 10 -I{} sh -c '"$G" --headless --path . --fixed-fps 60 --quit-after 60000 res://tests/sim.tscn -- $1 --test 2>&1 | head -c 200000 > "$D/$(echo $1 | tr " " _)"' _ {} < "$D.list"
-for f in "$D"/*; do grep -E "^  |^PASS|^FAIL|SCRIPT ERROR|at: .*\.gd" "$f" | grep -vE "^ +at: (clear|cleanup)" | head -30; done
+for f in "$D"/*; do grep -E "^  |^PASS|^FAIL|SCRIPT ERROR|at: .*\.gd" "$f" | grep -vE "^ +at: (clear|cleanup)" | awk 'NR <= 30 || /FAIL|SCRIPT ERROR/' | head -60; done
 n=$(wc -l < "$D.list")
 if [ "$(cat "$D"/* | grep -c '^PASS')" -eq "$n" ] && ! grep -q "SCRIPT ERROR" "$D"/*; then echo "ALL" $n "PASS"; else echo "FAILURES"; exit 1; fi

@@ -3,7 +3,7 @@ class_name CityMap
 ## City streets are axis-aligned, so collision is circles and rects in a hash grid. West of RAIL_X a level may leave
 ## the grid: there the road simply follows the racing line, with its own elevation ("rail" below).
 
-const LEVELS := ["austin", "tucson", "sf", "montreal", "seattle", "tokyo", "barcelona", "london", "milan", "bogota", "melbourne", "jakarta", "cdmx", "paris", "nyc", "warsaw"]         # scripts/level_<name>.gd
+const LEVELS := ["austin", "tucson", "sf", "montreal", "seattle", "tokyo", "barcelona", "london", "milan", "bogota", "melbourne", "jakarta", "cdmx", "paris", "nyc", "warsaw", "lisbon", "pittsburgh", "kigali", "seoul", "hongkong", "valparaiso", "la", "rome"]         # scripts/level_<name>.gd
 const GATE_RADIUS := 26.0
 const ROAD_EDGE := 13.0                      # how far off the mountain road's centre you can get
 const BRIDGE_EDGE := 9.0                     # ...and on a bridge, where there is a railing
@@ -37,6 +37,11 @@ var _hash := {}
 
 static func info(i: int) -> GDScript:
 	return load("res://scripts/level_%s.gd" % LEVELS[i])
+
+
+## What the riding is like: "FLAT", "ROLLING" (up to about one in ten) or "HILLY".
+static func terrain(i: int) -> String:
+	return info(i).get_script_constant_map().get("TERRAIN", "FLAT")
 
 
 ## A constant that only some cities have.
@@ -210,12 +215,14 @@ static func ramps(nodes: Array, v: float, flat := FLAT) -> float:
 
 
 ## City ground height. Every street has its own level, so any crossing is flat and only the blocks between them slope.
+## HILLS = heights from west to east, heights from north to south, and if there is water along one side, how much of the first there is
+## from north to south: 0 at the water.
 static func hill(p: Vector2) -> float:
 	return _ground(p) if hilly and not on_rail(p) else 0.0
 
 
 static func _ground(p: Vector2) -> float:
-	return ramps(level.HILLS[0], p.x) + ramps(level.HILLS[1], p.y)
+	return ramps(level.HILLS[0], p.x) * (ramps(level.HILLS[2], p.y) if level.HILLS.size() > 2 else 1.0) + ramps(level.HILLS[1], p.y)
 
 
 ## Metres up per metre travelled in direction `dir`.
@@ -240,6 +247,12 @@ static func next_turn(gate: int) -> int:
 	return gate
 
 
+## Which way the route goes at a gate: -1 left, 1 right, 0 straight on, where only the name of the street changes.
+static func turn(gate: int) -> int:
+	var by := leg_dir(gate).angle_to(leg_dir(gate + 1))
+	return 0 if absf(by) < 0.5 else int(signf(by))
+
+
 static func leg_dir(gate: int) -> Vector2:
 	var g := clampi(gate, 1, FINISH)
 	return (ROUTE[g] - ROUTE[g - 1]).normalized()
@@ -253,9 +266,11 @@ static func past_gate(p: Vector2, gate: int) -> bool:
 	return on.dot(d) > 0.0 and on.dot(d) < ROUTE[gate].distance_to(ROUTE[gate + 1]) and absf(on.cross(d)) < LEG_HALF[gate] + 4.0
 
 
-## Riding away from the next gate. Not at a junction, where you may well turn late or wide, and on the winding off-grid road it is the road that counts.
+## Riding away from the next gate, or down a street the route does not take. Not at a junction, where you may well turn late or wide, and on the winding off-grid road it is the road that counts.
 static func wrong_way(p: Vector2, v: Vector2, gate: int) -> bool:
 	if on_rail(p): return v.normalized().dot(line_point(rail_at(p).x)[1]) < -0.3
+	var off := p - Geometry2D.get_closest_point_to_segment(p, ROUTE[gate - 1], ROUTE[gate])
+	if off.length() > LEG_HALF[gate - 1] + 10.0 and v.normalized().dot(off.normalized()) > 0.7: return true
 	if minf(p.distance_to(ROUTE[gate - 1]), p.distance_to(ROUTE[gate])) < 45.0: return false
 	return v.normalized().dot((ROUTE[gate] - p).normalized()) < -0.1
 

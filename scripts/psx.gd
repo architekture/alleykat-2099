@@ -1,15 +1,21 @@
 class_name Psx
 ## Turns "<texture>" / "<texture>#rrggbb" material names from Blender into PS1-shaded materials.
 
-const CUTOUT := ["leaves", "paloverde", "frond", "patch", "carwheel", "bat", "cypress", "euc", "gg_rail", "gg_truss", "lattice", "geodesic", "bare", "fir", "fir_wet", "sakura", "tank", "jersey", "jersey_arm", "stripes", "jacaranda", "maple", "papel", "fro_fuzz", "fro_fuzz_pale", "blood_splat", "blood_drip"]
-const COATS := {"satin": [0.5, 0.0, 0.0], "oil": [0.9, 0.75, 0.0], "pearl": [0.7, 0.7, 0.5]}      # lacquered paint, by how its texture begins: polish, film and flake, see psx.gdshaderinc
-const CUTOUTS := ["spokes", "ring_", "cover_"]      # every texture that begins like this
+const CUTOUT := ["lens", "leaves", "paloverde", "frond", "patch", "bat", "cypress", "euc", "gg_rail", "gg_truss", "lattice", "geodesic", "bare", "fir", "fir_wet", "sakura", "tank", "jersey", "jersey_arm", "stripes", "jacaranda", "maple", "pinheiro", "washing", "ginkgo", "bamboo", "banyan", "buganvilla", "chaparral", "romepine", "bananaleaf", "flametree", "rustleaf", "papel", "fro_fuzz", "fro_fuzz_pale", "blood_splat", "blood_drip"]
+const COATS := {"satin": [0.5, 0.0, 0.0], "oil": [0.9, 0.75, 0.0], "pearl": [0.7, 0.7, 0.5], "steel": [0.6, 0.0, 0.0, 1.0]}      # lacquered paint and raw metal, by how its texture begins: polish, film, flake and brushed, see psx.gdshaderinc
+const CUTOUTS := ["spokes", "ring_", "cover_", "throw_", "carwheel", "mural_", "gable_", "tuft_", "checker_road"]      # every texture that begins like this
+const DIRTY := {"f_": 1.0, "b_": 1.0, "s_": 0.8, "attic": 1.0, "zinc": 1.0, "roof": 1.0, "ashlar": 1.0, "mural": 0.7, "gable": 0.7, "throw": 0.7, "hoard": 0.7, "sidewalk": 0.6, "curb": 0.6,
+	"meadow": 1.0, "cliff": 1.0, "andes": 1.0, "desert": 1.0, "rock": 1.0, "redearth": 1.0, "grass": 1.0, "sand": 1.0, "snow": 0.7}      # what stands still outside, by how its texture begins: how much of the city's grime it takes
+const SPOTLESS := ["water", "prideflag"]      # what stands still and takes none
+const PLAIN := ["noise", "metal", "headlight", "gg"]      # no picture on it to speak of
+const OLD := ["castello", "catmex", "flinders", "sansiro", "toros", "redsteps", "arctriomf", "basilica", "catedral", "colonnade", "colpatria", "comercio", "empire", "garnier", "galleria", "gatestone", "gothic", "istiqlal", "moorstone", "notredame", "pkin", "sagrada", "santajusta", "schist", "tezontle", "unam", "nativity", "oldmain", "zamek", "pedrera", "chrysler", "theatre", "flatiron", "duomo", "casaazul", "bosco", "mosaic", "batllo", "terraces", "ferry", "beton", "mcg", "wisma", "narodowy", "fedsq", "towershaft", "tinroof", "millrust", "corten", "kccdome", "pompidou", "tileroof", "kawara", "granite"]      # landmarks and roofs, the same way: all of it
 static var _mats := {}
 static var _scenes := {}
 
 
-static func mat(id: String, tint := Color.WHITE) -> ShaderMaterial:
-	var key := "%s %s" % [id, tint]            # not to_html: it cuts off above 1, and tints go higher
+## still: it stands outside and never moves, so whatever it is made of is dirty.
+static func mat(id: String, tint := Color.WHITE, still := false) -> ShaderMaterial:
+	var key := "%s %s %s" % [id, tint, still]            # not to_html: it cuts off above 1, and tints go higher
 	if _mats.has(key):
 		return _mats[key]
 	var parts := id.split("#")
@@ -20,11 +26,22 @@ static func mat(id: String, tint := Color.WHITE) -> ShaderMaterial:
 		m.set_shader_parameter("polish", coat[0])
 		m.set_shader_parameter("film", coat[1])
 		m.set_shader_parameter("flake", coat[2])
+		if coat.size() > 3: m.set_shader_parameter("brushed", coat[3])
 	var tex: Texture2D = load("res://assets/textures/%s.png" % parts[0])
 	m.set_shader_parameter("tex", tex)
 	m.set_shader_parameter("tex_far", tex)
-	if parts[0].begins_with("mural") or parts[0].begins_with("blood") or parts[0] == "checker": m.set_shader_parameter("pull", 0.003)      # painted on something
+	if ["mural", "gable", "blood", "checker", "hoard", "throw_"].any(func(k: String) -> bool: return parts[0].begins_with(k)): m.set_shader_parameter("pull", 0.003)      # painted on something
+	var dirt := 1.0 if OLD.any(func(k: String) -> bool: return parts[0].begins_with(k)) else 0.0
+	for k in DIRTY:
+		if parts[0].begins_with(k): dirt = DIRTY[k]
+	if still and dirt == 0.0 and parts[0] not in SPOTLESS: dirt = 1.0
+	if dirt > 0.0:
+		m.shader = load("res://shaders/dirty.gdshader")
+		m.set_shader_parameter("plain", parts[0] in PLAIN)
+		m.set_shader_parameter("grimemap", load("res://assets/textures/grimemap.png"))
+		m.set_shader_parameter("dirty", dirt)
 	m.set_shader_parameter("tint", tint * (Color(parts[1]) if parts.size() > 1 else Color.WHITE))
+	if parts[0].begins_with("carpaint"): m.set_shader_parameter("painted", true)
 	m.set_shader_parameter("cutout", parts[0] in CUTOUT or CUTOUTS.any(func(k: String) -> bool: return parts[0].begins_with(k)) or parts[0].get_slice("_", 0) in ["tank", "cut", "cargo", "run"] and "_" in parts[0])
 	_mats[key] = m
 	return m
@@ -54,7 +71,15 @@ static func neon(mi: MeshInstance3D) -> MeshInstance3D:
 			_mats[key] = mat(id).duplicate()
 			_mats[key].shader = load("res://shaders/neon.gdshader")
 		mi.set_surface_override_material(i, _mats[key])
+	mi.set_instance_shader_parameter("beat", randf())
 	return mi
+
+
+static func gate() -> ShaderMaterial:
+	if not _mats.has("gate"):
+		_mats.gate = ShaderMaterial.new()
+		_mats.gate.shader = load("res://shaders/gate.gdshader")
+	return _mats.gate
 
 
 static func soft(shader: String, tint: Color) -> ShaderMaterial:
@@ -82,16 +107,20 @@ static func has(model: String, object: String) -> bool:
 	return _scenes[model].has(object)
 
 
-## Fresh MeshInstance3D for one named object of a .glb. `swap` maps material name -> replacement, `tints` name -> Color.
-static func part(model: String, object: String, swap := {}, tints := {}) -> MeshInstance3D:
+static func mesh(model: String, object: String) -> Mesh:
 	if not _scenes.has(model): _load(model)
-	var mesh: Mesh = _scenes[model][object]
+	return _scenes[model][object]
+
+
+## Fresh MeshInstance3D for one named object of a .glb. `swap` maps material name -> replacement, `tints` name -> Color.
+static func part(model: String, object: String, swap := {}, tints := {}, still := false) -> MeshInstance3D:
+	var shape := mesh(model, object)
 	var mi := MeshInstance3D.new()
 	mi.name = object
-	mi.mesh = mesh
-	for i in mesh.get_surface_count():
-		var id: String = mesh.surface_get_material(i).resource_name
-		mi.set_surface_override_material(i, mat(swap.get(id, id), tints.get(id, Color.WHITE)))
+	mi.mesh = shape
+	for i in shape.get_surface_count():
+		var id: String = shape.surface_get_material(i).resource_name
+		mi.set_surface_override_material(i, mat(swap.get(id, id), tints.get(id, Color.WHITE), still))
 	return mi
 
 
@@ -130,7 +159,15 @@ const MOODS := {
 	12: {"far": 1200.0, "low": "ffb48c", "mid": "c86aa0", "high": "3a2a70", "land": ["8a5a80", "4a3458"], "hills": 0.065, "peak": Vector4(0.87, 0.17, 0.20, 1.0), "city": 0.5, "stars": 0.3, "clouds": 0.2, "fog": "b07a94", "begin": 65.0, "end": 950.0, "ambient": "c4a4c0", "light": "ffd0a0", "power": 1.0},      # jacaranda dusk, Popocatepetl
 	13: {"far": 1300.0, "low": "ffd0a8", "mid": "b08ac0", "high": "3c4484", "land": ["9084a8", "5a5478"], "hills": 0.012, "city": 0.35, "stars": 0.1, "clouds": 0.45, "sun": Vector3(0.25, 0.08, 0.09), "fog": "a88ca8", "begin": 65.0, "end": 1000.0, "ambient": "b8a8d0", "light": "ffd8b0", "power": 0.9},      # l'heure bleue, a bit pink
 	14: {"far": 1400.0, "low": "ff8a5a", "mid": "7a4a8a", "high": "10143c", "land": ["5a3c66", "281e3c"], "hills": 0.006, "city": 1.0, "stars": 0.3, "clouds": 0.15, "sun": Vector3(0.25, 0.09, 0.12), "fog": "7e5c78", "begin": 60.0, "end": 950.0, "ambient": "a89cc8", "light": "ffb890", "power": 0.85},      # the evening the sun lines up with the streets
-	15: {"far": 1300.0, "low": "f4e0a8", "mid": "7aa0a8", "high": "1c3450", "land": ["6a7c80", "38484e"], "hills": 0.010, "city": 0.45, "stars": 0.1, "clouds": 0.3, "fog": "8a9a9c", "begin": 65.0, "end": 950.0, "ambient": "a8b8c4", "light": "ffe8b8", "power": 0.85}}      # cold clear autumn
+	15: {"far": 1300.0, "low": "f4e0a8", "mid": "7aa0a8", "high": "1c3450", "land": ["6a7c80", "38484e"], "hills": 0.010, "city": 0.45, "stars": 0.1, "clouds": 0.3, "fog": "8a9a9c", "begin": 65.0, "end": 950.0, "ambient": "a8b8c4", "light": "ffe8b8", "power": 0.85},      # cold clear autumn
+	16: {"far": 1500.0, "low": "ffe4b0", "mid": "8ab8dc", "high": "2a62b0", "land": ["98a8b4", "7c8a70"], "hills": 0.030, "city": 0.2, "stars": 0.0, "clouds": 0.12, "sun": Vector3(0.25, 0.16, 0.09), "fog": "c8c0b8", "begin": 160.0, "end": 2300.0, "ambient": "b8b8d4", "light": "fff0c8", "power": 1.2},      # white city, blue river
+	17: {"far": 1300.0, "low": "e8c8a0", "mid": "9098a4", "high": "4c5666", "land": ["7c7470", "5a4a40"], "hills": 0.045, "city": 0.3, "stars": 0.0, "clouds": 0.55, "fog": "a8a4a4", "begin": 110.0, "end": 1700.0, "ambient": "b4b4c0", "light": "ffe8c8", "power": 0.95},      # steel sky, last leaves
+	18: {"far": 1300.0, "low": "ffe4a0", "mid": "a4ccb8", "high": "3c84b0", "land": ["6a9474", "3e6a44"], "hills": 0.075, "city": 0.12, "stars": 0.0, "clouds": 0.45, "sun": Vector3(0.62, 0.2, 0.08), "fog": "b8ccb0", "begin": 90.0, "end": 1500.0, "ambient": "b0c0b8", "light": "fff0c0", "power": 1.15},      # mist burning off the hills after rain
+	19: {"far": 1400.0, "low": "ff9a7a", "mid": "2c7a8a", "high": "0c1c3c", "land": ["2c5260", "182a3a"], "hills": 0.050, "city": 0.9, "stars": 0.5, "clouds": 0.2, "fog": "3c6a78", "begin": 80.0, "end": 1300.0, "ambient": "90a8c8", "light": "ffd0b0", "power": 0.85},      # the last light going, the neon coming on
+	20: {"far": 1700.0, "low": "ff9c8c", "mid": "5a5a9c", "high": "141c48", "land": ["3a4a68", "1c2c3c"], "hills": 0.060, "city": 0.9, "stars": 0.25, "clouds": 0.45, "fog": "6a6484", "begin": 90.0, "end": 1500.0, "ambient": "a4a4cc", "light": "ffc8b0", "power": 0.85},      # humid dusk, the harbor lighting up
+	21: {"far": 1700.0, "low": "fff0d0", "mid": "7cbcdc", "high": "2468b4", "land": ["8a9c98", "7a7460"], "hills": 0.055, "city": 0.15, "stars": 0.0, "clouds": 0.4, "sun": Vector3(0.25, 0.2, 0.08), "fog": "c0ccd0", "begin": 140.0, "end": 2100.0, "ambient": "b4b8cc", "light": "fff0cc", "power": 1.2},      # sea air, late morning
+	22: {"far": 1700.0, "low": "ffb868", "mid": "e88a80", "high": "4a5aa0", "land": ["a87868", "6c4a58"], "hills": 0.050, "city": 0.4, "stars": 0.0, "clouds": 0.12, "sun": Vector3(0.24, 0.12, 0.13), "fog": "dc9c80", "begin": 110.0, "end": 1700.0, "ambient": "c4a0a4", "light": "ffd090", "power": 1.15},      # an hour before sunset, through the haze
+	23: {"far": 1700.0, "low": "ffe2a0", "mid": "a8c0d8", "high": "3c74c0", "land": ["a8a488", "7c7c58"], "hills": 0.030, "city": 0.15, "stars": 0.0, "clouds": 0.3, "sun": Vector3(0.25, 0.2, 0.1), "fog": "d8c4a0", "begin": 130.0, "end": 2000.0, "ambient": "c0b4b0", "light": "ffe0a8", "power": 1.25}}      # late afternoon, all of it the colour of the walls
 
 
 static func environment(mood := 0) -> WorldEnvironment:
@@ -184,6 +221,25 @@ static func environment(mood := 0) -> WorldEnvironment:
 		e.ambient_light_color = Color(m.ambient)
 	we.environment = e
 	return we
+
+
+## One puff of exhaust. The same kind of material as a skid's (bike.gd), because the first smoke ever drawn costs a hitch and the start line takes it for both.
+static func puff(size: float, color: Color) -> QuadMesh:
+	var key := "puff %s" % color
+	if not _mats.has(key):
+		var m := StandardMaterial3D.new()
+		m.albedo_texture = load("res://assets/textures/soft.png")
+		m.albedo_color = color
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		m.render_priority = 1                                # over the shadow of whoever makes it
+		_mats[key] = m
+	var q := QuadMesh.new()
+	q.size = Vector2(size, size)
+	q.material = _mats[key]
+	return q
 
 
 ## Rain or snow falling round the camera. For show: it does not change the grip.

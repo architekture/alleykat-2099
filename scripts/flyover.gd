@@ -10,7 +10,15 @@ const SIGHTS := {
 	"milan": [["Duomo", 3.2, 4.1], ["ArcoPace", 2.6, 1.7]], "bogota": [["Monserrate", 2.25, 1.95], ["Catedral", 6.5, 5.6]],
 	"melbourne": [["Flinders", 0.7, -0.1], ["LunaPark", -0.8, 0.1]], "jakarta": [["Monas", 0.3, -0.4], ["Istiqlal", 5.4, 4.6]],
 	"cdmx": [["Angel", 4.3, 5.0], ["BellasArtes", 5.4, 4.5]], "paris": [["Eiffel", 1.5, 2.3], ["NotreDame", 2.6, 1.7]],
-	"nyc": [["Liberty", 1.4, 2.2], ["BrooklynBridge", 2.4, 1.6]], "warsaw": [["Palac", 1.4, 0.6], ["Zamek", 2.5, 1.6]]}
+	"nyc": [["Liberty", 1.4, 2.2], ["BrooklynBridge", 2.4, 1.6]], "warsaw": [["Palac", 1.4, 0.6], ["Zamek", 2.5, 1.6]],
+	"lisbon": [["Ponte25", 2.6, 3.4], ["Castelo", 5.2, 4.4]],
+	"pittsburgh": [["GlassCastle", 0.8, 1.6], ["SisterBridge", 5.4, 6.2]],
+	"kigali": [["CityTower", 0.6, 1.4], ["Convention", 2.8, 2.0]],
+	"seoul": [["Gwanghwamun", -0.5, 0.4], ["NamsanTower", 2.6, 1.8]],
+	"hongkong": [["PrismTower", 0.6, 1.4], ["PeakTower", 2.6, 1.8]],
+	"valparaiso": [["RelojTurri", 5.4, 6.2], ["Iglesia", 1.0, 1.8]],
+	"la": [["RecordStack", 0.8, 1.6], ["Observatory", 2.6, 1.8]],
+	"rome": [["Colosseo", 4.2, 1.6], ["Castel", 0.3, 1.6]]}
 const EACH := 1.35                   # seconds a sight
 const DOWN := 1.8                    # and the way down
 const LONG := EACH * 2 + DOWN

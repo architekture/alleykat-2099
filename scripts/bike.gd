@@ -18,14 +18,22 @@ const AERO_TOP := 0.045       # extra top speed in a full aero tuck
 const AERO_TURN := 0.14       # and the steering and grip it costs
 const AERO_GRIP := 0.12
 const KERB := 0.15
-const STEEP := 0.12           # a slope that gives the gearing its full effect
-const CLIMB := 0.09           # and what that is, as a share of top speed
+const ROLLING := 0.06         # slopes that Game.GEAR is about: a rolling hill, a steep one, and the way down
+const STEEP := 0.12
+const DESCENT := 0.06
+const SURE := [0.90, 0.78]    # share of its own top speed up to which a steady bike, and the most nervous one, turns as tightly as you ask
+const WIDE := [0.10, 0.34]    # share of the steering that is gone at top speed. A skid gets all of it back
+const WIDE_TUCKED := 1.35     # times that, flat over the bars
+const LOAD := 230.0           # balance a second that full lock costs, times the steering that is gone. Half as far over costs a quarter
+const SETTLE := 20.0          # balance a second that comes back meanwhile. Twice that in a skid, or going straight
 const HOP_HIGH := 0.80        # metres and seconds, holding on all the way up
 const HOP_TIME := 0.60
 const HOP_LEAST := 0.38       # metres, for the shortest tap
 const HOP_CUT := 0.05         # seconds it goes on rising once you let go
 const HOP_DROP := 45.0        # m/s2 coming down from a tap. The longer you held on, the gentler
 const HOP_EARLY := 0.08       # a press this long before touchdown still counts
+const RUB := 6.0              # damage a second, leaning on the side of a car
+const RUB_GAP := 0.4          # seconds off it before the next touch is a new bump
 const HOP_COST := 30.0        # balance
 const LAND_TIME := 0.50
 const FRESH := 0.35           # seconds before a bike or a person that has just gone down is in anybody's way
@@ -45,7 +53,8 @@ var accel := 7.0
 var turn := 1.0
 var grip := 8.0
 var tough := 1.0
-var gear := 0.0           # Game.GEAR
+var gear := [0.0, 0.0, 0.0]      # Game.GEAR
+var nerve := 0.0          # 0 steady as a tank, 1 fast and nervous
 
 # inputs
 var throttle := 0.0
@@ -61,6 +70,7 @@ var heading := 0.0
 var steer := 0.0
 var hp := 100.0
 var balance := 100.0
+var strain := 0.0         # how much of it speed is taking right now. You only
 var gate := 1
 var finish_time := -1.0
 var place := 0
@@ -99,9 +109,11 @@ var crashes := 0
 var taken_by: Bike = null     # who gets the credit for the latest crash
 var _hit_by: Bike = null
 var _hit_at := -INF
+var _rub_at := -INF
 
 var visual := BikeVisual.new()
 var rig := RiderRig.new()
+var _welds: Array[Weld] = []       # both of them in one piece each
 var _lean := 0.0
 var _rider_pos := Vector3.ZERO
 var _rider_vel := Vector3.ZERO
@@ -141,11 +153,13 @@ func setup(p_build: Dictionary, cap := Color.WHITE) -> void:
 	grip = 5.5 + s[2] * 0.55
 	tough = 0.70 + s[3] * 0.085
 	gear = Game.GEAR[Game.kind("CRANKS", build.get("CRANKS", 0))]
+	nerve = clampf((s[0] - 3) / 15.0 + (7 - s[2]) / 12.5, 0.0, 1.0)
 	add_child(visual)
 	visual.setup(build)
 	add_child(rig)
 	rig.top_level = true
 	rig.setup(build, cap)
+	_welds = [Weld.of(visual, visual.bones()), Weld.of(rig, rig.bones())]
 	_shadow = Psx.blob(Vector2(1.0, 2.3))
 	_shadow_up = _shadow.position.y
 	add_child(_shadow)
@@ -209,6 +223,7 @@ func _physics_process(dt: float) -> void:
 	swing_cd = maxf(0.0, swing_cd - dt)
 	balance = minf(100.0, balance + 9.0 * dt)
 	_hop_due = maxf(0.0, _hop_due - dt)
+	if state != S.RIDE: strain = 0.0
 	if hop: _hopping(dt)
 	match state:
 		S.GRID:
@@ -217,6 +232,7 @@ func _physics_process(dt: float) -> void:
 			_read_input(dt)
 			_draft(dt)
 			_drive(dt)
+			_strain(dt)
 			_collide(dt)
 			_fight(dt)
 			_gates()
@@ -293,7 +309,7 @@ func _drive(dt: float) -> void:
 	var worn := lerpf(0.86, 1.0, clampf(hp / 50.0, 0.0, 1.0))
 	var vmax := top * worn * (1.0 + surge) * (1.0 + AERO_TOP * tuck) * (1.0 + maxf(0.06 if boost > 0.0 else 0.0, maxf(_rule("pull", DRAFT_TOP) * draft, fuel_top if fuel > 0.0 else 0.0)))
 	_slope = CityMap.slope(pos, f)
-	vmax *= 1.0 + CLIMB * gear * clampf(_slope / STEEP, -0.5, 1.0)      # small rings climb, big ones do not spin out on the way down
+	vmax *= gearing(_slope)
 	var push := 1.0 + maxf(0.9 if boost > 0.0 else 0.0, maxf(0.8 * draft, 1.8 if fuel > 0.0 else 0.0))
 	if skidding:                                         # no brakes: lock the cranks and drag the rear tyre
 		v -= skid * lerpf(10.5, 4.2, absf(steer)) * dt
@@ -309,6 +325,7 @@ func _drive(dt: float) -> void:
 	if v > vmax: v = move_toward(v, vmax, 7.0 * dt)         # shoves and slides can't leave you above top speed for long
 	if skid > 0.12 and v <= 1.5 and not hop: v = move_toward(v, 0.0, 8.0 * dt)
 	var rate := lerpf(2.5, 1.12, clampf(v / 21.0, 0.0, 1.0)) * turn * (1.0 - AERO_TURN * tuck)
+	rate *= 1.0 - wide(v, tuck) * (1.0 - skid if skidding else 1.0)
 	if skidding: rate *= 1.0 + 0.95 * skid
 	if hop: rate *= 0.3
 	rate *= clampf(v / 3.0, 0.35, 1.0)
@@ -320,6 +337,7 @@ func _drive(dt: float) -> void:
 	var along := vel.dot(f)
 	var lat := vel - f * along
 	var k := grip * (1.0 - AERO_GRIP * tuck) if not skidding else lerpf(grip, 1.5, minf(1.0, skid * 1.3))
+	if not skidding: k = lerpf(k, 2.2, loose())
 	if hop: k = 0.0
 	var kept := lat * exp(-k * dt)
 	if along < vmax:                                     # grip turns a slide back into speed, but only up to top speed: rubbing along a car must not be a free boost
@@ -334,6 +352,45 @@ func _drive(dt: float) -> void:
 			event.emit("boost", {})
 		slide = 0.0
 	pos += vel * dt
+
+
+## Small rings for steep hills, middling ones for rolling country, big ones for the flat. The same for everybody.
+func gearing(grade: float) -> float:
+	var gain: float = lerpf(gear[0], gear[1], minf(1.0, (grade - ROLLING) / (STEEP - ROLLING)))
+	if grade <= 0.0: gain = gear[2] * minf(1.0, -grade / DESCENT)
+	elif grade < ROLLING: gain = gear[0] * grade / ROLLING
+	return 1.0 + gain
+
+
+## How much of the steering is gone at this speed. Fast, nervous bikes start losing it sooner, and lose more.
+func wide(v: float, down := 0.0) -> float:
+	var sure := lerpf(SURE[0], SURE[1], nerve)
+	return minf(0.6, lerpf(WIDE[0], WIDE[1], nerve) * clampf((v / top - sure) / (1.0 - sure), 0.0, 1.6) * lerpf(1.0, WIDE_TUCKED, down))
+
+
+## Leaning hard on the bars where the bike no longer wants to turn eats into your balance. Ease off or skid and it comes back.
+## A tuck only makes the turn wider.
+func _strain(dt: float) -> void:
+	if not is_player or ai: return
+	var ask := 0.0
+	if not skidding and not hop: ask = LOAD * wide(speed()) * steer * steer * maxf(race.rules.slip, 1.0)
+	strain = maxf(0.0, strain + (ask - SETTLE * (2.0 if skidding or absf(steer) < 0.3 else 1.0)) * dt)
+	if strain < balance: return
+	strain = balance
+	if race.rules.slip <= 0.0 or invuln > 0.0: return
+	var f := forward()
+	crash("SLIDE", Vector2(f.y, -f.x) * signf(steer), 4.0)
+	_side = -signf(steer)                                # down on the inside, away it goes on the outside
+
+
+## What is left of your balance.
+func steady() -> float:
+	return balance - strain
+
+
+## 0 while the tires hold, 1 when they are about to go.
+func loose() -> float:
+	return smoothstep(0.35, 1.0, strain / maxf(balance, 1.0))
 
 
 func _collide(dt: float) -> void:
@@ -375,7 +432,10 @@ func _collide(dt: float) -> void:
 					return
 				if rear: car.stunned = maxf(car.stunned, 0.7)
 				vel += n * hit * (0.5 if rear else 1.1)
-				if invuln <= 0.0 and hit > 0.8: hurt(1.5 + hit)
+				var since: float = race.time - _rub_at
+				if invuln <= 0.0 and (since < RUB_GAP or hit > 0.8):      # one bump, then wear for as long as you lean on it
+					hurt(RUB * since if since < RUB_GAP else 1.5 + hit)
+					_rub_at = race.time
 	for o in race.bikes:
 		if o == self: continue
 		var d: Vector2 = pos - o.middle()
@@ -772,7 +832,7 @@ func struck(by: Bike, push: Vector2) -> void:
 	balance -= 58.0 if by.is_player else 38.0 * _rule("shove", 1.0)
 	hurt(4.0)
 	event.emit("struck", {"by": by})
-	if balance <= 0.0 and state == S.RIDE:
+	if steady() <= 0.0 and state == S.RIDE:
 		crash("U-LOCK", push, 6.0)
 
 
@@ -783,6 +843,7 @@ func _ground() -> float:
 
 func _animate(dt: float) -> void:
 	_pose(dt)
+	for w in _welds: if is_instance_valid(w): w.move(_moved)
 	if _moved: reset_physics_interpolation()
 	_moved = false
 
@@ -808,11 +869,12 @@ func _pose(dt: float) -> void:
 		visual.roll(v * dt, skidding)
 	elif state == S.DONE: visual.roll(vel.length() * 0.25 * dt, true)      # the front wheel scrubs round
 	var slip := atan2(vel.dot(Vector2(-forward().y, forward().x)), maxf(v, 2.0)) if up else 0.0
-	visual.pose(steer * lerpf(0.55, 0.14, clampf(v / 14.0, 0, 1)) + slip * 0.55, worn * worn * 0.16)
+	var shimmy := sin(_anim * 34.0) * 0.16 * loose()
+	visual.pose(steer * lerpf(0.55, 0.14, clampf(v / 14.0, 0, 1)) + slip * 0.55 + shimmy, worn * worn * 0.16)
 	var blink := invuln > 0.0 and invuln < INF and int(invuln * 12.0) % 2 == 0 and is_player
 	visual.visible = not blink
 	rig.visible = not blink
-	_smoke.emitting = skidding and state in [S.RIDE, S.DONE] or state == S.GRID and _anim < 0.3      # a puff on the start line: the first smoke ever drawn costs a 90 ms hitch, so not mid-race
+	_smoke.emitting = (skidding or loose() > 0.5) and state in [S.RIDE, S.DONE] or state == S.GRID and _anim < 0.3      # a puff on the start line: the first smoke ever drawn costs a 90 ms hitch, so not mid-race
 	var flat := Basis(Vector3.RIGHT, -pitch)
 	_shadow.transform = Transform3D(flat, flat * Vector3(0, _shadow_up - air(), 0))
 	if state == S.DONE:
@@ -827,7 +889,7 @@ func _pose(dt: float) -> void:
 		return
 	if up:
 		var sway := sin(visual.crank_angle) * throttle * (1.0 - clampf(v / 12.0, 0.0, 0.75))
-		visual.transform = Transform3D(Basis(Vector3.BACK, _lean - sway * 0.09 + sin(_anim * 40.0) * flinch * 0.08), Vector3.ZERO)
+		visual.transform = Transform3D(Basis(Vector3.BACK, _lean - sway * 0.09 + sin(_anim * 40.0) * flinch * 0.08 + shimmy * 0.6), Vector3.ZERO)
 		rig.global_transform = global_transform * visual.transform
 		var effort := clampf(throttle * (1.25 - v / top), 0.0, 1.0)
 		rig.ride(visual, effort, sway, swing, swing_side, flinch, -steer * 0.35, eating, smoothstep(0.0, 1.0, tuck), _off_seat, bow)

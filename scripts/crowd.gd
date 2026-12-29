@@ -10,8 +10,12 @@ const KINDS := [["OFFICE GUY", "b", 1.6, 0.45, 0.8], ["EXECUTIVE", "c", 1.5, 0.3
 	["SHOPPER", "a", 1.1, 0.35, 0.8], ["COMMUTER", "d", 1.4, 0.35, 0.95], ["TEACHER", "c", 1.3, 0.45, 0.7], ["STARTUP GUY", "b", 1.5, 0.30, 0.9], ["TOURIST", "a", 0.9, 0.25, 0.85], ["DJ", "b", 1.3, 0.35, 0.8]]
 const HEADS_DOWN := 0.6      # how much of their chance to jump clear is left with a phone in front of it
 const RIGHT := [1, 5, 12, 13]      # kinds with the phone in the right hand, as in tools/build_models.py
+const LONG := [[10, 0], [10, 2], [12, 1], [14, 0], [14, 1], [14, 2]]      # kinds and looks in a skirt down to the ground
 const BONES := {"Body": 0, "ThighL": 1, "ThighR": 2, "ShinL": 3, "ShinR": 4, "ArmL": 5, "ArmR": 6, "ForeL": 7, "ForeR": 8, "Skirt": 9, "PhoneL": 11, "PhoneR": 10}
-const CLOTH := ["f0ece0", "2e3440", "b8443a", "3a62a8", "e0b040", "4a7a52", "8a4a86", "d87a9a", "6a6e78", "c86a34", "5ab0b0", "7a5238", "a8b86a", "1e1e26", "c8b898", "5a3a5e"]
+const CLOTH := ["f0ece0", "3c4456", "b8443a", "3a62a8", "e0b040", "4a7a52", "8a4a86", "d87a9a", "6a6e78", "c86a34", "5ab0b0", "7a5238", "a8b86a", "34343e", "c8b898", "5a3a5e"]
+# how many go out in their everyday clothes, in something light and in something warm, by a city's CLIMATE
+const LOOKS := {"hot": [2, 3, 0], "mild": [3, 2, 1], "cold": [1, 0, 4]}
+const FEW := 2                # of every kind, out of forty or so, unless a city's FOLK says otherwise. Together they stay about as quick, as nimble and as distracted everywhere
 const FAR := 125.0           # nobody further out than this
 const FRESH := 85.0          # new people turn up at least this far ahead, where they are three pixels tall
 const REACH := 0.58          # sideways distance at which a bike touches somebody
@@ -25,6 +29,7 @@ enum P { WALK, STAND, HOP, DOWN, RISE, RANT }
 
 class Ped extends RefCounted:
 	var kind := 0
+	var look := 0
 	var pos := Vector2.ZERO
 	var facing := Vector2.UP
 	var block := 0
@@ -57,8 +62,11 @@ class Ped extends RefCounted:
 	var wary := 0.0          # seconds until they look out for bikes again
 	var size := 1.0
 	var tall := 1.75
+	# for the replay: their first frame, and how they were in every other one from then on, see Replay
+	var seen := -1
+	var was := PackedVector4Array()
 
-static var _meshes: Array = []       # [mesh, height] for each kind
+static var _meshes: Array = []       # [the mesh of each look, height] for each kind
 static var _look: ShaderMaterial
 var peds: Array[Ped] = []
 var target := 0              # people on sidewalks
@@ -74,7 +82,9 @@ var _open := []              # [metres along that piece, 1 start or -1 finish] i
 var _spots := {}             # 40 m cells of [block, side, t, on the race route?]
 var _lanes := {}             # the same cells of [piece, side, t, how full], for the car-free streets
 var _cells := {}
-var _draw: Array[MultiMesh] = []
+var _draw := []              # for each kind, for each look: everybody who has it
+var _odds := []
+var _who := []               # every kind, as often as it is met here
 var _shade := MultiMesh.new()
 var _tick := 0
 
@@ -84,7 +94,9 @@ func setup(p_race: Race, count: int) -> void:
 	race = p_race
 	focus = race.player.pos
 	_build_meshes()
-	for k in KINDS.size(): _draw.append(_layer(_meshes[k][0], _look, true))
+	for k in KINDS.size(): _draw.append(_meshes[k][0].map(func(m: Mesh) -> MultiMesh: return _layer(m, _look, true)))
+	_odds = LOOKS[CityMap.opt("CLIMATE", "mild")]
+	_who = folk()
 	var q := PlaneMesh.new()
 	q.size = Vector2(0.95, 0.95)
 	_shade = _layer(q, Psx.soft("blob", Color(0, 0, 0.02, 0.6)), false)
@@ -173,12 +185,25 @@ func resize(count: int) -> void:
 	gap = race.rules.gap
 	focus = race.player.pos
 	peds.clear()
-	for m in _draw: m.instance_count = target + MOST
+	for looks in _draw: for m: MultiMesh in looks: m.instance_count = target + MOST
 	_shade.instance_count = target + MOST
 	_populate(8.0, target)
 	_populate_malls(8.0, MOST)
 	_bucket()
 	_show()
+
+
+## The kinds of people in this city, each as often as it turns up.
+static func folk() -> Array:
+	var out := []
+	for k in KINDS.size(): for n in CityMap.opt("FOLK", {}).get(KINDS[k][0], FEW): out.append(k)
+	return out
+
+
+## What they have on today.
+func _dress() -> int:
+	var n: int = randi() % (_odds[0] + _odds[1] + _odds[2])
+	return 0 if n < _odds[0] else (1 if n < _odds[0] + _odds[1] else 2)
 
 
 func _layer(mesh: Mesh, material: Material, custom: bool) -> MultiMesh:
@@ -196,7 +221,7 @@ func _layer(mesh: Mesh, material: Material, custom: bool) -> MultiMesh:
 	return m
 
 
-## Everybody's body parts, welded into one mesh each, with the bone and the colour written on every vertex.
+## Everybody's body parts, welded into one mesh for each thing they wear, with the bone and the colour written on every vertex.
 static func _build_meshes() -> void:
 	if not _meshes.is_empty(): return
 	_look = ShaderMaterial.new()
@@ -209,41 +234,49 @@ static func _build_meshes() -> void:
 	_look.set_shader_parameter("cloth", cloth)
 	Psx._load("peds")
 	for k in KINDS.size():
-		var out := []
-		out.resize(Mesh.ARRAY_MAX)
-		var v := PackedVector3Array()
-		var n := PackedVector3Array()
-		var uv := PackedVector2Array()
-		var uv2 := PackedVector2Array()
-		var col := PackedByteArray()
-		var idx := PackedInt32Array()
+		var looks := []
 		var tall := 1.75
-		for id: String in Psx._scenes.peds:
-			if not id.begins_with("Ped%02dx" % k): continue
-			tall = float(id.get_slice("x", 1).get_slice("_", 0)) / 100.0
-			var mesh: Mesh = Psx._scenes.peds[id]
-			var bone: int = BONES[id.get_slice("_", 1)]
-			for s in mesh.get_surface_count():
-				var a := mesh.surface_get_arrays(s)
-				var hue: String = mesh.surface_get_material(s).resource_name.get_slice("#", 1)
-				var slot := 1 if hue == "fefefe" else (2 if hue == "fdfdfd" else 0)
-				var from := v.size()
-				v.append_array(a[Mesh.ARRAY_VERTEX])
-				n.append_array(a[Mesh.ARRAY_NORMAL])
-				uv.append_array(a[Mesh.ARRAY_TEX_UV])
-				for i in v.size() - from:
-					uv2.append(Vector2(bone + slot * 16, tall))
-					for q in [Color(hue).r8, Color(hue).g8, Color(hue).b8, 255]: col.append(q)
-				for i in a[Mesh.ARRAY_INDEX]: idx.append(from + i)
-		out[Mesh.ARRAY_VERTEX] = v
-		out[Mesh.ARRAY_NORMAL] = n
-		out[Mesh.ARRAY_TEX_UV] = uv
-		out[Mesh.ARRAY_TEX_UV2] = uv2
-		out[Mesh.ARRAY_CUSTOM0] = col
-		out[Mesh.ARRAY_INDEX] = idx
-		var m := ArrayMesh.new()
-		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out, [], {}, Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
-		_meshes.append([m, tall])
+		for look in ["a", "b", "c"]:
+			var parts: Array = Psx._scenes.peds.keys().filter(func(id: String) -> bool: return id.begins_with("Ped%02d%sx" % [k, look]))
+			if parts.is_empty(): continue
+			tall = float(parts[0].get_slice("x", 1).get_slice("_", 0)) / 100.0
+			looks.append(_weld(parts, tall))
+		_meshes.append([looks, tall])
+
+
+static func _weld(parts: Array, tall: float) -> ArrayMesh:
+	var out := []
+	out.resize(Mesh.ARRAY_MAX)
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var uv := PackedVector2Array()
+	var uv2 := PackedVector2Array()
+	var col := PackedByteArray()
+	var idx := PackedInt32Array()
+	for id: String in parts:
+		var mesh: Mesh = Psx._scenes.peds[id]
+		var bone: int = BONES[id.get_slice("_", 1)]
+		for s in mesh.get_surface_count():
+			var a := mesh.surface_get_arrays(s)
+			var hue: String = mesh.surface_get_material(s).resource_name.get_slice("#", 1)
+			var slot := 1 if hue == "fefefe" else (2 if hue == "fdfdfd" else 0)
+			var from := v.size()
+			v.append_array(a[Mesh.ARRAY_VERTEX])
+			n.append_array(a[Mesh.ARRAY_NORMAL])
+			uv.append_array(a[Mesh.ARRAY_TEX_UV])
+			for i in v.size() - from:
+				uv2.append(Vector2(bone + slot * 16, tall))
+				for q in [Color(hue).r8, Color(hue).g8, Color(hue).b8, 255]: col.append(q)
+			for i in a[Mesh.ARRAY_INDEX]: idx.append(from + i)
+	out[Mesh.ARRAY_VERTEX] = v
+	out[Mesh.ARRAY_NORMAL] = n
+	out[Mesh.ARRAY_TEX_UV] = uv
+	out[Mesh.ARRAY_TEX_UV2] = uv2
+	out[Mesh.ARRAY_CUSTOM0] = col
+	out[Mesh.ARRAY_INDEX] = idx
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out, [], {}, Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	return m
 
 
 # ---------------------------------------------------------------- where the sidewalks are
@@ -290,7 +323,7 @@ func _populate(nearest: float, most: int) -> void:
 				(route if s[3] else other).append(s)
 	for i in most:
 		if room <= 0: return
-		var from: Array = route if randf() < 0.85 else other
+		var from: Array = route if randf() < 0.85 and not route.is_empty() else other      # out on a long bridge the route has no pavement near enough
 		if from.is_empty(): continue
 		var s: Array = from.pick_random()
 		room -= _add(s[0], s[1], s[2] + randf_range(-2.0, 2.0), room)
@@ -339,7 +372,8 @@ func _add(b: int, side: int, t: float, most: int) -> int:
 	var n := 0
 	for k in party:
 		var q := Ped.new()
-		q.kind = randi() % KINDS.size()
+		q.kind = _who[randi() % _who.size()]
+		q.look = _dress()
 		q.block = b
 		q.side = side
 		q.t = t + randf_range(-0.2, 0.2) * k
@@ -416,6 +450,7 @@ func _physics_process(dt: float) -> void:
 
 
 func _step(q: Ped, dt: float, think: bool) -> void:
+	var was := [q.side, q.t]
 	q.clock += dt
 	q.wary = maxf(0.0, q.wary - dt)
 	var go := 0.0
@@ -496,7 +531,8 @@ func _step(q: Ped, dt: float, think: bool) -> void:
 	q.panic = move_toward(q.panic, panic, dt * (12.0 if panic > q.panic else 3.5))
 	q.rage = move_toward(q.rage, rage, dt * 4.0)
 	q.read = move_toward(q.read, float(q.phone) if q.state == P.WALK or q.state == P.STAND else 0.0, dt * (2.5 if q.state == P.WALK or q.state == P.STAND else 9.0))
-	if (q.state == P.WALK or q.state == P.HOP) and race.city.map.blocked(q.pos):          # brushed a food truck: slide out toward the curb
+	if (q.state == P.WALK or q.state == P.HOP) and race.city.map.blocked(q.pos):          # brushed a food truck: no further, slide out toward the curb
+		if q.side == was[0]: q.t = was[1]
 		q.off = maxf(0.3, q.off - 3.0 * dt)
 		q.want = minf(q.want, q.off)
 		_place(q)
@@ -520,7 +556,7 @@ func _about(q: Ped) -> void:
 
 func _stride(q: Ped) -> float:
 	var v := absf(q.speed)
-	return (0.55 + 0.35 * minf(1.0, v / 1.4) + maxf(0.0, v - 2.0) * 0.3) * minf(1.0, v / 0.5) * (0.6 if KINDS[q.kind][0] in ["GOTH", "TEACHER"] else 1.0)      # long skirts, short steps
+	return (0.55 + 0.35 * minf(1.0, v / 1.4) + maxf(0.0, v - 2.0) * 0.3) * minf(1.0, v / 0.5) * (0.6 if [q.kind, q.look] in LONG else 1.0)      # long skirts, short steps
 
 
 ## Back to walking from wherever they ended up.
@@ -586,7 +622,7 @@ func _touch(b: Bike, q: Ped, f: Vector2, r: Vector2, x: float, v: float) -> void
 # ---------------------------------------------------------------- drawing
 func _show() -> void:
 	var used := PackedInt32Array()
-	used.resize(KINDS.size())
+	used.resize(KINDS.size() * 3)
 	for i in peds.size():
 		var q := peds[i]
 		var ground := CityMap.hill(q.pos) + (0.15 if q.block < _malls else 0.0)
@@ -595,11 +631,12 @@ func _show() -> void:
 		var thick := lerpf(0.17, 0.42, q.squat) if q.spin < 0.0 else 0.17                     # on hands and knees their back is further from the ground
 		var mid := Vector3(q.pos.x, ground + q.up + q.tall * 0.5 * cos(lie) + thick * sin(lie), q.pos.y)
 		var at := Transform3D(turn.scaled(Vector3.ONE * q.size), mid - turn * Vector3(0, q.tall * 0.5, 0))
-		var k := used[q.kind]
-		used[q.kind] += 1
-		_draw[q.kind].set_instance_transform(k, at)
-		_draw[q.kind].set_instance_color(k, Color(q.read, q.squat, smoothstep(0.0, 1.0, q.rage), 1.0))
-		_draw[q.kind].set_instance_custom_data(k, Color(fmod(q.phase, TAU), q.go, smoothstep(0.0, 1.0, q.panic), q.wear))
+		var k := used[q.kind * 3 + q.look]
+		used[q.kind * 3 + q.look] += 1
+		var m: MultiMesh = _draw[q.kind][q.look]
+		m.set_instance_transform(k, at)
+		m.set_instance_color(k, Color(q.read, q.squat, smoothstep(0.0, 1.0, q.rage), 1.0))
+		m.set_instance_custom_data(k, Color(fmod(q.phase, TAU), q.go, smoothstep(0.0, 1.0, q.panic), q.wear))
 		_shade.set_instance_transform(i, Transform3D(Basis(Vector3.RIGHT, 0), Vector3(q.pos.x, ground + 0.02, q.pos.y)))
-	for k in KINDS.size(): _draw[k].visible_instance_count = used[k]
+	for k in KINDS.size(): for l in _draw[k].size(): _draw[k][l].visible_instance_count = used[k * 3 + l]
 	_shade.visible_instance_count = peds.size()

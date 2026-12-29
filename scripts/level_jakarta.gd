@@ -3,6 +3,8 @@ class_name LevelJakarta
 ## schooners at Sunda Kelapa.
 
 const NAME := "JAKARTA"
+const CLIMATE := "hot"
+const FOLK := {"TEACHER": 5, "LINE COOK": 4, "OFFICE GUY": 3, "GOTH": 1, "COWBOY": 0}
 const PLACE := "JAKARTA, ID"
 const FACTS := "2.9 KM, FLAT. KEEP LEFT"
 const FLAVOR := ["THE TRAFFIC JAM STARTED IN", "1998. YOU ARE THE ONLY", "THING MOVING. IT IS ABOUT", "TO RAIN. IT IS RAINING."]
@@ -13,7 +15,7 @@ const LEFT := true
 const VIEW := 480.0
 const LIT := 2000.0
 const TREES := ["Banana", "Warung", "Palm", "Ojek"]
-const BUS := {"bus_side": "bus_side_jkt", "bus_front": "bus_front_jkt", "ad_0": "ad_20", "ad_1": "ad_21"}
+const BUS := {"bus_side": "bus_side_jkt", "bus_front": "bus_front_jkt", "ad_0": "ad_20"}
 const CARS := {"Robotaxi": "Bajaj", "Van": "Angkot"}
 const ART := {
 	"upper": {"downtown": ["f_menara", "f_glass", "f_glass2", "f_menara"], "ruko": ["f_ruko", "f_ruko", "f_menara"], "glodok": ["f_ruko", "f_kampung", "f_ruko"], "kampung": ["f_kampung"], "kota": ["f_batavia", "f_batavia", "f_ruko"]},
@@ -21,7 +23,8 @@ const ART := {
 	"floors": {"downtown": [6, 13], "ruko": [2, 4], "glodok": [2, 3], "kampung": [1, 2], "kota": [1, 2]},
 	"tint": {"f_kampung": ["ffffff", "a8e0c8", "ffc8a0", "a8c8f0", "f8e0a0"], "f_ruko": ["ffffff", "f8e0c0", "e0f0e8", "f8d0c8"]},
 	"top": {"f_ruko": ["Toren"], "f_kampung": ["Toren"]}, "narrow": ["kampung", "glodok"], "roof": "tinroof",
-	"signs": [72, 77], "ads": [20, 21], "murals": [33, 35], "neon": ["glodok", "ruko"], "painted": ["kampung", "kota"], "towers": 170.0}
+	"signs": [72, 77], "ads": [20, 21], "murals": [33, 35], "neon": ["glodok", "ruko"], "painted": ["kampung", "kota"], "towers": 170.0, "grime": 0.1, "gable": ["kampung", "kota", "glodok"],
+	"paint": {"kampung": [0.12, 0.3, 0.1, 0.05, 0.18], "kota": [0.12, 0.24, 0.0, 0.05, 0.0], "glodok": [0.2, 0.28, 0.12, 0.06, 0.26], "ruko": [0.16, 0.24, 0.12, 0.08, 0.3], "downtown": [0.0, 0.1, 0.0, 0.12, 0.2]}}
 
 const NS := [["TOMANG", -460.0, -560.0, 370.0, 8.0], ["HAYAM WURUK", -250.0, -560.0, 370.0, 8.0], ["SUDIRMAN", -40.0, -560.0, 370.0, 8.0],
 	["GAMBIR", 170.0, -560.0, 370.0, 8.0], ["SENEN", 370.0, -560.0, 370.0, 8.0]]

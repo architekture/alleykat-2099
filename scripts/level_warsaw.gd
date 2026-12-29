@@ -3,6 +3,7 @@ class_name LevelWarsaw
 ## Przedmiescie and through the Barbican into the old town (built 1953, or 1300, depending who you ask).
 
 const NAME := "WARSAW"
+const FOLK := {"FOREMAN": 3, "NANA": 3, "PUNK": 4, "COWBOY": 0}
 const PLACE := "WARSAW, PL"
 const FACTS := "2.7 KM, FLAT, ONE BRIDGE"
 const FLAVOR := ["KNOCKED DOWN, PUT BACK, AND", "BETTER THAN BEFORE. LIKE", "YOUR FRONT WHEEL. THE PALM", "TREE IS PLASTIC."]
@@ -12,7 +13,7 @@ const VIEW := 480.0
 const LIT := 2000.0
 const ROADS := {"JEROZOLIMSKIE": "road_tram", "TARGOWA": "road_tram", "JANA PAWLA": "road_tram", "MALL": "cobble", "KRAKOWSKIE": "cobble"}
 const TREES := ["Maple", "Kiosk", "Maple"]
-const BUS := {"ad_0": "ad_28", "ad_1": "ad_29"}
+const BUS := {"ad_0": "ad_28"}
 const CARS := {"Bus": "Tramwaj"}
 const ART := {
 	"upper": {"downtown": ["f_socreal", "f_glass", "f_office", "f_glass2"], "socreal": ["f_socreal"], "blok": ["f_blok"], "praga": ["f_praga", "f_praga", "f_socreal"], "starowka": ["f_kamienica"]},
@@ -20,7 +21,8 @@ const ART := {
 	"floors": {"downtown": [5, 12], "socreal": [4, 5], "blok": [7, 11], "praga": [2, 4], "starowka": [2, 3]},
 	"tint": {"f_kamienica": ["f8d078", "e89868", "a8c8a0", "f0b8a8", "d8a070", "a8b8d0", "f4e8c8", "d87860"], "f_blok": ["ffffff", "f0e8d0", "e0e8f0"], "f_praga": ["ffffff", "e8d8d0", "d8c8b8"]},
 	"top": {"f_kamienica": ["Gable"]}, "narrow": ["starowka"],
-	"signs": [96, 101], "ads": [28, 29], "murals": [45, 47], "neon": ["praga", "socreal"], "painted": ["praga"], "towers": 150.0}
+	"signs": [96, 101], "ads": [28, 29], "murals": [45, 47], "neon": ["praga", "socreal"], "painted": ["praga"], "towers": 150.0, "grime": 0.11, "boards": ["socreal"],
+	"paint": {"downtown": [0.04, 0.12, 0.0, 0.1, 0.16], "blok": [0.06, 0.24, 0.1, 0.04, 0.12], "praga": [0.24, 0.42, 0.2, 0.06, 0.18], "socreal": [0.06, 0.16, 0.0, 0.06, 0.12]}}
 
 # only two streets get over the river, so the rest have another name on the far bank
 const COLS := [["", -430.0, 0, 0, 8.0], ["", -250.0, 0, 0, 8.0], ["", -60.0, 0, 0, 8.0], ["", 120.0, 0, 0, 8.0], ["", 310.0, 0, 0, 8.0], ["", 500.0, 0, 0, 8.0]]

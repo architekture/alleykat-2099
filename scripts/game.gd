@@ -1,5 +1,5 @@
 extends Node
-## Autoload: input map, garage catalogue, saved loadout, one-shot audio.
+## Autoload: input map, garage catalogue, settings, one-shot audio. What you own and have done is in scripts/save.gd.
 
 # action: name, keyboard defaults, pad defaults. The first entry of each list is the main one: it is shown in prompts and replaced by remapping.
 const ACTIONS := {
@@ -29,6 +29,7 @@ const FIXED := {
 	"opt_prev": ["k:%d" % KEY_A, "k:%d" % KEY_LEFT, "b:%d" % JOY_BUTTON_DPAD_LEFT, "a:%d:-1" % JOY_AXIS_LEFT_X],      # change what is on it
 	"opt_next": ["k:%d" % KEY_D, "k:%d" % KEY_RIGHT, "b:%d" % JOY_BUTTON_DPAD_RIGHT, "a:%d:1" % JOY_AXIS_LEFT_X],
 	"spin": ["k:%d" % KEY_V, "b:%d" % JOY_BUTTON_Y],                                    # look at it from all sides
+	"erase": ["k:%d" % KEY_X, "k:%d" % KEY_DELETE, "b:%d" % JOY_BUTTON_X],                   # a save slot
 	"go": ["k:%d" % KEY_R, "b:%d" % JOY_BUTTON_START],
 	"quit_race": ["k:%d" % KEY_BACKSPACE]}
 const PAD_NAMES := {JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY_BUTTON_Y: "Y", JOY_BUTTON_BACK: "BACK", JOY_BUTTON_START: "START",
@@ -37,11 +38,11 @@ const PAD_NAMES := {JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY
 const SPARES := {"key": [KEY_F, KEY_G, KEY_C, KEY_V, KEY_X], "pad": [JOY_BUTTON_Y, JOY_BUTTON_B, JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_STICK, JOY_BUTTON_LEFT_STICK]}
 const STATS := ["SPEED", "ACCEL", "HANDLING", "TOUGHNESS"]
 const BASE := [3, 3, 3, 3]
-const GEAR := {"steel": 1.0, "alloy": 0.0, "disc": -1.0}      # per type of CRANKS: 1 climbs best, -1 is quickest down the other side
+const GEAR := {"steel": [0.06, 0.12, -0.01], "alloy": [0.07, -0.08, 0.0], "disc": [-0.08, -0.19, 0.02]}      # per type of CRANKS, what it does to your top speed: up a rolling hill, up a steep one, and on the way down
 const MUSIC_DB := -13.0
 const BUSES := ["ANNOUNCER", "OPPONENTS", "DRIVERS", "AMBIENT", "MUSIC"]      # one volume each. DRIVERS has the people on the sidewalk too, AMBIENT every sound effect
 const LOUDEST := 10
-# each option: display name, model/material key, stat deltas, blurb
+# each option: display name, model/material key, stat deltas, blurb. Save files go by the key: never change one that players may own
 const PARTS := {
 	# bike. Key = models named <What>_<key> in bike.blend, a chain's is its material, a tire's is in BikeVisual.TIRES. Every variant of a type rides the same: same numbers.
 	"FRAME": [["RUST BUCKET", "beater", [0, 1, 1, 3], "PULLED FROM A CREEK. WILL OUTLIVE YOU."],
@@ -53,7 +54,7 @@ const PARTS := {
 		["PHOTO FINISH", "keirin_photo", [2, 1, 2, 1], "SECOND PLACE, IN BLACK AND WHITE."],
 		["CHROME ALONE", "keirin_lugs", [2, 1, 2, 1], "HAND-CUT LUGS. DON'T LEAN IT ON ANYTHING."],
 		["SHORT TEMPER", "keirin_bend", [2, 1, 2, 1], "THEY BENT THE SEAT TUBE ON PURPOSE."],
-		["KOGARASHI", "lopro_wind", [3, 2, 1, -1], "COLD WIND, FLAT TUBES, DUTCH PRICES."],
+		["KOGARASHI", "lopro_wind", [3, 2, 1, -1], "COLD WIND, FLAT TUBES, STEEP PRICES."],
 		["LIQUIDATED", "lopro_lime", [3, 2, 1, -1], "FROG GREEN. THE SPONSOR RAN OUT OF GAS."],
 		["BANNED TWICE", "lopro_mono", [3, 2, 1, -1], "NO SEAT STAYS. HALF A FORK. THE RULEBOOK HAS A PICTURE OF IT."],
 		["FUDGE FACTOR", "lopro_fudge", [3, 2, 1, -1], "MARGIN OF ERROR: ABOUT ONE CAR DOOR."],
@@ -79,7 +80,7 @@ const PARTS := {
 		["FIVE STAR", "tri_five", [2, 0, 1, -1], "ONE REVIEW. YOU WROTE IT."],
 		["HYPNOSIS", "tri_disc", [2, 0, 1, -1], "YOU ARE GETTING VERY SLEEPY. YOU ARE IN TRAFFIC."]],
 	"CRANKS": [["PARTS BIN", "steel", [0, 2, 0, 0], "SPINNY. EATS HILLS. RUNS OUT OF LEGS ON THE FLAT."],
-		["PLAIN SILVER", "alloy", [1, 1, 0, 0], "THE HONEST GEAR. FINE EVERYWHERE, BEST NOWHERE."],
+		["PLAIN SILVER", "alloy", [1, 1, 0, 0], "THE HONEST GEAR. LIKES A ROAD THAT CAN'T MAKE UP ITS MIND."],
 		["DINNER PLATE", "disc", [3, -1, 0, 0], "A WALL UPHILL. A MISSILE EVERYWHERE ELSE."],
 		["CREAMSICLE", "steel_creme", [0, 2, 0, 0], "ORANGE OUTSIDE, RUST INSIDE. MELTS HILLS."],
 		["ONE-PIECE WONDER", "steel_bmx", [0, 2, 0, 0], "OFF A KID'S BMX. CLIMBS LIKE A KID, TOO."],
@@ -116,7 +117,7 @@ const PARTS := {
 		["NO BRAKES TANK", "tank/tank", [0, 0, 0, 0], "SUNSCREEN IS FOR THE SLOW."],
 		["'91 TEAM JERSEY", "jersey/jersey", [0, 0, 0, 0], "THREE CRASHES. ZERO WINS. ALL THE COLORS."],
 		["AUSTIN TEE", "tee/shirt_austin", [0, 0, 0, 0], "THE BAT GOT HERE FIRST."],
-		["BARCELONA TEE", "tee/shirt_barca", [0, 0, 0, 0], "CHECK YOUR POCKETS. NO, THE OTHER ONE."],
+		["BARCELONA TEE", "tee/shirt_barca", [0, 0, 0, 0], "ALMOST DONE SINCE 1882. SO IS YOUR BIKE."],
 		["TOKYO TEE", "tee/shirt_tokyo", [0, 0, 0, 0], "IT LEFT ON TIME. YOU DIDN'T."],
 		["NEW YORK TEE", "tee/shirt_nyc", [0, 0, 0, 0], "THE CAB DISAGREES."],
 		["FRISCO TEE", "tee/shirt_sf", [0, 0, 0, 0], "WEAR IT THERE. SEE WHAT THEY CALL YOU."],
@@ -288,17 +289,18 @@ const ON_ROW := {"beater": "BEATER", "keirin": "KEIRIN", "lopro": "CARBON", "box
 	"plain": "JUST A TEE", "tee": "GRAPHIC TEE", "league": "VINTAGE TEE", "tank": "TANK TOP", "hoodie": "ZIP-UP HOODIE", "surplus": "SURPLUS JACKET", "jersey": "CYCLING JERSEY", "wind": "CYCLING WINDBREAKER",
 	"cap": "CYCLING CAP", "beanie": "BEANIE", "bucket": "BUCKET HAT", "cone": "TRAFFIC CONE", "helmet": "HELMET", "racer": "RACE HELMET", "cutoffs": "CUTOFFS", "cargo": "CARGO SHORTS", "work": "WORK PANTS", "runner": "RUNNING SHORTS", "lycra": "CYCLING SHORTS",
 	"hitop": "HIGH-TOPS", "lowtop": "LOW-TOPS", "slipon": "SLIP-ONS", "road": "CYCLING SHOES", "messenger": "MESSENGER BAG", "sling": "SLING BAG", "rolltop": "ROLLTOP PACK", "none": "NONE"}      # what the main menu calls a type. Bars and chains go by their own names
-const RENAMED := {"TOP": "TEE", "HEADWEAR": "HAT"}      # what older save files call them
+const FREE := {"TOP": "plain/shirt_white"}      # what you start with, by key, where that is not the first of its kind
 
 # damage: bike damage taken. stall: time spent off the bike. grace: seconds of protection after remounting.
 # bump: m/s of impact you can shrug off. traffic: cars nearby. pace / temper: rival speed and aggression. shove: how hard their hits unbalance you.
 # band: how much a rival far ahead of you eases off. chase: how much faster one far behind you can go. Both grow in a straight line with the gap.
 # trip: riding into something lying in the road puts you down. trap: a rival who falls over your bike is your takedown.
+# slip: how fast you lose your balance in a corner taken too hard. 0: you wobble and run wide, but never fall.
 # bars: nutrition bars you start with; takedowns earn more. rude: share of drivers who will not lift for you.
 const DIFFICULTY := [
-	["EASY", {"damage": 0.32, "stall": 0.80, "grace": 3.0, "bump": 6.0, "traffic": 42, "pace": 0.91, "temper": 0.6, "shove": 0.75, "band": 0.18, "chase": 0.10, "bars": 3, "rude": 0.15, "crowd": 40, "mall": 1.0, "gap": 2.0, "draft": 6.0, "pull": 0.20, "trip": false, "trap": false}, "A FAIR FIGHT. A FEW CRASHES WON'T END YOU."],
-	["NORMAL", {"damage": 0.50, "stall": 1.0, "grace": 2.2, "bump": 4.5, "traffic": 65, "pace": 1.0, "temper": 1.0, "shove": 1.0, "band": 0.12, "chase": 0.16, "bars": 1, "rude": 0.30, "crowd": 60, "mall": 1.4, "gap": 1.7, "draft": 3.7, "pull": 0.17, "trip": true, "trap": true}, "RUSH HOUR. THEY WANT YOUR TEETH."],
-	["HARD", {"damage": 0.95, "stall": 1.25, "grace": 1.4, "bump": 3.6, "traffic": 90, "pace": 1.06, "temper": 1.6, "shove": 1.35, "band": 0.07, "chase": 0.19, "bars": 0, "rude": 0.50, "crowd": 80, "mall": 1.8, "gap": 1.4, "draft": 2.4, "pull": 0.14, "trip": true, "trap": false}, "GRIDLOCK. NO MERCY. BRING A BETTER BIKE."]]
+	["EASY", {"damage": 0.32, "stall": 0.80, "grace": 3.0, "bump": 6.0, "traffic": 42, "pace": 0.91, "temper": 0.6, "shove": 0.75, "band": 0.18, "chase": 0.10, "bars": 3, "rude": 0.15, "crowd": 40, "mall": 1.0, "gap": 2.0, "draft": 6.0, "pull": 0.20, "trip": false, "trap": false, "slip": 0.0}, "A FAIR FIGHT. A FEW CRASHES WON'T END YOU."],
+	["NORMAL", {"damage": 0.50, "stall": 1.0, "grace": 2.2, "bump": 4.5, "traffic": 65, "pace": 1.0, "temper": 1.0, "shove": 1.0, "band": 0.12, "chase": 0.16, "bars": 1, "rude": 0.30, "crowd": 60, "mall": 1.4, "gap": 1.7, "draft": 3.7, "pull": 0.17, "trip": true, "trap": true, "slip": 1.0}, "RUSH HOUR. THEY WANT YOUR TEETH."],
+	["HARD", {"damage": 0.95, "stall": 1.25, "grace": 1.4, "bump": 3.6, "traffic": 90, "pace": 1.06, "temper": 1.6, "shove": 1.35, "band": 0.07, "chase": 0.19, "bars": 0, "rude": 0.50, "crowd": 80, "mall": 1.8, "gap": 1.4, "draft": 2.4, "pull": 0.14, "trip": true, "trap": false, "slip": 1.25}, "GRIDLOCK. NO MERCY. BRING A BETTER BIKE."]]
 const SONGS := [["race_1", "RED LIGHT ROMANCE", "DEAD SPOKES"], ["race_2", "NO REFUNDS, NO REGRETS", "SKID PATCH"],
 	["race_3", "DETENTION BICYCLE CLUB", "THE FLAT TIRES"], ["race_4", "LAST BUS OUT OF TOWN", "CHAIN WITCH"],
 	["race_5", "YOUR COUCH, MY PROBLEM", "TWO DOLLAR TUBES"], ["race_6", "32 SPOKES OF FURY", "U-LOCK CLAN"],
@@ -313,7 +315,7 @@ var song := -1
 var tune := ""                 # the file that is on, whatever it is
 var _deck := []                # songs still to come
 var difficulty := 1
-var loadout := {"FRAME": 0, "BARS": 0, "RIMS": 0, "CRANKS": 0, "CHAIN": 0, "TIRES": 0, "HEADWEAR": 0, "TOP": 0, "BOTTOM": 0, "SHOES": 0, "BAG": 0}
+var loadout := {}               # category -> place in PARTS
 var rider := "gus"            # who you are: an id in assets/characters.json. The outfit is the same for everybody
 var binds := {}
 var volumes := {}             # bus -> 0..LOUDEST
@@ -323,12 +325,14 @@ var aero_toggle := false      # the tuck stays on until you press again, instead
 var fullscreen := -1          # 1 yes, 0 no, -1 never asked: then only if the window is too big for the screen
 var save_path := "user://garage.cfg"
 var args := OS.get_cmdline_user_args()
+var tape: Replay               # writes down what is heard
 var _pool: Array[AudioStreamPlayer] = []
 var _music: AudioStreamPlayer
 
 
 func _enter_tree() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	loadout = Save.starters()
 	for a in ACTIONS:
 		InputMap.add_action(a, 0.12)
 	for a in FIXED:
@@ -355,12 +359,15 @@ func _enter_tree() -> void:
 	add_child(_music)
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST: save_settings()      # the window was closed on you
+
+
 func _exit_tree() -> void:                                  # drop static caches so shutdown is clean
 	Psx._mats.clear()
 	Psx._scenes.clear()
 	Voices.lines = {}
 	PixelUI.font = null
-	PixelUI.font_fine = null
 	PixelUI._files.clear()
 	PixelUI._sheets.clear()
 	PixelUI._fits.clear()
@@ -370,11 +377,6 @@ func load_settings() -> void:
 	var cfg := ConfigFile.new()
 	if cfg.load(save_path) != OK:
 		return
-	for k in loadout:
-		loadout[k] = clampi(int(cfg.get_value("garage", k, cfg.get_value("garage", RENAMED.get(k, k), 0))), 0, PARTS[k].size() - 1)
-	difficulty = clampi(int(cfg.get_value("garage", "DIFFICULTY", 1)), 0, DIFFICULTY.size() - 1)
-	level = clampi(int(cfg.get_value("garage", "LEVEL", 0)), 0, CityMap.LEVELS.size() - 1)
-	rider = Riders.of(str(cfg.get_value("garage", "RIDER", ""))).id
 	for b in BUSES: volumes[b] = clampi(int(cfg.get_value("sound", b, LOUDEST)), 0, LOUDEST)
 	subtitles = bool(cfg.get_value("sound", "SUBTITLES", true))
 	blood = bool(cfg.get_value("display", "BLOOD", true))
@@ -405,13 +407,11 @@ func load_settings() -> void:
 	apply_binds()
 
 
+## Your slot goes with it.
 func save_settings() -> void:
+	Save.write()
 	var cfg := ConfigFile.new()
-	for k in loadout:
-		cfg.set_value("garage", k, loadout[k])
-	cfg.set_value("garage", "DIFFICULTY", difficulty)
-	cfg.set_value("garage", "LEVEL", level)
-	cfg.set_value("garage", "RIDER", rider)
+	cfg.load(save_path)                                     # [garage] in there belongs to 0.4, which reads the same file
 	for b in BUSES: cfg.set_value("sound", b, volumes[b])
 	cfg.set_value("sound", "SUBTITLES", subtitles)
 	cfg.set_value("display", "BLOOD", blood)
@@ -557,7 +557,7 @@ static func sign_of(id: String) -> String:
 
 ## Main binding for prompts, for whichever device is in use.
 func label(action: String) -> String:
-	return sign_of(binds[action]["pad" if has_pad() else "key"][0])
+	return sign_of(binds[action].pad[0]) if has_pad() else PixelUI.buttons("[%s]" % name_of(binds[action].key[0]))
 
 
 func steer_label() -> String:
@@ -566,12 +566,13 @@ func steer_label() -> String:
 	var r := name_of(binds.right[dev][0])
 	if l.ends_with(" LEFT") and r == l.trim_suffix("LEFT") + "RIGHT":      # one thing, both ways
 		return PixelUI.buttons("{D-PAD LEFT/RIGHT}" if l == "D-PAD LEFT" else "{%s}" % l.trim_suffix(" LEFT"))
-	return label("left") + ("" if has_pad() else "/") + label("right")
+	return label("left") + label("right")
 
 
 ## What the game gives you to start with, for some of the categories.
 func reset_parts(cats: Array) -> void:
-	for cat in cats: loadout[cat] = 0
+	var free := Save.starters()
+	for cat in cats: loadout[cat] = free[cat]
 
 
 ## You: what you wear and ride, and who is in it.
@@ -589,8 +590,8 @@ static func kind(cat: String, i: int) -> String:
 
 
 ## What the main menu says you have on: the type if it has a name there, or else the piece itself.
-func on_row(cat: String) -> String:
-	return ON_ROW.get(kind(cat, loadout[cat]), PARTS[cat][loadout[cat]][0])
+func on_row(cat: String, fit := loadout) -> String:
+	return ON_ROW.get(kind(cat, fit[cat]), PARTS[cat][fit[cat]][0])
 
 
 ## Name of the texture it is made of.
@@ -608,6 +609,11 @@ static func kinds(cat: String) -> Array:
 ## Everything of one type, as places in PARTS[cat].
 static func variants(cat: String, what: String) -> Array:
 	return range(PARTS[cat].size()).filter(func(i: int) -> bool: return kind(cat, i) == what)
+
+
+## What hangs together on one rack: the variants of a type, or all of it where there are no types.
+static func rack(cat: String, i: int) -> Array:
+	return range(PARTS[cat].size()) if kinds(cat).size() == PARTS[cat].size() else variants(cat, kind(cat, i))
 
 
 func stats(build: Dictionary) -> Array:
@@ -640,6 +646,7 @@ func apply_volumes() -> void:
 
 
 func sfx(id: String, volume := 0.0, pitch := 1.0) -> void:
+	if tape: tape.note("sfx", [id, volume, pitch])
 	for p in _pool:
 		if not p.playing:
 			p.stream = stream(id)
