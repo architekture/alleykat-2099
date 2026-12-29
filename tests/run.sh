@@ -143,6 +143,7 @@ clip sol
 clip mina
 clip odarka
 clip walker
+clip dave
 aero
 unboost
 impacts
@@ -274,6 +275,7 @@ edges hongkong valparaiso
 slipstream
 tuck
 gears
+slideout
 fluid
 mall 1 normal austin
 mall 1 normal tucson

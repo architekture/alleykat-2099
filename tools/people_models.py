@@ -184,6 +184,39 @@ def walker(h):
         h.lock(H, [(PART, top, .009), (PART * .65 + a1 * .35, top - .001, .017), (PART * .2 + a1 * .8, .55 * top + .083, .019), *fall(a1, z, .8)], (.022, .032, .028, .022, .019, .016, .012, .002), .004, steps=2)
     for a0, a1, z, w in ((100, 56, .118, .010), (103, 48, .074, .012), (114, 132, .098, .011)): h.lock(H, [(a0, .216, .013), (a0 * .5 + a1 * .5, .200, .020), (a1, z * .5 + .09, .017), (a1 - (4 if a1 < 90 else -4), z, .013)], (.010, w, w * .9, .002), .004)      # strings that did not stay there
 
+def dave(h):
+    """A mullet on purpose: short at the sides, spikes on top that needed product, a flick over the collar, and one rat tail nobody has talked him out of."""
+    H = "hair_dave"
+    h.cap(H, lambda a: .198 if 46 < a < 134 else (.138 if a <= 200 or a >= 340 else .064), lambda a, z: .004 + .012 * min(1, max(0, (z - .185) / .05)) + .008 * max(0, sin(radians(a + 180))), n=22, ragged=.004, lump=.002)
+    for k, a in enumerate(range(52, 134, 10)): h.lock(H, [(a, .188 + .006 * (k % 2), .002), (a + (3 if k % 2 else -4), .218, .028), (a + (7 if k % 2 else -9), .232 + .010 * (k % 3), .050 + .008 * (k % 2))], (.026, .020, .002), .008)      # the front, up and away
+    for row, (z, off, turn) in enumerate(((.226, .044, 12), (.246, .046, 20), (.259, .044, 34))):      # rows of spikes going back over the top
+        for k, a in enumerate(range(20 + row * 14, 380 + row * 14, (30, 45, 72)[row])):
+            if 215 < a % 360 < 325 and row == 0: continue
+            h.lock(H, [(a, z - .012, .004), (a + turn * .4, z, .024), (a + turn * (1 if k % 2 else -.6), z + .004, off + .010 * (k % 3) - .004)], (.026, .021, .002), .008)
+    for s in (0, 1):
+        for a0, z in ((24, .140), (10, .128), (-6, .108)): a = 180 - a0 if s else a0; h.lock(H, [(a, .196, .006), (a, .165, .009), (a + (-5 if s else 5) * .5, z, .006)], (.022, .022, .004), .004)      # tight at the sides
+    for k, a in enumerate(range(208, 336, 14)): e = abs(a - 270) / 62; z = -.024 + .045 * e - .010 * (k % 3); h.lock(H, [(a, .240, .008), (a, .185, .017), (a, .115, .021), (a * .85 + 40.5, .040, .024), (a * .7 + 81, z + .026, .038), (a * .7 + 81 + (6 if k % 2 else -6), z + .004 * (k % 2), .070)], (.012, .034, .036, .032, .024, .002), .008)      # the party
+    q = [on(262, z, o) for z, o in ((.030, .026), (-.022, .056), (-.066, .080), (-.118, .092), (-.172, .096))]
+    for k, (a, b) in enumerate(zip(q, q[1:])):                                    # braided, more or less
+        for i in range(3): c, d = a.lerp(b, i / 3), a.lerp(b, (i + 1) / 3); m_ = .0125; s = .0045 * (1 if (k * 3 + i) % 2 else -1); h.m.tube(c + Vector((s, 0, 0)), d + Vector((-s, 0, 0)), m_ - .0013 * k, H, m_ - .0022 - .0013 * k, 6, (0, .3, 1, .6), True)
+    h.m.tube(q[-1] + Vector((0, 0, .010)), q[-1], .0072, "noise#e83a4a", n=6, caps=True); h.m.tube(q[-1], q[-1] - Vector((0, 0, .022)), .0060, H, .0010, 5, (0, .3, 1, .6))
+
+def glasses():
+    """Black, thick, bought once. The lenses are nearly nothing: a shine on each, and a crack in the right one."""
+    m = Mesh(); INK = "noise#1a191e"
+    rim = [(-.0235, .0150), (.0, .0185), (.0265, .0195), (.0275, .0080), (.0215, -.0100), (.0110, -.0180), (-.0080, -.0180), (-.0185, -.0090)]; wide = [(-.0050, .0060), (0, .0070), (.0085, .0065), (.0060, .0010), (.0045, -.0025), (.0025, -.0048), (-.0025, -.0048), (-.0045, -.0015)]
+    for s in (-1, 1):
+        O = Vector((s * .0365, .1055, .1355)); X = Vector((s * .93, -.37, 0)).normalized(); N = Vector((s * .37, .93, .06)).normalized(); Z = Vector((0, -.06, 1)).normalized()
+        P = lambda u, v, d: O + X * u + Z * v + N * d; n = len(rim); a = [(u, v) for u, v in rim]; b = [(u + x, v + y) for (u, v), (x, y) in zip(rim, wide)]
+        def quad(*q): m.face(q if s > 0 else q[::-1], [(0, 0), (1, 0), (1, 1), (0, 1)], INK)
+        for i in range(n):
+            j = (i + 1) % n; quad(P(*b[i], .004), P(*b[j], .004), P(*a[j], .004), P(*a[i], .004)); quad(P(*b[j], -.004), P(*b[i], -.004), P(*a[i], -.004), P(*a[j], -.004)); quad(P(*b[j], .004), P(*b[i], .004), P(*b[i], -.004), P(*b[j], -.004)); quad(P(*a[i], .004), P(*a[j], .004), P(*a[j], -.004), P(*a[i], -.004))
+        uv = lambda u, v: ((.5 + u / .058 * (1 if s > 0 else -1)) * .5 + (.5 if s < 0 else 0), .5 + v / .042); g = [P(u, v, 0) for u, v in rim]; w = [uv(u, v) for u, v in rim]; m.face(g if s > 0 else g[::-1], w if s > 0 else w[::-1], "lens")
+        hinge = P(.0330, .0165, -.002); m.path([hinge, Vector((s * .0830, .046, .1420)), Vector((s * .0920, -.004, .1360)), Vector((s * .0930, -.030, .1130))], .0042, INK, 5); m.box(hinge, (.010, .010, .012), INK)
+        m.tube(P(.0290, .0155, .0045), P(.0290, .0155, .0060), .0022, "metal", n=6, caps=True)
+    m.box((0, .1165, .1430), (.026, .008, .0085), INK); m.build("Glasses")
+
+
 J = SKULL
 PEOPLE = {      # head shape, haircut, seed
     "vik": (dict(jaw=[(-.012, .042, .044, 0, .024), (.03, .063, .078, 0, .023), (.075, .073, .092, 0, .014), J[3]], nose=(.027, .040, .050), tip=(.55, .40)), vik, 11),
@@ -191,6 +224,7 @@ PEOPLE = {      # head shape, haircut, seed
     "mina": (dict(jaw=[(-.008, .031, .043, 0, .028), (.012, .047, .059, 0, .025), (.032, .060, .073, 0, .020), (.055, .067, .083, 0, .016), (.075, .072, .091, 0, .013), J[3]], nose=(.024, .016, .042), ear=.88, chin=(.013, .024, .005, .50)), mina, 13),
     "odarka": (dict(jaw=[(-.007, .033, .044, 0, .028), (.012, .048, .060, 0, .025), (.032, .061, .073, 0, .020), (.055, .069, .084, 0, .016), (.075, .0745, .092, 0, .013), J[3]], nose=(.024, .018, .046), ear=.88, chin=(.013, .024, .005, .50), ring=True), odarka, 14),
     "walker": (dict(jaw=[(-.016, .040, .046, 0, .026), (.008, .054, .062, 0, .024), (.032, .065, .076, 0, .020), (.055, .071, .086, 0, .016), (.075, .074, .092, 0, .013), J[3]], nose=(.031, .026, .052), ear=1.1, chin=(.010, .034, .004, .40)), walker, 15),
+    "dave": (dict(jaw=[(-.014, .040, .046, 0, .026), (.010, .055, .063, 0, .024), (.032, .066, .077, 0, .020), (.055, .0715, .087, 0, .016), (.075, .074, .092, 0, .013), J[3]], nose=(.027, .023, .046), chin=(.012, .032, .005, .42)), dave, 16),
 }
 
 
@@ -203,4 +237,5 @@ def build(rider):
         finally: Mesh.bend = Mesh.keep = None
         shape, cut, seed = PEOPLE[who["id"]]; head(**shape)
         for name, hat in (("Hair", False), ("Hair_hat", True)): h = Hair(hat, seed); cut(h); h.m.build(name)
+        if who["id"] == "dave": glasses()
         export("rider_" + who["id"])

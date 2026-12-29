@@ -38,7 +38,7 @@ const PAD_NAMES := {JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY
 const SPARES := {"key": [KEY_F, KEY_G, KEY_C, KEY_V, KEY_X], "pad": [JOY_BUTTON_Y, JOY_BUTTON_B, JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_STICK, JOY_BUTTON_LEFT_STICK]}
 const STATS := ["SPEED", "ACCEL", "HANDLING", "TOUGHNESS"]
 const BASE := [3, 3, 3, 3]
-const GEAR := {"steel": 1.0, "alloy": 0.0, "disc": -1.0}      # per type of CRANKS: 1 climbs best, -1 is quickest down the other side
+const GEAR := {"steel": [0.06, 0.12, -0.01], "alloy": [0.07, -0.08, 0.0], "disc": [-0.08, -0.19, 0.02]}      # per type of CRANKS, what it does to your top speed: up a rolling hill, up a steep one, and on the way down
 const MUSIC_DB := -13.0
 const BUSES := ["ANNOUNCER", "OPPONENTS", "DRIVERS", "AMBIENT", "MUSIC"]      # one volume each. DRIVERS has the people on the sidewalk too, AMBIENT every sound effect
 const LOUDEST := 10
@@ -80,7 +80,7 @@ const PARTS := {
 		["FIVE STAR", "tri_five", [2, 0, 1, -1], "ONE REVIEW. YOU WROTE IT."],
 		["HYPNOSIS", "tri_disc", [2, 0, 1, -1], "YOU ARE GETTING VERY SLEEPY. YOU ARE IN TRAFFIC."]],
 	"CRANKS": [["PARTS BIN", "steel", [0, 2, 0, 0], "SPINNY. EATS HILLS. RUNS OUT OF LEGS ON THE FLAT."],
-		["PLAIN SILVER", "alloy", [1, 1, 0, 0], "THE HONEST GEAR. FINE EVERYWHERE, BEST NOWHERE."],
+		["PLAIN SILVER", "alloy", [1, 1, 0, 0], "THE HONEST GEAR. LIKES A ROAD THAT CAN'T MAKE UP ITS MIND."],
 		["DINNER PLATE", "disc", [3, -1, 0, 0], "A WALL UPHILL. A MISSILE EVERYWHERE ELSE."],
 		["CREAMSICLE", "steel_creme", [0, 2, 0, 0], "ORANGE OUTSIDE, RUST INSIDE. MELTS HILLS."],
 		["ONE-PIECE WONDER", "steel_bmx", [0, 2, 0, 0], "OFF A KID'S BMX. CLIMBS LIKE A KID, TOO."],
@@ -295,11 +295,12 @@ const FREE := {"TOP": "plain/shirt_white"}      # what you start with, by key, w
 # bump: m/s of impact you can shrug off. traffic: cars nearby. pace / temper: rival speed and aggression. shove: how hard their hits unbalance you.
 # band: how much a rival far ahead of you eases off. chase: how much faster one far behind you can go. Both grow in a straight line with the gap.
 # trip: riding into something lying in the road puts you down. trap: a rival who falls over your bike is your takedown.
+# slip: how fast you lose your balance in a corner taken too hard. 0: you wobble and run wide, but never fall.
 # bars: nutrition bars you start with; takedowns earn more. rude: share of drivers who will not lift for you.
 const DIFFICULTY := [
-	["EASY", {"damage": 0.32, "stall": 0.80, "grace": 3.0, "bump": 6.0, "traffic": 42, "pace": 0.91, "temper": 0.6, "shove": 0.75, "band": 0.18, "chase": 0.10, "bars": 3, "rude": 0.15, "crowd": 40, "mall": 1.0, "gap": 2.0, "draft": 6.0, "pull": 0.20, "trip": false, "trap": false}, "A FAIR FIGHT. A FEW CRASHES WON'T END YOU."],
-	["NORMAL", {"damage": 0.50, "stall": 1.0, "grace": 2.2, "bump": 4.5, "traffic": 65, "pace": 1.0, "temper": 1.0, "shove": 1.0, "band": 0.12, "chase": 0.16, "bars": 1, "rude": 0.30, "crowd": 60, "mall": 1.4, "gap": 1.7, "draft": 3.7, "pull": 0.17, "trip": true, "trap": true}, "RUSH HOUR. THEY WANT YOUR TEETH."],
-	["HARD", {"damage": 0.95, "stall": 1.25, "grace": 1.4, "bump": 3.6, "traffic": 90, "pace": 1.06, "temper": 1.6, "shove": 1.35, "band": 0.07, "chase": 0.19, "bars": 0, "rude": 0.50, "crowd": 80, "mall": 1.8, "gap": 1.4, "draft": 2.4, "pull": 0.14, "trip": true, "trap": false}, "GRIDLOCK. NO MERCY. BRING A BETTER BIKE."]]
+	["EASY", {"damage": 0.32, "stall": 0.80, "grace": 3.0, "bump": 6.0, "traffic": 42, "pace": 0.91, "temper": 0.6, "shove": 0.75, "band": 0.18, "chase": 0.10, "bars": 3, "rude": 0.15, "crowd": 40, "mall": 1.0, "gap": 2.0, "draft": 6.0, "pull": 0.20, "trip": false, "trap": false, "slip": 0.0}, "A FAIR FIGHT. A FEW CRASHES WON'T END YOU."],
+	["NORMAL", {"damage": 0.50, "stall": 1.0, "grace": 2.2, "bump": 4.5, "traffic": 65, "pace": 1.0, "temper": 1.0, "shove": 1.0, "band": 0.12, "chase": 0.16, "bars": 1, "rude": 0.30, "crowd": 60, "mall": 1.4, "gap": 1.7, "draft": 3.7, "pull": 0.17, "trip": true, "trap": true, "slip": 1.0}, "RUSH HOUR. THEY WANT YOUR TEETH."],
+	["HARD", {"damage": 0.95, "stall": 1.25, "grace": 1.4, "bump": 3.6, "traffic": 90, "pace": 1.06, "temper": 1.6, "shove": 1.35, "band": 0.07, "chase": 0.19, "bars": 0, "rude": 0.50, "crowd": 80, "mall": 1.8, "gap": 1.4, "draft": 2.4, "pull": 0.14, "trip": true, "trap": false, "slip": 1.25}, "GRIDLOCK. NO MERCY. BRING A BETTER BIKE."]]
 const SONGS := [["race_1", "RED LIGHT ROMANCE", "DEAD SPOKES"], ["race_2", "NO REFUNDS, NO REGRETS", "SKID PATCH"],
 	["race_3", "DETENTION BICYCLE CLUB", "THE FLAT TIRES"], ["race_4", "LAST BUS OUT OF TOWN", "CHAIN WITCH"],
 	["race_5", "YOUR COUCH, MY PROBLEM", "TWO DOLLAR TUBES"], ["race_6", "32 SPOKES OF FURY", "U-LOCK CLAN"],

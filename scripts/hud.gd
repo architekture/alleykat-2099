@@ -101,9 +101,9 @@ class Panel_ extends PixelUI:
 				draw_rect(Rect2(36 + i * 13, H - 41, 9, 5), Color("8a3ae0") if have else Color(0.2, 0.14, 0.28))
 				if have: draw_rect(Rect2(39 + i * 13, H - 41, 3, 5), PixelUI.YEL)
 			if p.bars > 0 and p.state == Bike.S.RIDE and r.off_lead(p) > 60.0 and fmod(r.time, 0.8) < 0.5: txt("%s TO EAT" % Game.label("eat"), 38 + Bike.MAX_BARS * 13, H - 42, PixelUI.YEL, 1, 0, "accent")
-		if p.balance < 99.0:
+		if p.steady() < 99.0:
 			txt("BALANCE", 112, H - 26, PixelUI.DIM)
-			meter(Rect2(112, H - 13, 42, 4), p.balance / 100.0, PixelUI.HOT)
+			meter(Rect2(112, H - 13, 42, 4), p.steady() / 100.0, PixelUI.HOT)
 		var mph := str(int(p.speed() * 2.237))
 		txt(mph, W - 42, H - 42, PixelUI.CYAN if p.boost > 0.0 or p.draft > 0.3 else (Color("ffb03a") if p.fuel > 0.0 else PixelUI.INK), 4, 2)
 		txt("MPH", W - 18, H - 23, PixelUI.DIM, 1, 2)
@@ -251,7 +251,7 @@ class Panel_ extends PixelUI:
 				if big_ > 1.0: draw_colored_polygon(PackedVector2Array([at - d, at - w, at + d, at + w]), Color.WHITE)
 		if t > 0.40:
 			big(["1ST PLACE", "2ND PLACE", "3RD PLACE"][r.trophy() - 1], Vector2(X, 22), 4.0 + 1.6 * jolt, PixelUI.YEL.lerp(Color.WHITE, jolt), 1, "loud", -0.04)
-			txt(["IT WAS FOR KARATE. IT'S YOURS NOW.", "THRIFTED. STILL COUNTS.", "NO BOWLING WAS INVOLVED."][r.trophy() - 1], X, 239, PixelUI.INK, 1, 1, "accent")
+			txt(Trophy.says(r.level), X, 239, PixelUI.INK, 1, 1, "accent")
 		if t > 0.9: prompts([["{A} TAKE IT" if Game.has_pad() else "[ENTER] TAKE IT", r.seen_it]], 255, PixelUI.CYAN if fmod(t, 1.1) < 0.8 else PixelUI.DIM, X)
 
 	## Down one side, so you and the finish line stay in view on the other (Race._camera).

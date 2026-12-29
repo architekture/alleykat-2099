@@ -852,23 +852,30 @@ func lights() -> void:
 			await snap("lights_%s_%d" % [CityMap.LEVELS[i], k])
 		r.free()
 
-## All three, from a few sides, for a short name and a long one
+## trophies [city ...]: every city's in its place from 1st to 3rd, or these ones in all three, from the front and from the side
 func trophies() -> void:
-	var views := []
-	for i in 9:
-		var v := GearView.new(Vector2i(300, 340))
-		v.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-		v.spin = false
-		add_child(v)
-		v.show_trophy(i / 3 + 1, [0, 2, 20][i / 3])
-		v.turn = PI - [0.0, 0.8, 2.6][i % 3]
-		var p := TextureRect.new()
-		p.texture = v.get_texture()
-		p.position = Vector2(20 + (i % 3) * 300 + (i / 3) * 0, 10 + (i / 3) * 345)
-		p.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		add_child(p)
-	await frames(6)
-	await snap("trophies")
+	var cities: Array = Game.args.slice(2) if Game.args.size() > 2 else Array(CityMap.LEVELS)
+	var some := Game.args.size() > 2
+	for sheet in ceili(cities.size() / (1.0 if some else 8.0)):
+		var views := []
+		for i in (6 if some else 8):
+			var n: int = sheet if some else sheet * 8 + i
+			if n >= cities.size(): break
+			var v := GearView.new(Vector2i(630, 530) if some else Vector2i(470, 530))
+			v.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+			v.spin = false
+			add_child(v)
+			v.show_trophy((i if some else n) % 3 + 1, CityMap.LEVELS.find(cities[n]))
+			v.turn = PI - (float(i / 3) * 1.9 if some else 0.25)
+			var p := TextureRect.new()
+			p.texture = v.get_texture()
+			p.position = Vector2(10 + (i % 3) * 635, 5 + (i / 3) * 535) if some else Vector2(10 + (i % 4) * 475, 5 + (i / 4) * 535)
+			p.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			add_child(p)
+			views.append_array([v, p])
+		await frames(6)
+		await snap("trophies_%s" % (cities[sheet] if some else str(sheet + 1)))
+		for v in views: v.free()
 
 ## den: the garage, station by station and on the way between them, with a trophy from everywhere
 func den() -> void:
@@ -955,6 +962,29 @@ func replay() -> void:
 	r.tape.leave()
 	await _wait(5)
 	await snap("replay_%s_after" % Game.args[2])
+
+## Full lock at top speed on the fastest bike, until it goes.
+func slideout() -> void:
+	post()
+	for k in {"FRAME": 2, "RIMS": 2, "BARS": 2, "CRANKS": 2}: Game.loadout[k] = 2
+	Game.level = CityMap.LEVELS.find("austin")
+	CityMap.load_level(Game.level)
+	var r := await _stage(3, Vector2(-134, -1000))
+	r.player.ai = null
+	r.player.pos.x = -126.0
+	r.crowd.resize(0)
+	r.traffic.target = 0
+	for c in r.traffic.cars: c.queue_free()
+	r.traffic.cars.clear()
+	r.city.map._hash.clear()
+	r.player.invuln = 0.0
+	r.player.vel = r.player.forward() * r.player.top
+	Input.action_press("throttle")
+	Input.action_press("left")
+	for i in 14:
+		await get_tree().create_timer(0.17).timeout
+		await snap("slideout_%02d" % i)
+		print("  %d: %.0f mph, balance %.0f, state %d" % [i, r.player.speed() * 2.237, r.player.steady(), r.player.state])
 
 ## The title screen, and what Esc asks on it.
 func leaving() -> void:
@@ -1903,10 +1933,11 @@ func people() -> void:
 	const OUTFITS := [["none", "tee/shirt", "cutoffs/cut_blue", "none", 0], ["cap/cap_molto", "jersey/jersey_molto", "lycra/lycra_molto", "messenger/bag", 2], ["beanie_pom/knit_gran", "hoodie/hoodie_hook", "work/work_tan", "sling/bag_c", 1],
 		["none", "tank/tank_black", "runner/run_pink", "rolltop/bag_roll", 0], ["helmet/helmet_stickers", "surplus/surplus_olive", "cargo/cargo_tiger", "none", 1], ["bucket/bucket_denim", "wind/wind_chute", "lycra/lycra_black", "none", 2],
 		["racer_bowl/racer_bowl", "jersey/jersey_turbo", "lycra/lycra_black", "none", 1], ["racer_drop/racer_gum", "tee/shirt", "cutoffs/cut_blue", "messenger/bag", 2], ["racer_aero/racer_smooth", "wind/wind_chute", "lycra/lycra_black", "rolltop/bag_roll", 0]]
+	var some := Riders.ids().filter(func(id: String) -> bool: return id in Game.args)
 	var wanted := range(OUTFITS.size()).filter(func(i: int) -> bool: return str(i) in Game.args)
 	for f in wanted if wanted else range(OUTFITS.size()):
 		var k: Array = OUTFITS[f]
-		for id in Riders.ids():
+		for id in some if some else Riders.ids():
 			var fit := {"WHO": id, "HEADWEAR": place.call("HEADWEAR", k[0]), "TOP": place.call("TOP", k[1]), "BOTTOM": place.call("BOTTOM", k[2]), "BAG": place.call("BAG", k[3]), "SHOES": f % 3 if f < 6 else [14, 18, 7][f - 6], "BARS": k[4]}
 			var r := RiderRig.new()
 			root.add_child(r)
@@ -1976,7 +2007,7 @@ func fidget() -> void:
 		var n := 0
 		while t < float(a[2]):
 			var k := smoothstep(0.0, 1.0, minf(1.0, minf(t - float(a[1]), float(a[2]) - 0.1 - t) * 2.4))      # as fast as in the menu
-			r.idle(t, {} if a[5] == "idle" else {a[5]: maxf(k, 0.0)})
+			r.idle(t, {} if a[5] == "idle" else {a[5]: t if a[5] == "POSE" else maxf(k, 0.0)})
 			cam.look_at_from_position(Vector3(sin(v[1]), 0.1, -cos(v[1])) * (3.0 if a[5] in ["idle", "HEADWEAR"] else 4.6) + Vector3(0, 1.45 if a[5] in ["idle", "HEADWEAR"] else 1.05, 0), Vector3(0, 1.42 if a[5] in ["idle", "HEADWEAR"] else 1.02, 0))
 			await frames(2)
 			await snap("%s-%s-%02d" % [a[0], v[0], n])

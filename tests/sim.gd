@@ -2162,7 +2162,7 @@ func race() -> void:
 		await get_tree().physics_frame
 		fastest = maxf(fastest, p.speed())
 		var gain := maxf(p.fuel_top if p.fuel > 0.0 else 0.0, maxf(r.rules.pull * p.draft, 0.06 if p.boost > 0.0 else 0.0))
-		var limit := p.top * (1.0 + gain) * (1.0 + Bike.AERO_TOP * p.tuck) * (1.0 + clampf(-p._slope * 0.6, 0.0, 0.14)) * (1.0 + Bike.CLIMB * p.gear * clampf(p._slope / Bike.STEEP, -0.5, 1.0))
+		var limit := p.top * (1.0 + gain) * (1.0 + Bike.AERO_TOP * p.tuck) * (1.0 + clampf(-p._slope * 0.6, 0.0, 0.14)) * p.gearing(p._slope)
 		over = over + 1 if p.state == Bike.S.RIDE and p.vel.dot(p.forward()) > limit + 0.3 else 0      # a boost running out may exceed it for a moment
 		longest = maxi(longest, over)
 		if over in [30, 60, 90]:                               # what is going on when it does
@@ -3139,30 +3139,100 @@ func tuck() -> void:
 	axis(JOY_AXIS_TRIGGER_RIGHT, 0.0)
 
 
-## Small rings up, big rings along and down. Ridden, not calculated.
+## Every ring has its own country: 46T steep hills, 48T rolling ones, 53T the flat. Ridden, not calculated.
 func gears() -> void:
 	var v := {}
 	for ring in 3:
-		for hill in ["flat", "up", "down"]:
+		for hill in ["flat", "rolling", "up", "down"]:
 			Game.loadout.CRANKS = ring
-			Game.level = CityMap.LEVELS.find("austin" if hill == "flat" else "sf")
+			Game.level = CityMap.LEVELS.find({"flat": "austin", "rolling": "tucson"}.get(hill, "sf"))
 			if r: r.free()
 			boot()
 			axis(JOY_AXIS_TRIGGER_RIGHT, 1.0)
 			if hill == "flat": put(Vector2(-134, -1100), Vector2.DOWN, 3, 11.0)
+			elif hill == "rolling":
+				var at := CityMap.line_point(CityMap.gate_line_s - 700.0)
+				put(at[0], at[1], CityMap.FINISH, 11.0)
+				p.ai = Rival.new(1.0, 0.0, 0.0)
+				p.ai.upright = true
 			else: put(Vector2(-484, -448 if hill == "up" else -290), Vector2.DOWN, 4, 11.0)
 			var last := 0.0
 			for i in 330:
 				await get_tree().physics_frame
-				if hill == "flat": last = p.speed()
-				elif absf(p._slope) > (0.17 if hill == "up" else 0.11): last = p.speed()
+				if hill == "flat" or (hill == "rolling" and absf(p._slope - Bike.ROLLING) < 0.01): last = p.speed()
+				elif hill != "rolling" and absf(p._slope) > (0.17 if hill == "up" else 0.11): last = p.speed()
 			v[[ring, hill]] = last
-	var ratio := func(hill: String) -> float: return v[[0, hill]] / v[[2, hill]]
-	print("  46T / 48T / 53T: ", v)
-	check(ratio.call("up") > 1.05 and ratio.call("up") < 1.12, "46T climbs %.0f%% faster than 53T" % ((ratio.call("up") - 1.0) * 100.0))
-	check(ratio.call("flat") < 0.97 and ratio.call("down") < 0.95, "and is slower on the flat (%.2f) and downhill (%.2f)" % [ratio.call("flat"), ratio.call("down")])
-	check(v[[1, "up"]] < v[[0, "up"]] and v[[1, "up"]] > v[[2, "up"]], "48T is in between")
+	for hill in ["flat", "rolling", "up", "down"]: print("  %-8s 46T %.1f, 48T %.1f, 53T %.1f mph" % [hill, v[[0, hill]] * 2.237, v[[1, hill]] * 2.237, v[[2, hill]] * 2.237])
+	check(v[[0, "up"]] > v[[1, "up"]] * 1.05 and v[[1, "up"]] > v[[2, "up"]] * 1.02, "steep: 46T, then 48T, then 53T")
+	check(v[[1, "rolling"]] > v[[0, "rolling"]] and v[[1, "rolling"]] > v[[2, "rolling"]] * 1.02, "rolling: 48T")
+	for hill in ["flat", "down"]: check(v[[2, hill]] > v[[1, hill]] * 1.02 and v[[1, hill]] > v[[0, hill]] * 1.01, "%s: 53T, then 48T, then 46T" % hill)
 	axis(JOY_AXIS_TRIGGER_RIGHT, 0.0)
+
+
+## Leaning hard near top speed: it runs wide, then it wobbles, then it goes. A skid is the way round. Riding straight costs nothing, tucked or not.
+func slideout() -> void:
+	var rides := {"starter": {"FRAME": 0, "RIMS": 0, "BARS": 0, "CRANKS": 0}, "middle": {"FRAME": 1, "RIMS": 1, "BARS": 0, "CRANKS": 2}, "fastest": {"FRAME": 2, "RIMS": 2, "BARS": 2, "CRANKS": 2}}
+	var go := func(v: float, turn: float, skid: float, flat: bool, most: int) -> Dictionary:      # seconds to a fall (or INF), to the first real wobble, to a quarter turn, and how wide that was
+		put(Vector2(0, -600), Vector2.DOWN, 3, v)
+		p.balance = 100.0
+		p.strain = 0.0
+		p.invuln = 0.0
+		p.hp = 100.0
+		p.steer = turn
+		axis(JOY_AXIS_TRIGGER_RIGHT, 1.0)
+		axis(JOY_AXIS_TRIGGER_LEFT, skid)
+		axis(JOY_AXIS_LEFT_X, turn)
+		hold(KEY_SHIFT, flat)
+		var out := {"fall": INF, "wobble": INF, "quarter": INF, "wide": INF, "v": 0.0}
+		var from := p.pos
+		for i in most:
+			await get_tree().physics_frame
+			if p.state == Bike.S.DOWN:
+				out.fall = i / 60.0
+				break
+			if p.loose() > 0.05 and out.wobble == INF: out.wobble = i / 60.0
+			if out.quarter == INF and absf(p.vel.x) > absf(p.vel.y) * 12.0:
+				out.quarter = i / 60.0
+				out.wide = absf(p.pos.y - from.y)
+				out.v = p.speed()
+				if turn != 0.0 and most < 200: break
+		axis(JOY_AXIS_TRIGGER_LEFT, 0.0)
+		axis(JOY_AXIS_LEFT_X, 0.0)
+		hold(KEY_SHIFT, false)
+		await until(func() -> bool: return p.state == Bike.S.RIDE, 400)
+		return out
+	var got := {}
+	for k in 3:
+		Game.difficulty = k
+		for id in rides:
+			for part in rides[id]: Game.loadout[part] = rides[id][part]
+			if r: r.free()
+			boot()
+			r.city.map._hash.clear()
+			var top := p.top
+			got[[k, id]] = [await go.call(top, 1.0, 0.0, false, 199), await go.call(top, 1.0, 1.0, false, 199), await go.call(top * 1.04, 0.0, 0.0, true, 1200), await go.call(top * 1.04, 1.0, 0.0, true, 199), await go.call(11.0, 1.0, 0.0, false, 199), await go.call(top, 0.5, 0.0, false, 199)]
+			var g: Array = got[[k, id]]
+			print("  %s %s, nerve %.2f, %.0f mph" % [Game.DIFFICULTY[k][0], id, p.nerve, top * 2.237])
+			for j in 6: print("    %-14s fall %.1f s, wobble %.1f s, quarter turn %.1f s, %.1f m wide, out at %.0f mph" % [["full lock", "with a skid", "tucked", "tucked + lock", "at 25 mph", "half stick"][j], g[j].fall, g[j].wobble, g[j].quarter, g[j].wide, g[j].v * 2.237])
+	for k in 3:
+		var id: String = Game.DIFFICULTY[k][0]
+		for ride in rides:
+			var g: Array = got[[k, ride]]
+			check(g[1].fall == INF and g[1].wide < 10.0 and g[1].wide < minf(99.0, g[0].wide) * 0.8, "%s, %s: a skid gets you round in %.1f m and never drops you" % [id, ride, g[1].wide])
+			check(g[2].fall == INF and g[2].wobble == INF, "  tucked in a straight line it stays put")
+			check(minf(99.0, g[3].wide) > minf(99.0, g[0].wide) * 1.2 or g[3].fall < INF, "  a tuck turns wider still")
+			check(g[3].fall == INF or g[3].fall > minf(g[0].fall, 2.0) * 0.75, "  and costs no balance of its own")
+			if k == 0: check(g.all(func(o: Dictionary) -> bool: return o.fall == INF), "  no way to fall")
+		check(got[[k, "starter"]][0].fall == INF and got[[k, "starter"]][3].fall == INF and got[[k, "starter"]][0].wobble > got[[k, "starter"]][0].quarter, "%s: the starter bike takes a corner flat out" % id)
+		if k == 0: continue
+		var fast: Array = got[[k, "fastest"]]
+		check(fast[0].fall > 1.0 and fast[0].fall < 2.2 and fast[0].wobble < fast[0].fall - 0.3, "  the fastest goes in %.1f s, after wobbling from %.1f" % [fast[0].fall, fast[0].wobble])
+		if k == 1: check(fast[4].quarter < INF, "  but not from 25 mph")
+		check(fast[5].fall == INF, "  nor with the stick halfway")
+	check(got[[2, "fastest"]][0].fall < got[[1, "fastest"]][0].fall, "less time on HARD than on NORMAL")
+	p.strain = 80.0
+	await ticks(150)
+	check(p.strain == 0.0, "sitting up settles it")
 
 
 ## Whatever is lying in the road has to be hopped over: bikes, and people.
@@ -3607,6 +3677,24 @@ func trophies() -> void:
 	m._travel(23)
 	check(m.trophies[23].position == Menu.WON and m.trophies[4].position.y > 1.4, "  and the other way round")
 	m.free()
+	check(Trophy.CITIES.keys() == Array(CityMap.LEVELS), "every city has one of its own")
+	var wide := []
+	var high := []
+	var long := []
+	for i in CityMap.LEVELS.size():
+		var last := 9.0
+		for place in [1, 2, 3]:
+			var it := Trophy.make(place, i)
+			var box := AABB()
+			for part in it.get_children(): if part is MeshInstance3D: box = box.merge(part.transform * part.get_aabb())
+			if box.size.x * 0.86 > 0.212 or box.end.y * 0.86 > 0.56 or box.position.y < -0.001: wide.append("%s %d: %s" % [CityMap.LEVELS[i], place, box.size])
+			if it.get_meta("tall") >= last: high.append(CityMap.LEVELS[i])
+			last = it.get_meta("tall")
+			it.free()
+		if PixelUI.width(Trophy.says(i), 1, "accent") > 244: long.append(Trophy.says(i))
+	check(wide.is_empty(), "each fits its place on the shelf: %s" % [wide])
+	check(high.is_empty(), "the better the place, the taller: %s" % [high])
+	check(long.is_empty(), "what it says fits under it: %s" % [long])
 	for place in [1, 2, 3, 4, 0]:
 		boot(false, true)
 		r.countdown = 0.0

@@ -90,7 +90,7 @@ func _ready() -> void:
 	traffic.target = rules.traffic
 	traffic.setup(city, player.pos)
 	Weld.finish()
-	if mode == PLAY: Psx.mesh("trophies", "Trophy1")       # off the disk now rather than at the finish
+	if mode == PLAY: Psx.mesh("trophies", "Top_austin")       # off the disk now rather than at the finish
 	if not spot.is_empty(): clear_way()
 	add_child(crowd)
 	crowd.setup(self, rules.crowd)
@@ -301,7 +301,7 @@ func _on_event(kind: String, data: Dictionary, b: Bike) -> void:
 				shake = 1.0
 				if Game.has_pad() and mode == PLAY: Input.start_joy_vibration(Input.get_connected_joypads()[0], 0.8, 1.0, 0.45)
 				voices.announce("ann_crash" if kind == "crash" else "ann_total", 2 if kind == "crash" else 4)
-				if kind == "crash": hud.flash({"BUS": "FLATTENED BY A BUS!", "CAR": "DOORED!", "U-LOCK": "KNOCKED OFF!", "REAR": "REAR-ENDED! LOOK BACK!", "PED": "SIDEWALKS ARE FOR WALKING!", "TRIP": "HOP OVER IT NEXT TIME!"}.get(data.kind, "WIPEOUT!"), 1.6, Color("ff4a4a"))
+				if kind == "crash": hud.flash({"BUS": "FLATTENED BY A BUS!", "CAR": "DOORED!", "U-LOCK": "KNOCKED OFF!", "REAR": "REAR-ENDED! LOOK BACK!", "PED": "SIDEWALKS ARE FOR WALKING!", "SLIDE": "LOST THE FRONT!", "TRIP": "HOP OVER IT NEXT TIME!"}.get(data.kind, "WIPEOUT!"), 1.6, Color("ff4a4a"))
 			elif b.taken_by == player and not over: _takedown(b)
 			elif kind == "wrecked": hud.flash(b.racer + " IS OUT!", 2.0, Color("ffb03a"))
 			elif data.kind == "U-LOCK" and dist < 12.0: hud.flash(b.racer + " TAKEN DOWN!", 1.8, Color("a8ff48"))
@@ -442,7 +442,7 @@ func _audio() -> void:
 	var b := tape.who if watching() and tape.who else player
 	var v := b.speed()
 	var on := b.state in [Bike.S.RIDE, Bike.S.DONE]
-	_loops.skid.volume_db = -9.0 if on and b.skidding else -80.0
+	_loops.skid.volume_db = -9.0 if on and b.skidding else (lerpf(-28.0, -12.0, b.loose()) if on and b.loose() > 0.02 else -80.0)      # tires complain before they go
 	_loops.skid.pitch_scale = 0.8 + v * 0.02
 	_loops.wind.volume_db = linear_to_db(clampf(v / 18.0, 0.001, 1.0)) - 7.0 + rush * 5.0
 	_loops.wind.pitch_scale = 1.0 + rush * 0.45

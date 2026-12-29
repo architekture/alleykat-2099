@@ -70,7 +70,7 @@ def rider():
         t.rect(x, 24, 7, 2, "#24160e"); t.rect(x, 28, 7, 4, "#efe8dc"); t.rect(x + 2, 28, 3, 4, "#2d4a34"); t.rect(x + 3, 29, 1, 2, "#080808")
         t.rect(x, 27, 7, 1, "#6b4632")
     t.rect(30, 30, 4, 9, "#b87d5b"); t.rect(29, 38, 6, 2, "#8f5b41")
-    t.rect(27, 45, 10, 2, "#7d3a32"); t.rect(28, 47, 8, 1, "#d39a7c"); out(t, "face")
+    t.rect(27, 45, 10, 2, "#7d3a32"); t.rect(28, 47, 8, 1, "#d39a7c"); out(t, "face"); people_tex.gilt(t, "gus")
     people_tex.neck("neck", "#c98f6b", t.a[57:62, :, :3].mean(0), 10)
     grown = np.zeros((64, 64)); grown[:46, :17] = grown[:46, 47:] = grown[:18] = grown[34:46, 17:20] = grown[34:46, 44:47] = 1; people_tex.mask("gus", grown, [(23, 28, 7, 4), (34, 28, 7, 4)])
     t = Tex(64, 32, "#d8d2c0", seed=4).noise(8)

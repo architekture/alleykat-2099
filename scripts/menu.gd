@@ -20,7 +20,7 @@ const GLOBE := Vector3(-4.22, 1.225, -2.50)
 const STAND := Vector3(0, 0, -1.3)
 const RIDER := Vector3(4.6, 0, -1.3)
 const CHART := Vector3(3.08, 0, -2.35)       # where they stand to be picked
-const ROSTER := 6                            # names that fit in the list, the rest scroll
+const ROSTER := 7                            # names that fit in the list, the rest scroll
 const SHELF := Vector3(-2.2, 0, -3.02)       # its planks are at 0.218, 0.818 and 1.418
 const WON := Vector3(-4.66, 0.782, -2.36)    # on the desk: the trophy of the city you are looking at
 const BED := Vector3(9.7, 0, -2.08)
@@ -344,13 +344,13 @@ class Panel_ extends PixelUI:
 		var now: Array = Game.stats(Game.loadout)
 		var then: Array = Game.stats(Game.loadout.merged({cat: i}, true))
 		var y := 108
-		for k in 4:
+		for k in 2 if cat == "CRANKS" else 4:                 # cranks do nothing for the other two
 			_step(Game.STATS[k], str(now[k]), str(then[k]), then[k] - now[k], y + k * 11)
 		if cat == "CRANKS":
-			var climb := func(at: int) -> int: return roundi(Bike.CLIMB * Game.GEAR[Game.kind(cat, at)] * 100.0)
-			var a: int = climb.call(Game.loadout[cat])
-			var b: int = climb.call(i)
-			_step("CLIMBING", "%+d%%" % a if a else "0%", "%+d%%" % b if b else "0%", b - a, y + 44)
+			for k in 2:
+				var a := roundi(Game.GEAR[Game.kind(cat, Game.loadout[cat])][k] * 100.0)
+				var b := roundi(Game.GEAR[Game.kind(cat, i)][k] * 100.0)
+				_step(["ROLLING HILLS", "STEEP HILLS"][k], "%+d%%" % a, "%+d%%" % b, b - a, y + 22 + k * 11)
 
 	func _step(what: String, from: String, to: String, better: int, y: float) -> void:
 		txt(what, 332, y, PixelUI.INK if better else PixelUI.DIM, 1, 0)
