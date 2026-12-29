@@ -9,6 +9,7 @@ var crowd := Crowd.new()
 var truce := 0.0               # seconds until a rival may swing at you again
 const PAID := 0.5              # seconds after the results: the purse lands,
 const COUNTS := 1.5            # and your total starts counting up to it
+const PRIZE := 3.8             # seconds the trophy has to itself, between the skid and the results
 const PHOTO := Vector3(0.66, 4.5, 1.6)      # the finish: camera angle off the road ahead of you, metres away, metres to the side to leave half the screen for the results
 const SLOT := 6               # riders in front of you on the grid
 const FILES := [0.48, 0.20, 0.76]      # across the road, as a share of our half: 0 is the centre line, 1 the kerb
@@ -88,6 +89,7 @@ func _ready() -> void:
 	traffic.target = rules.traffic
 	traffic.setup(city, player.pos)
 	Weld.finish()
+	if mode == PLAY: Psx.mesh("trophies", "Trophy1")       # off the disk now rather than at the finish
 	if not spot.is_empty(): clear_way()
 	add_child(crowd)
 	crowd.setup(self, rules.crowd)
@@ -232,6 +234,7 @@ func _physics_process(dt: float) -> void:
 		time += dt                        # keeps running after you finish so rivals get real times
 	if over:
 		over_time += dt
+		if trophy() > 0 and over_time >= prize_at() + 0.1 and over_time - dt < prize_at() + 0.1: Game.sfx("trophy", -2.0, [1.0, 0.944, 0.891][trophy() - 1])
 		if purse > 0:
 			for cue in [[PAID, "paid", -3.0], [COUNTS, "count", -5.0]]:
 				var at: float = results_at() + cue[0]
@@ -251,7 +254,9 @@ func _process(dt: float) -> void:
 	if mode != FILM: _camera(dt, fly != null)
 	if fly and fly.shoot(dt): land()
 	if sky: sky.position = cam.position - cam.basis.z * (5.0 + player.speed() * (0.9 if CityMap.level.WEATHER == "snow" else 0.35)) + Vector3.UP * (4.5 if CityMap.level.WEATHER == "snow" else 6.0)
-	if mode == PLAY and over and over_time > results_at() + 0.4:
+	if mode == PLAY and over and over_time > prize_at() + 0.4 and over_time < results_at():
+		if Input.is_action_just_pressed("accept") or Input.is_action_just_pressed("back"): seen_it()
+	elif mode == PLAY and over and over_time > results_at() + 0.4:
 		if Input.is_action_just_pressed("accept"): done.emit("retry")
 		elif Input.is_action_just_pressed("back"): done.emit("garage")
 
@@ -331,14 +336,29 @@ func _takedown(b: Bike) -> void:
 	voices.later(0.5, voices.rider.bind(b, "down", 3))
 
 
-## Seconds from the end of your race to the results: long enough to see the skid.
-func results_at() -> float:
+## Which trophy you won, if any.
+func trophy() -> int:
+	return player.place if mode == PLAY and player.place in [1, 2, 3] else 0
+
+
+## Seconds from the end of your race to the trophy: long enough to see the skid.
+func prize_at() -> float:
 	return 2.8 if player.place > 0 else 1.2
 
 
-## While you are being paid the music steps back.
+## And to the results.
+func results_at() -> float:
+	return prize_at() + (PRIZE if trophy() > 0 else 0.0)
+
+
+## Enough of the trophy.
+func seen_it() -> void:
+	over_time = maxf(over_time, results_at())
+
+
+## While you win something the music steps back.
 func paying() -> bool:
-	return purse > 0 and over_time > results_at() + PAID - 0.3 and over_time < results_at() + COUNTS + 0.8
+	return trophy() > 0 and over_time > prize_at() - 0.2 and over_time < prize_at() + 2.2 or purse > 0 and over_time > results_at() + PAID - 0.3 and over_time < results_at() + COUNTS + 0.8
 
 
 func _finish_race() -> void:

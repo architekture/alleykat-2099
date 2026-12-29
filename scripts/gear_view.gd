@@ -111,6 +111,19 @@ func _clear() -> void:
 	_bike = null
 
 
+## What you won. It gets all the light there is.
+func show_trophy(place: int, level: int) -> void:
+	_clear()
+	_shown = ["TROPHY", place, level]
+	var it := Trophy.make(place, level)
+	_table.add_child(it)
+	var tall: float = it.get_aabb().size.y
+	it.position.y = -tall / 2.0
+	_cam.look_at_from_position(Vector3(0, 0.10, 1).normalized() * (0.35 + tall * 0.55) / 2.0 / tan(deg_to_rad(_cam.fov / 2)), Vector3.ZERO)
+	turn = PI
+	_table.rotation.y = 0.0
+
+
 ## The whole thing. BIKE: only the bike, to look at the details. WHO: `fit` riding it. FITS: `fit` on foot, passing the time.
 func show_all(what: String, fit: Dictionary) -> void:
 	_clear()

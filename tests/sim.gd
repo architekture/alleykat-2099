@@ -3576,6 +3576,51 @@ func states() -> void:
 
 
 ## Who you meet depends on the city, but not how hard it is to get past them: they walk, jump clear and stare at phones about as much everywhere.
+func trophies() -> void:
+	Save.open(1)
+	var pairs := [[3, 3], [1, 1], [2, 1], [7, 1], [0, 1]]
+	Game.level = 4
+	for p in pairs:
+		Save.raced(p[0], 100.0)
+		check(Save.trophy(4) == p[1] and Save.read(1).trophies == {"seattle": p[1]}, "place %d in Seattle: the best one stays (%d)" % [p[0], Save.trophy(4)])
+	Save.slot = 0
+	check(Save.trophy(4) == 0, "nothing on the shelf without a slot")
+	Save.open(1)
+	Save.mine.erase("trophies")                                 # a file from before there were any
+	Save.mine.log.append({"city": "rome", "place": 2, "time": 90.0, "won": 50})
+	var f := FileAccess.open(Save.path(1), FileAccess.WRITE)
+	f.store_string(JSON.stringify(Save.mine))
+	f.close()
+	check(Save.read(1).trophies == {"seattle": 1, "rome": 2}, "older saves get the trophies they won: %s" % Save.read(1).trophies)
+	Save.open(1)
+	var m := Menu.new()
+	add_child(m)
+	m.page = "garage"
+	await ticks(3)
+	check(m.trophies.keys() == [4, 23] and m.trophies[4].position == Menu.WON and m.trophies[23].position.x < Menu.SHELF.x + 0.9 and m.trophies[23].position.y < 0.3, "Seattle's is on the desk, Rome's at the end of the bottom plank")
+	m._travel(23)
+	check(m.trophies[23].position == Menu.WON and m.trophies[4].position.y > 1.4, "  and the other way round")
+	m.free()
+	for place in [1, 2, 3, 4, 0]:
+		boot(false, true)
+		r.countdown = 0.0
+		if place > 0: r.player.place = place
+		_silence()
+		r._finish_race()
+		var waited := r.results_at() - r.prize_at()
+		check((waited == Race.PRIZE) == (place in [1, 2, 3]), "place %d: %.1f s for a trophy" % [place, waited])
+		while r.over_time < r.prize_at() + 0.3: await get_tree().physics_frame
+		check(_playing("trophy") == (place in [1, 2, 3]) and (r.hud.ui.prize != null) == (place in [1, 2, 3]), "  heard and seen, or not")
+		if place == 1:
+			while r.over_time < r.results_at() + 0.02: await get_tree().physics_frame
+			check(r.over_time < r.results_at() + 0.1, "  it leaves by itself")
+		elif place == 2:
+			while r.over_time < r.prize_at() + 0.6: await get_tree().physics_frame
+			await key("accept")
+			check(is_instance_valid(r) and r.over_time >= r.results_at() and r.over_time < r.results_at() + 0.3, "  a button: on to the results, and no further")
+		r.free()
+	Save.erase(1)
+
 func folk() -> void:
 	var mean := func(who: Array, what: int) -> float: return who.reduce(func(sum: float, k: int) -> float: return sum + Crowd.KINDS[k][what], 0.0) / who.size()
 	var even := range(Crowd.KINDS.size())

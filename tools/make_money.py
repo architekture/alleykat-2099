@@ -1,4 +1,4 @@
-"""The sounds of money: getting paid, the total counting up, paying, and not being able to. Drums, metal and one bad amp, all through a cheap converter."""
+"""The sounds of winning: a trophy, getting paid, the total counting up, paying, and not being able to. Drums, metal and one bad amp, all through a cheap converter."""
 import os, sys, wave
 import numpy as np
 import dsp
@@ -62,6 +62,13 @@ save("paid", mix(1.2, (0, .7, scrape(a, 700, 5200, 130)),
 ticks = np.cumsum(np.concatenate([[0], np.linspace(.06, .04, 6), np.linspace(.042, .07, 5)])); ticks *= (COUNT - .09) / ticks[-1]
 save("count", mix(COUNT + .5, *[(s, .55 + .15 * (i % 2), mix(.06, (0, 1.6, env(bp(noise(.05), 900, 5200), 85)), (0, .6, metal((1240 + 160 * (i % 2), 2030), .05, 80)), (0, .5, drop(420 + 60 * (i % 2), 190, .06, 70)))) for i, s in enumerate(ticks)],
     (COUNT, 1.1, kick), (COUNT, .7, snare), (COUNT, 1.3, latch), (COUNT, .6, metal((330, 520, 870), .3, 22)), (COUNT + .09, 1.3, latch)), 2.4, bright=.5)
+
+A, B, E = 0., .15, .30                                          # three chords up to the bright one, and glitter on top. "trophy" is "paid" on a good day
+bell = lambda n, d: string(n, d, 3.2, 1.5) + .5 * string(n + 12, d, 5., 1.6)
+save("trophy", mix(2.7, (A, .9, kick), (A, .5, snare), (A, .8, chord(33, .13)), (B, .9, kick), (B, .5, snare), (B, .8, chord(35, .13)),
+    (E, 1.4, kick), (E, .9, snare), (E, .7, crash), (E, .9, chord(40, 2.0, drive=3.)), (E, .45, chord(28, 1.3)), (E, .5, chord(52, 1.6, drive=2.)),
+    *[(E + .004 * i, .55, string(n, 2.2, .8, 1.1)) for i, n in enumerate((64, 68, 71, 76))],
+    *[(E + .20 + .085 * i, .75 - .04 * i, bell(n, 1.2)) for i, n in enumerate((76, 80, 83, 88, 92, 95))], (E + .75, .35, env(hp(noise(1.1), 5200), 4.))), 1.9, bright=.7)
 
 save("spend", mix(.8, (0, .5, scrape(.11, 900, 6000, 90)), (.10, 2.2, pop), (.10, .9, kick), (.10, .6, snare), (.10, 1.0, chord(40, .22, True)), (.10, .5, metal((290, 470, 760), .3, 16)),
     (.25, 2.0, latch), (.25, .6, drop(300, 95, .25, 18)), (.33, .6, env(bp(noise(.4), 400, 3000), 14))), 2.8)

@@ -3,6 +3,9 @@
 [Semantic versioning](https://semver.org), before 1.0: the middle number is for milestones that change what the game is (0.2.0 was pedestrians). Everything else, features, cities and fixes alike, bumps the last.
 The number also lives in `project.godot` (`config/version`), and each version from 0.2.9 on has a git tag. Earlier ones were counted afterwards from the request history and have no save point.
 
+## 2026-12-29
+- **0.5.21** Trophies. The first three get one before the money: a karate trophy sprayed gold, a soccer one in silver, a bowling one in bronze, all of them somebody else's, $2.99 as is, with a sticker over whatever it was for that says your place and the city. It spins up with a sound of its own, and any button moves on. The best one from every city goes on a shelf in the garage, and the one of the city you are looking at stands next to the globe. Older saves get what they already won. The garage has filled up too: a pedicab, a bed sheet that says SHIFTLESS, spoke cards, gig flyers, dead tires, a pump, a dispatch radio and a crate of cans
+
 ## 2026-12-28
 - **0.5.20** Checkpoints you cannot miss: a gate of light tubes with chevrons running across the board, a sheet of light on the street like the one under the cars, and colors that go all the way round the rainbow. Where only the name of the street changes, the arrows point straight ahead and the next turn says STRAIGHT ONTO. Plain bends keep their amber signs. WRONG WAY comes up a few bike lengths into the wrong street instead of half a block down it. The title screen has EXIT GAME, on Esc or B or a click, and the speed sits a little further in from the corner
 - **0.5.19** Valparaiso and Los Angeles get the right crowds: both asked for kinds of people that do not exist. More tourists and DJs in the one, more DJs in the other

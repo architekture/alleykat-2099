@@ -824,6 +824,72 @@ func gates() -> void:
 			await snap("gates_%s_%d_%d" % [Game.args[2], g, i])
 		r.free()
 
+## All three, from a few sides, for a short name and a long one
+func trophies() -> void:
+	var views := []
+	for i in 9:
+		var v := GearView.new(Vector2i(300, 340))
+		v.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		v.spin = false
+		add_child(v)
+		v.show_trophy(i / 3 + 1, [0, 2, 20][i / 3])
+		v.turn = PI - [0.0, 0.8, 2.6][i % 3]
+		var p := TextureRect.new()
+		p.texture = v.get_texture()
+		p.position = Vector2(20 + (i % 3) * 300 + (i / 3) * 0, 10 + (i / 3) * 345)
+		p.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		add_child(p)
+	await frames(6)
+	await snap("trophies")
+
+## den: the garage, station by station and on the way between them, with a trophy from everywhere
+func den() -> void:
+	Save.open(1)
+	for i in CityMap.LEVELS.size(): Save.mine.trophies[CityMap.LEVELS[i]] = [1, 1, 2, 3, 2, 1, 3][i % 7]
+	post()
+	var m := Menu.new()
+	add_child(m)
+	m.cheats = null
+	await frames(60)
+	await snap("den_0_title")
+	m.page = "garage"
+	await frames(110)
+	await snap("den_1_races")
+	m._move(4)
+	await frames(110)
+	await snap("den_1_races2")
+	for k in 4:
+		m._pan(1)
+		await frames(9)
+		await snap("den_%d_way" % (k + 2))
+		await frames(5)
+		await snap("den_%d_way2" % (k + 2))
+		await frames(110)
+		await snap("den_%d_there" % (k + 2))
+	m.set_process(false)
+	m.ui.visible = false
+	for k in 5:
+		m.cam.look_at_from_position([Vector3(-2.2, 1.3, -0.6), Vector3(7.0, 1.5, 0.9), Vector3(1.4, 1.4, -0.2), Vector3(-4.4, 1.8, -0.2), Vector3(0.6, 1.9, 4.6)][k], [Vector3(-2.2, 1.35, -3.0), Vector3(7.2, 1.3, -2.4), Vector3(1.8, 1.2, -3.1), Vector3(-4.5, 1.7, -3.1), Vector3(1.0, 1.3, -3.1)][k])
+		await frames(3)
+		await snap("den_x%d" % k)
+	Save.erase(1)
+
+## prize <1, 2 or 3>: the trophy after the skid, moment by moment
+func prize() -> void:
+	post()
+	Save.open(1)
+	Game.level = CityMap.LEVELS.find("paris")
+	CityMap.load_level(Game.level)
+	var r := await _stage(CityMap.FINISH, CityMap.ROUTE[CityMap.FINISH] - CityMap.leg_dir(CityMap.FINISH) * 30.0, 13.5)
+	while r.player.state == Bike.S.RIDE: await _wait(1)
+	r.player.place = int(Game.args[2])
+	r.purse = Save.raced(r.player.place, 200.0)
+	while r.over_time < r.prize_at(): await _wait(1)
+	for k in 12:
+		await _wait([6, 8, 8, 4, 5, 8, 12, 24, 40, 60, 60, 50][k])
+		await snap("prize_%s_%02d" % [Game.args[2], k])
+	Save.erase(1)
+
 ## The title screen, and what Esc asks on it.
 func leaving() -> void:
 	post()

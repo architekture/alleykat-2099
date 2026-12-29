@@ -36,7 +36,7 @@ static func fresh() -> Dictionary:
 	var fit := _keys(starters())
 	var owned := {}
 	for cat in fit: owned[cat] = [fit[cat]]
-	return {"version": 1, "money": CASH, "rider": Riders.all[0].id, "city": CityMap.LEVELS[0], "difficulty": "NORMAL", "loadout": fit, "owned": owned, "races": 0, "wins": 0, "log": []}
+	return {"version": 1, "money": CASH, "rider": Riders.all[0].id, "city": CityMap.LEVELS[0], "difficulty": "NORMAL", "loadout": fit, "owned": owned, "races": 0, "wins": 0, "trophies": {}, "log": []}
 
 
 ## What is in a slot, from its backup if need be. Empty if nobody is there, and {"broken": true} if somebody was but neither file can be read.
@@ -54,6 +54,9 @@ static func _parse(file: String) -> Dictionary:
 	for k in ["loadout", "owned"]: if not json.data.get(k) is Dictionary: return {}
 	var d: Dictionary = json.data.merged(fresh())
 	for k in ["money", "races", "wins"]: d[k] = int(d[k])      # JSON only knows fractions
+	if not json.data.has("trophies"):                          # from before there were any: they were earned all the same
+		for l in d.log: if l.has("place"): _shelve(d, l.city, int(l.place))
+	for c in d.trophies: d.trophies[c] = int(d.trophies[c])
 	return d
 
 
@@ -132,6 +135,16 @@ static func erase(n: int) -> void:
 	if slot == n: slot = 0
 
 
+## The best trophy of every city goes on the shelf: {city: place}.
+static func _shelve(d: Dictionary, city: String, place_: int) -> void:
+	if place_ in [1, 2, 3]: d.trophies[city] = mini(place_, d.trophies.get(city, 3))
+
+
+## Which one you have from a city, or 0.
+static func trophy(level: int) -> int:
+	return mine.trophies.get(CityMap.LEVELS[level], 0) if slot > 0 else 0
+
+
 ## You crossed the line, or totaled the bike: then the place is 0. Pays the purse, and says how much that is.
 static func raced(won_place: int, time: float) -> int:
 	if slot == 0: return 0
@@ -139,6 +152,7 @@ static func raced(won_place: int, time: float) -> int:
 	mine.races += 1
 	mine.money += won
 	if won_place == 1: mine.wins += 1
+	_shelve(mine, CityMap.LEVELS[Game.level], won_place)
 	_note({"city": CityMap.LEVELS[Game.level], "difficulty": Game.DIFFICULTY[Game.difficulty][0], "place": won_place, "time": snappedf(time, 0.01), "won": won})
 	write()
 	return won

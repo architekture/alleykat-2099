@@ -256,6 +256,7 @@ tubes
 stocked austin tucson sf montreal seattle tokyo barcelona london milan bogota rome
 stocked melbourne jakarta cdmx paris nyc warsaw lisbon pittsburgh kigali seoul hongkong valparaiso
 folk
+trophies
 gliders pittsburgh seattle lisbon
 gliders paris barcelona nyc
 gliders hongkong valparaiso

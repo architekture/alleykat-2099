@@ -19,6 +19,7 @@ class Panel_ extends PixelUI:
 	var msg_t := 0.0
 	var msg_col := PixelUI.INK
 	var hurt := 0.0
+	var prize: GearView             # what you won, turning
 	var _right_at := 0.0            # last time you were heading the right way
 
 	func _process(dt: float) -> void:
@@ -43,8 +44,9 @@ class Panel_ extends PixelUI:
 		if hurt > 0.0: draw_rect(Rect2(0, 0, W, H), Color(0.9, 0.1, 0.1, hurt * 0.25))
 		if r.over:
 			if r.over_time > r.results_at(): _results(r, W, H)
-			_captions(W if r.over_time <= r.results_at() else (W * 1.5 if p.stop_turn > 0.0 else W * 0.5), H - 24)      # with the results up: in the other half
-			if r.over_time <= r.results_at(): txt("BIKE TOTALED" if p.place == 0 else "FINISH!", W / 2, H * (0.36 if p.place == 0 else 0.10), PixelUI.HOT if p.place == 0 else PixelUI.YEL, 4, 1)
+			elif r.over_time > r.prize_at(): _trophy(r, r.over_time - r.prize_at(), W, H)
+			_captions(W if r.over_time <= r.prize_at() else (W * 1.5 if p.stop_turn > 0.0 else W * 0.5), H - 24)      # with a trophy or the results up: in the other half
+			if r.over_time <= r.prize_at(): txt("BIKE TOTALED" if p.place == 0 else "FINISH!", W / 2, H * (0.36 if p.place == 0 else 0.10), PixelUI.HOT if p.place == 0 else PixelUI.YEL, 4, 1)
 			return
 		# standing and clock
 		var order := r.standings()
@@ -181,6 +183,41 @@ class Panel_ extends PixelUI:
 		for b in r.bikes:
 			var q: Vector2 = pt.call(b.pos)
 			if box.grow(-1).has_point(q): draw_rect(Rect2((q - Vector2.ONE).floor(), Vector2(3, 3)), PixelUI.CYAN if b == p else PixelUI.HOT)
+
+	## Your trophy, spun into view where the results will be: fast at first, then slow enough to read the sticker.
+	func _trophy(r: Race, t: float, W: float, H: float) -> void:
+		if prize == null:
+			prize = GearView.new(Vector2i(400, 460))
+			prize.spin = false
+			prize.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+			add_child(prize)
+			prize.show_trophy(r.trophy(), r.level)
+		prize.turn = PI - 15.0 * exp(-2.3 * t) + 0.5 * (t - 2.3)
+		spot(Rect2(0, 0, W, H), r.seen_it, false)
+		var X := 124.0 if r.player.stop_turn > 0.0 else W - 124.0
+		var in_ := smoothstep(0.0, 0.18, t)
+		var hit := maxf(t - 0.40, 0.0)                         # the third chord in trophy.wav
+		var jolt := exp(-hit * 7.0) if t > 0.40 else 0.0
+		draw_rect(Rect2(X - 124.0 * in_, 0, 248 * in_, H), Color(0.03, 0.01, 0.06, 0.62))
+		var mid := Vector2(X, 141)
+		var ray: Color = Trophy.METAL[r.trophy()]
+		var long := 118.0 * smoothstep(0.0, 0.15, hit) + 14.0 * jolt
+		if long > 1.0:
+			for k in 12:
+				var a := TAU * k / 12.0 + t * 0.35
+				draw_colored_polygon(PackedVector2Array([mid, mid + Vector2.from_angle(a) * long, mid + Vector2.from_angle(a + TAU / 24.0) * long]), Color(ray, 0.20 + 0.45 * jolt))
+		var s := (1.0 - pow(1.0 - in_, 3.0)) * (1.0 + 0.16 * jolt)
+		draw_texture_rect(prize.get_texture(), Rect2(mid - Vector2(100, 115) * s, Vector2(200, 230) * s), false)
+		for k in 5:                                            # glints, one after the other
+			var g := fmod(t * 1.3 + k * 0.37, 1.0)
+			var big_ := 7.0 * sin(g * PI) * in_ if g < 0.5 else 0.0
+			var at := mid + Vector2([-34, 26, 6, -20, 38][k], [-62, -84, -24, 46, 20][k])
+			for d in [Vector2(big_, 0), Vector2(0, big_)]:
+				var w: Vector2 = Vector2(d.y, d.x) * 0.16
+				if big_ > 1.0: draw_colored_polygon(PackedVector2Array([at - d, at - w, at + d, at + w]), Color.WHITE)
+		if t > 0.40:
+			big(["1ST PLACE", "2ND PLACE", "3RD PLACE"][r.trophy() - 1], Vector2(X, 22), 4.0 + 1.6 * jolt, PixelUI.YEL.lerp(Color.WHITE, jolt), 1, "loud", -0.04)
+			txt(["IT WAS FOR KARATE. IT'S YOURS NOW.", "THRIFTED. STILL COUNTS.", "NO BOWLING WAS INVOLVED."][r.trophy() - 1], X, 252, PixelUI.INK, 1, 1, "accent")
 
 	## Down one side, so you and the finish line stay in view on the other (Race._camera).
 	func _results(r: Race, W: float, H: float) -> void:

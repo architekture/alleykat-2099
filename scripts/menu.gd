@@ -21,6 +21,8 @@ const STAND := Vector3(0, 0, -1.3)
 const RIDER := Vector3(4.6, 0, -1.3)
 const CHART := Vector3(3.08, 0, -2.35)       # where they stand to be picked
 const ROSTER := 6                            # names that fit in the list, the rest scroll
+const SHELF := Vector3(-2.2, 0, -3.02)       # its planks are at 0.218, 0.818 and 1.418
+const WON := Vector3(-4.66, 0.782, -2.36)    # on the desk: the trophy of the city you are looking at
 const BED := Vector3(9.7, 0, -2.08)
 const LAPTOP := BED + Vector3(0, 0.497, -0.10)
 const LID := 0.349              # how far past upright it leans, 20 degrees. Same as in tools/build_models.py
@@ -54,6 +56,7 @@ var rig := RiderRig.new()
 var cam := Camera3D.new()
 var globe: MeshInstance3D
 var stars := []
+var trophies := {}         # level -> the best one from there
 var spin := 0.0
 var spin_goal := 0.0
 var looking := ""           # gear the rider is checking out, and for how much longer
@@ -445,6 +448,9 @@ class Panel_ extends PixelUI:
 			var name_: String = CityMap.info(i).NAME
 			big(name_, Vector2(x + 13, y - 2 + step / 2), minf(step / 12.0, (60.0 if i < tall else 57.0) / big_width(name_, 1.0, "name")), PixelUI.YEL if i == Game.level else PixelUI.INK, 0, "name")
 			if i == Game.level: _star(Vector2(x + 7, y - 3 + step / 2), 4.5)
+			elif Save.trophy(i) > 0:                             # the best you have done there
+				var at := Vector2(x + 7, y - 3 + step / 2)
+				draw_colored_polygon(PackedVector2Array([at + Vector2(0, -3), at + Vector2(3, 0), at + Vector2(0, 3), at + Vector2(-3, 0)]), Trophy.METAL[Save.trophy(i)])
 			_ground(CityMap.terrain(i), Vector2(bar.end.x - (10 if i < tall else 7), y - 3 + step / 2))
 		var top := 38 + step * tall
 		panel(Rect2(8, top, 176, 71), Color(0.05, 0.02, 0.10, 0.78), PixelUI.CYAN)
@@ -731,6 +737,7 @@ func _ready() -> void:
 	add_child(key)
 	_build_room()
 	_build_globe()
+	_show_trophies()
 	bike.position = STAND + Vector3(0, 0.42, 0)
 	bike.rotation.y = -PI / 2                               # drivetrain side to the camera
 	add_child(bike)
@@ -771,8 +778,7 @@ func _build_room() -> void:
 	room._wall(Vector3(12, 0, -3.2), Vector3(12, 0, 5), 4.2, "mural_1", Vector2(8.2, 4.2), 1.0)
 	room._wall(Vector3(12, 0, 5), Vector3(-8, 0, 5), 4.2, "workshop", Vector2(4.2, 4.2), 1.0)
 	room.prop("Dumpster", Vector3(-7.0, 0, -2.2))
-	room.prop("Trash", Vector3(6.3, 0, -2.75))
-	room.prop("Barrier", Vector3(7.35, 0, -2.75), 0.12)
+	room.prop("Trash", Vector3(6.25, 0, -2.9))
 	room._flush()
 	_hang("pegboard", Vector3(0.2, 2.0, -3.17), Vector2(3.0, 1.5))
 	_hang("routemap", Vector3(-5.35, 1.95, -3.17), Vector2(0.95, 0.95), 0.06)
@@ -782,14 +788,19 @@ func _build_room() -> void:
 	_hang("poster_a", BED + Vector3(-0.62, 1.85, -1.09), Vector2(0.60, 0.90), 0.05)
 	_hang("poster_b", BED + Vector3(0.12, 1.98, -1.09), Vector2(0.60, 0.90), -0.03)
 	_hang("shirt_c", BED + Vector3(0.95, 1.80, -1.09), Vector2(0.62, 0.46), 0.08)
+	_hang("bedsheet", Vector3(7.62, 2.5, -3.17), Vector2(2.1, 0.7), 0.02)
+	_hang("cut_tag", Vector3(-2.2, 2.78, -3.17), Vector2(1.75, 0.66), 0.05)
+	_hang("manifest", Vector3(-3.92, 1.92, -3.17), Vector2(0.33, 0.44), -0.05)
 	_hang("rug", RIDER + Vector3(0, 0.02, 0.1), Vector2(2.2, 2.2), 0.1, true)
 	for k in [["Desk", DESK, 0.0], ["DeskClutter", DESK + Vector3(0, 0.782, 0), 0.0], ["DeskLamp", DESK + Vector3(0.72, 0.78, -0.25), PI], ["BikeStand", STAND, -PI / 2], ["Bench", Vector3(0.2, 0, -2.85), 0.0], ["Rail", RIDER + Vector3(1.0, 0, -1.2), -0.12],
-			["Bed", BED, 0.0], ["Duvet", BED, 0.0], ["Pillows", BED, 0.0], ["BedMess", BED, 0.0], ["Laptop", LAPTOP, 0.0], ["Nightstand", BED + Vector3(1.22, 0, -0.80), -0.1], ["Lights", BED + Vector3(0, 2.62, -1.08), 0.0]]:
+			["Bed", BED, 0.0], ["Duvet", BED, 0.0], ["Pillows", BED, 0.0], ["BedMess", BED, 0.0], ["Laptop", LAPTOP, 0.0], ["Nightstand", BED + Vector3(1.22, 0, -0.80), -0.1], ["Lights", BED + Vector3(0, 2.62, -1.08), 0.0],
+			["Shelf", SHELF, 0.0], ["Pedicab", Vector3(7.35, 0, -1.95), 0.22], ["Tires", Vector3(2.12, 0, -2.72), 0.0], ["Pump", Vector3(1.40, 0, -2.75), 0.3], ["Crate", Vector3(-1.02, 0, -2.86), 0.25], ["Wheels", Vector3(5.73, 2.32, -3.10), 0.0],
+			["SpokeCards", Vector3(2.10, 1.75, -3.16), 0.0], ["Flyers", Vector3(-4.75, 2.55, -3.16), 0.0], ["Radio", DESK + Vector3(0.24, 0.782, 0.24), 0.5]]:
 		var p := Psx.part("garage", k[0])
 		p.position = k[1]
 		p.rotation.y = k[2]
 		add_child(p)
-	for k in [[STAND, Vector2(2.2, 1.0)], [DESK, Vector2(2.2, 1.3)], [BED, Vector2(2.5, 2.7)]]:
+	for k in [[STAND, Vector2(2.2, 1.0)], [DESK, Vector2(2.2, 1.3)], [BED, Vector2(2.5, 2.7)], [Vector3(7.35, 0, -1.95), Vector2(1.7, 2.7)], [SHELF, Vector2(2.2, 0.6)]]:
 		var b := Psx.blob(k[1])
 		b.position += k[0]
 		add_child(b)
@@ -840,6 +851,25 @@ func _hang(tex: String, at: Vector3, size: Vector2, roll := 0.0, flat := false) 
 	mi.rotation = Vector3(-PI / 2 if flat else 0.0, 0, roll)
 	add_child(mi)
 	return mi
+
+
+## The best of every city on the shelf, in the order of the list. The one of the city you are looking at is on the desk.
+func _show_trophies() -> void:
+	for i in CityMap.LEVELS.size():
+		var place := Save.trophy(i)
+		var was: Node3D = trophies.get(i)
+		if was and was.get_meta("place") != place:
+			was.free()
+			trophies.erase(i)
+		if place > 0 and not trophies.has(i):
+			trophies[i] = Trophy.make(place, i)
+			trophies[i].set_meta("place", place)
+			add_child(trophies[i])
+		if not trophies.has(i): continue
+		var here := i == Game.level
+		trophies[i].position = WON if here else SHELF + Vector3((i % 8 - 3.5) * 0.212, 1.418 - i / 8 * 0.60, 0.035 * (1 - i % 2 * 2))
+		trophies[i].rotation.y = 0.35 if here else sin(i * 2.7) * 0.25
+		trophies[i].scale = Vector3.ONE * (1.0 if here else 0.86)
 
 
 func _build_globe() -> void:
@@ -1462,6 +1492,7 @@ func _welcome() -> void:
 ## Pick a city: the globe turns the short way round, just far enough to face it.
 func _travel(level: int) -> void:
 	Game.level = level
+	_show_trophies()
 	fresh_t = 0.0
 	spin_goal += wrapf(_facing(level) - spin_goal, -PI, PI)
 

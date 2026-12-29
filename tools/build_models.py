@@ -8,6 +8,8 @@ from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 from meshlib import Mesh, reset, export, dome, wall, block, columns
 import cities_models, cities2_models, cities3_models, cities4_models, people_models, gear_models, bike_models
+from trophy_models import trophies
+from den_models import den
 from crowd_models import pedestrians
 
 
@@ -549,7 +551,7 @@ def garage():
         n = 8 * 3 * 4 + 16; m.v[-n:] = [(p[0] + x, p[1], p[2]) for p in m.v[-n:]]
     for x, z, w, c in ((-.45, .09, .34, "c2271f"), (-.43, .23, .32, "1c5a3c"), (.0, .09, .34, "e8641c"), (.42, .09, .33, "2a4a7a"), (.40, .23, .33, "e8e4d4"), (.44, .37, .31, "17171c")): m.box((x, -.02, z), (w, .22, .13), "noise#" + c); m.box((x, -.02, z + .05), (w + .012, .232, .035), "noise#d8d2c4")
     m.build("Rail")
-    bedroom(); export("garage")
+    bedroom(); den(); export("garage")
 
 def bedroom():
     """The corner somebody sleeps in. Bed origin on the floor in the middle, headboard at +Y. The laptop stands where scripts/menu.gd puts it."""
@@ -608,5 +610,5 @@ def bedroom():
     m.build("Lights")
 
 only = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []              # e.g. `-- milan tokyo` rebuilds just those
-for f in (rider, riders, bike, vehicles, landmarks, tucson, sanfran, garage, pedestrians) + cities_models.CITIES + cities2_models.CITIES + cities3_models.CITIES + cities4_models.CITIES:
+for f in (rider, riders, bike, vehicles, landmarks, tucson, sanfran, garage, trophies, pedestrians) + cities_models.CITIES + cities2_models.CITIES + cities3_models.CITIES + cities4_models.CITIES:
     if not only or f.__name__ in only: f()
