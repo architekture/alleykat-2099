@@ -189,10 +189,17 @@ func _send() -> void:
 	_look.set_shader_parameter("bones", _was + _is)
 
 
+## How it stands now, without the bones it does not have.
+func pose() -> PackedVector4Array:
+	return _is.slice(0, _bones.size() * 3 + 3)
+
+
 ## From a replay, instead of from the nodes: two poses, and `between` says how far it is from one to the other.
 func play(was: PackedVector4Array, is_: PackedVector4Array) -> void:
-	_was = was
-	_is = is_
+	_was = was.duplicate()
+	_is = is_.duplicate()
+	_was.resize(MOST * 3)
+	_is.resize(MOST * 3)
 	for k in range(3, _bones.size() * 3 + 3, 3):               # there or not there, never growing
 		if (was[k] == Vector4.ZERO) != (is_[k] == Vector4.ZERO):
 			for j in 3: _was[k + j] = is_[k + j]

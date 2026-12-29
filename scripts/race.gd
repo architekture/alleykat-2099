@@ -290,6 +290,7 @@ func _weather() -> void:
 
 
 func _on_event(kind: String, data: Dictionary, b: Bike) -> void:
+	if tape: tape.event(kind, data, b)
 	var dist := b.pos.distance_to(player.pos)
 	var vol := -dist * 0.45
 	blood.on_event(kind, data, b)
@@ -438,13 +439,14 @@ func _camera(dt: float, snap := false) -> void:
 
 
 func _audio() -> void:
-	var v := player.speed()
-	var on := player.state in [Bike.S.RIDE, Bike.S.DONE]
-	_loops.skid.volume_db = -9.0 if on and player.skidding else -80.0
+	var b := tape.who if watching() and tape.who else player
+	var v := b.speed()
+	var on := b.state in [Bike.S.RIDE, Bike.S.DONE]
+	_loops.skid.volume_db = -9.0 if on and b.skidding else -80.0
 	_loops.skid.pitch_scale = 0.8 + v * 0.02
 	_loops.wind.volume_db = linear_to_db(clampf(v / 18.0, 0.001, 1.0)) - 7.0 + rush * 5.0
 	_loops.wind.pitch_scale = 1.0 + rush * 0.45
-	_loops.chain.volume_db = -16.0 if on and v > 1.0 and not player.skidding else -80.0
+	_loops.chain.volume_db = -16.0 if on and v > 1.0 and not b.skidding else -80.0
 	_loops.chain.pitch_scale = clampf(v / 11.0, 0.3, 2.2)
 
 

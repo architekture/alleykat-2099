@@ -933,7 +933,8 @@ func replay() -> void:
 	while r.time * 60.0 < stop - 420: await _wait(1)
 	r.player.crash("CAR", r.player.forward(), 7.0)
 	while r.time * 60.0 < stop: await _wait(1)
-	r.player.place_at(CityMap.ROUTE[-1] - CityMap.leg_dir(CityMap.FINISH) * 45.0, atan2(-CityMap.leg_dir(CityMap.FINISH).x, -CityMap.leg_dir(CityMap.FINISH).y))
+	r.player.place_at(CityMap.ROUTE[-1] - CityMap.leg_dir(CityMap.FINISH) * 60.0, atan2(-CityMap.leg_dir(CityMap.FINISH).x, -CityMap.leg_dir(CityMap.FINISH).y))
+	r.player.vel = CityMap.leg_dir(CityMap.FINISH) * 13.0
 	r.player.gate = CityMap.FINISH
 	while not r.tape.full: await _wait(1)
 	Engine.time_scale = 1.0
@@ -942,7 +943,11 @@ func replay() -> void:
 	await snap("replay_%s_results" % Game.args[2])
 	print("  %d pictures" % r.tape.last())
 	r.tape.start()
-	if Game.args.size() > 5: r.tape.cam = int(Game.args[5])
+	for c in r.tape._cuts: print("  %5.1f %s %s" % [c[0] / Replay.RATE, c[1], r.tape._name(c[3])])
+	if Game.args.size() > 5:                    # a view, or one shot of the crew all the way
+		if not Game.args[5].is_valid_int(): r.tape._plans[1] = r.tape._plan(0, [Game.args[5]])
+		r.tape.watch(int(Game.args[5]) if Game.args[5].is_valid_int() else 1)
+	if "bare" in Game.args: r.tape.strip()
 	var n := int(Game.args[4])
 	for k in n:
 		while r.tape.at < r.tape.last() * (k + 0.5) / n: await frames(1)

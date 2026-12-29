@@ -24,6 +24,8 @@ const PADS := ["A", "B", "X", "Y", "LB", "RB", "LT", "RT", "BACK", "START", "GUI
 	"L-STICK", "L-STICK UP", "L-STICK DOWN", "L-STICK LEFT", "L-STICK RIGHT", "R-STICK", "R-STICK UP", "R-STICK DOWN", "R-STICK LEFT", "R-STICK RIGHT"]
 const PADS_AT := 0xE000              # where their characters start: nothing else lives there
 const CELL := Vector2(18, 12)
+const KEY_AT := 0xE100               # and a key of the keyboard is its name between these two, drawn as a key
+const KEY_END := 0xE101
 const POINTER := ["X", "XX", "XoX", "XooX", "XoooX", "XooooX", "XoooooX", "XooooooX", "XoooXXXXX", "XoXooX", "XX XooX", "X  XooX", "    XX"]
 static var mouse := Vector2(-1, -1)  # the pointer on the canvas. Off it: put away until the mouse moves
 var aim := Vector2(-1, -1)           # the same in our own units
@@ -42,8 +44,9 @@ func _init(p_fine := FINE) -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 
 
-## "PRESS {A}" with the button in it instead of its name.
+## "PRESS {A}" or "PRESS [ENTER]" with the button or the key in it instead of its name.
 static func buttons(s: String) -> String:
+	if s.contains("["): s = s.replace("[", char(KEY_AT)).replace("]", char(KEY_END))
 	if not s.contains("{"): return s
 	for i in PADS.size(): s = s.replace("{%s}" % PADS[i], char(PADS_AT + i))
 	return s
@@ -59,19 +62,29 @@ static func _span(c: int) -> int:
 	return 3 if id in ["LB", "RB", "LT", "RT", "L3", "R3"] or id.contains("STICK ") else 2
 
 
+## Our own letters are 6 wide, and so is what a key needs around its name.
 static func _letters(s: String) -> int:
 	var n := s.length()
-	for i in s.length(): if _is_pad(s.unicode_at(i)): n += _span(s.unicode_at(i)) - 1
+	for c in s:
+		if _is_pad(c.unicode_at(0)): n += _span(c.unicode_at(0)) - 1
+		elif c.unicode_at(0) == KEY_END: n -= 1
 	return n
 
 
-## Text cut up where the buttons are: words and buttons in turn, starting with words.
+## Text cut up where the buttons and keys are: words and signs in turn, starting with words. A key still has KEY_AT in front.
 static func _pieces(s: String) -> Array:
 	var all := [""]
 	for c in s:
-		if _is_pad(c.unicode_at(0)): all.append_array([c, ""])
+		var k := c.unicode_at(0)
+		if _is_pad(k): all.append_array([c, ""])
+		elif k == KEY_AT: all.append(c)
+		elif k == KEY_END: all.append("")
 		else: all[-1] += c
 	return all
+
+
+static func _is_key(piece: String) -> bool:
+	return piece.unicode_at(0) == KEY_AT
 
 
 static func _role(s: String, scale_: int) -> String:
@@ -89,14 +102,15 @@ static func _fit(s: String, scale_: int, role: String) -> Array:
 	if _fits.has(key): return _fits[key]
 	if _fits.size() > 300: _fits.clear()
 	var k := face(f[0])
-	var room := _letters(s) * 6.0 * scale_                        # never wider than our own letters would be
+	var words := _pieces(s)
+	var keys := words.filter(func(w: String) -> bool: return w != "" and _is_key(w)).size()
+	var room := (_letters(s) + keys) * 6.0 * scale_               # never wider than our own letters would be
 	if role == "logo": room = minf(room * 1.25, 452.0)             # nothing beside it to bump into but the edge of the screen
 	var d: int = DETAIL[role]
-	var words := _pieces(s)
-	var pads := (_letters(s) - "".join(words.filter(func(w: String) -> bool: return w == "" or not _is_pad(w.unicode_at(0)))).length()) * 6.0 * scale_
+	var pads := (_letters(s) - "".join(words.filter(func(w: String) -> bool: return w == "" or not _is_pad(w.unicode_at(0)))).length() + keys) * 6.0 * scale_
 	var wide := func(size_: int) -> float:
 		var sum := 0.0
-		for w in words: if w != "" and not _is_pad(w.unicode_at(0)): sum += k[0].get_string_size(w, HORIZONTAL_ALIGNMENT_LEFT, -1, size_).x
+		for w in words: if w != "" and not _is_pad(w.unicode_at(0)): sum += k[0].get_string_size(w.trim_prefix(char(KEY_AT)), HORIZONTAL_ALIGNMENT_LEFT, -1, size_).x
 		return pads * d + sum
 	var size_ := maxi(6, roundi(7.0 * scale_ * f[1] / k[1] * d))      # in pixels of text
 	while size_ > 6 and wide.call(size_) > room * d: size_ -= 1
@@ -196,12 +210,25 @@ func tape(s: String, at: Vector2, scale_: float, tilt := 0.0, out := 1.0, room :
 	if some != "": big(some, at + Vector2(-half.x + 7, 0).rotated(tilt), scale_, Color("1c1226"), 0, "name", tilt, false)
 
 
+## A key of the keyboard, `wide` without what is around its name: light on top, with an edge below, so it stands out in a line of any color.
+func _key(at: Vector2, wide: float, k: float, ink: Color, shadow: bool) -> void:
+	var r := Rect2(at + Vector2(0, -1.0) * k, Vector2(wide + 5.0 * k, 11.0 * k))
+	for q in [r.grow_individual(0, -0.5 * k, 0, -0.5 * k), r.grow_individual(-0.5 * k, 0, -0.5 * k, 0)]: draw_rect(q, ink if shadow else Color(0.62, 0.54, 0.46, ink.a))
+	if not shadow: draw_rect(r.grow_individual(-0.5 * k, -0.5 * k, -0.5 * k, -2.0 * k), Color(INK, ink.a))
+
+
 ## Our own letters, and buttons between them.
 func _letter(s: String, ink: Color, shadow: bool) -> void:
 	var x := 0
 	for words in _pieces(s):
 		if words == "": continue
 		var c: int = words.unicode_at(0)
+		if _is_key(words):
+			var n: int = words.length() - 1
+			_key(Vector2(x, 0), n * 6 - 1, 1.0, ink, shadow)
+			if not shadow: draw_string(font, Vector2(x + 2.5, 8), words.substr(1), HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(0.11, 0.07, 0.15, ink.a))
+			x += n * 6 + 6
+			continue
 		if not _is_pad(c):
 			draw_string(font, Vector2(x, 8), words, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, ink)
 			x += words.length() * 6
@@ -215,6 +242,15 @@ func _typeset(s: String, at: Vector2, f: Array, scale_: int, d: int, ink: Color,
 	for words in _pieces(s):
 		if words == "": continue
 		var c: int = words.unicode_at(0)
+		if _is_key(words):
+			var id: String = words.substr(1)
+			var w: float = f[0].get_string_size(id, HORIZONTAL_ALIGNMENT_LEFT, -1, f[1]).x / d
+			draw_set_transform(at)
+			_key(Vector2.ZERO, w, scale_, ink, shadow)
+			draw_set_transform(at + Vector2(2.5, 8) * scale_, 0, Vector2.ONE / d)
+			if not shadow: draw_string(f[0], Vector2.ZERO, id, HORIZONTAL_ALIGNMENT_LEFT, -1, f[1], Color(0.11, 0.07, 0.15, ink.a))
+			at.x += w + 6 * scale_
+			continue
 		if _is_pad(c):
 			draw_set_transform(at)
 			draw_texture_rect_region(_sheet(2), Rect2(Vector2(0, -scale_), CELL * scale_), Rect2(Vector2((c - PADS_AT) * CELL.x * 2, 0), CELL * 2), ink if shadow else Color(1, 1, 1, ink.a))
@@ -313,7 +349,7 @@ func ask(title: String, items: Array, row: int, choose: Callable, back := "") ->
 		if i == row: draw_rect(Rect2(mid - 88, 122 + i * 24, 176, 22), HOT)
 		spot(Rect2(mid - 88, 122 + i * 24, 176, 22), choose.bind(i))
 		txt(items[i], mid, 125 + i * 24, YEL if i == row else INK, 2, 1, "loud")
-	prompts([["{D-PAD UP/DOWN} PICK", null], ["{A} CHOOSE", choose.bind(row)]] if Game.has_pad() else [["W/S PICK", null], ["ENTER CHOOSE", choose.bind(row)]], 136 + items.size() * 24, CYAN)
+	prompts([["{D-PAD UP/DOWN} PICK", null], ["{A} CHOOSE", choose.bind(row)]] if Game.has_pad() else [["[W][S] PICK", null], ["[ENTER] CHOOSE", choose.bind(row)]], 136 + items.size() * 24, CYAN)
 	if back != "": prompts([[back, choose.bind(-1)]], 152 + items.size() * 24, CYAN)
 
 

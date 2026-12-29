@@ -556,7 +556,7 @@ static func sign_of(id: String) -> String:
 
 ## Main binding for prompts, for whichever device is in use.
 func label(action: String) -> String:
-	return sign_of(binds[action]["pad" if has_pad() else "key"][0])
+	return sign_of(binds[action].pad[0]) if has_pad() else PixelUI.buttons("[%s]" % name_of(binds[action].key[0]))
 
 
 func steer_label() -> String:
@@ -565,7 +565,7 @@ func steer_label() -> String:
 	var r := name_of(binds.right[dev][0])
 	if l.ends_with(" LEFT") and r == l.trim_suffix("LEFT") + "RIGHT":      # one thing, both ways
 		return PixelUI.buttons("{D-PAD LEFT/RIGHT}" if l == "D-PAD LEFT" else "{%s}" % l.trim_suffix(" LEFT"))
-	return label("left") + ("" if has_pad() else "/") + label("right")
+	return label("left") + label("right")
 
 
 ## What the game gives you to start with, for some of the categories.

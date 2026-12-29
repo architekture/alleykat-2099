@@ -86,7 +86,7 @@ func _shoot(k: float) -> void:
 	var tilt := 0.02 * sin(clock * 13.0) + 0.012 * sin(clock * 41.0)
 	match shot:
 		# strapped to the bike
-		"bars": _aim(x * (Vector3(0.0, 1.04, -0.30) + buzz), x * Vector3(0.0, 0.66, -2.4), 98.0, 0.13 * z + tilt, 0.08)
+		"bars": _aim(x * (Vector3(0.0, 1.03, -0.52) + buzz), x * Vector3(0.0, 0.66, -2.6), 98.0, 0.13 * z + tilt, 0.08)
 		"face": _aim(x * (Vector3(0.13 * z, 0.97, -0.80) + buzz), x * Vector3(0.0, 1.20, 0.10), 86.0, 0.16 * z + tilt, 0.08)
 		"drop": _aim(x * (Vector3(0.24 * z, 0.27, 0.86) + buzz), x * Vector3(0.03 * z, 0.50, -0.90), 88.0, -0.24 * z + tilt, 0.06)
 		"tail": _aim(x * (Vector3(0.24 * z, 0.40, 0.20) + buzz), x * Vector3(0.10 * z, 0.66, 3.4), 90.0, 0.20 * z + tilt, 0.06)

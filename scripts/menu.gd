@@ -137,7 +137,7 @@ class Panel_ extends PixelUI:
 		return smoothstep(0.0, 0.2, menu.fresh_t)
 
 	func _leaving(pad: bool) -> void:
-		ask("LEAVING?", Menu.LEAVE[menu.page], menu.leave, menu._answer, "{B} STAY" if pad else "ESC STAY")
+		ask("LEAVING?", Menu.LEAVE[menu.page], menu.leave, menu._answer, "{B} STAY" if pad else "[ESC] STAY")
 
 	func _page() -> void:
 		var W := size.x
@@ -156,7 +156,7 @@ class Panel_ extends PixelUI:
 				from += big_width(motto[k], 1.6, "name")
 			if fmod(menu.t, 1.0) < 0.65: txt("PRESS ANY BUTTON", W / 2, H - 42, PixelUI.YEL, 2, 1, "loud")
 			txt("24 CITIES  *  ONE GEAR", W / 2, H - 18, PixelUI.DIM, 1, 1)
-			var out := buttons("{B} EXIT GAME") if pad else "ESC EXIT GAME"
+			var out := buttons("{B} EXIT GAME" if pad else "[ESC] EXIT GAME")
 			var wide := width(out, 1)
 			txt(out, W - 10, H - 18, PixelUI.CYAN, 1, 2)
 			spot(Rect2(W - 14 - wide, H - 21, wide + 8, 14), menu.ask_exit)
@@ -171,16 +171,16 @@ class Panel_ extends PixelUI:
 		if menu.buying >= 0:
 			var it: int = menu.rack[menu.pick]
 			var cost := Shop.price(menu.cat(), it)
-			ask("BUY IT?", Menu.BUY, menu.buying, menu._bought, "{B} NOT NOW" if pad else "ESC NOT NOW")
+			ask("BUY IT?", Menu.BUY, menu.buying, menu._bought, "{B} NOT NOW" if pad else "[ESC] NOT NOW")
 			txt("%s FOR %s. THAT LEAVES YOU %s." % [Game.PARTS[menu.cat()][it][0], Shop.cash(cost), Shop.cash(Save.mine.money - cost)], W / 2, 107, PixelUI.INK, 1, 1)
 			return
 		live = menu.pick < 0 and not menu.showing
 		_tabs(W, pad)
 		if menu.section == Menu.OPTIONS:
 			draw_rect(Rect2(0, H - 16, W, 16), Color(0.05, 0.02, 0.10, 0.85))
-			var does: Array = [["{A}" if pad else "ENTER", "OPEN", menu._accept], ["{B}" if pad else "ESC", "EXIT", menu._ask_leave]] if menu.folder == "" else [["{D-PAD LEFT/RIGHT}" if pad else "A/D", "CHANGE", null], ["{B}" if pad else "ESC", "BACK", menu._close]]
-			does.insert(1, ["{START}" if pad else "R", "RACE", menu._race])
-			prompts([["{LB}{RB} SECTION" if pad else "Q/E SECTION", null], ["{D-PAD UP/DOWN} PICK" if pad else "W/S PICK", null]] + does.map(func(d: Array) -> Array: return [d[0] + " " + d[1], d[2]]), H - 11)
+			var does: Array = [["{A}" if pad else "[ENTER]", "OPEN", menu._accept], ["{B}" if pad else "[ESC]", "EXIT", menu._ask_leave]] if menu.folder == "" else [["{D-PAD LEFT/RIGHT}" if pad else "[A][D]", "CHANGE", null], ["{B}" if pad else "[ESC]", "BACK", menu._close]]
+			does.insert(1, ["{START}" if pad else "[R]", "RACE", menu._race])
+			prompts([["{LB}{RB} SECTION" if pad else "[Q][E] SECTION", null], ["{D-PAD UP/DOWN} PICK" if pad else "[W][S] PICK", null]] + does.map(func(d: Array) -> Array: return [d[0] + " " + d[1], d[2]]), H - 11)
 			return
 		if menu.section == Menu.RACES: _races(pad)
 		elif menu.section == Menu.WHO: _riders()
@@ -205,23 +205,23 @@ class Panel_ extends PixelUI:
 	## What you can press here, and click.
 	func _hints(pad: bool) -> Array:
 		var k := func(button: String, key: String, says: String, does: Variant = null) -> Array: return [(button if pad else key) + " " + says, does]
-		if menu.showing: return [k.call("{Y} OR {B}", "V OR ESC", "CLOSE", menu._close)]
+		if menu.showing: return [k.call("{Y} OR {B}", "[V] OR [ESC]", "CLOSE", menu._close)]
 		if menu.pick >= 0:
 			var it: int = menu.rack[menu.pick]
-			var racked := [k.call("{D-PAD}", "W/A/S/D", "BROWSE"), k.call("{Y}", "V", "THE WHOLE BIKE" if menu.section == Menu.BIKE else "THE WHOLE FIT", menu._look_round), k.call("{B}", "ESC", "BACK", menu._close)]
-			if Save.owns(it, menu.cat()): racked.insert(1, k.call("{A}", "ENTER", "FIT IT" if menu.section == Menu.BIKE else "WEAR IT", menu._take))
-			elif Shop.price(menu.cat(), it) <= Save.mine.money: racked.insert(1, k.call("{A}", "ENTER", "BUY IT", menu._take))
+			var racked := [k.call("{D-PAD}", "[W][A][S][D]", "BROWSE"), k.call("{Y}", "[V]", "THE WHOLE BIKE" if menu.section == Menu.BIKE else "THE WHOLE FIT", menu._look_round), k.call("{B}", "[ESC]", "BACK", menu._close)]
+			if Save.owns(it, menu.cat()): racked.insert(1, k.call("{A}", "[ENTER]", "FIT IT" if menu.section == Menu.BIKE else "WEAR IT", menu._take))
+			elif Shop.price(menu.cat(), it) <= Save.mine.money: racked.insert(1, k.call("{A}", "[ENTER]", "BUY IT", menu._take))
 			return racked
-		var all := [k.call("{LB}{RB}", "Q/E", "SECTION")]
-		if menu.section == Menu.RACES: return all + [k.call("{D-PAD}", "W/A/S/D", "PICK"), k.call("{A}", "ENTER", "RACE", menu._race), k.call("{B}", "ESC", "EXIT", menu._ask_leave)]
-		all.append(k.call("{D-PAD UP/DOWN}", "W/S", "PICK"))
-		if menu.section == Menu.WHO: all.append(k.call("{A}", "ENTER", "GET DRESSED", menu._accept))
-		elif menu.cat() == "RESET": all.append(k.call("{A}", "ENTER", "RESET", menu._accept))
+		var all := [k.call("{LB}{RB}", "[Q][E]", "SECTION")]
+		if menu.section == Menu.RACES: return all + [k.call("{D-PAD}", "[W][A][S][D]", "PICK"), k.call("{A}", "[ENTER]", "RACE", menu._race), k.call("{B}", "[ESC]", "EXIT", menu._ask_leave)]
+		all.append(k.call("{D-PAD UP/DOWN}", "[W][S]", "PICK"))
+		if menu.section == Menu.WHO: all.append(k.call("{A}", "[ENTER]", "GET DRESSED", menu._accept))
+		elif menu.cat() == "RESET": all.append(k.call("{A}", "[ENTER]", "RESET", menu._accept))
 		else:
 			var many := menu.same().size() > 1
-			all.append(k.call("{D-PAD LEFT/RIGHT}", "A/D", "TYPE" if many or menu.section == Menu.FITS else "CHANGE"))
-			if many: all.append(k.call("{A}", "ENTER", "VARIANTS", menu._accept))
-		return all + [k.call("{Y}", "V", "SPIN", menu._look_round), k.call("{START}", "R", "RACE", menu._race), k.call("{B}", "ESC", "EXIT", menu._ask_leave)]
+			all.append(k.call("{D-PAD LEFT/RIGHT}", "[A][D]", "TYPE" if many or menu.section == Menu.FITS else "CHANGE"))
+			if many: all.append(k.call("{A}", "[ENTER]", "VARIANTS", menu._accept))
+		return all + [k.call("{Y}", "[V]", "SPIN", menu._look_round), k.call("{START}", "[R]", "RACE", menu._race), k.call("{B}", "[ESC]", "EXIT", menu._ask_leave)]
 
 	## Who is riding: a card for each slot, and whoever is in it on their bike.
 	func _slots(W: float, H: float, pad: bool) -> void:
@@ -229,7 +229,7 @@ class Panel_ extends PixelUI:
 		var it: Dictionary = menu.saves[menu.card]
 		if menu.wipe >= 0:
 			var what := "NOBODY CAN READ IT ANY MORE." if it.has("broken") else "%s, %s AND %s. GONE FOR GOOD." % [Shop.cash(it.money), _some(Save.count(it), "ITEM"), _some(int(it.wins), "WIN")]
-			ask("ERASE %s?" % _rider(it), Menu.WIPE, menu.wipe, menu._wiped, "{B} KEEP IT" if pad else "ESC KEEP IT")
+			ask("ERASE %s?" % _rider(it), Menu.WIPE, menu.wipe, menu._wiped, "{B} KEEP IT" if pad else "[ESC] KEEP IT")
 			txt(what, W / 2, 107, PixelUI.INK, 1, 1)
 			return
 		txt("WHO'S RIDING?", W / 2, 10, PixelUI.YEL, 4, 1)
@@ -263,10 +263,10 @@ class Panel_ extends PixelUI:
 		else:
 			var tall := glass.size.x * GearView.WIDE.y / GearView.WIDE.x
 			draw_texture_rect(menu.turntable.get_texture(), Rect2(glass.position.x, glass.end.y - tall - 4, glass.size.x, tall), false)
-		var does := [["{D-PAD UP/DOWN} PICK" if pad else "W/S PICK", null]]
-		if not it.has("broken"): does.append([("{A} " if pad else "ENTER ") + ("START" if it.is_empty() else "RIDE"), menu._ride])
+		var does := [["{D-PAD UP/DOWN} PICK" if pad else "[W][S] PICK", null]]
+		if not it.has("broken"): does.append([("{A} " if pad else "[ENTER] ") + ("START" if it.is_empty() else "RIDE"), menu._ride])
 		if not it.is_empty(): does.append(["{X} ERASE" if pad else "X ERASE", menu._ask_wipe])
-		does.append(["{B} TITLE" if pad else "ESC TITLE", menu._to_title])
+		does.append(["{B} TITLE" if pad else "[ESC] TITLE", menu._to_title])
 		prompts(does, 236, PixelUI.CYAN)
 		if menu.cheats: txt(menu.cheats.hint(menu), W / 2, 255, PixelUI.DIM, 1, 1)
 
@@ -322,7 +322,7 @@ class Panel_ extends PixelUI:
 		var lines: Array = fold(item[3], 21)
 		for k in lines.size(): txt(lines[k], 332, 61 + k * 12, PixelUI.INK, 1, 0)
 		if part: _change(cat, i)
-		var button := buttons("{A} " if Game.has_pad() else "ENTER  ")
+		var button := buttons("{A} " if Game.has_pad() else "[ENTER] ")
 		spot(Rect2(326, 203, 142, 17), menu._take)
 		if Save.slot > 0:
 			txt("YOU OWN", 332, 164, PixelUI.DIM, 1, 0)
@@ -413,8 +413,8 @@ class Panel_ extends PixelUI:
 		var nudge := 1.0 if fmod(menu.t, 0.8) < 0.4 else 0.0
 		spot(Rect2(2, 0, 36, 24), menu._pan.bind(-1))
 		spot(Rect2(W - 38, 0, 36, 24), menu._pan.bind(1))
-		txt(buttons("{LB}") if pad else "Q", 20 - nudge, 5, PixelUI.CYAN, 2, 1)
-		txt(buttons("{RB}") if pad else "E", W - 20 + nudge, 5, PixelUI.CYAN, 2, 1)
+		txt(buttons("{LB}" if pad else "[Q]"), 20 - nudge, 5, PixelUI.CYAN, 2, 1)
+		txt(buttons("{RB}" if pad else "[E]"), W - 20 + nudge, 5, PixelUI.CYAN, 2, 1)
 
 	func _row(i: int, y: float, name_: String, value: String, turns := true) -> void:
 		var on: bool = i == menu.row
@@ -473,11 +473,11 @@ class Panel_ extends PixelUI:
 				if not Geometry2D.triangulate_polygon(part).is_empty(): draw_colored_polygon(part, Color("d81f80"))
 		spot(banner, menu._race)
 		if fmod(menu.t, 1.0) < 0.7:
-			var key := buttons("{A}") if pad else "ENTER"
+			var key := buttons("{A}" if pad else "[ENTER]")
 			var words := " TO RACE"
-			var wide := width(key, 2, "" if pad else "loud") + width(words, 2, "loud")
+			var wide := width(key, 2) + width(words, 2, "loud")
 			var x := banner.get_center().x - wide / 2                # 9: from the top of the line to the middle of the letters
-			txt(key, x, banner.get_center().y - 9, PixelUI.YEL, 2, 0, "" if pad else "loud")
+			txt(key, x, banner.get_center().y - 9, PixelUI.YEL, 2)
 			txt(words, x + wide, banner.get_center().y - 9, PixelUI.YEL, 2, 2, "loud")
 		tape(info.NAME, Vector2(294, 48), 3.0, -0.045, _slap(), 196)
 
@@ -640,7 +640,7 @@ class Laptop_ extends PixelUI:
 						if ICONS[all[i]][r][x] == "X": draw_rect(Rect2(16 + x * 2 + (1 - pass_), y + 9 + r * 2 + (1 - pass_), 2, 2), Color("0a0412") if pass_ == 0 else c)
 			txt(all[i], 54, y + 6, PixelUI.YEL if on else PixelUI.INK, 2)
 			txt(INSIDE[all[i]], 54, y + 26, PixelUI.INK if on else PixelUI.DIM)
-		_foot(W, H, NOTES[all[row]], PixelUI.INK, "{A} OPENS IT" if pad else "ENTER OPENS IT")
+		_foot(W, H, NOTES[all[row]], PixelUI.INK, "{A} OPENS IT" if pad else "[ENTER] OPENS IT")
 
 	## One window of settings.
 	func _options(W: float, H: float, pad: bool) -> void:
@@ -687,11 +687,11 @@ class Laptop_ extends PixelUI:
 				txt("<", 152 + wide - nudge, y, PixelUI.CYAN)
 				txt(">", 247 - wide + nudge, y, PixelUI.CYAN)
 		var id: String = all[row]
-		var change := "{D-PAD LEFT/RIGHT} CHANGES IT" if pad else "A/D CHANGES IT"
+		var change := "{D-PAD LEFT/RIGHT} CHANGES IT" if pad else "[A][D] CHANGES IT"
 		if menu._heard_t > 0.0 and Game.subtitles: _foot(W, H, menu._heard, PixelUI.YEL, change)
 		elif id == "SOUND TEST": _foot(W, H, "%s - %s" % [Game.SONGS[menu.track][2], Game.SONGS[menu.track][1]] if Game.volumes.MUSIC > 0 else "THE MUSIC IS TURNED OFF.", PixelUI.YEL if menu.testing else PixelUI.INK,
-			("{D-PAD LEFT/RIGHT} NEXT SONG   {A} " if pad else "A/D NEXT SONG   ENTER ") + ("STOP" if menu.testing else "PLAY"))
-		else: _foot(W, H, Game.DIFFICULTY[Game.difficulty][2] if id == "DIFFICULTY" else NOTES[id], PixelUI.INK, change if id != "BACK" else ("{A} GOES BACK" if pad else "ENTER GOES BACK"))
+			("{D-PAD LEFT/RIGHT} NEXT SONG   {A} " if pad else "[A][D] NEXT SONG   [ENTER] ") + ("STOP" if menu.testing else "PLAY"))
+		else: _foot(W, H, Game.DIFFICULTY[Game.difficulty][2] if id == "DIFFICULTY" else NOTES[id], PixelUI.INK, change if id != "BACK" else ("{A} GOES BACK" if pad else "[ENTER] GOES BACK"))
 
 	func _controls(W: float, H: float, pad: bool) -> void:
 		txt("KEYBOARD", 119, 18, PixelUI.CYAN)
@@ -722,9 +722,9 @@ class Laptop_ extends PixelUI:
 					if width(first + spare + more) <= room * 6: spare += more
 				if spare != "": txt(spare.substr(1), x + width(first) + 7, y, PixelUI.DIM)
 		if menu.note != "": txt(menu.note, W / 2, H - 27, PixelUI.CYAN, 1, 1)
-		var esc := "" if menu.waiting <= 0.0 or names[menu.crow] == "pause" else "ESC CANCELS"
+		var esc := "" if menu.waiting <= 0.0 or names[menu.crow] == "pause" else buttons("[ESC] CANCELS")
 		if menu.waiting > 0.0: txt(esc, W / 2, H - 12, PixelUI.DIM, 1, 1)
-		else: prompts([["{A} CHANGE" if pad else "ENTER CHANGE", menu._accept_key], ["{B} BACK" if pad else "ESC BACK", menu._close]], H - 12, PixelUI.DIM)
+		else: prompts([["{A} CHANGE" if pad else "[ENTER] CHANGE", menu._accept_key], ["{B} BACK" if pad else "[ESC] BACK", menu._close]], H - 12, PixelUI.DIM)
 
 
 func _ready() -> void:

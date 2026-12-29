@@ -1024,6 +1024,8 @@ func glyphs() -> void:
 	as_wide = as_wide and PixelUI.width(PixelUI.buttons("{A} RACE")) == PixelUI.width("AA RACE") and PixelUI.width(PixelUI.buttons("{LT}")) == PixelUI.width("LTT")
 	PixelUI.plain = false
 	check(as_wide, "they are two or three of our own letters wide, in every small font")
+	as_wide = PixelUI.width(PixelUI.buttons("[ENTER]")) == PixelUI.width("ENTER") + 6.0 and PixelUI.buttons("[W] PEDAL").length() == 9
+	check(as_wide and Game.label("hop") == PixelUI.buttons("{B}" if Game.has_pad() else "[SPACE]"), "a key is its name with a little around it")
 	var bad := []
 	for file in ["menu", "hud", "pixel_ui", "game"]:
 		for m: RegExMatch in RegEx.create_from_string("\\{([A-Z][A-Z0-9 /-]*)\\}").search_all(FileAccess.get_file_as_string("res://scripts/%s.gd" % file)):
@@ -3633,7 +3635,7 @@ func replay() -> void:
 		if r.tape.full or r.tape._ticks % 2 == 0: return
 		var cars := {}
 		for c in r.traffic.cars: cars[c] = c.transform
-		log_[r.tape.last()] = [r.bikes.map(func(b: Bike) -> Transform3D: return b.transform), r.bikes.map(func(b: Bike) -> Transform3D: return b.rig.transform), p._welds[1]._is, cars, r.crowd.peds.map(func(q: Crowd.Ped) -> Vector2: return q.pos), p.state]
+		log_[r.tape.last()] = [r.bikes.map(func(b: Bike) -> Transform3D: return b.transform), r.bikes.map(func(b: Bike) -> Transform3D: return b.rig.transform), p._welds[1]._is.duplicate(), cars, r.crowd.peds.map(func(q: Crowd.Ped) -> Vector2: return q.pos), p.state]
 	for i in 60 * 22:
 		await get_tree().physics_frame
 		see.call()
@@ -3672,7 +3674,9 @@ func replay() -> void:
 		for i in r.bikes.size():
 			off[0] = maxf(off[0], r.bikes[i].position.distance_to(l[0][i].origin))
 			off[1] = maxf(off[1], r.bikes[i].rig.position.distance_to(l[1][i].origin))
-		for k in 54: off[2] = maxf(off[2], (p._welds[1]._was[k].lerp(p._welds[1]._is[k], t.at - t._n) - l[2][k]).length())
+		for k in 54:
+			var j := k - k % 3                                  # what is only there from the next picture on is shown at once
+			if (l[2][j] == Vector4.ZERO) == (p._welds[1]._was[j] == Vector4.ZERO): off[2] = maxf(off[2], (p._welds[1]._was[k].lerp(p._welds[1]._is[k], t.at - t._n) - l[2][k]).length())
 		for c: Traffic.Car in l[3]: off[3] = maxf(off[3], c.position.distance_to(l[3][c].origin) if c.is_inside_tree() else 99.0)
 		strays += absi(t._driving.size() - l[3].size())
 		if t._n % 2 == 0:               # they are written down half as often
@@ -3682,7 +3686,10 @@ func replay() -> void:
 	check(off[0] < 0.01 and off[1] < 0.01 and off[2] < 0.01, "everybody rides where they rode: off by %.3f m, riders %.3f m, joints %.3f" % off.slice(0, 3))
 	check(off[3] < 0.01 and strays == 0, "so does the traffic: %.3f m, %d too many or too few" % [off[3], strays])
 	check(off[4] == 0 and off[5] < 0.01, "and the people: %d more or fewer, %.3f m" % off.slice(4))
-	check(r.tape._said == heard and shots.has("fall") and shots.has("skid") and shots.size() > 6, "all %d sounds and messages, shots: %s" % [heard, " ".join(shots.keys())])
+	check(r.tape._said == heard and shots.has("fall") and shots.has("skid") and shots.size() > 6 and not shots.has("chase"), "all %d sounds and messages, shots: %s" % [heard, " ".join(shots.keys())])
+	var seen_ := {}
+	for c in r.tape._cuts: seen_[c[3]] = seen_.get(c[3], 0) + 1
+	check(r.tape.camera() == "RACE DIRECTOR" and seen_.size() > 1 and seen_.get(0, 0) * 4 > r.tape._cuts.size(), "the director shows you and others: %s of %d" % [seen_, r.tape._cuts.size()])
 	var is_ := [r.over_time, r.time, r.standings().map(func(b: Bike) -> String: return b.racer), p.pos, p.state, r.bikes[3].pos, r.traffic.cars.size(), r.crowd.peds.size(), r.tape.last()]
 	check(is_[0] - was[0] < 0.3 and is_[1] - was[1] < 0.3 and is_[2] == was[2] and is_[3].distance_to(was[3]) < 0.3 and is_[4] == was[4] and is_[5].distance_to(was[5]) < 6.0 and absi(is_[6] - was[6]) < 6 and absi(is_[7] - was[7]) < 12 and is_[8] == was[8], "back to the same results: %s" % [is_.slice(0, 2)])
 	check(Save.mine.money == money, "and nothing paid twice")
@@ -3691,13 +3698,37 @@ func replay() -> void:
 	check(not false in c0 and p._welds[1]._was.size() == 54, "the street goes on")
 	await key("spin")
 	check(r.watching() and r.tape.at < 5.0, "again, from the start")
-	for want in ["CHASE", "HANDLEBARS", "SELFIE", "REAR WHEEL", "SIDECAR", "TV"]:
-		await key("spin")
+	var by_grid := r.bikes.slice(1)
+	by_grid.sort_custom(func(a: Bike, b: Bike) -> bool: return r.tape._riders[r.bikes.find(a)].gone[0] > r.tape._riders[r.bikes.find(b)].gone[0])
+	var wants: Array = ["YOU"] + by_grid.map(func(b: Bike) -> String: return b.racer) + Replay.ANGLES.map(func(a: Array) -> String: return a[0]) + ["RACE DIRECTOR"]
+	for i in wants.size():
+		await key("spin" if i % 2 else "menu_down")
 		await ticks(3)
-		check(r.tape.camera() == want and r.cam.position.distance_to(p.position) < (60.0 if want == "TV" else 7.0), "camera %s, %.1f m away" % [r.tape.camera(), r.cam.position.distance_to(p.position)])
+		var whom: Bike = by_grid[i - 1] if i > 0 and i < 10 else (p if i < wants.size() - 1 else r.tape.who)
+		check(r.tape.camera() == wants[i] and r.tape.who == whom and r.cam.position.distance_to(whom.position) < 60.0, "camera %s, %.1f m away" % [r.tape.camera(), r.cam.position.distance_to(whom.position)])
+	await key("menu_up")
+	check(r.tape.camera() == wants[-2], "and one back")
+	await key("menu_down")
 	var before := r.tape.at
 	await key("opt_next")
 	check(r.tape.at - before > 290.0 and r.tape.at - before < 330.0, "ten seconds on")
+	await key("opt_next")
+	before = r.tape.at
+	var stood: Vector3 = p.position
+	await ticks(120)
+	await key("opt_prev")
+	check(before - r.tape.at > 150.0 and before - r.tape.at < 260.0, "ten seconds back")
+	while r.tape.at < before: await get_tree().process_frame
+	check(p.position.distance_to(stood) < 1.0, "and everybody rides there again: off by %.2f m" % p.position.distance_to(stood))
+	await key("go")
+	check(r.tape.at < 5.0 and r.watching(), "from the top")
+	var playing: String = r.hud.now_playing
+	await key("menu_right")
+	check(r.hud.now_playing != playing, "another song")
+	await key("menu_left")
+	check(r.tape.bare, "without the text")
+	await key("menu_left")
+	check(not r.tape.bare, "and with it")
 	await key("back")
 	check(not r.watching() and is_instance_valid(r) and r.over_time > r.results_at(), "out, and the results are still there")
 	r.free()
