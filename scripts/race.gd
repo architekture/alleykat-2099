@@ -3,7 +3,7 @@ class_name Race extends Node3D
 
 signal done(action: String)
 
-var city := City.new()
+var city: City                # one that is already built, or a new one
 var traffic := Traffic.new()
 var crowd := Crowd.new()
 var truce := 0.0               # seconds until a rival may swing at you again
@@ -58,8 +58,11 @@ func _ready() -> void:
 	CityMap.load_level(level)
 	add_child(Psx.environment(CityMap.level.MOOD))
 	add_child(Psx.sun(CityMap.level.MOOD))
-	add_child(city)
-	city.build()
+	if city: add_child(city)
+	else:
+		city = City.new()
+		add_child(city)
+		city.build()
 	var dyes := Rival.dyes(riders)
 	if mode == PLAY: player = _add_bike("YOU", Game.outfit())
 	else:

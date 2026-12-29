@@ -11,11 +11,13 @@ uniform float affine = 0.22;
 uniform float glow = 1.15;
 uniform float pull = 0.0;        // decals: move this fraction toward the camera. Same place on screen, but wins the depth test
 uniform vec2 scroll = vec2(0.0);
+#ifdef GRIME
 uniform sampler2D grimemap : filter_linear_mipmap, repeat_enable;       // white: filthy. A tile is 32 m across the world, so no two floors of a wall are dirty in the same place
-uniform float dirty = 0.0;       // how much of it this material takes, 0 for whatever moves
+uniform float dirty = 1.0;       // how much of it this material takes
 uniform bool plain = false;      // one flat color all over: it shows every streak, big and small
 global uniform float grime;      // the city's own share: how much darker it is on average
 varying vec2 place;
+#endif
 #ifdef DYED
 uniform sampler2D mask : filter_nearest, repeat_enable;       // red: how much of it is hair, green: neither hair nor skin (eyes), blue: light and dark in the hair
 uniform vec4 dye : source_color = vec4(1.0);
@@ -43,8 +45,10 @@ void vertex() {
 #ifdef NEON
 	lying = step(0.9, abs(NORMAL.y));
 #endif
+#ifdef GRIME
 	vec3 at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz, facing = abs(normalize(mat3(MODEL_MATRIX) * NORMAL));
 	place = (facing.y > 0.7 ? at.xz : vec2(facing.x > facing.z ? at.z + 11.0 : at.x, -at.y)) / 32.0;
+#endif
 	float w = max(-view.z, 0.05);
 	warped = vec3(UV * w, w);
 }
@@ -60,11 +64,11 @@ void fragment() {
 	vec3 c = t.rgb * mix(vec3(1.0), tint.rgb, painted ? t.a : 1.0) * COLOR.rgb;
 	if (painted) t.a = 1.0;
 #endif
-	if (dirty > 0.0) {
-		float soot = texture(grimemap, place).r;
-		if (plain) soot = max(soot + texture(grimemap, place * 3.0 + 0.37).r - 0.55, 0.0);
-		c *= mix(vec3(1.0), vec3(1.0, 0.97, 0.90) - 2.0 * grime * soot, dirty * (cutout ? 1.0 : t.a));      // light stays clean
-	}
+#ifdef GRIME
+	float soot = texture(grimemap, place).r;
+	if (plain) soot = max(soot + texture(grimemap, place * 3.0 + 0.37).r - 0.55, 0.0);
+	c *= mix(vec3(1.0), vec3(1.0, 0.97, 0.90) - 2.0 * grime * soot, dirty * (cutout ? 1.0 : t.a));      // light stays clean
+#endif
 #ifdef SHINY
 	vec3 up = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz), sun = normalize((VIEW_MATRIX * vec4(-0.55, 0.62, 0.56, 0.0)).xyz);
 	vec3 n = normalize(normalize(NORMAL) + film * 0.12 * sin(spot.yzx * 19.0 + spot.zxy * 11.0));      // clear coat is never quite flat: something for the light to slide over

@@ -70,6 +70,7 @@ var _tick := 0
 func setup(p_city: City, p_focus: Vector2) -> void:
 	city = p_city
 	focus = p_focus
+	stock()
 	for i in target * 14:
 		if cars.size() < target: _spawn(25.0, 240.0)
 	_rebucket()
@@ -192,22 +193,47 @@ static func dressed(kind: String, how := -1) -> MeshInstance3D:
 	if kind == "Pickup" and CityMap.opt("WEDGE", false) and randf() < 0.35: object = "Wedge"
 	if how < 0: how = 0 if randf() < 0.2 else (3 + randi() % 2 if randf() < 0.25 else 1 + randi() % 2)
 	var state: Array = STATE[how]
-	var swap: Dictionary = CityMap.level.BUS.duplicate()
-	var mesh := Psx.mesh(CityMap.city if local.has(kind) else "vehicles", object)
-	for i in mesh.get_surface_count():
-		var id: String = mesh.surface_get_material(i).resource_name
-		var bare := id.get_slice("#", 0)
-		if bare in ["carpaint", "carwheel", "steel"]: swap[id] = id.replace(bare, bare + state[0 if bare == "carpaint" else 1])
-	swap["carglass"] = "carglass" + ("_cab" if object == "Robotaxi" else state[1])
+	var model := CityMap.city if local.has(kind) else "vehicles"
+	var swap := _worn(model, object, state)
 	if randf() < 0.7: swap["ad_0"] = "vansign_%d%s" % [randi() % 6, "_t" if how > 2 or randf() < 0.3 else ""]
-	var mi := Psx.neon(Psx.part(CityMap.city if local.has(kind) else "vehicles", object, swap, {"carpaint": Color(PAINT[randi() % PAINT.size()]), "bus_side": BUSES[how], "bus_front": BUSES[how]}))
+	var mi := Psx.neon(Psx.part(model, object, swap, _colors(randi() % PAINT.size(), how)))
 	if LOADS.has(object) and randf() < 0.25:
 		var load_: Array = LOADS[object]
 		var tied := Psx.part("vehicles", load_[randi() % (load_.size() - 1) + 1])
 		tied.position = load_[0]
 		mi.add_child(tied)
-	if kind != "Bus" and not object in ELECTRIC and (how > 2 or how > 0 and randf() < 0.35): mi.add_child(_exhaust(mesh.get_aabb().end.z, how > 2))      # some buses are trams
+	if kind != "Bus" and not object in ELECTRIC and (how > 2 or how > 0 and randf() < 0.35): mi.add_child(_exhaust(mi.mesh.get_aabb().end.z, how > 2))      # some buses are trams
 	return mi
+
+
+## Its textures in one of STATE.
+static func _worn(model: String, object: String, state: Array) -> Dictionary:
+	var swap: Dictionary = CityMap.level.BUS.duplicate()
+	var mesh := Psx.mesh(model, object)
+	for i in mesh.get_surface_count():
+		var id: String = mesh.surface_get_material(i).resource_name
+		var bare := id.get_slice("#", 0)
+		if bare in ["carpaint", "carwheel", "steel"]: swap[id] = id.replace(bare, bare + state[0 if bare == "carpaint" else 1])
+	swap["carglass"] = "carglass" + ("_cab" if object == "Robotaxi" else state[1])
+	return swap
+
+
+static func _colors(paint: int, how: int) -> Dictionary:
+	return {"carpaint": Color(PAINT[paint]), "bus_side": BUSES[how], "bus_front": BUSES[how]}
+
+
+## Every picture any car of this city can wear, fetched before the race: during it, each would cost a hitch.
+static func stock() -> void:
+	var local: Dictionary = CityMap.opt("CARS", {})
+	for kind: String in KINDS:
+		var model := CityMap.city if local.has(kind) else "vehicles"
+		for object: String in [local.get(kind, kind)] + (["Wedge"] if kind == "Pickup" and CityMap.opt("WEDGE", false) else []):
+			for how in STATE.size():
+				var swap := _worn(model, object, STATE[how])
+				for paint in PAINT.size(): Psx.neon(Psx.part(model, object, swap, _colors(paint, how))).free()
+	for k in 6: for old in ["", "_t"]: Psx.mat("vansign_%d%s" % [k, old])
+	for on: Array in LOADS.values(): for id: String in on.slice(1): Psx.part("vehicles", id).free()
+	for sooty in [true, false]: _exhaust(0.0, sooty).free()
 
 
 ## Puffs from the tailpipe, much fainter than a skid. sooty: a clunker's.

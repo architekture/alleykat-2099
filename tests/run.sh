@@ -218,6 +218,8 @@ looks
 grounded
 states
 pictures
+stocked austin tucson sf montreal seattle tokyo barcelona london milan bogota
+stocked melbourne jakarta cdmx paris nyc warsaw lisbon pittsburgh kigali seoul
 folk
 gliders pittsburgh seattle lisbon
 gliders paris barcelona nyc

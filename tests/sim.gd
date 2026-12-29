@@ -3268,9 +3268,13 @@ func hops() -> void:
 func fluid() -> void:
 	var main := _switch_on()
 	await ticks(10)
+	var town: City
 	for go in 2:
 		main.race(true)
 		await until(func() -> bool: return main.screen is Race and not main._busy and main.screen.age > 1.0)
+		if go: check(main.screen.city == town and town.is_inside_tree(), "a restart keeps the city")
+		town = main.screen.city
+		check(not get_tree().paused and main.screen.cam.current, "  the race is on, seen from behind the player")
 		await ticks(10)
 		check(get_tree().physics_interpolation, "%s: smoothing is on" % ("after a restart" if go else "first race"))
 		var q: Race = main.screen
@@ -3342,6 +3346,18 @@ func _in_the_way(box: AABB, hull: AABB, way: Vector3) -> bool:
 		first = maxf(first, minf(s / way[k], e / way[k]))
 		last = minf(last, maxf(s / way[k], e / way[k]))
 	return first <= last
+
+
+## Nothing is fetched from disk to dress a car once the race is on: that is a hitch.
+func stocked() -> void:
+	for n in Game.args.slice(1):
+		if not n in CityMap.LEVELS: continue
+		Psx._mats.clear()
+		CityMap.load_level(CityMap.LEVELS.find(n))
+		Traffic.stock()
+		var ready := Psx._mats.size()
+		for k in 1500: Traffic.dressed(Traffic.MIX[k % Traffic.MIX.size()]).free()
+		check(Psx._mats.size() == ready, "%s: %d looks ready before the start, %d more turned up later" % [n, ready, Psx._mats.size() - ready])
 
 
 ## Every vehicle of every city, in every state it can be in, has all of its pictures; and the washed and the wrecked are the few.

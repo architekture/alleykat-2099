@@ -62,10 +62,14 @@ func menu(page: String) -> void:
 func race(autopilot := false, flyover := false) -> void:
 	var r := Race.new(autopilot, flyover)
 	r.done.connect(_on_race)
-	_open(func() -> Race: return r, "NOW LOADING", "")
+	_open(func() -> Race:
+		if screen is Race and screen.level == r.level:          # once more: the same city, everybody back to the start
+			r.city = screen.city
+			screen.remove_child(r.city)
+		return r, "NOW LOADING", "")
 
 
-## Loading a city takes a moment: say so first.
+## Loading a city takes a moment: say so first, and until it has been drawn once.
 func _open(make: Callable, big: String, small: String) -> void:
 	_busy = true
 	var wait := PixelUI.new()
@@ -79,7 +83,13 @@ func _open(make: Callable, big: String, small: String) -> void:
 		wait.txt(small, wait.size.x / 2, wait.size.y / 2 + 20, PixelUI.CYAN, 1, 1))
 	await get_tree().process_frame
 	await get_tree().process_frame
-	_swap(make.call())
+	var r: Race = make.call()
+	var fresh := r.city == null
+	_swap(r)
+	if fresh:
+		get_tree().paused = true
+		await r.city.rehearse()
+		get_tree().paused = false
 	l.queue_free()
 	_busy = false
 

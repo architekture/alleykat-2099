@@ -6,7 +6,7 @@ const SHEET := {"hoard": ["hoard_sheet", 8, Vector2i(256, 344), Vector2i(0, 0), 
 	"throw": ["throw_sheet", 8, Vector2i(288, 296), Vector2i(0, 0), 2, Vector2i(144, 56)], "tag": ["throw_sheet", 14, Vector2i(288, 296), Vector2i(0, 224), 6, Vector2i(48, 24)]}
 const REPEAT := {"gable": 450.0, "mural": 250.0}      # metres before the same picture may turn up again; 150 for what is not here
 const WALK := 4.5
-const CHUNK := 80.0
+const CHUNK := 160.0           # everything of one texture in a square this big is drawn in one go
 var map := CityMap.new()
 var rng := RandomNumberGenerator.new()
 var art: Dictionary
@@ -43,6 +43,27 @@ func build() -> void:
 	_street_props()
 	_route_markers()
 	_flush()
+
+
+## Draws all of the city once, from high up, behind whatever is in front of it: the graphics driver needs a moment for everything it has never drawn before.
+func rehearse() -> void:
+	var before := get_viewport().get_camera_3d()
+	var ends := {}
+	for n in get_children():
+		if n is GeometryInstance3D:
+			ends[n] = n.visibility_range_end
+			n.visibility_range_end = 0.0
+	var eye := Camera3D.new()
+	eye.position.y = 2500.0
+	eye.rotation.x = -PI / 2
+	eye.fov = 100.0
+	eye.far = 4000.0
+	add_child(eye)
+	eye.make_current()
+	for k in 2: await get_tree().process_frame
+	for n in ends: n.visibility_range_end = ends[n]
+	eye.free()
+	if before: before.make_current()
 
 
 # ---------------------------------------------------------------- mesh batching
@@ -113,7 +134,7 @@ func _flush() -> void:
 		var mi := MeshInstance3D.new()
 		if _flush_ids: mi.set_meta("ids", _chunks[key].keys())
 		mi.mesh = mesh
-		mi.visibility_range_end = 1500.0 if CityMap.bridge_s < INF and key.x * CHUNK < CityMap.level.RAIL_X else CityMap.level.VIEW
+		mi.visibility_range_end = 1500.0 if CityMap.bridge_s < INF and key.x * CHUNK < CityMap.level.RAIL_X else CityMap.level.VIEW + 56.0      # measured from the middle of the piece: its nearest corner may be this much closer than in one of 80 m
 		add_child(mi)
 	_chunks.clear()
 	for key in _props:                              # repeated props become multimeshes per chunk

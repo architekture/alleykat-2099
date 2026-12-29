@@ -36,6 +36,7 @@ static func mat(id: String, tint := Color.WHITE, still := false) -> ShaderMateri
 		if parts[0].begins_with(k): dirt = DIRTY[k]
 	if still and dirt == 0.0 and parts[0] not in SPOTLESS: dirt = 1.0
 	if dirt > 0.0:
+		m.shader = load("res://shaders/dirty.gdshader")
 		m.set_shader_parameter("plain", parts[0] in PLAIN)
 		m.set_shader_parameter("grimemap", load("res://assets/textures/grimemap.png"))
 		m.set_shader_parameter("dirty", dirt)
