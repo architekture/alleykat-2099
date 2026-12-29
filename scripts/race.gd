@@ -18,6 +18,7 @@ var player: Bike
 var hud: Hud
 var voices := Voices.new(self)
 var blood := Blood.new(self)
+var tape: Replay               # your races only
 var time := 0.0
 var age := 0.0                 # seconds since the wheels started turning on this screen; time may start later in the race
 var countdown := 3.99
@@ -123,6 +124,10 @@ func _ready() -> void:
 	_marks.surface_begin(Mesh.PRIMITIVE_TRIANGLES)           # same for the first skid mark: draw a speck now
 	for k in [Vector3.ZERO, Vector3(0, 0, 0.01), Vector3(0.01, 0, 0)]: _marks.surface_add_vertex(player.position + Vector3.UP * 0.04 + k)
 	_marks.surface_end()
+	if mode == PLAY:
+		tape = Replay.new()
+		tape.race = self
+		add_child(tape)
 	if mode == FILM:
 		hud.visible = false
 		voices.hush = true
@@ -218,6 +223,7 @@ func _passing() -> void:
 
 
 func _physics_process(dt: float) -> void:
+	if watching(): return
 	if fly: pass
 	elif countdown > 0.0:
 		var n := int(countdown)
@@ -248,17 +254,32 @@ func _physics_process(dt: float) -> void:
 	_skid_marks()
 
 
+## Is this the replay?
+func watching() -> bool:
+	return tape != null and tape.on
+
+
 func _process(dt: float) -> void:
+	if watching():
+		tape.play(dt)
+		_weather()
+		return
 	get_tree().physics_interpolation = true              # everybody moves 60 times a second, and many screens draw twice as often
 	RenderingServer.global_shader_parameter_set("between", Engine.get_physics_interpolation_fraction())
 	if mode != FILM: _camera(dt, fly != null)
 	if fly and fly.shoot(dt): land()
-	if sky: sky.position = cam.position - cam.basis.z * (5.0 + player.speed() * (0.9 if CityMap.level.WEATHER == "snow" else 0.35)) + Vector3.UP * (4.5 if CityMap.level.WEATHER == "snow" else 6.0)
+	_weather()
 	if mode == PLAY and over and over_time > prize_at() + 0.4 and over_time < results_at():
 		if Input.is_action_just_pressed("accept") or Input.is_action_just_pressed("back"): seen_it()
 	elif mode == PLAY and over and over_time > results_at() + 0.4:
 		if Input.is_action_just_pressed("accept"): done.emit("retry")
 		elif Input.is_action_just_pressed("back"): done.emit("garage")
+		elif Input.is_action_just_pressed("spin") and tape.watchable(): tape.start()
+
+
+## Rain and snow come along with the camera.
+func _weather() -> void:
+	if sky: sky.position = cam.position - cam.basis.z * (5.0 + player.speed() * (0.9 if CityMap.level.WEATHER == "snow" else 0.35)) + Vector3.UP * (4.5 if CityMap.level.WEATHER == "snow" else 6.0)
 
 
 func _on_event(kind: String, data: Dictionary, b: Bike) -> void:
@@ -423,6 +444,11 @@ func _audio() -> void:
 
 ## Yours all race long; everybody's when they skid across the line.
 func _skid_marks() -> void:
+	if _rub(): _draw_marks()
+
+
+## Puts down rubber. Returns whether there is any to draw.
+func _rub() -> bool:
 	var fresh := false
 	for b in bikes:
 		if b != player and b.state != Bike.S.DONE: continue
@@ -440,8 +466,10 @@ func _skid_marks() -> void:
 		else: continue
 		fresh = true
 		if trail.size() > 700: _trails[b] = trail.slice(100)
-	if not fresh:
-		return
+	return fresh
+
+
+func _draw_marks() -> void:
 	_marks.clear_surfaces()
 	var quads := []
 	for trail in _trails.values():

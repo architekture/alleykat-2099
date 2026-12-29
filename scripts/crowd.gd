@@ -62,6 +62,9 @@ class Ped extends RefCounted:
 	var wary := 0.0          # seconds until they look out for bikes again
 	var size := 1.0
 	var tall := 1.75
+	# for the replay: their first frame, and how they were in every other one from then on, see Replay
+	var seen := -1
+	var was := PackedVector4Array()
 
 static var _meshes: Array = []       # [the mesh of each look, height] for each kind
 static var _look: ShaderMaterial

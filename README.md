@@ -54,6 +54,8 @@ A PS1-style messenger race through condensed, near-future cities. Godot 4.8 + Bl
 
 **RESET**, under the parts on BIKE and FITS, goes back to what the game gave you. It asks once. BIKE leaves your clothes alone, and FITS leaves your bike and rider alone.
 
+**Replay:** V or Y on the results screen plays your race again with TV cameras. The same button changes the camera, right skips ten seconds, Esc or B goes back to the results. `scripts/replay.gd` records and plays it, `scripts/shots.gd` has the cameras it shares with the opening film.
+
 **Into a race** from the garage: two sights of the city, then down to the start. Any button skips it. RESTART and RACE AGAIN go straight to the start. `scripts/flyover.gd` has the sights.
 
 **Paused:** restart the race, skip the song or go to the garage. Skipping plays the next song right away and stays paused, so you can skip again. Restart is already picked, so Start then A (Esc then Enter) starts over. Esc (B or Start) resumes. Backspace is a shortcut to the garage.

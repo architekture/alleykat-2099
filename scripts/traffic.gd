@@ -46,6 +46,8 @@ class Car extends Node3D:
 	var lane_f := 0.0          # where it really is between lanes during a lane change
 	var change_cd := 0.0
 	var warned := 0.0          # seconds the player has been hearing this horn
+	var from := -1             # for the replay: its first frame, and where it was from then on: [place, turn] over and over
+	var went := PackedVector3Array()
 	var beside := 0.0          # race.gd: which side of the player's front wheel it was on last tick
 
 	func to_local2(p: Vector2) -> Vector2:
@@ -378,7 +380,7 @@ func _physics_process(dt: float) -> void:
 	_rebucket()
 	if city:
 		for g in [[city.lamp_ns, _green(true)], [city.lamp_ew, _green(false)]]:
-			g[0].set_shader_parameter("tint", Color("30ff70") if g[1] else Color("ff3020"))
+			_lamp(g[0], g[1])
 	var about := 0                                             # not counting those on their way out, still in sight
 	for i in range(cars.size() - 1, -1, -1):
 		var c := cars[i]
@@ -386,7 +388,8 @@ func _physics_process(dt: float) -> void:
 		var leaving := away.length() > OUT and away.dot(c.velocity) > 0.0
 		if away.length() > 270.0 or (leaving and not _in_sight(c.pos, c.facing * c.hl)) or c.gone or (c.next.is_empty() and c.curve.is_empty() and not c.rail):
 			cars.remove_at(i)
-			c.queue_free()
+			if get_parent().tape: get_parent().tape.keep(c)
+			else: c.queue_free()
 			continue
 		if not leaving: about += 1
 		_drive(c, dt)
@@ -395,6 +398,10 @@ func _physics_process(dt: float) -> void:
 			var had := cars.size()
 			_spawn(130.0, 250.0)
 			about += cars.size() - had
+
+
+static func _lamp(which: ShaderMaterial, go: bool) -> void:
+	which.set_shader_parameter("tint", Color("30ff70") if go else Color("ff3020"))
 
 
 func _drive(c: Car, dt: float) -> void:

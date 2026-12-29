@@ -4,6 +4,7 @@
 The number also lives in `project.godot` (`config/version`), and each version from 0.2.9 on has a git tag. Earlier ones were counted afterwards from the request history and have no save point.
 
 ## 2026-12-29
+- **0.5.22** WATCH REPLAY on the results screen: your whole race again, sounds and voices included, filmed like television. The crew has seen it before, so a camera is already standing at the curb when somebody hits a bus. V or Y picks a camera yourself (chase, handlebars, selfie, rear wheel, sidecar), D or right skips ten seconds, Esc or B goes back to the same results. It is gone once you leave them
 - **0.5.21** Trophies. The first three get one before the money: a karate trophy sprayed gold, a soccer one in silver, a bowling one in bronze, all of them somebody else's, $2.99 as is, with a sticker over whatever it was for that says your place and the city. It spins up with a sound of its own, and any button moves on. The best one from every city goes on a shelf in the garage, and the one of the city you are looking at stands next to the globe. Older saves get what they already won. The garage has filled up too: a pedicab, a bed sheet that says SHIFTLESS, spoke cards, gig flyers, dead tires, a pump, a dispatch radio and a crate of cans
 
 ## 2026-12-28

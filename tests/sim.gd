@@ -3621,6 +3621,103 @@ func trophies() -> void:
 		r.free()
 	Save.erase(1)
 
+## The replay shows the race that was ridden, and changes nothing about how it ended.
+func replay() -> void:
+	Save.open(1)
+	boot(false, true)
+	var log_ := {}
+	var see := func() -> void:
+		if r.tape.full or r.tape._ticks % 2 == 0: return
+		var cars := {}
+		for c in r.traffic.cars: cars[c] = c.transform
+		log_[r.tape.last()] = [r.bikes.map(func(b: Bike) -> Transform3D: return b.transform), r.bikes.map(func(b: Bike) -> Transform3D: return b.rig.transform), p._welds[1]._is, cars, r.crowd.peds.map(func(q: Crowd.Ped) -> Vector2: return q.pos), p.state]
+	for i in 60 * 22:
+		await get_tree().physics_frame
+		see.call()
+	p.crash("CAR", Vector2(1, 0), 6.0)
+	for i in 60 * 7:
+		await get_tree().physics_frame
+		see.call()
+	check(p.crashes >= 1 and r.tape._cars.size() > r.traffic.cars.size(), "%d cars have come by, %d are still here" % [r.tape._cars.size(), r.traffic.cars.size()])
+	p.place_at(CityMap.ROUTE[-1] - CityMap.leg_dir(CityMap.FINISH) * 30.0, atan2(-CityMap.leg_dir(CityMap.FINISH).x, -CityMap.leg_dir(CityMap.FINISH).y))
+	p.gate = CityMap.FINISH
+	p.state = Bike.S.RIDE
+	while not r.tape.full:
+		await get_tree().physics_frame
+		see.call()
+	check(r.over and p.place == 1, "over the line")
+	await ticks(90)
+	var heard: int = r.tape._notes.size()
+	var money: int = Save.mine.money
+	var was := [r.over_time, r.time, r.standings().map(func(b: Bike) -> String: return b.racer), p.pos, p.state, r.bikes[3].pos, r.traffic.cars.size(), r.crowd.peds.size(), r.tape.last()]
+	print("  %d pictures, %d notes, %d people" % [r.tape.last(), heard, r.tape._people.size()])
+	await key("spin")
+	check(r.watching() and not r.over, "V: the replay")
+	var off := [0.0, 0.0, 0.0, 0.0, 0, 0.0]
+	var seen := 0
+	var shots := {}
+	var strays := 0
+	while r.watching():
+		await get_tree().process_frame
+		if not r.watching(): break
+		var t := r.tape
+		shots[t.shot] = true
+		if absf(t.at - t._n) > 0.01 or not log_.has(roundi(t.at)): continue
+		var l: Array = log_[roundi(t.at)]
+		seen += 1
+		for i in r.bikes.size():
+			off[0] = maxf(off[0], r.bikes[i].position.distance_to(l[0][i].origin))
+			off[1] = maxf(off[1], r.bikes[i].rig.position.distance_to(l[1][i].origin))
+		for k in 54: off[2] = maxf(off[2], (p._welds[1]._was[k].lerp(p._welds[1]._is[k], t.at - t._n) - l[2][k]).length())
+		for c: Traffic.Car in l[3]: off[3] = maxf(off[3], c.position.distance_to(l[3][c].origin) if c.is_inside_tree() else 99.0)
+		strays += absi(t._driving.size() - l[3].size())
+		if t._n % 2 == 0:               # they are written down half as often
+			off[4] = maxi(off[4], absi(r.crowd.peds.size() - l[4].size()))
+			for at: Vector2 in l[4]: off[5] = maxf(off[5], r.crowd.peds.map(func(q: Crowd.Ped) -> float: return q.pos.distance_to(at)).min())
+	check(seen > 800, "%d pictures compared" % seen)
+	check(off[0] < 0.01 and off[1] < 0.01 and off[2] < 0.01, "everybody rides where they rode: off by %.3f m, riders %.3f m, joints %.3f" % off.slice(0, 3))
+	check(off[3] < 0.01 and strays == 0, "so does the traffic: %.3f m, %d too many or too few" % [off[3], strays])
+	check(off[4] == 0 and off[5] < 0.01, "and the people: %d more or fewer, %.3f m" % off.slice(4))
+	check(r.tape._said == heard and shots.has("fall") and shots.has("skid") and shots.size() > 6, "all %d sounds and messages, shots: %s" % [heard, " ".join(shots.keys())])
+	var is_ := [r.over_time, r.time, r.standings().map(func(b: Bike) -> String: return b.racer), p.pos, p.state, r.bikes[3].pos, r.traffic.cars.size(), r.crowd.peds.size(), r.tape.last()]
+	check(is_[0] - was[0] < 0.3 and is_[1] - was[1] < 0.3 and is_.slice(2, 5) == was.slice(2, 5) and is_[5].distance_to(was[5]) < 6.0 and absi(is_[6] - was[6]) < 6 and absi(is_[7] - was[7]) < 12 and is_[8] == was[8], "back to the same results: %s" % [is_.slice(0, 2)])
+	check(Save.mine.money == money, "and nothing paid twice")
+	await ticks(10)
+	var c0: Array = r.traffic.cars.map(func(c: Traffic.Car) -> bool: return c.is_inside_tree())
+	check(not false in c0 and p._welds[1]._was.size() == 54, "the street goes on")
+	await key("spin")
+	check(r.watching() and r.tape.at < 5.0, "again, from the start")
+	for want in ["CHASE", "HANDLEBARS", "SELFIE", "REAR WHEEL", "SIDECAR", "TV"]:
+		await key("spin")
+		await ticks(3)
+		check(r.tape.camera() == want and r.cam.position.distance_to(p.position) < (60.0 if want == "TV" else 7.0), "camera %s, %.1f m away" % [r.tape.camera(), r.cam.position.distance_to(p.position)])
+	var before := r.tape.at
+	await key("opt_next")
+	check(r.tape.at - before > 290.0 and r.tape.at - before < 330.0, "ten seconds on")
+	await key("back")
+	check(not r.watching() and is_instance_valid(r) and r.over_time > r.results_at(), "out, and the results are still there")
+	r.free()
+	check(Game.tape == null, "gone with the race")
+	boot(false, true)
+	await until(func() -> bool: return r.time > 6.0)
+	r.tape.full = true
+	var bytes := OS.get_static_memory_usage()
+	var t0 := Time.get_ticks_usec()
+	for i in 1800: r.tape._take()                              # a minute of it
+	var each := (Time.get_ticks_usec() - t0) / 1800.0
+	var mb := (OS.get_static_memory_usage() - bytes) / 1048576.0
+	print("  %.0f us a picture, every other step; %.0f MB a minute, with nobody moving" % [each, mb])
+	check(each < 1500.0, "writing it down takes next to no time")
+	r.over = true
+	r.over_time = 99.0
+	r.tape.start()
+	t0 = Time.get_ticks_usec()
+	for i in 600: r.tape.play(1.0 / 120.0)
+	each = (Time.get_ticks_usec() - t0) / 600.0
+	check(each < 4000.0, "playing it back: %.1f ms a frame" % [each / 1000.0])
+	r.free()
+	Save.erase(1)
+
 func folk() -> void:
 	var mean := func(who: Array, what: int) -> float: return who.reduce(func(sum: float, k: int) -> float: return sum + Crowd.KINDS[k][what], 0.0) / who.size()
 	var even := range(Crowd.KINDS.size())

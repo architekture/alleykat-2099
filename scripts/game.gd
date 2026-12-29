@@ -324,6 +324,7 @@ var aero_toggle := false      # the tuck stays on until you press again, instead
 var fullscreen := -1          # 1 yes, 0 no, -1 never asked: then only if the window is too big for the screen
 var save_path := "user://garage.cfg"
 var args := OS.get_cmdline_user_args()
+var tape: Replay               # writes down what is heard
 var _pool: Array[AudioStreamPlayer] = []
 var _music: AudioStreamPlayer
 
@@ -644,6 +645,7 @@ func apply_volumes() -> void:
 
 
 func sfx(id: String, volume := 0.0, pitch := 1.0) -> void:
+	if tape: tape.note("sfx", [id, volume, pitch])
 	for p in _pool:
 		if not p.playing:
 			p.stream = stream(id)

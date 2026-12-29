@@ -286,6 +286,7 @@ func _process(_dt: float) -> void:
 	frame += 1
 	sec = frame / FPS
 	t = sec / BAR
+	clock = sec
 	if not DisplayServer.window_can_draw():                # covered or minimised: macOS stops the drawing, and the video would freeze
 		(func() -> void: RenderingServer.force_draw(false, 1.0 / FPS)).call_deferred()
 	var i := maxi(now, 0)

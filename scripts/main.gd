@@ -124,7 +124,7 @@ func _attracting() -> bool:
 
 func _input(e: InputEvent) -> void:
 	PixelUI.watch(e)
-	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT and screen is Race and screen.mode == Race.PLAY and (screen.hud.paused or screen.over):
+	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT and screen is Race and screen.mode == Race.PLAY and (screen.hud.paused or screen.over or screen.watching()):
 		get_viewport().set_input_as_handled()
 		screen.hud.ui.click()
 		return
@@ -183,7 +183,7 @@ func _process(dt: float) -> void:
 	if screen.mode == Race.DEMO:
 		if screen.age > DEMO or screen.over_time > 8.0: _curtain(LOOPING)
 		return
-	if screen.over or screen.fly or screen.landed == Engine.get_process_frames(): return      # what skipped the flyover does not pause the race too
+	if screen.over or screen.watching() or screen.fly or screen.landed == Engine.get_process_frames(): return      # what skipped the flyover does not pause the race too
 	var on := func(a: String) -> bool: return Input.is_action_just_pressed(a)
 	if not get_tree().paused:
 		if on.call("pause"): _pause(true)

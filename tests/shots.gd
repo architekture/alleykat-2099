@@ -890,6 +890,39 @@ func prize() -> void:
 		await snap("prize_%s_%02d" % [Game.args[2], k])
 	Save.erase(1)
 
+## replay <city> <seconds> <pictures> [camera]: a race with the computer riding for you, with a fall seven seconds before the end, then its replay
+func replay() -> void:
+	post()
+	Game.level = CityMap.LEVELS.find(Game.args[2])
+	CityMap.load_level(Game.level)
+	seed(7)
+	var r := Race.new(true)
+	add_child(r)
+	r.countdown = 2.0
+	var stop := int(Game.args[3]) * 60
+	Engine.time_scale = 3.0
+	Engine.physics_ticks_per_second = 180
+	while r.time * 60.0 < stop - 420: await _wait(1)
+	r.player.crash("CAR", r.player.forward(), 7.0)
+	while r.time * 60.0 < stop: await _wait(1)
+	r.player.place_at(CityMap.ROUTE[-1] - CityMap.leg_dir(CityMap.FINISH) * 45.0, atan2(-CityMap.leg_dir(CityMap.FINISH).x, -CityMap.leg_dir(CityMap.FINISH).y))
+	r.player.gate = CityMap.FINISH
+	while not r.tape.full: await _wait(1)
+	Engine.time_scale = 1.0
+	Engine.physics_ticks_per_second = 60
+	await _wait(60)
+	await snap("replay_%s_results" % Game.args[2])
+	print("  %d pictures" % r.tape.last())
+	r.tape.start()
+	if Game.args.size() > 5: r.tape.cam = int(Game.args[5])
+	var n := int(Game.args[4])
+	for k in n:
+		while r.tape.at < r.tape.last() * (k + 0.5) / n: await frames(1)
+		await snap("replay_%s_%02d_%s" % [Game.args[2], k, r.tape.shot])
+	r.tape.leave()
+	await _wait(5)
+	await snap("replay_%s_after" % Game.args[2])
+
 ## The title screen, and what Esc asks on it.
 func leaving() -> void:
 	post()

@@ -30,7 +30,7 @@ class Panel_ extends PixelUI:
 	func _draw() -> void:
 		fresh()
 		_page()
-		if hud.paused or hud.race.over and hud.race.mode == Race.PLAY: pointer()
+		if hud.paused or hud.race.watching() or hud.race.over and hud.race.mode == Race.PLAY: pointer()
 
 	func _page() -> void:
 		var r := hud.race
@@ -39,6 +39,9 @@ class Panel_ extends PixelUI:
 		var H := size.y
 		if r.fly:
 			_way_in(r.fly, W, H)
+			return
+		if r.watching():
+			_replay(r.tape, W, H)
 			return
 		if r.rush > 0.02 and not r.over: _speed_lines(r.rush, Color("ffd890") if p.fuel > 0.0 else Color("d8f4ff"), W, H)
 		if hurt > 0.0: draw_rect(Rect2(0, 0, W, H), Color(0.9, 0.1, 0.1, hurt * 0.25))
@@ -113,8 +116,7 @@ class Panel_ extends PixelUI:
 			txt("%s %s AERO TUCK   %s NUTRITION BAR   %s LOOK BACK" % ["PRESS" if Game.aero_toggle else "HOLD", Game.label("aero"), Game.label("eat"), Game.label("look_back")], W / 2, H * 0.62 + 13, PixelUI.CYAN, 1, 1)
 			txt("DRAFT BEHIND RACERS.  KNOCK ONE DOWN TO EARN A NUTRITION BAR", W / 2, H * 0.62 + 26, Color("a8ff48"), 1, 1)
 		elif msg_t > 0.0:
-			var sc := 3 if msg.length() < 18 else 2
-			txt(msg, W / 2, H * 0.27, msg_col, sc, 1, "loud" if sc == 3 else "accent")
+			_message(W, H)
 		if p.state in [Bike.S.DOWN, Bike.S.GETUP, Bike.S.RUN, Bike.S.LIFT] and int(r.time * 8.0) % 2 == 0:
 			txt(buttons("MASH {A}!") if Game.has_pad() else "MASH %s!" % Game.label("attack"), W / 2, H * 0.68, PixelUI.YEL, 2, 1, "accent")
 		_captions(W, H - 57)
@@ -133,6 +135,26 @@ class Panel_ extends PixelUI:
 		if hud.paused:
 			ask("PAUSED", Hud.PAUSE, hud.row, hud.picked.emit, "{B} RESUME" if Game.has_pad() else "ESC RESUME")
 			txt(hud.now_playing, W / 2, 108, PixelUI.CYAN, 1, 1)
+
+	func _message(W: float, H: float) -> void:
+		var sc := 3 if msg.length() < 18 else 2
+		txt(msg, W / 2, H * 0.27, msg_col, sc, 1, "loud" if sc == 3 else "accent")
+
+	## Your race again: what it said, who is filming, and how to get out.
+	func _replay(t: Replay, W: float, H: float) -> void:
+		var r := hud.race
+		if t.chasing() and r.rush > 0.02: _speed_lines(r.rush, Color("ffd890") if r.player.fuel > 0.0 else Color("d8f4ff"), W, H)
+		if fmod(t.clock, 1.2) < 0.8: draw_circle(Vector2(13, 14), 4.0, PixelUI.HOT)
+		txt("REPLAY", 22, 6, PixelUI.INK, 2)
+		txt(PixelUI.clock(r.time), W - 8, 6, PixelUI.INK, 2, 2)
+		if r.countdown > 1.0: txt(str(int(r.countdown)), W / 2, H * 0.30, PixelUI.YEL, 8, 1)
+		elif msg_t > 0.0: _message(W, H)
+		_captions(W, H - 40)
+		var pad := Game.has_pad()
+		var seen := t.at / t.last()
+		draw_rect(Rect2(8, H - 24, W - 16, 2), Color(0.2, 0.14, 0.28))
+		draw_rect(Rect2(8, H - 24, (W - 16) * seen, 2), PixelUI.HOT)
+		prompts([[("{Y}" if pad else "V") + " CAMERA: " + t.camera(), t.next_camera], [("{D-PAD RIGHT}" if pad else "D") + " SKIP %d SECONDS" % Replay.LEAP, t.leap], [("{B}" if pad else "ESC") + " BACK TO RESULTS", t.leave]], H - 14, PixelUI.CYAN)
 
 	## Crushed speech needs subtitles. The street has the line at y, the announcer always the one above it.
 	func _captions(W: float, y: float) -> void:
@@ -248,6 +270,7 @@ class Panel_ extends PixelUI:
 				txt("YOU HAVE " + Shop.cash(Save.mine.money), X, 238, PixelUI.CYAN, 1, 1)
 		var pad := Game.has_pad()
 		prompts([["{A} RACE AGAIN" if pad else "ENTER RACE AGAIN", r.done.emit.bind("retry")], ["{B} GARAGE" if pad else "ESC GARAGE", r.done.emit.bind("garage")]], 204, PixelUI.CYAN, X)
+		if r.tape.watchable(): prompts([["{Y} WATCH REPLAY" if pad else "V WATCH REPLAY", r.tape.start]], 215, PixelUI.YEL, X)
 
 	## The purse lands on two chords and swells once. Then it steps aside, and your total counts up to it. t: since the sound started.
 	func _payday(won: int, t: float, X: float) -> void:
@@ -286,6 +309,7 @@ func _ready() -> void:
 
 
 func flash(s: String, t: float, col := PixelUI.YEL) -> void:
+	if race.tape: race.tape.note("flash", [s, t, col])
 	ui.msg = s
 	ui.msg_t = t
 	ui.msg_col = col
