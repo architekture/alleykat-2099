@@ -1933,10 +1933,11 @@ func people() -> void:
 	const OUTFITS := [["none", "tee/shirt", "cutoffs/cut_blue", "none", 0], ["cap/cap_molto", "jersey/jersey_molto", "lycra/lycra_molto", "messenger/bag", 2], ["beanie_pom/knit_gran", "hoodie/hoodie_hook", "work/work_tan", "sling/bag_c", 1],
 		["none", "tank/tank_black", "runner/run_pink", "rolltop/bag_roll", 0], ["helmet/helmet_stickers", "surplus/surplus_olive", "cargo/cargo_tiger", "none", 1], ["bucket/bucket_denim", "wind/wind_chute", "lycra/lycra_black", "none", 2],
 		["racer_bowl/racer_bowl", "jersey/jersey_turbo", "lycra/lycra_black", "none", 1], ["racer_drop/racer_gum", "tee/shirt", "cutoffs/cut_blue", "messenger/bag", 2], ["racer_aero/racer_smooth", "wind/wind_chute", "lycra/lycra_black", "rolltop/bag_roll", 0]]
+	var some := Riders.ids().filter(func(id: String) -> bool: return id in Game.args)
 	var wanted := range(OUTFITS.size()).filter(func(i: int) -> bool: return str(i) in Game.args)
 	for f in wanted if wanted else range(OUTFITS.size()):
 		var k: Array = OUTFITS[f]
-		for id in Riders.ids():
+		for id in some if some else Riders.ids():
 			var fit := {"WHO": id, "HEADWEAR": place.call("HEADWEAR", k[0]), "TOP": place.call("TOP", k[1]), "BOTTOM": place.call("BOTTOM", k[2]), "BAG": place.call("BAG", k[3]), "SHOES": f % 3 if f < 6 else [14, 18, 7][f - 6], "BARS": k[4]}
 			var r := RiderRig.new()
 			root.add_child(r)
@@ -2006,7 +2007,7 @@ func fidget() -> void:
 		var n := 0
 		while t < float(a[2]):
 			var k := smoothstep(0.0, 1.0, minf(1.0, minf(t - float(a[1]), float(a[2]) - 0.1 - t) * 2.4))      # as fast as in the menu
-			r.idle(t, {} if a[5] == "idle" else {a[5]: maxf(k, 0.0)})
+			r.idle(t, {} if a[5] == "idle" else {a[5]: t if a[5] == "POSE" else maxf(k, 0.0)})
 			cam.look_at_from_position(Vector3(sin(v[1]), 0.1, -cos(v[1])) * (3.0 if a[5] in ["idle", "HEADWEAR"] else 4.6) + Vector3(0, 1.45 if a[5] in ["idle", "HEADWEAR"] else 1.05, 0), Vector3(0, 1.42 if a[5] in ["idle", "HEADWEAR"] else 1.02, 0))
 			await frames(2)
 			await snap("%s-%s-%02d" % [a[0], v[0], n])

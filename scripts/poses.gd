@@ -8,11 +8,11 @@ class_name Poses
 ##   hands    left and right: [what it is measured from, where, which way the elbow points, which way the palm faces, what the fingers do]
 ##            measured from "chest" (on Gus's torso, from the hips up; everybody's own skin is put under it), "shoulder" or "head"
 
-const LENGTH := {"gus": 2.7, "vik": 2.9, "sol": 2.4, "mina": 2.3, "odarka": 2.9, "walker": 2.9}
+const LENGTH := {"gus": 2.7, "vik": 2.9, "sol": 2.4, "mina": 2.3, "odarka": 2.9, "walker": 2.9, "dave": 2.8}
 
 
 static func at(who: String, t: float) -> Dictionary:
-	var act: Dictionary = {"gus": _broke, "vik": _bass, "sol": _knuckles, "mina": _peace, "odarka": _doubt, "walker": _late}[who].call(t)
+	var act: Dictionary = {"gus": _broke, "vik": _bass, "sol": _knuckles, "mina": _peace, "odarka": _doubt, "walker": _late, "dave": _toss}[who].call(t)
 	act.k = smoothstep(0.0, 0.32, t) * (1.0 - smoothstep(LENGTH[who] - 0.6, LENGTH[who], t))
 	return act
 
@@ -83,3 +83,21 @@ static func _late(t: float) -> Dictionary:
 	return {"hip": Vector3(-0.02, 0, 0), "lean": lerpf(0.09, -0.04, off), "twist": 0.06, "nod": lerpf(-0.36, 0.04, off), "look": lerpf(0.10, -0.32, off), "tilt": lerpf(0.0, -0.12, off),
 		"hands": [_hand(["chest", Vector3(-0.02, 0.30, -0.33), Vector3(-1, -0.6, 0.0), Vector3(0, 0, 1), ""],
 			["shoulder", Vector3(-0.24 - 0.06 * flick, 0.02 - 0.12 * flick, -0.34), Vector3(-0.3, -1, 0.3), Vector3(0, -0.4, -1), "open"], off)]}
+
+
+## Up it goes. Any second now. Any second.
+static func _toss(t: float) -> Dictionary:
+	var dip := _in(t, 0.22, 0.48) - _in(t, 0.48, 0.80)
+	var up := _in(t, 0.48, 0.86)
+	var late := _in(t, 1.55, 1.90)
+	var wait := up - _in(t, 0.96, 1.36)                         # hands down again, ready to catch
+	var hands := []
+	for s: float in [-1.0, 1.0]:
+		var low := ["chest", Vector3(s * 0.13, 0.18 - 0.09 * dip, -0.34), Vector3(s, -0.8, 0.3), Vector3(0, 1, 0), "open"]
+		var high := ["chest", Vector3(s * 0.15, 0.93, -0.24), Vector3(s, -0.2, -0.3), Vector3(0, 1, -0.2), "open"]
+		var what := ["chest", Vector3(s * 0.40, 0.26, -0.22), Vector3(s * 0.35, -1, 0.5), Vector3(0, 1, -0.25), "open"]
+		hands.append(_hand(_hand(low, high, wait), what, late))
+	var act := {"hip": Vector3(0, -0.05 * dip - 0.015 * late, 0), "lean": lerpf(0.04, -0.06, up) + 0.05 * late, "nod": lerpf(lerpf(-0.18, 0.46, up), -0.12, late), "look": -0.55 * (_in(t, 1.35, 1.55) - _in(t, 1.75, 1.95)), "tilt": 0.22 * late,
+		"feet": [Vector3(-0.17, 0.10, -0.04), Vector3(0.17, 0.10, 0.03)], "hands": hands}
+	if t > 1.5: act.face = "doubt"
+	return act

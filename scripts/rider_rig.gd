@@ -84,6 +84,7 @@ func setup(build := {}, cap := Color.WHITE) -> void:
 	if combed: parts.Head.add_child(hair)
 	else: hat_node = hair
 	parts.Head.add_child(hat_node)
+	if who != Riders.all[0].id and Psx.has("rider_" + who, "Glasses") and not "SKIN" in build: parts.Head.add_child(_make("Glasses"))      # nobody borrows those
 	bar = _make( "Bar")
 	bar.visible = false
 	add_child(bar)

@@ -16,14 +16,14 @@ const ROSTER := [
 	["RAMBLA ON", {"WHO": "sol", "SKIN": "c98a5e", "HAIR": "3a241a", "FRAME": 5, "BARS": 1, "RIMS": 1, "CRANKS": 3, "CHAIN": 0, "TIRES": 1, "TOP": 6, "HEADWEAR": 0, "BOTTOM": 0, "SHOES": 0, "BAG": 2}, Color(1.0, 0.35, 0.3), 0.95, 0.7, "barcelona"],
 	["APEROL FLYNN", {"WHO": "gus", "SKIN": "d69b75", "HAIR": "3a241a", "FRAME": 10, "BARS": 2, "RIMS": 6, "CRANKS": 6, "CHAIN": 4, "TIRES": 5, "TOP": 24, "HEADWEAR": 1, "BOTTOM": 2, "SHOES": 2, "BAG": 0}, Color(1.0, 0.6, 0.15), 0.99, 0.4, "milan"],
 	["EVA KNIEVEL", {"WHO": "vik", "SKIN": "7e5234", "HAIR": "1c1412", "FRAME": 8, "BARS": 0, "RIMS": 10, "CRANKS": 7, "CHAIN": 7, "TIRES": 4, "TOP": 16, "HEADWEAR": 4, "BOTTOM": 1, "SHOES": 1, "BAG": 3}, Color(1.0, 0.85, 0.2), 0.96, 0.75, "bogota"],
-	["TRAM STOKER", {"WHO": "walker", "SKIN": "d49b7e", "HAIR": "c89f56", "FRAME": 16, "BARS": 1, "RIMS": 11, "CRANKS": 8, "CHAIN": 1, "TIRES": 6, "TOP": 14, "HEADWEAR": 3, "BOTTOM": 0, "SHOES": 0, "BAG": 1}, Color(0.35, 0.85, 0.55), 0.97, 0.65, "melbourne"],
+	["TRAM STOKER", {"WHO": "dave", "SKIN": "d49b7e", "HAIR": "c89f56", "FRAME": 16, "BARS": 1, "RIMS": 11, "CRANKS": 8, "CHAIN": 1, "TIRES": 6, "TOP": 14, "HEADWEAR": 3, "BOTTOM": 0, "SHOES": 0, "BAG": 1}, Color(0.35, 0.85, 0.55), 0.97, 0.65, "melbourne"],
 	["MONAS LISA", {"WHO": "vik", "SKIN": "ae7449", "HAIR": "1c1412", "FRAME": 11, "BARS": 2, "RIMS": 7, "CRANKS": 1, "CHAIN": 6, "TIRES": 2, "TOP": 20, "HEADWEAR": 5, "BOTTOM": 2, "SHOES": 2, "BAG": 0}, Color(0.95, 0.95, 0.95), 0.98, 0.4, "jakarta"],
 	["CHILANGO FAST", {"WHO": "gus", "SKIN": "a87048", "HAIR": "1c1412", "FRAME": 6, "BARS": 0, "RIMS": 2, "CRANKS": 9, "CHAIN": 3, "TIRES": 0, "TOP": 15, "HEADWEAR": NO_HAT, "BOTTOM": 1, "SHOES": 1, "BAG": 2}, Color(1.0, 0.35, 0.65), 0.97, 0.85, "cdmx"],
 	["EIFFEL OVER", {"WHO": "mina", "SKIN": "d6a57c", "HAIR": "1c1614", "FRAME": 4, "BARS": 2, "RIMS": 5, "CRANKS": 4, "CHAIN": 0, "TIRES": 7, "TOP": 0, "HEADWEAR": NO_HAT, "BOTTOM": 3, "SHOES": 0, "BAG": 3}, Color(0.4, 0.5, 1.0), 0.96, 0.5, "paris"],
 	["FLATBUSH GORDON", {"WHO": "gus", "SKIN": "4f3022", "HAIR": "15100e", "FRAME": 6, "BARS": 1, "RIMS": 8, "CRANKS": 10, "CHAIN": 7, "TIRES": 8, "TOP": 8, "HEADWEAR": NO_HAT, "BOTTOM": 1, "SHOES": 1, "BAG": 1}, Color(1.0, 0.8, 0.1), 0.98, 0.95, "nyc"],
 	["POLE POSITION", {"WHO": "walker", "SKIN": "e2af8d", "HAIR": "4a2c1c", "FRAME": 9, "BARS": 0, "RIMS": 0, "CRANKS": 6, "CHAIN": 2, "TIRES": 1, "TOP": 36, "HEADWEAR": 4, "BOTTOM": 0, "SHOES": 2, "BAG": 3}, Color(0.95, 0.25, 0.3), 0.95, 0.6, "warsaw"],
 	["LISBON VOYAGE", {"WHO": "odarka", "SKIN": "a8744e", "HAIR": "2a1a14", "FRAME": 4, "BARS": 2, "RIMS": 9, "CRANKS": 2, "CHAIN": 5, "TIRES": 3, "TOP": 35, "HEADWEAR": 13, "BOTTOM": 4, "SHOES": 1, "BAG": 2}, Color(0.35, 0.6, 1.0), 0.97, 0.7, "lisbon"],
-	["STEEL THE SHOW", {"WHO": "walker", "SKIN": "9c6844", "HAIR": "1c1412", "FRAME": 14, "BARS": 0, "RIMS": 3, "CRANKS": 9, "CHAIN": 4, "TIRES": 9, "TOP": 13, "HEADWEAR": 19, "BOTTOM": 1, "SHOES": 0, "BAG": 0}, Color(1.0, 0.75, 0.15), 0.96, 0.9, "pittsburgh"],
+	["STEEL THE SHOW", {"WHO": "dave", "SKIN": "9c6844", "HAIR": "1c1412", "FRAME": 14, "BARS": 0, "RIMS": 3, "CRANKS": 9, "CHAIN": 4, "TIRES": 9, "TOP": 13, "HEADWEAR": 19, "BOTTOM": 1, "SHOES": 0, "BAG": 0}, Color(1.0, 0.75, 0.15), 0.96, 0.9, "pittsburgh"],
 	["HILL REPEATER", {"WHO": "sol", "SKIN": "4a2c1e", "HAIR": "15100e", "FRAME": 9, "BARS": 2, "RIMS": 5, "CRANKS": 5, "CHAIN": 6, "TIRES": 4, "TOP": 25, "HEADWEAR": 36, "BOTTOM": 0, "SHOES": 2, "BAG": 3}, Color(0.4, 0.95, 0.5), 1.0, 0.3, "kigali"],
 	["SEOUL SURVIVOR", {"WHO": "mina", "SKIN": "dfb48e", "HAIR": "17151a", "FRAME": 12, "BARS": 1, "RIMS": 4, "CRANKS": 4, "CHAIN": 1, "TIRES": 0, "TOP": 32, "HEADWEAR": 24, "BOTTOM": 2, "SHOES": 1, "BAG": 2}, Color(0.75, 0.55, 1.0), 0.99, 0.55, "seoul"],
 	["VICTORIA PIQUE", {"WHO": "mina", "SKIN": "c8966e", "HAIR": "17151a", "FRAME": 13, "BARS": 2, "RIMS": 3, "CRANKS": 5, "CHAIN": 5, "TIRES": 6, "TOP": 34, "HEADWEAR": 3, "BOTTOM": 3, "SHOES": 0, "BAG": 1}, Color(0.95, 0.3, 0.35), 0.98, 0.75, "hongkong"],
@@ -63,7 +63,7 @@ static func lineup(city: String, but := -1) -> Array:
 	return all
 
 
-## At least five of the six bodies, three of the four skin tone bands, and between three and six riders with brown skin or darker.
+## At least five of the seven bodies, two of them women's, three of the four skin tone bands, and between three and six riders with brown skin or darker.
 static func mixed(field: Array) -> bool:
 	var bodies := {}
 	var tones := {}
@@ -73,7 +73,7 @@ static func mixed(field: Array) -> bool:
 		bodies[ROSTER[k][1].WHO] = true
 		tones[tone] = true
 		dark += int(tone < 2)
-	return bodies.size() >= 5 and tones.size() >= 3 and dark >= 3 and dark <= 6
+	return bodies.size() >= 5 and ["sol", "mina", "odarka"].filter(func(w: String) -> bool: return w in bodies).size() >= 2 and tones.size() >= 3 and dark >= 3 and dark <= 6
 
 
 const CHASE_FROM := 6.0        # metres behind you where a rival starts to find extra speed, and where it tops out

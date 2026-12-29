@@ -143,6 +143,7 @@ clip sol
 clip mina
 clip odarka
 clip walker
+clip dave
 aero
 unboost
 impacts
