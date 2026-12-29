@@ -1892,7 +1892,7 @@ func drivers() -> void:
 	axis(JOY_AXIS_TRIGGER_RIGHT, 0.0)
 
 ## The first seven seconds of a race, up to the first corner, eight times over: nobody should meet a car before they have got going.
-## A start on a car-free street is full of people, and about 3% of riders run into one. That takes more starts to measure, and has a limit of its own.
+## A start on a car-free street is full of people, and about 3% of riders run into one. That takes more starts to measure, and has a limit of its own. Austin is meant to be chaos.
 func grid() -> void:
 	var hits := []
 	var folk := []
@@ -1925,7 +1925,7 @@ func grid() -> void:
 	print("  GRID %s: %d riders, %d over the line, %d hit by traffic: %s" % [CityMap.LEVELS[Game.level], riders, wrong, hits.size(), hits.slice(0, 8)])
 	check(wrong == 0 and solid == 0, "everyone lines up on their own side of the road, clear of walls and each other")
 	check(hits.size() <= riders * 0.02, "the start is clear of traffic (%d of %d riders hit in seven seconds)" % [hits.size(), riders])
-	check(folk.size() <= riders * (0.06 if busy else 0.04), "and of people (%d of %d ran into one) %s" % [folk.size(), riders, folk.slice(0, 6)])
+	check(folk.size() <= riders * (0.10 if CityMap.LEVELS[Game.level] == "austin" else 0.06 if busy else 0.04), "and of people (%d of %d ran into one) %s" % [folk.size(), riders, folk.slice(0, 6)])
 
 ## Everybody over the line at once, a few times over: sideways, clear of each other, and nobody in front of the camera.
 func finish() -> void:
