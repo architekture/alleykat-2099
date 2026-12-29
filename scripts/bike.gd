@@ -105,6 +105,7 @@ var _rub_at := -INF
 
 var visual := BikeVisual.new()
 var rig := RiderRig.new()
+var _welds: Array[Weld] = []       # both of them in one piece each
 var _lean := 0.0
 var _rider_pos := Vector3.ZERO
 var _rider_vel := Vector3.ZERO
@@ -149,6 +150,7 @@ func setup(p_build: Dictionary, cap := Color.WHITE) -> void:
 	add_child(rig)
 	rig.top_level = true
 	rig.setup(build, cap)
+	_welds = [Weld.of(visual, visual.bones()), Weld.of(rig, rig.bones())]
 	_shadow = Psx.blob(Vector2(1.0, 2.3))
 	_shadow_up = _shadow.position.y
 	add_child(_shadow)
@@ -789,6 +791,7 @@ func _ground() -> float:
 
 func _animate(dt: float) -> void:
 	_pose(dt)
+	for w in _welds: if is_instance_valid(w): w.move(_moved)
 	if _moved: reset_physics_interpolation()
 	_moved = false
 

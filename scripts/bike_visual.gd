@@ -64,6 +64,11 @@ func setup(build: Dictionary) -> void:
 	pose(0.0, 0.0)
 
 
+## Whatever moves on it, for Weld.
+func bones() -> Array[Node3D]:
+	return [steer_node, wheel_f, wheel_r, crank, pedals[0], pedals[1]]
+
+
 func roll(distance: float, locked: bool) -> void:
 	front_angle = fposmod(front_angle + distance / 0.34, TAU)
 	if not locked:

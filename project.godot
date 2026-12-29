@@ -33,12 +33,18 @@ scene={
 
 [shader_globals]
 
+between={
+"type": "float",
+"value": 1.0
+}
 grime={
 "type": "float",
 "value": 0.09
 }
 
 [rendering]
+
+driver/depth_prepass/enable=false
 scaling_3d/mode=5
 scaling_3d/mode.macos=5
 scaling_3d/scale=0.25

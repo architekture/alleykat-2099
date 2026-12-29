@@ -2166,3 +2166,14 @@ func _bust(root: Node3D, fit: Dictionary, row: int, col: int, called: String) ->
 	l.rotation.y = PI
 	l.no_depth_test = true
 	root.add_child(l)
+
+
+## The loading screen of every city, or of those named.
+func loading() -> void:
+	for level in CityMap.LEVELS.size():
+		if Game.args.size() > 2 and not Game.args[2].begins_with("--") and not CityMap.LEVELS[level] in Game.args[2].split(","): continue
+		var card := Loading.new(level)
+		add_child(card)
+		await get_tree().create_timer(0.4 + 0.13 * level).timeout
+		await snap("loading_" + CityMap.LEVELS[level])
+		card.free()

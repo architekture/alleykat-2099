@@ -186,8 +186,8 @@ func _seen(p: Vector2) -> bool:
 	return true
 
 
-## A car in the city's own version, about the same size, in any colour and state. how: which entry of STATE, or any.
-static func dressed(kind: String, how := -1) -> MeshInstance3D:
+## A car in the city's own version, about the same size, in any colour and state. how: which entry of STATE, or any. whole: in one piece, see Weld.
+static func dressed(kind: String, how := -1, whole := false) -> MeshInstance3D:
 	var local: Dictionary = CityMap.opt("CARS", {})
 	var object: String = local.get(kind, kind)
 	if kind == "Pickup" and CityMap.opt("WEDGE", false) and randf() < 0.35: object = "Wedge"
@@ -196,13 +196,15 @@ static func dressed(kind: String, how := -1) -> MeshInstance3D:
 	var model := CityMap.city if local.has(kind) else "vehicles"
 	var swap := _worn(model, object, state)
 	if randf() < 0.7: swap["ad_0"] = "vansign_%d%s" % [randi() % 6, "_t" if how > 2 or randf() < 0.3 else ""]
-	var mi := Psx.neon(Psx.part(model, object, swap, _colors(randi() % PAINT.size(), how)))
+	var paint := randi() % PAINT.size()
+	var mi := Psx.neon(Psx.part(model, object, swap, _colors(paint, how)))
 	if LOADS.has(object) and randf() < 0.25:
 		var load_: Array = LOADS[object]
 		var tied := Psx.part("vehicles", load_[randi() % (load_.size() - 1) + 1])
 		tied.position = load_[0]
 		mi.add_child(tied)
 	if kind != "Bus" and not object in ELECTRIC and (how > 2 or how > 0 and randf() < 0.35): mi.add_child(_exhaust(mi.mesh.get_aabb().end.z, how > 2))      # some buses are trams
+	if whole: Weld.car(mi, "%s %d" % [object, how], Color(PAINT[paint]), swap.get("ad_0", "ad_0"))
 	return mi
 
 
@@ -231,7 +233,13 @@ static func stock() -> void:
 			for how in STATE.size():
 				var swap := _worn(model, object, STATE[how])
 				for paint in PAINT.size(): Psx.neon(Psx.part(model, object, swap, _colors(paint, how))).free()
-	for k in 6: for old in ["", "_t"]: Psx.mat("vansign_%d%s" % [k, old])
+				for advert: String in ["vansign_0", swap.get("ad_0", "ad_0")]:
+					var mi := Psx.neon(Psx.part(model, object, swap.merged({"ad_0": advert}, true), _colors(0, how)))
+					Weld.car(mi, "%s %d" % [object, how], Color.WHITE, advert)
+					mi.free()
+	for k in 6: for old in ["", "_t"]:
+		Psx.mat("vansign_%d%s" % [k, old])
+		Weld.layer(load("res://assets/textures/vansign_%d%s.png" % [k, old]))
 	for on: Array in LOADS.values(): for id: String in on.slice(1): Psx.part("vehicles", id).free()
 	for sooty in [true, false]: _exhaust(0.0, sooty).free()
 
@@ -268,7 +276,7 @@ func _make(kind: String) -> Car:
 	c.cruise = k[2] * randf_range(0.93, 1.12)
 	c.rude = randf() < get_parent().rules.rude
 	c.spd = c.cruise
-	c.add_child(dressed(kind))
+	c.add_child(dressed(kind, -1, true))
 	c.add_child(Psx.blob(Vector2(c.hw * 2.6, c.hl * 2.4)))
 	c.physics_interpolation_mode = PHYSICS_INTERPOLATION_MODE_ON
 	add_child(c)

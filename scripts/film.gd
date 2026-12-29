@@ -212,6 +212,7 @@ func _cut(cut: Array) -> void:
 	who = race.player
 	if shot == "lead":                                        # whoever is out in front
 		for o in race.bikes: if o.state == Bike.S.RIDE and o.progress() > who.progress(): who = o
+		who.invuln = maxf(who.invuln, _long * BAR)             # nobody falls off in their own close-up
 	var b := who
 	_near = -1
 	_follow(0.0)

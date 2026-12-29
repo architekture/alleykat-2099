@@ -62,35 +62,38 @@ func menu(page: String) -> void:
 func race(autopilot := false, flyover := false) -> void:
 	var r := Race.new(autopilot, flyover)
 	r.done.connect(_on_race)
-	_open(func() -> Race:
-		if screen is Race and screen.level == r.level:          # once more: the same city, everybody back to the start
-			r.city = screen.city
-			screen.remove_child(r.city)
-		return r, "NOW LOADING", "")
-
-
-## Loading a city takes a moment: say so first, and until it has been drawn once.
-func _open(make: Callable, big: String, small: String) -> void:
+	if not (screen is Race and screen.level == r.level):
+		_open(r)
+		return
 	_busy = true
-	var wait := PixelUI.new()
-	var l := CanvasLayer.new()
-	l.layer = 5
-	l.add_child(wait)
-	add_child(l)
-	wait.draw.connect(func() -> void:
-		wait.draw_rect(Rect2(Vector2.ZERO, wait.size), Color(0.05, 0.02, 0.09))
-		wait.txt(big, wait.size.x / 2, wait.size.y / 2 - 10, PixelUI.YEL, 3, 1)
-		wait.txt(small, wait.size.x / 2, wait.size.y / 2 + 20, PixelUI.CYAN, 1, 1))
 	await get_tree().process_frame
-	await get_tree().process_frame
-	var r: Race = make.call()
-	var fresh := r.city == null
+	r.city = screen.city                    # once more: the same city, everybody back to the start
+	screen.remove_child(r.city)
 	_swap(r)
-	if fresh:
-		get_tree().paused = true
-		await r.city.rehearse()
-		get_tree().paused = false
-	l.queue_free()
+	_busy = false
+
+
+## Building a city takes a moment: the loading screen stays up until it has been drawn once.
+func _open(r: Race) -> void:
+	_busy = true
+	var card := Loading.new(r.level, r.mode == Race.DEMO)
+	add_child(card)
+	for k in 2: await get_tree().process_frame
+	var site := Node3D.new()
+	_swap(site)
+	CityMap.load_level(r.level)
+	Weld.forget()
+	var city := City.new()
+	site.add_child(city)
+	await city.build(card.breathe)
+	site.remove_child(city)
+	r.city = city
+	_swap(r)
+	get_tree().paused = true
+	await city.rehearse()
+	while card.showing(): await get_tree().process_frame
+	get_tree().paused = false
+	card.queue_free()
 	_busy = false
 
 
@@ -107,7 +110,7 @@ func attract() -> void:
 		_deck = CityMap.LEVELS.duplicate()
 		_deck.shuffle()
 	var city: String = _deck.pop_back()
-	_open(Film.demo.bind(city), "DEMO RACE", CityMap.info(CityMap.LEVELS.find(city)).PLACE)
+	_open(Film.demo(city))
 
 
 func _curtain(wait: float) -> void:

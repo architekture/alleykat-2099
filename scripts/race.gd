@@ -87,6 +87,7 @@ func _ready() -> void:
 	add_child(traffic)
 	traffic.target = rules.traffic
 	traffic.setup(city, player.pos)
+	Weld.finish()
 	if not spot.is_empty(): clear_way()
 	add_child(crowd)
 	crowd.setup(self, rules.crowd)
@@ -246,6 +247,7 @@ func _physics_process(dt: float) -> void:
 
 func _process(dt: float) -> void:
 	get_tree().physics_interpolation = true              # everybody moves 60 times a second, and many screens draw twice as often
+	RenderingServer.global_shader_parameter_set("between", Engine.get_physics_interpolation_fraction())
 	if mode != FILM: _camera(dt, fly != null)
 	if fly and fly.shoot(dt): land()
 	if sky: sky.position = cam.position - cam.basis.z * (5.0 + player.speed() * (0.9 if CityMap.level.WEATHER == "snow" else 0.35)) + Vector3.UP * (4.5 if CityMap.level.WEATHER == "snow" else 6.0)

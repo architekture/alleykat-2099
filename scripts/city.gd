@@ -8,6 +8,7 @@ const REPEAT := {"gable": 450.0, "mural": 250.0}      # metres before the same p
 const WALK := 4.5
 const CHUNK := 160.0           # everything of one texture in a square this big is drawn in one go
 var map := CityMap.new()
+var pack := Pack.new()
 var rng := RandomNumberGenerator.new()
 var art: Dictionary
 var hung := {}                  # kind of picture -> [which, where] for every one put up so far
@@ -27,7 +28,8 @@ const HANGING := ["Blade", "Estendal"]      # things on a front that leave the g
 const TILE := {"f_glass": Vector2(16, 16), "f_glass2": Vector2(16, 16), "f_office": Vector2(14, 14), "f_brick": Vector2(12, 8)}
 
 
-func build() -> void:
+## breathe: called between the pieces, to wait for the next picture when it is time for one. Without it everything is there at once.
+func build(breathe := Callable()) -> void:
 	rng.seed = 2099
 	art = CityMap.level.ART
 	RenderingServer.global_shader_parameter_set("grime", art.get("grime", 0.0))
@@ -35,14 +37,17 @@ func build() -> void:
 	lawn_ = CityMap.opt("LAWN", lawn_)
 	lamp_ns = Psx.mat("headlight", Color(0.99, 1, 1)).duplicate()
 	lamp_ew = lamp_ns.duplicate()
+	for m in [lamp_ns, lamp_ew]: pack.loose(m)
 	_roads()
 	for b in CityMap.level.BLOCKS:
 		_block(Rect2(b[0], b[2], b[1] - b[0], b[3] - b[2]), b[4], b[5])
+		if breathe: await breathe.call()
 	CityMap.level.dress(self)
+	if breathe: await breathe.call()
 	_mouth()
 	_street_props()
 	_route_markers()
-	_flush()
+	await _flush(breathe)
 
 
 ## Draws all of the city once, from high up, behind whatever is in front of it: the graphics driver needs a moment for everything it has never drawn before.
@@ -111,52 +116,62 @@ func beam(a: Vector3, b: Vector3, w: float, id: String) -> void:
 		quad(a + k[0], b + k[0], b + k[1], a + k[1], id, Rect2(0, 0, l, 1))
 
 
-func _flush() -> void:
+func _flush(breathe := Callable()) -> void:
 	for key in _chunks:
-		var mesh := ArrayMesh.new()
-		for id in _chunks[key]:
-			var m: Dictionary = _chunks[key][id]
-			var arr := []
-			arr.resize(Mesh.ARRAY_MAX)
-			arr[Mesh.ARRAY_VERTEX] = m.v
-			arr[Mesh.ARRAY_NORMAL] = m.n
-			arr[Mesh.ARRAY_TEX_UV] = m.u
-			arr[Mesh.ARRAY_COLOR] = m.c
-			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-			var mat: Material
-			match id:
-				"@pool": mat = Psx.soft("glow", Color(1.0, 0.62, 0.3, 0.42))
-				"@fog": mat = Psx.soft("glow", Color(0.85, 0.56, 0.54, 0.16))
-				"@lamp_ns": mat = lamp_ns
-				"@lamp_ew": mat = lamp_ew
-				_: mat = Psx.mat(id)
-			mesh.surface_set_material(mesh.get_surface_count() - 1, mat)
-		var mi := MeshInstance3D.new()
-		if _flush_ids: mi.set_meta("ids", _chunks[key].keys())
-		mi.mesh = mesh
-		mi.visibility_range_end = 1500.0 if CityMap.bridge_s < INF and key.x * CHUNK < CityMap.level.RAIL_X else CityMap.level.VIEW + 56.0      # measured from the middle of the piece: its nearest corner may be this much closer than in one of 80 m
-		add_child(mi)
+		_flush_chunk(key)
+		if breathe: await breathe.call()
 	_chunks.clear()
-	for key in _props:                              # repeated props become multimeshes per chunk
-		var p: Dictionary = _props[key]
-		var src: MeshInstance3D = Psx.part(Psx.model_of(p.name), p.name, {}, {}, true)
-		var mesh: Mesh = src.mesh.duplicate()
-		for i in mesh.get_surface_count():
-			mesh.surface_set_material(i, src.get_surface_override_material(i))
-		src.free()
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = mesh
-		mm.instance_count = p.xf.size()
-		for i in p.xf.size():
-			mm.set_instance_transform(i, p.xf[i])
-		var mmi := MultiMeshInstance3D.new()
-		mmi.multimesh = mm
-		var tall: float = mesh.get_aabb().size.y * p.xf.map(func(x: Transform3D) -> float: return x.basis.get_scale().y).max()
-		var most: float = 260.0 if CityMap.level.MOOD == 0 else (420.0 if tall < 25.0 else CityMap.level.VIEW)
-		mmi.visibility_range_end = 900.0 if p.name == "MoonTower" else minf(most, 80.0 + tall * 96.0)      # gone once it is two pixels high (the 80 m is half a chunk)
-		add_child(mmi)
+	for key in _props:
+		_flush_props(key)
+		if breathe: await breathe.call()
 	_props.clear()
+	pack.finish()
+
+
+func _flush_chunk(key: Vector2i) -> void:
+	var parts := []
+	for id in _chunks[key]:
+		var m: Dictionary = _chunks[key][id]
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = m.v
+		arr[Mesh.ARRAY_NORMAL] = m.n
+		arr[Mesh.ARRAY_TEX_UV] = m.u
+		arr[Mesh.ARRAY_COLOR] = m.c
+		var mat: Material
+		match id:
+			"@pool": mat = Psx.soft("glow", Color(1.0, 0.62, 0.3, 0.42))
+			"@fog": mat = Psx.soft("glow", Color(0.85, 0.56, 0.54, 0.16))
+			"@lamp_ns": mat = lamp_ns
+			"@lamp_ew": mat = lamp_ew
+			_: mat = Psx.mat(id)
+		parts.append([arr, mat])
+	var mesh := pack.mesh(parts)
+	var mi := MeshInstance3D.new()
+	if _flush_ids: mi.set_meta("ids", _chunks[key].keys())
+	mi.mesh = mesh
+	mi.visibility_range_end = 1500.0 if CityMap.bridge_s < INF and key.x * CHUNK < CityMap.level.RAIL_X else CityMap.level.VIEW + 56.0      # measured from the middle of the piece: its nearest corner may be this much closer than in one of 80 m
+	add_child(mi)
+
+
+## Repeated props become multimeshes, one per chunk.
+func _flush_props(key: String) -> void:
+	var p: Dictionary = _props[key]
+	var src: MeshInstance3D = Psx.part(Psx.model_of(p.name), p.name, {}, {}, true)
+	var mesh := pack.mesh(range(src.mesh.get_surface_count()).map(func(i: int) -> Array: return [src.mesh.surface_get_arrays(i), src.get_surface_override_material(i)]))
+	src.free()
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mesh
+	mm.instance_count = p.xf.size()
+	for i in p.xf.size():
+		mm.set_instance_transform(i, p.xf[i])
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	var tall: float = mesh.get_aabb().size.y * p.xf.map(func(x: Transform3D) -> float: return x.basis.get_scale().y).max()
+	var most: float = 260.0 if CityMap.level.MOOD == 0 else (420.0 if tall < 25.0 else CityMap.level.VIEW)
+	mmi.visibility_range_end = 900.0 if p.name == "MoonTower" else minf(most, 80.0 + tall * 96.0)      # gone once it is two pixels high (the 80 m is half a chunk)
+	add_child(mmi)
 
 
 ## In town, y is height above the (possibly sloping) ground.
