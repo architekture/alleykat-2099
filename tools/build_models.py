@@ -9,6 +9,7 @@ from mathutils.bvhtree import BVHTree
 from meshlib import Mesh, reset, export, dome, wall, block, columns
 import cities_models, cities2_models, cities3_models, cities4_models, people_models, gear_models, bike_models
 from trophy_models import trophies
+from medal_models import medals
 from den_models import den, can, pizza, noodles
 from crowd_models import pedestrians
 
@@ -609,5 +610,5 @@ def bedroom():
     m.build("Lights")
 
 only = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []              # e.g. `-- milan tokyo` rebuilds just those
-for f in (rider, riders, bike, vehicles, landmarks, tucson, sanfran, garage, trophies, pedestrians) + cities_models.CITIES + cities2_models.CITIES + cities3_models.CITIES + cities4_models.CITIES:
+for f in (rider, riders, bike, vehicles, landmarks, tucson, sanfran, garage, trophies, medals, pedestrians) + cities_models.CITIES + cities2_models.CITIES + cities3_models.CITIES + cities4_models.CITIES:
     if not only or f.__name__ in only: f()

@@ -51,10 +51,20 @@ static func outfit(k: int, dye := "") -> Dictionary:
 
 const TONES := [0.145, 0.26, 0.467]            # where deep skin ends, then brown, then medium, by luminance
 
+## The number of whoever is from there.
+static func from(city: String) -> int:
+	return ROSTER.find_custom(func(r: Array) -> bool: return r[5] == city)
+
+
 ## Who turns up: whoever lives here, and as many of the others as fit, leaving out `but`. Returns numbers in ROSTER, in no particular order.
 static func lineup(city: String, but := -1) -> Array:
-	var home := range(ROSTER.size()).filter(func(k: int) -> bool: return ROSTER[k][5] == city and k != but)
-	var away := range(ROSTER.size()).filter(func(k: int) -> bool: return ROSTER[k][5] != city and k != but)
+	return field([city], but)
+
+
+## The same for a whole cup: everybody from any of these cities.
+static func field(cities: Array, but := -1) -> Array:
+	var home := range(ROSTER.size()).filter(func(k: int) -> bool: return ROSTER[k][5] in cities and k != but)
+	var away := range(ROSTER.size()).filter(func(k: int) -> bool: return not ROSTER[k][5] in cities and k != but)
 	var all := []
 	while not mixed(all):
 		away.shuffle()

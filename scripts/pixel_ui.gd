@@ -353,5 +353,24 @@ func ask(title: String, items: Array, row: int, choose: Callable, back := "") ->
 	if back != "": prompts([[back, choose.bind(-1)]], 152 + items.size() * 24, CYAN)
 
 
+## A sunburst behind something you won.
+func rays(mid: Vector2, long: float, turn: float, c: Color) -> void:
+	if long <= 1.0: return
+	for k in 12:
+		var a := TAU * k / 12.0 + turn
+		draw_colored_polygon(PackedVector2Array([mid, mid + Vector2.from_angle(a) * long, mid + Vector2.from_angle(a + TAU / 24.0) * long]), c)
+
+
+## And the light on it, one sparkle after the other.
+func glints(mid: Vector2, t: float, k_ := 1.0) -> void:
+	for k in 5:
+		var g := fmod(t * 1.3 + k * 0.37, 1.0)
+		var long := 7.0 * sin(g * PI) * k_ if g < 0.5 else 0.0
+		var at := mid + Vector2([-34, 26, 6, -20, 38][k], [-62, -84, -24, 46, 20][k])
+		for d in [Vector2(long, 0), Vector2(0, long)]:
+			var w: Vector2 = Vector2(d.y, d.x) * 0.16
+			if long > 1.0: draw_colored_polygon(PackedVector2Array([at - d, at - w, at + d, at + w]), Color.WHITE)
+
+
 static func clock(t: float) -> String:
 	return "%d:%02d.%02d" % [int(t) / 60, int(t) % 60, int(fmod(t, 1.0) * 100)]

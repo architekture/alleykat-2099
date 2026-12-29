@@ -48,6 +48,7 @@ var _marks := ImmediateMesh.new()
 var _trails := {}             # bike -> strip of rubber: [point, half width] or null for a gap
 var _best := {}
 var stats := {}               # of this race, see _count. Empty once they are saved
+var cup := ""                 # the one this race is part of, see Cup
 
 
 func _init(p_autopilot := false, flyover := false) -> void:
@@ -74,7 +75,7 @@ func _ready() -> void:
 	player.bars = rules.bars
 	if autopilot:
 		player.ai = Rival.new(1.0, 0.8, 0.0)
-	for k in Rival.lineup(CityMap.city, star).slice(0, riders - 1):
+	for k in (_shuffled(Cup.field(cup)) if cup else Rival.lineup(CityMap.city, star)).slice(0, riders - 1):
 		var r: Array = Rival.ROSTER[k]
 		var b := _add_bike(r[0], Rival.outfit(k, dyes.pop_back()), r[2])
 		b.ai = Rival.new(r[3] * rules.pace, r[4] * rules.temper, 0.0)
@@ -135,6 +136,11 @@ func _ready() -> void:
 	else:
 		next_song()
 	_camera(1.0, true)
+
+
+static func _shuffled(a: Array) -> Array:
+	a.shuffle()
+	return a
 
 
 func next_song() -> void:
@@ -277,8 +283,9 @@ func _process(dt: float) -> void:
 	if mode == PLAY and over and over_time > prize_at() + 0.4 and over_time < results_at():
 		if Input.is_action_just_pressed("accept") or Input.is_action_just_pressed("back"): seen_it()
 	elif mode == PLAY and over and over_time > results_at() + 0.4:
-		if Input.is_action_just_pressed("accept"): done.emit("retry")
-		elif Input.is_action_just_pressed("back"): done.emit("garage")
+		if Input.is_action_just_pressed("accept"): done.emit("standings" if cup else "retry")
+		elif Input.is_action_just_pressed("back"): done.emit("standings" if cup else "garage")
+		elif Input.is_action_just_pressed("erase") and can_continue(): done.emit("retry")
 		elif Input.is_action_just_pressed("spin") and tape.watchable(): tape.start()
 
 
@@ -395,8 +402,7 @@ func _ridden(dt: float) -> void:
 
 
 func _exit_tree() -> void:
-	if mode == PLAY: Save.left(stats)
-	stats = {}
+	if not over: walk_out()
 
 
 ## You put them on the ground: that pays one nutrition bar, up to a full pocket.
@@ -440,8 +446,38 @@ func _finish_race() -> void:
 	over = true
 	if player.place > 0 and mode != FILM: Game.sfx("go", -3.0)
 	if mode == PLAY:
+		if cup:
+			Cup.fight(cup, stats.get("rivals", {}))
+			Cup.record(cup, order())
 		purse = Save.raced(player.place, time, stats)
 		stats = {}
+
+
+## Everybody as Cup writes them down, first to last.
+func order() -> Array:
+	return standings().map(func(b: Bike) -> String: return Cup.YOU if b == player else Rival.ROSTER.filter(func(r: Array) -> bool: return r[0] == b.racer)[0][5])
+
+
+## Is there another try in it, after a race you did not win?
+func can_continue() -> bool:
+	return cup != "" and over and player.place != 1 and Cup.continues(cup) > 0
+
+
+## Would leaving now cost you something?
+func at_stake() -> bool:
+	return cup != "" and age > 0.0 and not over
+
+
+## Before the end. In a cup that has its price.
+func walk_out() -> void:
+	if mode == PLAY:
+		if at_stake():
+			Cup.fight(cup, stats.get("rivals", {}))
+			Cup.walk_out(cup, order())
+			Save.write()
+		Save.left(stats)
+	stats = {}
+	cup = ""
 
 
 # ---------------------------------------------------------------- presentation

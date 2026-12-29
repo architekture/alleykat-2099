@@ -124,6 +124,18 @@ func show_trophy(place: int, level: int) -> void:
 	_table.rotation.y = 0.0
 
 
+## The same for a medal, by its ribbon.
+func show_medal(cup: String, place: int) -> void:
+	_clear()
+	_shown = ["MEDAL", cup, place]
+	var it := Medal.make(cup, place)
+	_table.add_child(it)
+	it.position.y = Medal.DROP * 0.60
+	_cam.look_at_from_position(Vector3(0, 0, 0.16 / tan(deg_to_rad(_cam.fov / 2))), Vector3.ZERO)
+	turn = PI
+	_table.rotation.y = 0.0
+
+
 ## The whole thing. BIKE: only the bike, to look at the details. WHO: `fit` riding it. FITS: `fit` on foot, passing the time.
 func show_all(what: String, fit: Dictionary) -> void:
 	_clear()

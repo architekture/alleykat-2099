@@ -133,8 +133,11 @@ class Panel_ extends PixelUI:
 				"DRAFT A RIDER FOR FREE SPEED", "%s: AERO TUCK. FAST, CAN'T TURN" % Game.label("aero"), "%s: LOOK BACK. CARS ARE FASTER" % Game.label("look_back")]
 			txt(tips[int(r.age / 5.0) % tips.size()], 278, H - 14, PixelUI.CYAN, 1, 1)
 		if hud.paused:
-			ask("PAUSED", Hud.PAUSE, hud.row, hud.picked.emit, "{B} RESUME" if Game.has_pad() else "[ESC] RESUME")
+			ask("PAUSED", hud.choices(), hud.row, hud.picked.emit, "{B} RESUME" if Game.has_pad() else "[ESC] RESUME")
 			txt(hud.now_playing, W / 2, 108, PixelUI.CYAN, 1, 1)
+			if r.at_stake():
+				var left := Cup.continues(r.cup)
+				txt("RESTART OR GARAGE: USES A CONTINUE. YOU HAVE %d." % left if left > 0 else "NO CONTINUES LEFT. LEAVE NOW AND YOU ARE LAST.", W / 2, 244, PixelUI.HOT, 1, 1)
 
 	func _message(W: float, H: float) -> void:
 		var sc := 3 if msg.length() < 18 else 2
@@ -182,7 +185,7 @@ class Panel_ extends PixelUI:
 		if x < W:
 			draw_colored_polygon(PackedVector2Array([Vector2(x - 40, 196), Vector2(x + W, 182), Vector2(x + W, 230), Vector2(x - 40, 244)]), PixelUI.HOT)
 			txt(CityMap.level.NAME, W / 2 - x * 0.35, 187, PixelUI.YEL, 6, 1)
-			txt(CityMap.level.FACTS, W / 2 + x * 0.5, 7, PixelUI.INK, 1, 1)
+			txt(CityMap.level.FACTS if hud.race.cup == "" else "%s   RACE %d OF %d" % [Cup.ALL[hud.race.cup].NAME, Cup.done(hud.race.cup) + 1, Cup.RACES], W / 2 + x * 0.5, 7, PixelUI.INK, 1, 1)
 		if fmod(f.t, 1.0) < 0.6: txt("ANY BUTTON: STRAIGHT TO THE START", W / 2, H - 14, PixelUI.DIM, 1, 1)
 
 	## Streaks flying out from the vanishing point, leaving the middle of the screen clear.
@@ -236,19 +239,10 @@ class Panel_ extends PixelUI:
 		var mid := Vector2(X, 141)
 		var ray: Color = Trophy.METAL[r.trophy()]
 		var long := 118.0 * smoothstep(0.0, 0.15, hit) + 14.0 * jolt
-		if long > 1.0:
-			for k in 12:
-				var a := TAU * k / 12.0 + t * 0.35
-				draw_colored_polygon(PackedVector2Array([mid, mid + Vector2.from_angle(a) * long, mid + Vector2.from_angle(a + TAU / 24.0) * long]), Color(ray, 0.20 + 0.45 * jolt))
+		rays(mid, long, t * 0.35, Color(ray, 0.20 + 0.45 * jolt))
 		var s := (1.0 - pow(1.0 - in_, 3.0)) * (1.0 + 0.16 * jolt)
 		draw_texture_rect(prize.get_texture(), Rect2(mid - Vector2(100, 115) * s, Vector2(200, 230) * s), false)
-		for k in 5:                                            # glints, one after the other
-			var g := fmod(t * 1.3 + k * 0.37, 1.0)
-			var big_ := 7.0 * sin(g * PI) * in_ if g < 0.5 else 0.0
-			var at := mid + Vector2([-34, 26, 6, -20, 38][k], [-62, -84, -24, 46, 20][k])
-			for d in [Vector2(big_, 0), Vector2(0, big_)]:
-				var w: Vector2 = Vector2(d.y, d.x) * 0.16
-				if big_ > 1.0: draw_colored_polygon(PackedVector2Array([at - d, at - w, at + d, at + w]), Color.WHITE)
+		glints(mid, t, in_)
 		if t > 0.40:
 			big(["1ST PLACE", "2ND PLACE", "3RD PLACE"][r.trophy() - 1], Vector2(X, 22), 4.0 + 1.6 * jolt, PixelUI.YEL.lerp(Color.WHITE, jolt), 1, "loud", -0.04)
 			txt(Trophy.says(r.level), X, 239, PixelUI.INK, 1, 1, "accent")
@@ -282,7 +276,11 @@ class Panel_ extends PixelUI:
 				txt("ONLY THE TOP THREE GET PAID.", X, 224, PixelUI.DIM, 1, 1)
 				txt("YOU HAVE " + Shop.cash(Save.mine.money), X, 238, PixelUI.CYAN, 1, 1)
 		var pad := Game.has_pad()
-		prompts([["{A} RACE AGAIN" if pad else "[ENTER] RACE AGAIN", r.done.emit.bind("retry")], ["{B} GARAGE" if pad else "[ESC] GARAGE", r.done.emit.bind("garage")]], 204, PixelUI.CYAN, X)
+		if r.cup:
+			var does := [[("{A} " if pad else "[ENTER] ") + "STANDINGS", r.done.emit.bind("standings")]]
+			if r.can_continue(): does.append([("{X} " if pad else "[X] ") + "CONTINUE (%d LEFT)" % Cup.continues(r.cup), r.done.emit.bind("retry")])
+			prompts(does, 204, PixelUI.CYAN, X)
+		else: prompts([["{A} RACE AGAIN" if pad else "[ENTER] RACE AGAIN", r.done.emit.bind("retry")], ["{B} GARAGE" if pad else "[ESC] GARAGE", r.done.emit.bind("garage")]], 204, PixelUI.CYAN, X)
 		if r.tape.watchable(): prompts([["{Y} WATCH REPLAY" if pad else "[V] WATCH REPLAY", r.tape.start]], 215, PixelUI.YEL, X)
 
 	## The purse lands on two chords and swells once. Then it steps aside, and your total counts up to it. t: since the sound started.
@@ -307,6 +305,11 @@ class Panel_ extends PixelUI:
 		var at := Vector2(X, 243).lerp(Vector2(X - 100 + big_width("+" + Shop.cash(won), 3.0) / 2, 240), aside)
 		at += Vector2(sin(t * 91.0), cos(t * 77.0)) * 3.0 * jolt
 		big("+" + Shop.cash(won), at, lerpf(size_, 3.0, aside), PixelUI.YEL.lerp(Color.WHITE, jolt), 1, "loud", -0.06 * (1.0 - aside))
+
+
+## What the pause menu offers. In a cup a restart takes a continue.
+func choices() -> Array:
+	return PAUSE.slice(1) if race.at_stake() and Cup.continues(race.cup) == 0 else PAUSE
 
 
 func _init() -> void:

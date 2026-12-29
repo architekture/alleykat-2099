@@ -71,6 +71,9 @@ smooth
 flow
 saves
 stats
+cup
+career
+arcade
 shop
 binds
 options

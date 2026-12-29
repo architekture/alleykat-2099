@@ -1,16 +1,18 @@
 class_name Save
 ## The save slots: who rides, what they own and what they have done. Sound, controls and display belong to all of them, see Game.save_settings.
+## ARCADE has a file of its own that only remembers what you had on: there everything is yours, and nothing counts.
 ## A slot is a JSON file. Items go by their key in Game.PARTS and cities by their id, so adding or moving some never mixes up what anybody has.
 
 const SLOTS := 3
 const CASH := 45                             # what a new rider has in their pocket
 
-static var slot := 0                         # the one you are playing, from 1. 0: none, and nothing is kept (demos, tests, --race)
+static var slot := 0                         # the one you are playing, from 1. 0: none, and nothing counts (ARCADE, demos, tests, --race)
+static var arcade := false
 static var mine := {}                        # what is in it
 
 
 static func path(n: int) -> String:
-	return Game.save_path.get_basename() + "_slot_%d.json" % n
+	return Game.save_path.get_basename() + ("_slot_%d.json" % n if n > 0 else "_arcade.json")
 
 
 ## What everybody starts in, as places in Game.PARTS.
@@ -36,7 +38,7 @@ static func fresh() -> Dictionary:
 	var fit := _keys(starters())
 	var owned := {}
 	for cat in fit: owned[cat] = [fit[cat]]
-	return {"version": 1, "money": CASH, "rider": Riders.all[0].id, "city": CityMap.LEVELS[0], "difficulty": "NORMAL", "loadout": fit, "owned": owned, "races": 0, "wins": 0, "trophies": {}, "stats": {}, "log": []}
+	return {"version": 1, "money": CASH, "rider": Riders.all[0].id, "city": CityMap.LEVELS[0], "difficulty": "NORMAL", "loadout": fit, "owned": owned, "races": 0, "wins": 0, "trophies": {}, "stats": {}, "career": Cup.fresh(), "log": []}
 
 
 ## What is in a slot, from its backup if need be. Empty if nobody is there, and {"broken": true} if somebody was but neither file can be read.
@@ -57,15 +59,17 @@ static func _parse(file: String) -> Dictionary:
 	if not json.data.has("trophies"):                          # from before there were any: they were earned all the same
 		for l in d.log: if l.has("place"): _shelve(d, l.city, int(l.place))
 	for c in d.trophies: d.trophies[c] = int(d.trophies[c])
+	if not json.data.has("career"):
+		for l in d.log: if l.has("place") and not l.city in d.career.kept: d.career.kept.append(l.city)
 	return d
 
 
-## The outfit in a slot, with who is in it. Whatever is not theirs, or no longer in the game, is back to what you started with.
-static func outfit(d: Dictionary) -> Dictionary:
+## The outfit in a slot, with who is in it. Whatever is not theirs (unless `all` is), or no longer in the game, is back to what you started with.
+static func outfit(d: Dictionary, all := false) -> Dictionary:
 	var fit := starters()
 	for cat in fit:
 		var key := str(d.loadout.get(cat, ""))
-		if place(cat, key) >= 0 and (key == "none" or key in d.owned.get(cat, [])): fit[cat] = place(cat, key)
+		if place(cat, key) >= 0 and (all or key == "none" or key in d.owned.get(cat, [])): fit[cat] = place(cat, key)
 	return fit.merged({"WHO": Riders.of(d.rider).id})
 
 
@@ -105,19 +109,33 @@ static func open(n: int) -> bool:
 	if d.has("broken"): return false
 	mine = d if d else fresh()
 	slot = n
-	var fit := outfit(mine)
+	arcade = false
+	_step_in()
+	return true
+
+
+## Everything unlocked, nothing at stake.
+static func open_arcade() -> void:
+	var d := read(0)
+	mine = fresh() if d.is_empty() or d.has("broken") else d
+	slot = 0
+	arcade = true
+	_step_in()
+
+
+static func _step_in() -> void:
+	var fit := outfit(mine, arcade)
 	Game.rider = fit.WHO
 	fit.erase("WHO")
 	Game.loadout = fit
 	Game.level = maxi(CityMap.LEVELS.find(mine.city), 0)
 	Game.difficulty = maxi(Game.DIFFICULTY.map(func(o: Array) -> String: return o[0]).find(mine.difficulty), 0)
 	write()
-	return true
 
 
 ## The new file is finished before the old one makes way, and the old one stays as a backup: a power cut costs you nothing.
 static func write() -> void:
-	if slot == 0: return
+	if slot == 0 and not arcade: return
 	mine.merge({"rider": Game.rider, "city": CityMap.LEVELS[Game.level], "difficulty": Game.DIFFICULTY[Game.difficulty][0], "loadout": _keys(Game.loadout)}, true)
 	var p := path(slot)
 	var f := FileAccess.open(p + ".new", FileAccess.WRITE)
@@ -154,7 +172,7 @@ static func raced(won_place: int, time: float, stats := {}) -> int:
 	if won_place == 1: mine.wins += 1
 	_add(mine.stats, stats)
 	_shelve(mine, CityMap.LEVELS[Game.level], won_place)
-	_note({"city": CityMap.LEVELS[Game.level], "difficulty": Game.DIFFICULTY[Game.difficulty][0], "place": won_place, "time": snappedf(time, 0.01), "won": won})
+	_note({"city": CityMap.LEVELS[Game.level], "difficulty": Game.DIFFICULTY[Game.difficulty][0], "place": won_place, "time": snappedf(time, 0.01), "won": won}.merged({"in": Cup.now()} if Cup.now() != "" else {}))
 	write()
 	return won
 

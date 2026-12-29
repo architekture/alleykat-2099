@@ -13,6 +13,7 @@ const SETTINGS := {"": ["SOUND", "GAME", "CONTROLS"], "SOUND": ["ANNOUNCER", "OP
 const LEAVE := {"garage": ["STAY", "TITLE SCREEN", "EXIT GAME"], "title": ["STAY", "EXIT GAME"]}      # what Esc asks, by page
 const WIPE := ["NO, KEEP IT", "YES, ERASE IT"]
 const BUY := ["BUY IT", "NOT NOW"]
+const AFRESH := ["KEEP GOING", "START OVER"]
 const CHEATS := "res://tests/stock.gd"        # not there in a shared build
 const CATS := {BIKE: ["FRAME", "BARS", "RIMS", "CRANKS", "CHAIN", "TIRES"], FITS: ["HEADWEAR", "TOP", "BOTTOM", "SHOES", "BAG"]}
 const DESK := Vector3(-4.6, 0, -2.55)
@@ -22,6 +23,8 @@ const RIDER := Vector3(4.6, 0, -1.3)
 const CHART := Vector3(3.08, 0, -2.35)       # where they stand to be picked
 const ROSTER := 7                            # names that fit in the list, the rest scroll
 const SHELF := Vector3(-2.2, 0, -3.02)       # its planks are at 0.218, 0.818 and 1.418
+const NAILS := Vector3(-2.2, 2.70, -3.155)    # above everything on it: the medals
+const SHOWN := Vector3(-4.93, 1.80, -3.155)   # by the desk: the one of the cup you are looking at
 const WON := Vector3(-4.66, 0.782, -2.36)    # on the desk: the trophy of the city you are looking at
 const BED := Vector3(9.7, 0, -2.08)
 const LAPTOP := BED + Vector3(0, 0.497, -0.10)
@@ -57,6 +60,7 @@ var cam := Camera3D.new()
 var globe: MeshInstance3D
 var stars := []
 var trophies := {}         # level -> the best one from there
+var medals := []
 var spin := 0.0
 var spin_goal := 0.0
 var looking := ""           # gear the rider is checking out, and for how much longer
@@ -90,11 +94,12 @@ var showing := false            # the bike, the rider or the outfit turns in the
 var show_t := 0.0               # how far open that is
 var turntable := GearView.new(GearView.WIDE)
 var saves := []             # what is in each slot, see Save.read
-var card := 0               # the slot you are looking at
+var card := 0               # the slot you are looking at. After the last one comes ARCADE
 var wipe := -1             # selected row of WIPE, or -1: nobody is asking
 var trial := {}             # what you are trying on but do not own: {category: place}. Off again when you leave its row
+var afresh := -1           # selected row of AFRESH, or -1
 var buying := -1           # selected row of BUY, or -1
-var short := 0.0           # seconds left of telling you that you cannot pay
+var short := 0.0           # seconds left of telling you that you cannot pay, or cannot ride there yet
 var wallet := 0.0          # your money as shown: runs after what you really have
 var spent := [0, -9.0]     # the last thing you paid, and when
 var fresh_t := 0.0         # seconds since another section, city or rider came up
@@ -174,6 +179,10 @@ class Panel_ extends PixelUI:
 			ask("BUY IT?", Menu.BUY, menu.buying, menu._bought, "{B} NOT NOW" if pad else "[ESC] NOT NOW")
 			txt("%s FOR %s. THAT LEAVES YOU %s." % [Game.PARTS[menu.cat()][it][0], Shop.cash(cost), Shop.cash(Save.mine.money - cost)], W / 2, 107, PixelUI.INK, 1, 1)
 			return
+		if menu.afresh >= 0:
+			ask("START OVER?", Menu.AFRESH, menu.afresh, menu._begin_again, "{B} KEEP GOING" if pad else "[ESC] KEEP GOING")
+			txt("%s FROM THE FIRST RACE, WITH %d CONTINUES. YOU KEEP YOUR MONEY." % [Cup.ALL[Cup.now()].NAME, Cup.CONTINUES], W / 2, 107, PixelUI.INK, 1, 1)
+			return
 		live = menu.pick < 0 and not menu.showing
 		_tabs(W, pad)
 		if menu.section == Menu.OPTIONS:
@@ -213,7 +222,11 @@ class Panel_ extends PixelUI:
 			elif Shop.price(menu.cat(), it) <= Save.mine.money: racked.insert(1, k.call("{A}", "[ENTER]", "BUY IT", menu._take))
 			return racked
 		var all := [k.call("{LB}{RB}", "[Q][E]", "SECTION")]
-		if menu.section == Menu.RACES: return all + [k.call("{D-PAD}", "[W][A][S][D]", "PICK"), k.call("{A}", "[ENTER]", "RACE", menu._race), k.call("{B}", "[ESC]", "EXIT", menu._ask_leave)]
+		if menu.section == Menu.RACES:
+			all.append(k.call("{D-PAD}", "[W][A][S][D]", "PICK"))
+			if Menu.can_ride(Menu.courses()[menu.row]): all.append(k.call("{A}", "[ENTER]", "RACE", menu._race))
+			if Cup.started(menu.cup()): all.append(k.call("{X}", "[X]", "START OVER", menu._ask_afresh))
+			return all + [k.call("{B}", "[ESC]", "EXIT", menu._ask_leave)]
 		all.append(k.call("{D-PAD UP/DOWN}", "[W][S]", "PICK"))
 		if menu.section == Menu.WHO: all.append(k.call("{A}", "[ENTER]", "GET DRESSED", menu._accept))
 		elif menu.cat() == "RESET": all.append(k.call("{A}", "[ENTER]", "RESET", menu._accept))
@@ -226,35 +239,42 @@ class Panel_ extends PixelUI:
 	## Who is riding: a card for each slot, and whoever is in it on their bike.
 	func _slots(W: float, H: float, pad: bool) -> void:
 		draw_rect(Rect2(0, 0, W, H), Color(0.05, 0.02, 0.10, 0.72))
-		var it: Dictionary = menu.saves[menu.card]
+		var it: Dictionary = menu.on_card()
+		var arcade: bool = menu.card == Save.SLOTS
 		if menu.wipe >= 0:
 			var what := "NOBODY CAN READ IT ANY MORE." if it.has("broken") else "%s, %s AND %s. GONE FOR GOOD." % [Shop.cash(it.money), _some(Save.count(it), "ITEM"), _some(int(it.wins), "WIN")]
 			ask("ERASE %s?" % _rider(it), Menu.WIPE, menu.wipe, menu._wiped, "{B} KEEP IT" if pad else "[ESC] KEEP IT")
 			txt(what, W / 2, 107, PixelUI.INK, 1, 1)
 			return
-		txt("WHO'S RIDING?", W / 2, 10, PixelUI.YEL, 4, 1)
+		txt("WHO'S RIDING?", W / 2, 6, PixelUI.YEL, 4, 1)
+		txt("CAREER", 10, 38, PixelUI.CYAN, 1, 0)
 		for i in menu.saves.size():
 			var d: Dictionary = menu.saves[i]
 			var on: bool = i == menu.card
-			var box := Rect2(8, 50 + i * 60, 214, 54)
+			var box := Rect2(8, 50 + i * 45, 214, 42)
 			panel(box, Color(0.42, 0.10, 0.32, 0.92) if on else Color(0.07, 0.03, 0.14, 0.92), PixelUI.HOT if on else PixelUI.DIM)
 			spot(box, menu._deal.bind(i))
-			txt(str(i + 1), 22, box.position.y + 11, PixelUI.YEL if on else PixelUI.DIM, 4, 1)
-			var y := box.position.y + 7
+			txt(str(i + 1), 22, box.position.y + 6, PixelUI.YEL if on else PixelUI.DIM, 4, 1)
+			var y := box.position.y + 3
 			if d.is_empty() or d.has("broken"):
-				txt(_rider(d), 46, y + 12, PixelUI.YEL if on else PixelUI.DIM, 2, 0, "name")
+				txt(_rider(d), 46, y + 10, PixelUI.YEL if on else PixelUI.DIM, 2, 0, "name")
 				continue
 			txt(_rider(d), 46, y, PixelUI.YEL if on else PixelUI.INK, 2, 0, "name")
 			txt(Shop.cash(d.money), 216, y, PixelUI.CYAN, 2, 2, "loud")
-			txt("%d/%d ITEMS" % [Save.count(d), Save.total()], 46, y + 20)
-			txt(_some(int(d.wins), "WIN"), 216, y + 20, PixelUI.INK, 1, 2)
-			txt(CityMap.info(maxi(CityMap.LEVELS.find(d.city), 0)).NAME, 46, y + 32, PixelUI.DIM)
-			txt(d.difficulty, 216, y + 32, PixelUI.DIM, 1, 2)
+			txt("%d/%d ITEMS" % [Save.count(d), Save.total()], 46, y + 17)
+			txt(_some(int(d.wins), "WIN"), 216, y + 17, PixelUI.INK, 1, 2)
+			txt(Cup.brief(d.career), 46, y + 27, PixelUI.DIM)
+			txt(d.difficulty, 216, y + 27, PixelUI.DIM, 1, 2)
+		var free := Rect2(8, 188, 214, 36)
+		panel(free, Color(0.42, 0.10, 0.32, 0.92) if arcade else Color(0.07, 0.03, 0.14, 0.92), PixelUI.HOT if arcade else PixelUI.DIM)
+		spot(free, menu._deal.bind(Save.SLOTS))
+		txt("ARCADE", 18, 191, PixelUI.YEL if arcade else PixelUI.INK, 2, 0, "loud")
+		txt("24 CITIES, EVERY PART, NO STAKES.", 18, 209, PixelUI.INK if arcade else PixelUI.DIM)
 		var glass := Rect2(230, 50, 242, 174)
 		panel(glass, Color(0.13, 0.08, 0.22, 0.92), PixelUI.HOT)
 		for k in 5: draw_rect(Rect2(glass.position.x, 183 + k * 8, glass.size.x, 8), Color(1.0, 0.23, 0.6, 0.03 + k * 0.03))
 		var mid := glass.get_center()
-		if it.is_empty():
+		if it.is_empty() and not arcade:
 			txt("?", mid.x, mid.y - 44, PixelUI.HOT, 7, 1)
 			txt("ONE BIKE. %s. NO EXCUSES." % Shop.cash(Save.CASH), mid.x, mid.y + 28, PixelUI.INK, 1, 1)
 		elif it.has("broken"):
@@ -264,8 +284,8 @@ class Panel_ extends PixelUI:
 			var tall := glass.size.x * GearView.WIDE.y / GearView.WIDE.x
 			draw_texture_rect(menu.turntable.get_texture(), Rect2(glass.position.x, glass.end.y - tall - 4, glass.size.x, tall), false)
 		var does := [["{D-PAD UP/DOWN} PICK" if pad else "[W][S] PICK", null]]
-		if not it.has("broken"): does.append([("{A} " if pad else "[ENTER] ") + ("START" if it.is_empty() else "RIDE"), menu._ride])
-		if not it.is_empty(): does.append(["{X} ERASE" if pad else "X ERASE", menu._ask_wipe])
+		if not it.has("broken"): does.append([("{A} " if pad else "[ENTER] ") + ("START" if it.is_empty() and not arcade else "RIDE"), menu._ride])
+		if not it.is_empty() and not arcade: does.append(["{X} ERASE" if pad else "X ERASE", menu._ask_wipe])
 		does.append(["{B} TITLE" if pad else "[ESC] TITLE", menu._to_title])
 		prompts(does, 236, PixelUI.CYAN)
 		if menu.cheats: txt(menu.cheats.hint(menu), W / 2, 255, PixelUI.DIM, 1, 1)
@@ -436,33 +456,36 @@ class Panel_ extends PixelUI:
 
 	func _races(pad: bool) -> void:
 		var info: Variant = CityMap.info(Game.level)
-		var tall := ceili(CityMap.LEVELS.size() / 2.0)                 # two columns, read down
-		var step := minf(12.0, 120.0 / tall)                            # closer together from the 21st city on
+		var all := Menu.courses()
+		var career: bool = Save.slot > 0
+		var tall := all.size() / 2                                       # two columns, read down
+		var step := minf(12.0, (126.0 if career else 120.0) / tall)
 		panel(Rect2(8, 28, 176, step * tall + 6))
-		for i in CityMap.LEVELS.size():
+		for i in all.size():
 			var x := 8 + (i / tall) * 91
 			var y := 34 + (i % tall) * step
 			var bar := Rect2(x, y - 3, 91 if i < tall else 85, step)
 			if i == menu.row: _bar("city", bar)
 			else: spot(bar, menu._touch.bind(i))
-			var name_: String = CityMap.info(i).NAME
-			big(name_, Vector2(x + 13, y - 2 + step / 2), minf(step / 12.0, (60.0 if i < tall else 57.0) / big_width(name_, 1.0, "name")), PixelUI.YEL if i == Game.level else PixelUI.INK, 0, "name")
-			if i == Game.level: _star(Vector2(x + 7, y - 3 + step / 2), 4.5)
-			elif Save.trophy(i) > 0:                             # the best you have done there
-				var at := Vector2(x + 7, y - 3 + step / 2)
-				draw_colored_polygon(PackedVector2Array([at + Vector2(0, -3), at + Vector2(3, 0), at + Vector2(0, 3), at + Vector2(-3, 0)]), Trophy.METAL[Save.trophy(i)])
-			_ground(CityMap.terrain(i), Vector2(bar.end.x - (10 if i < tall else 7), y - 3 + step / 2))
-		var top := 38 + step * tall
+			if all[i] is String: _heading(all[i], bar)
+			else: _city(all[i], bar, not career or Menu.can_ride(all[i]))
+		var top := 35 + step * tall if career else 38 + step * tall
 		panel(Rect2(8, top, 176, 71), Color(0.05, 0.02, 0.10, 0.78), PixelUI.CYAN)
-		var land := CityMap.terrain(Game.level)
-		txt(info.PLACE, 14, top + 3, PixelUI.CYAN, 1, 0)
-		txt(land, 178, top + 3, GROUND[land], 1, 2)
-		_ground(land, Vector2(169 - width(land, 1), top + 7))
-		for i in info.FLAVOR.size(): txt(info.FLAVOR[i], 14, top + 12 + i * 9, PixelUI.INK, 1, 0)
-		txt(info.FACTS, 14, top + 49, PixelUI.YEL)
+		if menu.cup() != "": _cup(menu.cup(), top)
+		else:
+			var land := CityMap.terrain(Game.level)
+			txt(info.PLACE, 14, top + 3, PixelUI.CYAN, 1, 0)
+			txt(land, 178, top + 3, GROUND[land], 1, 2)
+			_ground(land, Vector2(169 - width(land, 1), top + 7))
+			for i in info.FLAVOR.size(): txt(info.FLAVOR[i], 14, top + 12 + i * 9, PixelUI.INK, 1, 0)
+			var shut: bool = career and not Menu.can_ride(all[menu.row])
+			if shut: _locked(Cup.of(CityMap.LEVELS[Game.level]), top + 49)
+			else: txt(info.FACTS, 14, top + 49, PixelUI.YEL)
 		spot(Rect2(8, top + 58, 176, 13), menu._to_difficulty)
 		txt("DIFFICULTY", 14, top + 60, PixelUI.DIM, 1, 0)
 		txt(Game.DIFFICULTY[Game.difficulty][0], 178, top + 60, PixelUI.YEL, 1, 2)
+		tape(info.NAME if menu.cup() == "" else Cup.ALL[menu.cup()].NAME, Vector2(294, 48), 3.0, -0.045, _slap(), 196)
+		if not Menu.can_ride(all[menu.row]): return
 		var banner := Rect2(296, 203, 176, 28)
 		draw_rect(banner, PixelUI.HOT)
 		for k in 9:                                                      # hazard stripes, on the move
@@ -479,7 +502,63 @@ class Panel_ extends PixelUI:
 			var x := banner.get_center().x - wide / 2                # 9: from the top of the line to the middle of the letters
 			txt(key, x, banner.get_center().y - 9, PixelUI.YEL, 2)
 			txt(words, x + wide, banner.get_center().y - 9, PixelUI.YEL, 2, 2, "loud")
-		tape(info.NAME, Vector2(294, 48), 3.0, -0.045, _slap(), 196)
+
+	## A city in the list. The star is where you are going, a diamond the best you have done there.
+	func _city(level: int, bar: Rect2, can: bool) -> void:
+		var name_: String = CityMap.info(level).NAME
+		var mid := bar.get_center().y
+		var narrow := bar.size.x < 91
+		var ink := PixelUI.YEL if level == Game.level else PixelUI.INK if can else Color(PixelUI.DIM, 0.6)
+		big(name_, Vector2(bar.position.x + 13, mid + 1), minf(bar.size.y / 12.0, (57.0 if narrow else 60.0) / big_width(name_, 1.0, "name")), ink, 0, "name")
+		var at := Vector2(bar.position.x + 7, mid)
+		if level == Game.level: _star(at, 4.5)
+		elif Save.trophy(level) > 0: _gem(at, 3.0, Trophy.METAL[Save.trophy(level)])
+		if can: _ground(CityMap.terrain(level), Vector2(bar.end.x - (7 if narrow else 10), mid))
+
+	func _gem(at: Vector2, r: float, c: Color) -> void:
+		draw_colored_polygon(PackedVector2Array([at + Vector2(0, -r), at + Vector2(r, 0), at + Vector2(0, r), at + Vector2(-r, 0)]), c)
+
+	## A cup in the list, above its cities: how far you are in it, the medal you have, or a padlock.
+	func _heading(id: String, bar: Rect2) -> void:
+		var can := Cup.is_open(id)
+		var c := Color(Cup.ALL[id].COLORS[0])
+		if id != menu.cup(): draw_rect(Rect2(bar.position + Vector2(1, 0), bar.size - Vector2(2, 1)), Color(c, 0.20 if can else 0.08))
+		big(Cup.ALL[id].NAME, Vector2(bar.position.x + 4, bar.get_center().y + 0.5), minf(0.9, 64.0 / big_width(Cup.ALL[id].NAME, 1.0, "loud")), c if can else Color(PixelUI.DIM, 0.8), 0, "loud")
+		var at := Vector2(bar.end.x - 9, bar.get_center().y)
+		if not can: _padlock(at)
+		elif Cup.started(id): txt("%d/%d" % [Cup.done(id), Cup.RACES], bar.end.x - 3, at.y - 4, PixelUI.INK, 1, 2)
+		elif Cup.medal(id) > 0:
+			draw_circle(at, 3.4, Trophy.METAL[Cup.medal(id)])
+			draw_circle(at, 1.6, Trophy.METAL[Cup.medal(id)].darkened(0.35))
+
+	func _padlock(at: Vector2) -> void:
+		draw_arc(at + Vector2(0, -0.6), 1.9, PI, TAU, 8, PixelUI.DIM, 1.0)
+		draw_rect(Rect2(at + Vector2(-2.6, -0.6), Vector2(5.2, 3.8)), PixelUI.DIM)
+
+	func _locked(id: String, y: float) -> void:
+		var jolt := maxf(menu.short, 0.0)
+		txt(Cup.key_to(id), 14 + sin(jolt * 60.0) * 4.0 * jolt, y, PixelUI.HOT)
+
+	## The cup on the picked row: your place in every race so far, where the next one is and how many tries you have left.
+	func _cup(id: String, top: float) -> void:
+		var can := Cup.is_open(id)
+		txt(Cup.ALL[id].REGION, 14, top + 3, PixelUI.CYAN)
+		if Cup.medal(id) > 0: txt(["", "GOLD", "SILVER", "BRONZE"][Cup.medal(id)], 178, top + 3, Trophy.METAL[Cup.medal(id)], 1, 2)
+		if not Cup.started(id):
+			txt("SIX RACES, THE SAME NINE RIVALS.", 14, top + 15)
+			txt("MOST WINS TAKES THE CUP.", 14, top + 25)
+			if can: txt("PAYS %s / %s / %s ON TOP." % Cup.PURSE.map(Shop.cash), 14, top + 35, PixelUI.YEL)
+		else:
+			var n := Cup.done(id)
+			for k in Cup.RACES:
+				var box := Rect2(14 + k * 27.6, top + 15, 25, 13)
+				var at := Cup.place(id, k)
+				draw_rect(box, Color(Trophy.METAL[at] if at in [1, 2, 3] else PixelUI.DIM, 0.85 if at in [1, 2, 3] else 0.30 if at > 0 else 0.12))
+				if k == n: draw_rect(box, PixelUI.YEL, false, 1.0)
+				if at > 0: txt(Cup.TH[at], box.get_center().x, box.position.y + 3, Color("1c1226") if at in [1, 2, 3] else PixelUI.INK, 1, 1)
+			txt("NEXT: %s" % CityMap.info(CityMap.LEVELS.find(Cup.city(id))).NAME if n < Cup.RACES else "ALL SIX RACED. TIME FOR THE MEDALS.", 14, top + 33)
+			txt("%d CONTINUE%s LEFT" % [Cup.continues(id), "" if Cup.continues(id) == 1 else "S"], 14, top + 45, PixelUI.YEL if Cup.continues(id) > 0 else PixelUI.HOT)
+		if not can: _locked(id, top + 45)
 
 	const GROUND := {"FLAT": PixelUI.CYAN, "ROLLING": PixelUI.YEL, "HILLY": PixelUI.HOT}
 
@@ -729,6 +808,7 @@ class Laptop_ extends PixelUI:
 
 func _ready() -> void:
 	wallet = Save.mine.get("money", 0) if Save.slot > 0 else 0
+	_next_up()
 	CityMap.load_level(Game.level)
 	CityMap.hilly = false                                   # the workshop is built like a street, but its floor is level in every city
 	add_child(Psx.environment(CityMap.level.MOOD))
@@ -746,8 +826,9 @@ func _ready() -> void:
 	rig.rotation.y = PI
 	add_child(rig)
 	_dress()
-	row = Game.level
+	row = here()
 	_rows[RACES] = row
+	_show_medals()
 	_rows[WHO] = maxi(Riders.ids().find(Game.rider), 0)
 	_build_laptop()
 	add_child(window)
@@ -789,7 +870,7 @@ func _build_room() -> void:
 	_hang("poster_b", BED + Vector3(0.12, 1.98, -1.09), Vector2(0.60, 0.90), -0.03)
 	_hang("shirt_c", BED + Vector3(0.95, 1.80, -1.09), Vector2(0.62, 0.46), 0.08)
 	_hang("bedsheet", Vector3(7.62, 2.5, -3.17), Vector2(2.1, 0.7), 0.02)
-	_hang("cut_tag", Vector3(-2.2, 2.78, -3.17), Vector2(1.75, 0.66), 0.05)
+	_hang("cut_tag", Vector3(-2.2, 3.12, -3.17), Vector2(1.75, 0.66), 0.05)
 	_hang("manifest", Vector3(-3.92, 1.92, -3.17), Vector2(0.33, 0.44), -0.05)
 	_hang("rug", RIDER + Vector3(0, 0.02, 0.1), Vector2(2.2, 2.2), 0.1, true)
 	for k in [["Desk", DESK, 0.0], ["DeskClutter", DESK + Vector3(0, 0.782, 0), 0.0], ["DeskLamp", DESK + Vector3(0.72, 0.78, -0.25), PI], ["BikeStand", STAND, -PI / 2], ["Bench", Vector3(0.2, 0, -2.85), 0.0], ["Rail", RIDER + Vector3(1.0, 0, -1.2), -0.12],
@@ -870,6 +951,21 @@ func _show_trophies() -> void:
 		trophies[i].position = WON if here else SHELF + Vector3((i % 8 - 3.5) * 0.212, 1.418 - i / 8 * 0.60, 0.035 * (1 - i % 2 * 2))
 		trophies[i].rotation.y = 0.35 if here else sin(i * 2.7) * 0.25
 		trophies[i].scale = Vector3.ONE * (1.0 if here else 0.86)
+
+
+## Every cup has a nail of its own above the shelf, and the one you are looking at hangs by the desk.
+func _show_medals() -> void:
+	for m in medals: m.queue_free()
+	medals.clear()
+	for i in Cup.IDS.size():
+		if Cup.medal(Cup.IDS[i]) == 0: continue
+		var m := Medal.make(Cup.IDS[i], Cup.medal(Cup.IDS[i]))
+		var here_: bool = Cup.IDS[i] == cup()
+		m.position = SHOWN if here_ else NAILS + Vector3((i - 1.5) * 0.36, 0, 0)
+		m.rotation.z = sin(i * 2.1) * 0.04
+		m.scale = Vector3.ONE * (1.9 if here_ else 1.5)
+		add_child(m)
+		medals.append(m)
 
 
 func _build_globe() -> void:
@@ -1066,7 +1162,7 @@ func _navigate() -> void:
 				Game.sfx("blip", -8.0)
 			elif on.call("back"): _wiped(-1)
 			elif on.call("accept"): _wiped(wipe)
-		elif d != 0: _deal(posmod(card + d, Save.SLOTS))
+		elif d != 0: _deal(posmod(card + d, Save.SLOTS + 1))
 		elif on.call("accept"): _ride()
 		elif on.call("erase"): _ask_wipe()
 		elif on.call("back"): _to_title()
@@ -1084,6 +1180,13 @@ func _navigate() -> void:
 			Game.sfx("blip", -8.0)
 		elif on.call("back"): _bought(-1)
 		elif on.call("accept"): _bought(buying)
+		return
+	if afresh >= 0:
+		if on.call("menu_up") or on.call("menu_down"):
+			afresh = 1 - afresh
+			Game.sfx("blip", -8.0)
+		elif on.call("back"): _begin_again(-1)
+		elif on.call("accept"): _begin_again(afresh)
 		return
 	if showing:
 		if on.call("spin") or on.call("back"): _close()
@@ -1114,6 +1217,7 @@ func _navigate() -> void:
 		if _repeat <= 0.0: _swap(-1 if Input.is_action_pressed("opt_prev") else 1, 0.08)
 	elif on.call("spin") and section in [BIKE, WHO, FITS]: _look_round()
 	elif on.call("go"): _race()
+	elif on.call("erase") and section == RACES: _ask_afresh()
 	elif on.call("accept"): _accept()
 	elif on.call("back"):
 		if folder != "": _close()
@@ -1231,11 +1335,11 @@ func _click(button: int) -> void:
 			waiting = 0.0
 			hold = 0.25
 		elif not ui.click() and section == OPTIONS and inside(): laptop.click()
-	elif button in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and _scroll <= 0.0 and leave < 0 and buying < 0 and not showing and waiting <= 0.0:
+	elif button in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and _scroll <= 0.0 and leave < 0 and buying < 0 and afresh < 0 and not showing and waiting <= 0.0:
 		_scroll = 0.08
 		var d := -1 if button == MOUSE_BUTTON_WHEEL_UP else 1
 		if page == "slots":
-			if wipe < 0: _deal(posmod(card + d, Save.SLOTS))
+			if wipe < 0: _deal(posmod(card + d, Save.SLOTS + 1))
 		elif pick >= 0: _browse(d)
 		elif page == "controls": crow = posmod(crow + d, Game.ACTIONS.size() + 2)
 		else: _move(d)
@@ -1364,6 +1468,13 @@ func _reset() -> void:
 
 func _race() -> void:
 	_put_back()
+	if section != RACES: _rows[section] = row
+	var to: Variant = courses()[row if section == RACES else _rows[RACES]]
+	if not can_ride(to):
+		if section != RACES: _pan(RACES - section)
+		short = 0.8
+		Game.sfx("broke", -5.0)
+		return
 	Game.sfx("select", -6.0)
 	Game.save_settings()
 	start.emit()
@@ -1387,13 +1498,65 @@ func _pan(d: int) -> void:
 
 func _move(d: int) -> void:
 	_put_back()
-	row = posmod(row + d, {RACES: CityMap.LEVELS.size(), WHO: Riders.all.size(), OPTIONS: settings().size()}.get(section, CATS.get(section, []).size() + 1))
+	row = posmod(row + d, {RACES: courses().size(), WHO: Riders.all.size(), OPTIONS: settings().size()}.get(section, CATS.get(section, []).size() + 1))
 	sure = false
 	Game.sfx("blip", -8.0)
 	_hush()
-	if section == RACES and row != Game.level: _travel(row)
+	if section == RACES: _point(courses()[row])
 	if section == WHO: _be(Riders.all[row].id)
 	_inspect()
+
+
+## The rows of RACES: cities by number, and in CAREER every cup by name above its own six.
+static func courses() -> Array:
+	if Save.slot == 0: return range(CityMap.LEVELS.size())
+	var all := []
+	for id in Cup.IDS: all += [id] + Cup.ALL[id].CITIES.map(func(city: String) -> int: return CityMap.LEVELS.find(city))
+	return all
+
+
+static func can_ride(to: Variant) -> bool:
+	return Cup.is_open(to) if to is String else Cup.city_open(CityMap.LEVELS[to])
+
+
+## In a cup you do not choose where to go.
+func _next_up() -> void:
+	if Cup.now() != "": Game.level = CityMap.LEVELS.find(Cup.city(Cup.now()))
+
+
+## The row for what you would ride now.
+static func here() -> int:
+	return courses().find(Cup.now() if Cup.now() != "" else Game.level)
+
+
+## The cup on the picked row, or "".
+func cup() -> String:
+	var it: Variant = courses()[row] if section == RACES else ""
+	return it if it is String else ""
+
+
+## Another row of RACES. What is still locked you can only look at.
+func _point(to: Variant) -> void:
+	if can_ride(to) and Save.slot > 0: Cup.pick(to if to is String else "")
+	fresh_t = 0.0
+	var level: int = CityMap.LEVELS.find(Cup.city(to)) if to is String else to
+	if level != Game.level: _travel(level)
+	_show_medals()
+
+
+func _ask_afresh() -> void:
+	if not Cup.started(cup()): return
+	afresh = 0
+	Game.sfx("blip", -8.0)
+
+
+func _begin_again(i: int) -> void:
+	afresh = -1
+	Game.sfx("clang" if i == 1 else "blip", -8.0)
+	if i != 1: return
+	Cup.drop(cup())
+	_point(cup())
+	Save.write()
 
 
 ## In the garage, and not at one of the screens before it.
@@ -1428,10 +1591,16 @@ func _look_in() -> void:
 	saves = range(1, Save.SLOTS + 1).map(Save.read)
 
 
+## What is in the picked slot, or in the file of ARCADE.
+func on_card() -> Dictionary:
+	return saves[card] if card < Save.SLOTS else Save.read(0)
+
+
 ## The rider on the picked card gets on the turntable.
 func _show_card() -> void:
-	var it: Dictionary = saves[card]
-	if not it.is_empty() and not it.has("broken"): turntable.show_all("WHO", Save.outfit(it))
+	var it := on_card()
+	if card == Save.SLOTS and (it.is_empty() or it.has("broken")): it = Save.fresh()
+	if not it.is_empty() and not it.has("broken"): turntable.show_all("WHO", Save.outfit(it, card == Save.SLOTS))
 
 
 ## Another card. The one you are on already: ride.
@@ -1445,8 +1614,9 @@ func _deal(i: int) -> void:
 
 
 func _ride() -> void:
-	var new: bool = saves[card].is_empty()
-	if not Save.open(card + 1):
+	var new: bool = card < Save.SLOTS and saves[card].is_empty()
+	if card == Save.SLOTS: Save.open_arcade()
+	elif not Save.open(card + 1):
 		_ask_wipe()
 		return
 	Game.sfx("select", -6.0)
@@ -1457,21 +1627,24 @@ func _ride() -> void:
 ## Into the garage, with everything in it as it is in the slot.
 func settle(where := RACES) -> void:
 	page = "garage"
+	_next_up()
 	folder = ""
 	section = where
 	trial = {}
 	fresh_t = 0.0
 	wallet = Save.mine.get("money", 0)
 	_worn.clear()
-	_rows = [Game.level, 0, maxi(Riders.ids().find(Game.rider), 0), 0, 0]
+	_rows = [here(), 0, maxi(Riders.ids().find(Game.rider), 0), 0, 0]
 	row = _rows[section]
 	spin_goal += wrapf(_facing(Game.level) - spin_goal, -PI, PI)
+	_show_trophies()
+	_show_medals()
 	bike.setup(Game.loadout)
 	_dress()
 
 
 func _ask_wipe() -> void:
-	if saves[card].is_empty(): return
+	if card == Save.SLOTS or saves[card].is_empty(): return
 	wipe = 0
 	Game.sfx("blip", -8.0)
 
@@ -1528,7 +1701,7 @@ func _inspect() -> void:
 func _swap(d: int, again := 0.35) -> void:
 	_repeat = again
 	if section == RACES:                                    # over to the other column
-		var tall := ceili(CityMap.LEVELS.size() / 2.0)
+		var tall := courses().size() / 2
 		_move(tall if row < tall else -tall)
 		return
 	if section == WHO:

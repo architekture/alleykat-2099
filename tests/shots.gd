@@ -3,6 +3,15 @@ extends Node
 var out := ""
 var _posted := false
 
+## Saves of its own, gone afterwards: never the ones you play with.
+func _enter_tree() -> void:
+	Game.save_path = "user://test_%d.cfg" % OS.get_process_id()
+
+
+func _exit_tree() -> void:
+	for n in Save.SLOTS + 1: Save.erase(n)
+	DirAccess.remove_absolute(Game.save_path)
+
 func _ready() -> void:
 	for id in Riders.ids():
 		if id in Game.args: Game.rider = id                       # any set, with somebody else on the bike
@@ -2386,3 +2395,137 @@ func loading() -> void:
 		await get_tree().create_timer(0.4 + 0.13 * level).timeout
 		await snap("loading_" + CityMap.LEVELS[level])
 		card.free()
+
+## A cup with `n` races behind it, in slot 1: you in these places, and one rival you do not get along with.
+func _cup(id: String, places: Array, hits := 11) -> void:
+	seed(5)
+	Cup.pick(id)
+	Cup.enter(id)
+	for p in places:
+		var all: Array = Save.mine.career.runs[id].field.duplicate()
+		all.shuffle()
+		all.insert(p - 1, Cup.YOU)
+		Cup.record(id, all)
+	if hits > 0: Save.mine.career.runs[id].beef = {Save.mine.career.runs[id].field[3]: hits}
+
+## Every medal, close up, and on the wall.
+func medals() -> void:
+	post()
+	var ui := HBoxContainer.new()
+	add_child(ui)
+	for id in Cup.IDS:
+		var g := GearView.new(Vector2i(440, 560))
+		add_child(g)
+		g.spin = false
+		g.show_medal(id, 1 + Cup.IDS.find(id) % 3)
+		g.turn = PI + 0.25
+		g.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		var pic := TextureRect.new()
+		pic.texture = g.get_texture()
+		ui.add_child(pic)
+	await frames(8)
+	await snap("medals")
+
+## career: the screens around the cups
+func career() -> void:
+	post()
+	Save.open(1)
+	Save.mine.merge({"money": 385, "races": 14, "wins": 5, "rider": "mina"}, true)
+	Game.rider = "mina"
+	Save.mine.career.medals = {"flat": 1, "hills": 2, "rolling": 3, "grime": 1} if "all" in Game.args else {"flat": 1}
+	Save.mine.trophies = {"austin": 1, "cdmx": 2, "la": 1, "nyc": 1, "tucson": 3, "seattle": 1, "barcelona": 1, "warsaw": 4 - 1}
+	_cup("rolling", [1, 5, 2])
+	Save.write()
+	var m := Menu.new()
+	add_child(m)
+	m.enter()
+	await frames(30)
+	await snap("slots")
+	m._deal(3)
+	await frames(30)
+	await snap("slots_arcade")
+	m._deal(0)
+	m._deal(0)
+	await frames(120)
+	await snap("races_running")
+	m.ui.visible = false
+	m.set_process(false)
+	m.cam.position = Vector3(-2.2, 1.9, -0.7)
+	m.cam.look_at(Vector3(-2.2, 2.15, -3.1))
+	await frames(3)
+	await snap("wall")
+	m.ui.visible = true
+	m.set_process(true)
+	if "all" in Game.args:
+		m._pan(1)
+		for k in 6:
+			await frames(12)
+			await snap("pan_%d" % k)
+		m._pan(-1)
+	for k in [["done", 0], ["locked", 14], ["city", 3], ["locked_city", 16]]:
+		m._touch(k[1])
+		await frames(60)
+		await snap("races_" + k[0])
+	m._touch(7)
+	m._ask_afresh()
+	await frames(4)
+	await snap("start_over")
+	m.queue_free()
+	Save.open_arcade()
+	m = Menu.new()
+	m.page = "garage"
+	add_child(m)
+	await frames(60)
+	await snap("races_arcade")
+	m.queue_free()
+	Save.open(1)
+	for k in [["rolling", [1, 5, 2], 11], ["flat", [1, 1, 2, 5, 1, 3], 0], ["hills", [4, 9, 5, 7, 8, 6], 4]]:
+		Cup.drop(k[0])
+		_cup(k[0], k[1], k[2])
+		var s := Standings.new(k[0])
+		add_child(s)
+		await frames(20)
+		await snap("standings_%s_early" % k[0])
+		await frames(90)
+		await snap("standings_" + k[0])
+		if k[1].size() == 6:
+			s.go()
+			await frames(30)
+			await snap("medal_%s_early" % k[0])
+			await get_tree().create_timer(3.0).timeout
+			await snap("medal_" + k[0])
+		s.queue_free()
+		await frames(3)
+	Save.erase(1)
+	Save.erase(0)
+
+## A race that is part of a cup: the way in, the pause menu and the results
+func cuprace() -> void:
+	post()
+	Save.open(1)
+	_cup("flat", [1, 2])
+	Game.level = CityMap.LEVELS.find("la")
+	CityMap.load_level(Game.level)
+	var r := Race.new(false, true)
+	r.cup = "flat"
+	add_child(r)
+	await _wait(60)
+	await snap("cup_way_in")
+	r.queue_free()
+	r = await _stage(CityMap.FINISH, CityMap.ROUTE[CityMap.FINISH] - CityMap.leg_dir(CityMap.FINISH) * 30.0, 13.5)
+	r.cup = "flat"
+	r.hud.paused = true
+	await _wait(3)
+	await snap("cup_pause")
+	Save.mine.career.runs.flat.continues = 0
+	await _wait(3)
+	await snap("cup_pause_none")
+	Save.mine.career.runs.flat.continues = 2
+	r.hud.paused = false
+	while r.player.state == Bike.S.RIDE: await _wait(1)
+	for i in 5: r.bikes[i + 1].place = i + 1
+	r.player.place = 6
+	r.over = false
+	r._finish_race()
+	while r.over_time < r.results_at() + 1.0: await _wait(1)
+	await snap("cup_results")

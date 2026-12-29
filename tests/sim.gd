@@ -60,7 +60,7 @@ func _ready() -> void:
 	AudioServer.set_bus_mute(0, true)
 	await call(Game.args[0])
 	DirAccess.remove_absolute(Game.save_path)              # --test gives each run its own save files
-	for n in Save.SLOTS: Save.erase(n + 1)
+	for n in Save.SLOTS + 1: Save.erase(n)
 	print("%s %s" % ["FAIL" if fails else "PASS", " ".join(Game.args)])
 	get_tree().quit(1 if fails else 0)
 
@@ -678,14 +678,15 @@ func flow() -> void:
 	await key("menu_left")
 	await key("menu_left")
 	check(main.screen.section == Menu.RACES, "two over are the races")
-	var city := Game.level
+	var rows := Menu.courses()
+	check(main.screen.row == 0 and main.screen.cup() == "flat" and Game.level == 0, "the first cup is picked")
 	await key("menu_down")
-	check(Game.level == city + 1, "down picks the next city")
-	await key("menu_up")
+	check(main.screen.row == 1 and main.screen.cup() == "" and Game.level == 0, "down picks its first city on its own")
 	await key("opt_next")
-	check(Game.level == city + ceili(CityMap.LEVELS.size() / 2.0), "A / D cross to the other column")
+	check(main.screen.row == 1 + rows.size() / 2, "A / D cross to the other column")
 	await key("opt_prev")
-	check(Game.level == city, "and back")
+	await key("menu_up")
+	check(main.screen.row == 0, "and back")
 	await key("menu_right")
 	check(main.screen.section == Menu.BIKE, "right pans to the bike")
 	_rich()
@@ -693,11 +694,13 @@ func flow() -> void:
 	await key("opt_next")
 	check(Game.loadout.FRAME != before, "opt_next swaps the part")
 	await key("menu_left")
-	check(main.screen.section == Menu.RACES and main.screen.row == city, "left pans back to the same city")
-	for i in CityMap.LEVELS.size() - city:
-		check(Game.level == city + i and main.screen.row == city + i, "row %d is %s" % [city + i, CityMap.LEVELS[city + i]])
+	check(main.screen.section == Menu.RACES and main.screen.row == 0, "left pans back to the same row")
+	for i in rows.size():
+		var to: String = rows[i] if rows[i] is String else CityMap.LEVELS[rows[i]]
+		check(main.screen.row == i and CityMap.LEVELS[Game.level] == (Cup.city(to) if rows[i] is String else to), "row %d is %s" % [i, to])
 		await key("menu_down")
 	check(main.screen.row == 0, "the list goes round")
+	await key("menu_down")                                    # one race in Austin, with nothing at stake
 	await key("menu_left")
 	check(main.screen.section == Menu.OPTIONS and main.screen.settings()[main.screen.row] == "SOUND", "left goes round to the options")
 	await key("menu_down")
@@ -836,7 +839,7 @@ func mouse() -> void:
 	await click(Vector2(240, 135))
 	var m: Menu = main.screen
 	check(m.page == "slots" and m.card == 0, "a click asks who is riding, and that is all it does")
-	await click(Vector2(100, 137))
+	await click(Vector2(100, 116))
 	check(m.page == "slots" and m.card == 1, "a card: only looking")
 	await click(Vector2(100, 77))
 	await click(Vector2(100, 77))
@@ -844,14 +847,17 @@ func mouse() -> void:
 	_rich()
 	await click(tab(Menu.RACES))
 	check(m.section == Menu.RACES and Game.level == 0, "on to the races")
-	var tall := ceili(CityMap.LEVELS.size() / 2.0)
-	var step := minf(12.0, 120.0 / tall)
+	var tall := Menu.courses().size() / 2
+	var step := 126.0 / tall
 	await click(Vector2(40, 34 + step * 2 + 3))
-	check(Game.level == 2 and m.row == 2, "a city")
+	check(CityMap.LEVELS[Game.level] == "cdmx" and m.row == 2, "a city")
 	await click(Vector2(40, 34 + step * 2 + 3))
 	check(main.screen == m, "  the same one again: no race by accident")
 	await click(Vector2(120, 34 + 3))
-	check(Game.level == ceili(CityMap.LEVELS.size() / 2.0), "  one in the other column")
+	check(m.row == tall and m.cup() == "hills", "  one in the other column")
+	await click(Vector2(384, 216))
+	check(main.screen == m, "  that is locked, so there is no big button")
+	await click(Vector2(40, 34 + step + 3))
 	for i in [Menu.WHO, Menu.BIKE, Menu.OPTIONS, Menu.FITS]:
 		await click(tab(i))
 		check(m.section == i, "tab %s" % Menu.TABS[i])
@@ -1308,8 +1314,13 @@ func saves() -> void:
 	check(m.page == "title" and gone[0] == 1, "  EXIT GAME exits, with no save opened")
 	await key("accept")
 	await key("menu_up")
-	check(m.card == 2, "up from the first is the last")
+	check(m.card == Save.SLOTS, "up from the first is ARCADE")
+	await key("menu_up")
+	check(m.card == 2, "  and then the third slot")
 	await key("accept")
+	Cup.pick("")                                               # one-off races, in a city they have been to
+	Save.mine.career.kept = ["jakarta"]
+	m._rows[Menu.RACES] = Menu.courses().find(11)
 	check(m.page == "garage" and Save.slot == 3 and Save.read(3).money == 45, "somebody new in slot 3, with $45")
 	Game.level = 11                                           # what they get up to
 	Game.difficulty = 2
@@ -3716,6 +3727,7 @@ func trophies() -> void:
 	f.close()
 	check(Save.read(1).trophies == {"seattle": 1, "rome": 2}, "older saves get the trophies they won: %s" % Save.read(1).trophies)
 	Save.open(1)
+	Cup.pick("")                                               # a one-off race in Seattle, not the next city of a cup
 	var m := Menu.new()
 	add_child(m)
 	m.page = "garage"
@@ -3901,3 +3913,246 @@ func folk() -> void:
 	Crowd._build_meshes()
 	check(Crowd._meshes.all(func(m: Array) -> bool: return m[0].size() == 3), "everybody has something for any day, for the heat and for the cold")
 	check(Crowd.LOOKS.hot[2] == 0 and Crowd.LOOKS.cold[1] == 0, "no coats in the heat, no bare arms in the snow")
+
+## The rules of a cup, on paper.
+func cup() -> void:
+	var all := []
+	for id in Cup.IDS: all.append_array(Cup.ALL[id].CITIES)
+	check(all.size() == 24 and CityMap.LEVELS.all(func(c: String) -> bool: return all.count(c) == 1), "every city is in one cup")
+	Save.open(1)
+	check(Cup.now() == "flat" and Cup.IDS.map(Cup.is_open) == [true, false, false, false], "somebody new starts in FLAT BROKE, and nothing else is open")
+	check(Cup.city_open("nyc") and not Cup.city_open("tokyo"), "  its cities are, for one-off races too")
+	for id in Cup.IDS:
+		for k in 12:
+			Cup.drop(id)
+			Cup.enter(id)
+			var f := Cup.field(id)
+			var home: bool = Cup.ALL[id].CITIES.all(func(c: String) -> bool: return Rival.from(c) in f)
+			if not (f.size() == 9 and home and Rival.mixed(f)): check(false, "%s: the field is off %s" % [id, f])
+	check(true, "all four: the six locals and three guests, a good mix every time")
+	Cup.drop("flat")
+	Cup.enter("flat")
+	var they: Array = Save.mine.career.runs.flat.field.duplicate()
+	var at := func(place_: int, first: Array) -> Array:             # you in this place, these in front of the others
+		var o: Array = first + Save.mine.career.runs[Cup.now()].field.filter(func(w: String) -> bool: return not w in first)
+		o.insert(place_ - 1, Cup.YOU)
+		return o
+	var foe: String = they[0]
+	Cup.record("flat", at.call(1, []))
+	Cup.record("flat", at.call(2, [foe]))
+	var t := Cup.table("flat")
+	check(t[0][0] == foe and t[1][0] == Cup.YOU and t[0][1] == t[1][1], "a win each and a second each: whoever won last")
+	Cup.record("flat", at.call(4, [they[1], foe]))
+	t = Cup.table("flat")
+	check(t[0][0] == foe and t[1][0] == Cup.YOU and t[2][0] == they[1], "three with one win: two seconds beat one, and one beats none")
+	check(Cup.done("flat") == 3 and Cup.city("flat") == "nyc" and Cup.place("flat", 2) == 4 and Cup.place("flat", 3) == 0, "three down, NYC is next")
+	Cup.again("flat")
+	check(Cup.done("flat") == 2 and Cup.continues("flat") == 2, "a continue takes the last race back")
+	Cup.walk_out("flat", at.call(3, []))
+	Cup.walk_out("flat", at.call(3, []))
+	check(Cup.done("flat") == 2 and Cup.continues("flat") == 0, "leaving in the middle costs one, and the race is still to come")
+	Cup.walk_out("flat", at.call(3, []))
+	check(Cup.done("flat") == 3 and Cup.place("flat", 2) == 10 and Cup.continues("flat") == 0, "  with none left it is last place")
+	check(Cup.nemesis("flat")[0] == "", "nobody has it in for you")
+	var name_ := Cup.title(they[4])
+	Cup.fight("flat", {name_: {"hit": 2, "struck": 1, "takedowns": 1}, Cup.title(they[5]): {"hit": 2}})
+	check(Cup.nemesis("flat") == [they[4], 3], "%s has: three hits between you" % name_)
+	for k in 3: Cup.record("flat", at.call(1, []))
+	Save.write()
+	Save.open(1)
+	check(Cup.done("flat") == 6 and Cup.table("flat")[0][0] == Cup.YOU and Cup.nemesis("flat")[1] == 3, "all of it survives a trip to the disk")
+	var had: int = Save.mine.money
+	var won := Cup.finish("flat")
+	check(won == {"place": 1, "won": 200, "opened": "rolling"} and Save.mine.money == had + 200 and Cup.medal("flat") == 1, "gold: $200, and ROLLING BLACKOUT is open")
+	check(Cup.now() == "rolling" and not Cup.started("flat") and Cup.city_open("rome") and not Cup.city_open("tokyo"), "  and picked")
+	Cup.pick("flat")
+	Cup.enter("flat")
+	they = Save.mine.career.runs.flat.field.duplicate()
+	for k in 6: Cup.record("flat", at.call(3, [they[0], they[1]]))
+	won = Cup.finish("flat")
+	check(won == {"place": 3, "won": 50, "opened": ""} and Cup.medal("flat") == 1, "bronze the next time: paid, but the gold one stays on the wall")
+	Cup.pick("rolling")
+	Cup.enter("rolling")
+	they = Save.mine.career.runs.rolling.field.duplicate()
+	for k in 6: Cup.record("rolling", at.call(9, []))
+	won = Cup.finish("rolling")
+	check(won.won == 0 and won.opened == "" and Cup.medal("rolling") == 0 and not Cup.is_open("hills") and Cup.done("rolling") == 0, "no medal: nothing opens, and the cup starts over")
+	var old := Save.fresh()                                          # somebody from 0.5
+	old.erase("career")
+	old.merge({"money": 512, "log": [{"at": "", "city": "tokyo", "place": 2.0, "time": 200.0, "won": 50.0}, {"at": "", "city": "bogota", "place": 0.0}, {"at": "", "bought": "beanie", "for": 40.0}]}, true)
+	var f := FileAccess.open(Save.path(2), FileAccess.WRITE)
+	f.store_string(JSON.stringify(old))
+	f.close()
+	check(Save.open(2) and Cup.now() == "flat" and Save.mine.money == 512, "a save from 0.5 starts in FLAT BROKE and keeps its money")
+	check(Cup.city_open("tokyo") and Cup.city_open("bogota") and not Cup.city_open("seoul") and not Cup.is_open("hills"), "  and may still go wherever it has raced")
+	Save.mine.career.cup = ""
+	Save.write()
+	Save.open(2)
+	check(Cup.now() == "" and Cup.city_open("tokyo"), "  the next time as well")
+
+
+## The same with a race around it: what continues, quitting and the screens do.
+func career() -> void:
+	var main := _switch_on()
+	await ticks(20)
+	await key("accept")
+	await ticks(20)
+	await key("accept")
+	await key("accept")
+	var m: Menu = main.screen
+	check(m.page == "garage" and m.section == Menu.WHO and Save.slot == 1, "somebody new, who first decides who they are")
+	m._pan(-2)
+	check(m.cup() == "flat" and Game.level == 0 and Menu.courses().size() == 28, "the first row is FLAT BROKE")
+	m._touch(Menu.courses().find("hills"))
+	await key("accept")
+	await ticks(5)
+	check(main.screen == m and m.short > 0.0 and Cup.now() == "flat", "HILLS TO PAY stays shut, and you are still in FLAT BROKE")
+	m._touch(Menu.courses().find(CityMap.LEVELS.find("tokyo")))
+	m._race()
+	check(main.screen == m and not main._busy, "and so does Tokyo")
+	m._pan(1)
+	m._race()
+	check(main.screen == m and m.section == Menu.RACES and not main._busy, "  from another section too, which takes you back to see why")
+	m._touch(0)
+	var racing := func() -> bool: return main.screen is Race and not main._busy
+	m._race()
+	await until(racing)
+	var q: Race = main.screen
+	q.land()
+	check(q.cup == "flat" and CityMap.city == "austin" and q.bikes.size() == 10, "the first race, in Austin")
+	var names := q.bikes.slice(1).map(func(b: Bike) -> String: return b.racer)
+	names.sort()
+	check(not q.at_stake() and q.hud.choices() == Hud.PAUSE, "before the lights nothing is at stake")
+	await until(func() -> bool: return q.age > 0.2)
+	check(q.at_stake(), "after them it is")
+	var was := q.get_instance_id()
+	main._pause(true)
+	main._on_pause_menu(q.hud.choices().find("RESTART"))
+	await until(func() -> bool: return main.screen.get_instance_id() != was and racing.call())
+	check(Cup.continues("flat") == 2 and Save.read(1).career.runs.flat.continues == 2, "RESTART takes a continue, on file at once")
+	q = main.screen
+	var again := q.bikes.slice(1).map(func(b: Bike) -> String: return b.racer)
+	again.sort()
+	check(again == names, "  against the same nine")
+	await until(func() -> bool: return q.age > 0.2)
+	main._pause(true)
+	main._on_pause_menu(q.hud.choices().find("GARAGE"))
+	await ticks(20)
+	check(main.screen is Menu and Cup.continues("flat") == 1 and Cup.done("flat") == 0, "so does GARAGE")
+	main.race()
+	await until(racing)
+	q = main.screen
+	q.bikes[1].place = 1
+	q.player.place = 2
+	q.stats = {"rivals": {q.bikes[1].racer: {"hit": 4}}}
+	q._finish_race()
+	check(Cup.done("flat") == 1 and Cup.place("flat", 0) == 2 and q.purse == 50 and Save.read(1).trophies.austin == 2, "second place: in the standings, and paid like any race")
+	check(q.can_continue(), "and you may try again")
+	was = q.get_instance_id()
+	main._on_race("retry")
+	await until(func() -> bool: return main.screen.get_instance_id() != was and racing.call())
+	q = main.screen
+	check(Cup.done("flat") == 0 and Cup.continues("flat") == 0, "  for the last continue")
+	await until(func() -> bool: return q.age > 0.2)
+	check(not "RESTART" in q.hud.choices() and "GARAGE" in q.hud.choices(), "with none left there is no RESTART")
+	q.player.place = 1
+	q._finish_race()
+	check(not q.can_continue(), "nobody wants a win back")
+	main._on_race("standings")
+	await ticks(30)
+	var s: Standings = main.screen
+	check(s.rows[0][0] == Cup.YOU and s.done == 1 and Cup.title(s.foe[0]) in names, "the standings: you lead, and %s has it in for you" % Cup.title(s.foe[0]))
+	was = s.get_instance_id()
+	await key("accept")
+	await until(func() -> bool: return main.screen.get_instance_id() != was and racing.call())
+	q = main.screen
+	check(CityMap.city == "cdmx" and q.fly != null, "Enter: on to Mexico City, flyover and all")
+	q.land()
+	await until(func() -> bool: return q.age > 0.2)
+	main._pause(true)
+	main._on_pause_menu(q.hud.choices().find("GARAGE"))
+	await ticks(20)
+	check(Cup.done("flat") == 2 and Cup.place("flat", 1) == 10, "leaving with no continues: last place")
+	m = main.screen
+	check(m.cup() == "flat" and CityMap.LEVELS[Game.level] == "la", "the garage is ready for Los Angeles")
+	m._touch(Menu.courses().find(CityMap.LEVELS.find("austin")))
+	m._race()
+	await until(racing)
+	q = main.screen
+	q.land()
+	await until(func() -> bool: return q.age > 0.2)
+	check(q.cup == "" and not q.at_stake() and "RESTART" in q.hud.choices(), "a one-off race in between: restarts are free")
+	q.player.place = 1
+	q._finish_race()
+	check(q.purse == 100 and Cup.done("flat") == 2, "  it pays, and the cup has nothing to do with it")
+	main.menu("garage")
+	await ticks(20)
+	m = main.screen
+	m._touch(0)
+	var they: Array = Save.mine.career.runs.flat.field
+	for k in 4: Cup.record("flat", [Cup.YOU] + they)
+	var had: int = Save.mine.money
+	m._race()
+	await ticks(30)
+	check(main.screen is Standings and main.screen.done == 6, "all six behind you: RACE goes to the standings")
+	await key("accept")
+	await ticks(5)
+	check(main.screen.prize == {"place": 1, "won": 200, "opened": "rolling"} and Save.read(1).money == had + 200, "then the medal, and the money")
+	await ticks(30)
+	await key("accept")
+	await ticks(20)
+	m = main.screen
+	check(m is Menu and m.cup() == "rolling" and CityMap.LEVELS[Game.level] == "barcelona" and m.medals.size() == 1, "and home: it hangs on the wall, and the next cup is picked")
+	m._race()
+	await until(racing)
+	main.screen.land()
+	await until(func() -> bool: return main.screen.age > 0.2)
+	main.menu("garage")
+	await ticks(20)
+	m = main.screen
+	await key("erase")
+	check(m.afresh == 0, "X asks if you want to start the cup over")
+	await key("menu_down")
+	await key("accept")
+	check(m.afresh < 0 and not Cup.started("rolling") and Cup.continues("rolling") == 3 and Save.read(1).money == had + 200, "  it does, and you keep your money")
+
+
+## ARCADE: everything there is, and nothing to win.
+func arcade() -> void:
+	Save.open(1)
+	Game.loadout.TOP = 0
+	Save.write()
+	var career_ := FileAccess.get_file_as_string(Save.path(1))
+	var main := _switch_on()
+	await ticks(20)
+	await key("accept")
+	await ticks(20)
+	await key("accept")
+	var m: Menu = main.screen
+	await key("menu_up")
+	await key("erase")
+	check(m.card == Save.SLOTS and m.wipe < 0, "the card under the slots. Nothing to erase there")
+	await key("accept")
+	check(m.page == "garage" and Save.arcade and Save.slot == 0 and m.section == Menu.RACES, "ARCADE goes straight to the races")
+	check(Menu.courses().size() == 24 and Menu.courses().all(Menu.can_ride) and Cup.now() == "", "all 24 cities, no cups")
+	check(range(Game.PARTS.FRAME.size()).all(func(i: int) -> bool: return Save.owns(i, "FRAME")), "every bike is yours")
+	Game.loadout.FRAME = Game.PARTS.FRAME.size() - 1
+	Game.rider = "walker"
+	m._touch(5)
+	m._race()
+	await until(func() -> bool: return main.screen is Race and not main._busy)
+	var q: Race = main.screen
+	q.land()
+	await until(func() -> bool: return q.age > 0.2)
+	check(q.cup == "" and "RESTART" in q.hud.choices(), "a race without a cup")
+	q.player.place = 1
+	q._finish_race()
+	check(q.purse == 0 and Save.trophy(5) == 0, "a win pays nothing, and there is no trophy")
+	main.menu("garage")
+	await ticks(20)
+	Game.save_settings()
+	check(FileAccess.get_file_as_string(Save.path(1)) == career_, "your career has not noticed")
+	Save.open(1)
+	check(not Save.arcade and Game.rider == "gus" and Game.loadout.FRAME == 0 and not Save.owns(Game.PARTS.FRAME.size() - 1, "FRAME"), "  and is as you left it")
+	Save.open_arcade()
+	check(Game.rider == "walker" and Game.loadout.FRAME == Game.PARTS.FRAME.size() - 1 and Game.level == 5, "ARCADE remembers what you had on")

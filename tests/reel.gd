@@ -224,6 +224,16 @@ class Ink extends PixelUI:
 		draw_line(Vector2(0, bottom - 8), Vector2(W, bottom + 14), col, 3.0)
 
 
+## Saves of its own, gone afterwards: never the ones you play with.
+func _enter_tree() -> void:
+	Game.save_path = "user://test_%d.cfg" % OS.get_process_id()
+
+
+func _exit_tree() -> void:
+	for n in Save.SLOTS + 1: Save.erase(n)
+	DirAccess.remove_absolute(Game.save_path)
+
+
 func _ready() -> void:
 	process_priority = 1000                                # after everything else has moved
 	seed(int(OS.get_environment("SEED")) + 2099)

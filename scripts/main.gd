@@ -60,7 +60,16 @@ func menu(page: String) -> void:
 
 
 func race(autopilot := false, flyover := false) -> void:
+	if screen is Race and not screen.over: screen.walk_out()
+	var cup := "" if autopilot else Cup.now()
+	if cup:
+		if Cup.done(cup) == Cup.RACES:                          # you left before the medals
+			standings()
+			return
+		Cup.enter(cup)
+		Game.level = CityMap.LEVELS.find(Cup.city(cup))
 	var r := Race.new(autopilot, flyover)
+	r.cup = cup
 	r.done.connect(_on_race)
 	if not (screen is Race and screen.level == r.level):
 		_open(r)
@@ -149,8 +158,25 @@ func _input(e: InputEvent) -> void:
 
 func _on_race(action: String) -> void:
 	match action:
-		"retry": race()
+		"retry":
+			if screen.cup:
+				Cup.again(screen.cup)
+				Save.write()
+			race()
+		"standings":
+			Cup.amend(screen.cup, screen.order())
+			Save.write()
+			standings()
 		"garage": menu("garage")
+
+
+## How the cup stands, between two races and after the last one.
+func standings() -> void:
+	var s := Standings.new(Cup.now())
+	s.onward.connect(race.bind(false, true))
+	s.leave.connect(menu.bind("garage"))
+	_swap(s)
+	Game.music("slots")
 
 
 func _on_pause_menu(i: int) -> void:
@@ -158,12 +184,14 @@ func _on_pause_menu(i: int) -> void:
 		_pause(false)
 		return
 	Game.sfx("select", -6.0)
-	match Hud.PAUSE[i]:
+	match screen.hud.choices()[i]:
 		"RESTART": race()
 		"SKIP SONG":                                          # and stay: the next one may be no better
 			screen.next_song()
 			screen.hud.row = i
-		"GARAGE": menu("garage")
+		"GARAGE":
+			screen.walk_out()
+			menu("garage")
 
 
 func _pause(on: bool) -> void:
@@ -188,8 +216,8 @@ func _process(dt: float) -> void:
 	if not get_tree().paused:
 		if on.call("pause"): _pause(true)
 	elif on.call("menu_up") or on.call("menu_down"):
-		screen.hud.row = posmod(screen.hud.row + (-1 if on.call("menu_up") else 1), Hud.PAUSE.size())
+		screen.hud.row = posmod(screen.hud.row + (-1 if on.call("menu_up") else 1), screen.hud.choices().size())
 		Game.sfx("blip", -8.0)
 	elif on.call("accept"): _on_pause_menu(screen.hud.row)
-	elif on.call("quit_race"): menu("garage")
+	elif on.call("quit_race"): _on_pause_menu(screen.hud.choices().find("GARAGE"))
 	elif on.call("pause") or on.call("back"): _pause(false)
