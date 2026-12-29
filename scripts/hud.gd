@@ -13,6 +13,7 @@ var ui: Panel_
 class Panel_ extends PixelUI:
 	const HITS := [0.08, 0.24]      # the two chords in paid.wav,
 	const COUNT := 0.6              # and how long count.wav rattles before it locks: both from tools/make_money.py
+	const LOST := 0.25              # seconds the wrong way before it says so
 	var hud: Hud
 	var msg := ""
 	var msg_t := 0.0
@@ -67,8 +68,8 @@ class Panel_ extends PixelUI:
 			if turn < CityMap.FINISH:
 				var bend := CityMap.leg_dir(turn).angle_to(CityMap.leg_dir(turn + 1))
 				var left := bend < 0.0
-				s = ("ONTO " if absf(bend) < 1.0 else ("LEFT ON " if left else "RIGHT ON ")) + CityMap.LEG_NAMES[turn]
-				if absf(bend) > 1.0 and d < 110.0 and int(r.time * 5.0) % 2 == 0:
+				s = ("STRAIGHT ONTO " if CityMap.turn(turn) == 0 else ("BEAR " if absf(bend) < 1.0 else "") + ("LEFT ON " if left else "RIGHT ON ")) + CityMap.LEG_NAMES[turn]
+				if CityMap.turn(turn) != 0 and d < 110.0 and int(r.time * 5.0) % 2 == 0:
 					var cx := W / 2 + (-74 if left else 74)
 					for k in 3:
 						var x := cx + (-12 if left else 12) * k
@@ -77,7 +78,7 @@ class Panel_ extends PixelUI:
 			txt(s, W / 2, 8, PixelUI.INK, 1, 1)
 			txt("%d M" % int(d), W / 2, 19, PixelUI.CYAN, 1, 1)
 			if not (p.state == Bike.S.RIDE and p.speed() > 3.0 and CityMap.wrong_way(p.pos, p.vel, p.gate)): _right_at = r.time
-			if r.time - _right_at > 0.5 and int(r.time * 3.0) % 2 == 0:
+			if r.time - _right_at > LOST and int((r.time - _right_at - LOST) * 3.0) % 2 == 0:
 				txt("WRONG WAY", W / 2, 60, PixelUI.HOT, 3, 1)
 		_map(r, p, W, H)
 		# bike condition + speed
@@ -99,11 +100,11 @@ class Panel_ extends PixelUI:
 			txt("BALANCE", 112, H - 26, PixelUI.DIM)
 			meter(Rect2(112, H - 13, 42, 4), p.balance / 100.0, PixelUI.HOT)
 		var mph := str(int(p.speed() * 2.237))
-		txt(mph, W - 32, H - 34, PixelUI.CYAN if p.boost > 0.0 or p.draft > 0.3 else (Color("ffb03a") if p.fuel > 0.0 else PixelUI.INK), 4, 2)
-		txt("MPH", W - 8, H - 15, PixelUI.DIM, 1, 2)
-		if p.skidding: txt("SKID", W - 8, H - 27, PixelUI.HOT, 1, 2, "accent")
-		if p.drafting: txt("DRAFTING", W - 8, H - 46, PixelUI.CYAN, 1, 2, "accent")
-		if p.tuck > 0.5: txt("AERO", W - 8 - (54 if p.drafting else 0), H - 46, PixelUI.YEL, 1, 2, "accent")
+		txt(mph, W - 42, H - 42, PixelUI.CYAN if p.boost > 0.0 or p.draft > 0.3 else (Color("ffb03a") if p.fuel > 0.0 else PixelUI.INK), 4, 2)
+		txt("MPH", W - 18, H - 23, PixelUI.DIM, 1, 2)
+		if p.skidding: txt("SKID", W - 18, H - 35, PixelUI.HOT, 1, 2, "accent")
+		if p.drafting: txt("DRAFTING", W - 18, H - 54, PixelUI.CYAN, 1, 2, "accent")
+		if p.tuck > 0.5: txt("AERO", W - 18 - (54 if p.drafting else 0), H - 54, PixelUI.YEL, 1, 2, "accent")
 		if r.countdown > 1.0:
 			txt(str(int(r.countdown)), W / 2, H * 0.30, PixelUI.YEL, 8, 1)
 			txt("%s PEDAL   %s SKID   %s STEER   %s HOP   %s SWING U-LOCK" % [Game.label("throttle"), Game.label("skid"), Game.steer_label(), Game.label("hop"), Game.label("attack")], W / 2, H * 0.62, PixelUI.INK, 1, 1)

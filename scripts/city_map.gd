@@ -247,6 +247,12 @@ static func next_turn(gate: int) -> int:
 	return gate
 
 
+## Which way the route goes at a gate: -1 left, 1 right, 0 straight on, where only the name of the street changes.
+static func turn(gate: int) -> int:
+	var by := leg_dir(gate).angle_to(leg_dir(gate + 1))
+	return 0 if absf(by) < 0.5 else int(signf(by))
+
+
 static func leg_dir(gate: int) -> Vector2:
 	var g := clampi(gate, 1, FINISH)
 	return (ROUTE[g] - ROUTE[g - 1]).normalized()
@@ -260,9 +266,11 @@ static func past_gate(p: Vector2, gate: int) -> bool:
 	return on.dot(d) > 0.0 and on.dot(d) < ROUTE[gate].distance_to(ROUTE[gate + 1]) and absf(on.cross(d)) < LEG_HALF[gate] + 4.0
 
 
-## Riding away from the next gate. Not at a junction, where you may well turn late or wide, and on the winding off-grid road it is the road that counts.
+## Riding away from the next gate, or down a street the route does not take. Not at a junction, where you may well turn late or wide, and on the winding off-grid road it is the road that counts.
 static func wrong_way(p: Vector2, v: Vector2, gate: int) -> bool:
 	if on_rail(p): return v.normalized().dot(line_point(rail_at(p).x)[1]) < -0.3
+	var off := p - Geometry2D.get_closest_point_to_segment(p, ROUTE[gate - 1], ROUTE[gate])
+	if off.length() > LEG_HALF[gate - 1] + 10.0 and v.normalized().dot(off.normalized()) > 0.7: return true
 	if minf(p.distance_to(ROUTE[gate - 1]), p.distance_to(ROUTE[gate])) < 45.0: return false
 	return v.normalized().dot((ROUTE[gate] - p).normalized()) < -0.1
 

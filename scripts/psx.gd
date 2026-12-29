@@ -75,6 +75,13 @@ static func neon(mi: MeshInstance3D) -> MeshInstance3D:
 	return mi
 
 
+static func gate() -> ShaderMaterial:
+	if not _mats.has("gate"):
+		_mats.gate = ShaderMaterial.new()
+		_mats.gate.shader = load("res://shaders/gate.gdshader")
+	return _mats.gate
+
+
 static func soft(shader: String, tint: Color) -> ShaderMaterial:
 	var key := "%s %s" % [shader, tint]
 	if not _mats.has(key):

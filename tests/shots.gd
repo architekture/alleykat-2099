@@ -813,6 +813,28 @@ func _stage(gate: int, at: Vector2, speed := 14.0) -> Race:
 	r._camera(1.0, true)
 	return r
 
+## gates <city> <gates>: up to a checkpoint and through it, as you see it in a race
+func gates() -> void:
+	Game.level = CityMap.LEVELS.find(Game.args[2])
+	CityMap.load_level(Game.level)
+	for g in Array(Game.args).slice(3).map(func(x: String) -> int: return int(x)):
+		var r := await _stage(g, CityMap.ROUTE[g] - CityMap.leg_dir(g) * 95.0)
+		for i in 4:
+			await _wait(80 if i == 0 else 70)
+			await snap("gates_%s_%d_%d" % [Game.args[2], g, i])
+		r.free()
+
+## The title screen, and what Esc asks on it.
+func leaving() -> void:
+	post()
+	var m := Menu.new()
+	add_child(m)
+	await frames(30)
+	await snap("leaving_title")
+	m.ask_exit()
+	await frames(5)
+	await snap("leaving_ask")
+
 func _wait(n: int) -> void:
 	for i in n: await get_tree().physics_frame
 

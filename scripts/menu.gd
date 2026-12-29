@@ -10,7 +10,7 @@ enum {RACES, BIKE, WHO, FITS, OPTIONS}
 const TABS := ["RACES", "BIKE", "RIDER", "FITS", "OPTIONS"]
 # rows on the laptop: its desktop, and the window behind each entry (CONTROLS has a page to itself). Volumes are named after their audio bus
 const SETTINGS := {"": ["SOUND", "GAME", "CONTROLS"], "SOUND": ["ANNOUNCER", "OPPONENTS", "DRIVERS", "AMBIENT", "MUSIC", "SUBTITLES", "SOUND TEST", "BACK"], "GAME": ["DIFFICULTY", "AERO", "BLOOD", "BACK"]}
-const LEAVE := ["STAY", "TITLE SCREEN", "EXIT GAME"]      # what Esc asks in the garage
+const LEAVE := {"garage": ["STAY", "TITLE SCREEN", "EXIT GAME"], "title": ["STAY", "EXIT GAME"]}      # what Esc asks, by page
 const WIPE := ["NO, KEEP IT", "YES, ERASE IT"]
 const BUY := ["BUY IT", "NOT NOW"]
 const CHEATS := "res://tests/stock.gd"        # not there in a shared build
@@ -42,7 +42,7 @@ var track := 0              # the song on the sound test, as a place in Game.SON
 var testing := false        # it is playing
 var t := 0.0
 var crow := 0               # selected row on the controls page
-var leave := -1            # selected row of LEAVE, or -1: nobody is asking
+var leave := -1            # selected row of LEAVE[page], or -1: nobody is asking
 var waiting := 0.0         # seconds left to press a new binding
 var hold := 0.2            # ignore input briefly: after a capture, and when arriving from another screen
 var note := ""
@@ -133,6 +133,9 @@ class Panel_ extends PixelUI:
 	func _slap() -> float:
 		return smoothstep(0.0, 0.2, menu.fresh_t)
 
+	func _leaving(pad: bool) -> void:
+		ask("LEAVING?", Menu.LEAVE[menu.page], menu.leave, menu._answer, "{B} STAY" if pad else "ESC STAY")
+
 	func _page() -> void:
 		var W := size.x
 		var H := size.y
@@ -140,6 +143,9 @@ class Panel_ extends PixelUI:
 		if menu.page == "title":
 			txt("ALLEYKAT", W / 2, 8, PixelUI.HOT, 7, 1, "logo")
 			txt("2099", W / 2 + 204, 68, PixelUI.CYAN, 3, 2, "logo")
+			if menu.leave >= 0:
+				_leaving(pad)
+				return
 			var motto := ["NO BRAKES. NO MASTERS. ", "ONE U-LOCK."]
 			var from := big_width(motto[0] + motto[1], 1.6, "name") / -2
 			for k in 2:
@@ -147,13 +153,17 @@ class Panel_ extends PixelUI:
 				from += big_width(motto[k], 1.6, "name")
 			if fmod(menu.t, 1.0) < 0.65: txt("PRESS ANY BUTTON", W / 2, H - 42, PixelUI.YEL, 2, 1, "loud")
 			txt("24 CITIES  *  ONE GEAR", W / 2, H - 18, PixelUI.DIM, 1, 1)
+			var out := buttons("{B} EXIT GAME") if pad else "ESC EXIT GAME"
+			var wide := width(out, 1)
+			txt(out, W - 10, H - 18, PixelUI.CYAN, 1, 2)
+			spot(Rect2(W - 14 - wide, H - 21, wide + 8, 14), menu.ask_exit)
 			return
 		if menu.page == "slots":
 			_slots(W, H, pad)
 			return
 		if menu.page == "controls": return                     # that is on the laptop
 		if menu.leave >= 0:
-			ask("LEAVING?", Menu.LEAVE, menu.leave, menu._answer, "{B} STAY" if pad else "ESC STAY")
+			_leaving(pad)
 			return
 		if menu.buying >= 0:
 			var it: int = menu.rack[menu.pick]
@@ -988,7 +998,8 @@ func _listen(dt: float) -> void:
 
 
 func _input(e: InputEvent) -> void:
-	if e is InputEventMouse and page != "title":
+	if e is InputEventMouse and (page != "title" or leave >= 0):
+		if page == "title": get_viewport().set_input_as_handled()      # or main.gd takes the click on STAY for any button
 		PixelUI.watch(e)
 		if e is InputEventMouseMotion:
 			if _held != "" and e.button_mask & MOUSE_BUTTON_MASK_LEFT: _slide()
@@ -1015,7 +1026,7 @@ func _input(e: InputEvent) -> void:
 ## Polled rather than event-driven: a held analog stick sends many events but counts as one press here.
 func _navigate() -> void:
 	var on := func(a: String) -> bool: return Input.is_action_just_pressed(a)
-	if page == "title" or Engine.get_process_frames() <= _entered:      # the press that got us in does nothing else
+	if page == "title" and leave < 0 or Engine.get_process_frames() <= _entered:      # the press that got us in does nothing else
 		return
 	if page == "slots":
 		var d := int(on.call("menu_down")) - int(on.call("menu_up"))
@@ -1032,7 +1043,7 @@ func _navigate() -> void:
 		return
 	if leave >= 0:
 		if on.call("menu_up") or on.call("menu_down"):
-			leave = posmod(leave + (-1 if on.call("menu_up") else 1), LEAVE.size())
+			leave = posmod(leave + (-1 if on.call("menu_up") else 1), LEAVE[page].size())
 			Game.sfx("blip", -8.0)
 		elif on.call("back"): _answer(-1)
 		elif on.call("accept"): _answer(leave)
@@ -1175,10 +1186,11 @@ func _answer(i: int) -> void:
 	Game.sfx("blip" if i < 0 else "select", -8.0 if i < 0 else -6.0)
 	leave = -1
 	if i < 0: return
-	if LEAVE[i] == "TITLE SCREEN":
+	var to: String = LEAVE[page][i]
+	if to == "TITLE SCREEN":
 		page = "title"
 		_welcome()
-	elif LEAVE[i] == "EXIT GAME": exit.emit()
+	elif to == "EXIT GAME": exit.emit()
 
 
 # ---------------------------------------------------------------- mouse
@@ -1367,6 +1379,13 @@ func enter() -> void:
 	Game.music("slots")
 	_look_in()
 	_show_card()
+
+
+## On the title screen: main.gd calls this for Esc or B, and so does a click on the words.
+func ask_exit() -> void:
+	_entered = Engine.get_process_frames() + 1
+	leave = 0
+	Game.sfx("blip", -8.0)
 
 
 func _to_title() -> void:
