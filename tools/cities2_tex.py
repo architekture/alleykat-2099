@@ -43,7 +43,7 @@ def jakarta():
     tower("f_menara", "#3a5a78", "#5a86a8", "#1c3048", 4, 4, .4)
     win("f_batavia", "#f0e8d8", "#2a5a42", "#2a2c30", 3, 2, 8, 19, .3, shut="#2a5a42", band="#d8ccb8")
     shop("s_jkt1", "#c8a078", "#c2271f", "NASI PADANG SEDERHANA", "#ffe0a0", style="open"); shop("s_jkt2", "#5a8a7a", "#e8c83a", "INDOMIE 24 JAM", "#ffe6a0", style="open"); shop("s_jkt3", "#d8d0c0", "#2a6ac8", "PULSA * TOKEN * ATM", "#d8f0ff")
-    shop("s_jkt4", "#6a4a38", "#4a2a1c", "KOPI TUBRUK", "#ffc880"); shop("s_jkt5", "#a8483a", "#e8b83a", "BAKSO GRANAT", "#ffe0b0", style="open"); shop("s_jkt6", "#3a2a4a", "#e83a8a", "KARAOKE + PIJAT", "#ff9ad0", style="shutters")
+    shop("s_jkt4", "#6a4a38", "#4a2a1c", "KOPI TUBRUK", "#ffc880"); shop("s_jkt5", "#a8483a", "#e8b83a", "BAKSO GRANAT", "#ffe0b0", style="open"); shop("s_jkt6", "#3a2a4a", "#e83a8a", "KARAOKE", "#ff9ad0", style="shutters")
     signs(72, [("BAKSO", "#ffb03a"), ("SATE", "#ff4a3a"), ("ES TEH", "#38e8ff"), ("INDOMIE", "#ffe83a"), ("KARAOKE", "#ff5ac8"), ("BENGKEL/24 JAM", "#a8ff48")])
     streets(91, ["SENAYAN", "SUDIRMAN", "MERDEKA S", "GAMBIR", "MERDEKA U", "HYM WURUK", "KOTA TUA", "PINTU AIR", "PELABUHAN", "THAMRIN"], "#1a5a3a", "#ffffff", "#ffffff", 130)
     t = new(64, 64, "#9a7a68").noise(9); t.a[:, np.arange(64) % 4 == 0, :3] *= .75; t.a[:, np.arange(64) % 4 == 2, :3] *= 1.1

@@ -970,7 +970,7 @@ def boards():
     A(32, "loud", "#c8281c", "#ffffff", "KETCHUP", "NOW FOR YOUR HANDS", C.pot, s=1.6, accent="#ff8a6a")
     A(33, "left", "#f0c020", "#1c1c22", "KNEES 2", "RENT TO OWN", lambda t, x, y, s: C.sock(t, x, y, s, c="#1c1c22"), accent="#ffffff")
     A(34, "sky", "#58b0d8", "#ffffff", "GEARS?", "WE HAVE HILLS", C.mountain, s=1.6, accent="#3aa85a")
-    A(35, "right", "#e87a2a", "#fff4d8", "MOTO!", "2 SEATS, 1 PRAYER", C.moto, s=1.6, accent="#ffe07a")
+    A(35, "right", "#e87a2a", "#fff4d8", "MOTO!", "2 SEATS, 2 HELMETS", C.moto, s=1.6, accent="#ffe07a")
     A(36, "loud", "#8a3ad8", "#ffffff", "K-LEGS", "DEBUT ALBUM: LACTIC", lambda t, x, y, s: [C.person(t, x + k * 58, y, s, hair=h, shirt=c, skin="#f0c8a0") for k, h, c in ((-1, "#38e8ff", "#ffffff"), (1, "#ffe83a", "#ffffff"), (0, "#ff5ac8", "#2a2a3a"))], s=1.3, accent="#ff8ad8")
     A(37, "mini", "#e0e4ec", "#2a3448", "OFFICE", "LIVE. LAUGH. LOG IN.", C.chair, s=1.6)
 

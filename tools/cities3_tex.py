@@ -117,7 +117,7 @@ def kigali():
     tower("f_newglass", "#4a7a86", "#c8d8d6", "#2a4a58", 4, 4, .3, "#8ab0b4")
     zigzag("imigongo", "#1c1816", "#f0e8d8", "#a83a24"); zigzag("basket", "#4a2a5a", "#f0dcae", "#c8702a", 8, 32)
     shop("s_kig1", "#e8c83a", "#2a6a3a", "THOUSAND HILLS CYCLES", "#ffe6a0", alt="#f0d02a"); shop("s_kig2", "#5a3424", "#a83a24", "IKAWA * COFFEE", "#ffd890"); shop("s_kig3", "#2a7ab0", "#1c4a7a", "MILK BAR", "#fff4e0", alt="#f8f8f4")
-    shop("s_kig4", "#c84a3a", "#7a2418", "BROCHETTES & BRAKES", "#ffb868", style="shutters"); shop("s_kig5", "#3a9a5a", "#f0c83a", "SALOON DE LUXE", "#ffe0b0"); shop("s_kig6", "#e8e0d0", "#2a8aa8", "MOTO SPARES + PRAYERS", "#ffdca0", style="open")
+    shop("s_kig4", "#c84a3a", "#7a2418", "BROCHETTES & BRAKES", "#ffb868", style="shutters"); shop("s_kig5", "#3a9a5a", "#f0c83a", "SALOON DE LUXE", "#ffe0b0"); shop("s_kig6", "#e8e0d0", "#2a8aa8", "MOTO SPARES + TEA", "#ffdca0", style="open")
     signs(114, [("IKAZE", "#ffe83a"), ("IKAWA", "#ffb03a"), ("MILK/BAR", "#f0f8ff"), ("MOTO", "#ff5a3a"), ("SALOON", "#ff5ac8"), ("BROCHETTE/NOW", "#a8ff48")])
     streets(163, ["KN 5 RD", "KG 11 AVE", "KN 3 RD", "KG 7 AVE", "KN 8 AVE", "KG 2 AVE", "KIMIHURURA", "KG 624 ST"], "#1c5a3a", "#f4f4ec", "#e8c83a", 130)
     skip(2)
