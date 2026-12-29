@@ -52,9 +52,15 @@ def face(who, skin, seed, scalp, hue, brow, eyes, lips, lid="#3a241a", lash=0, b
     soft(t, 64, mouth + 7, 7, 2.5, D, .6)
     if extra: extra(t)
     out(t, "face_" + who + ("_" + mood if mood else ""))
+    if not mood: gilt(t, who)
     if mood: return
     neck("neck_" + who, skin, bald[112:124].mean(0), seed + 2)
     out(Tex(32, 32, skin, seed=seed + 1).noise(5).shade_v(1.05, .90), "skin_" + who)
+
+def gilt(t, who):
+    """The same face as a casting, for the trophies: scripts/trophy.gd says in which metal."""
+    g = t.a[..., :3] @ np.array([.3, .59, .11]); t = Tex(t.w, t.h, seed=311); t.a[..., :3] = (np.clip(g / np.percentile(g, 85), 0, 1.02) ** .8 * 250)[..., None]; out(t, "shine_face_" + who)
+
 
 def mask(who, hair, eyes, shade=1.0):
     """hair and shade: 0..1 per pixel. eyes: rectangles."""

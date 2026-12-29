@@ -90,7 +90,7 @@ func _ready() -> void:
 	traffic.target = rules.traffic
 	traffic.setup(city, player.pos)
 	Weld.finish()
-	if mode == PLAY: Psx.mesh("trophies", "Trophy1")       # off the disk now rather than at the finish
+	if mode == PLAY: Psx.mesh("trophies", "Top_austin")       # off the disk now rather than at the finish
 	if not spot.is_empty(): clear_way()
 	add_child(crowd)
 	crowd.setup(self, rules.crowd)

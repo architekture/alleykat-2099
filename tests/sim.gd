@@ -3677,6 +3677,24 @@ func trophies() -> void:
 	m._travel(23)
 	check(m.trophies[23].position == Menu.WON and m.trophies[4].position.y > 1.4, "  and the other way round")
 	m.free()
+	check(Trophy.CITIES.keys() == Array(CityMap.LEVELS), "every city has one of its own")
+	var wide := []
+	var high := []
+	var long := []
+	for i in CityMap.LEVELS.size():
+		var last := 9.0
+		for place in [1, 2, 3]:
+			var it := Trophy.make(place, i)
+			var box := AABB()
+			for part in it.get_children(): if part is MeshInstance3D: box = box.merge(part.transform * part.get_aabb())
+			if box.size.x * 0.86 > 0.212 or box.end.y * 0.86 > 0.56 or box.position.y < -0.001: wide.append("%s %d: %s" % [CityMap.LEVELS[i], place, box.size])
+			if it.get_meta("tall") >= last: high.append(CityMap.LEVELS[i])
+			last = it.get_meta("tall")
+			it.free()
+		if PixelUI.width(Trophy.says(i), 1, "accent") > 244: long.append(Trophy.says(i))
+	check(wide.is_empty(), "each fits its place on the shelf: %s" % [wide])
+	check(high.is_empty(), "the better the place, the taller: %s" % [high])
+	check(long.is_empty(), "what it says fits under it: %s" % [long])
 	for place in [1, 2, 3, 4, 0]:
 		boot(false, true)
 		r.countdown = 0.0

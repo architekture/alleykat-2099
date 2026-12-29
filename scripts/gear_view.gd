@@ -117,7 +117,7 @@ func show_trophy(place: int, level: int) -> void:
 	_shown = ["TROPHY", place, level]
 	var it := Trophy.make(place, level)
 	_table.add_child(it)
-	var tall: float = it.get_aabb().size.y
+	var tall: float = it.get_meta("tall")
 	it.position.y = -tall / 2.0
 	_cam.look_at_from_position(Vector3(0, 0.10, 1).normalized() * (0.35 + tall * 0.55) / 2.0 / tan(deg_to_rad(_cam.fov / 2)), Vector3.ZERO)
 	turn = PI

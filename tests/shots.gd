@@ -852,23 +852,30 @@ func lights() -> void:
 			await snap("lights_%s_%d" % [CityMap.LEVELS[i], k])
 		r.free()
 
-## All three, from a few sides, for a short name and a long one
+## trophies [city ...]: every city's in its place from 1st to 3rd, or these ones in all three, from the front and from the side
 func trophies() -> void:
-	var views := []
-	for i in 9:
-		var v := GearView.new(Vector2i(300, 340))
-		v.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-		v.spin = false
-		add_child(v)
-		v.show_trophy(i / 3 + 1, [0, 2, 20][i / 3])
-		v.turn = PI - [0.0, 0.8, 2.6][i % 3]
-		var p := TextureRect.new()
-		p.texture = v.get_texture()
-		p.position = Vector2(20 + (i % 3) * 300 + (i / 3) * 0, 10 + (i / 3) * 345)
-		p.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		add_child(p)
-	await frames(6)
-	await snap("trophies")
+	var cities: Array = Game.args.slice(2) if Game.args.size() > 2 else Array(CityMap.LEVELS)
+	var some := Game.args.size() > 2
+	for sheet in ceili(cities.size() / (1.0 if some else 8.0)):
+		var views := []
+		for i in (6 if some else 8):
+			var n: int = sheet if some else sheet * 8 + i
+			if n >= cities.size(): break
+			var v := GearView.new(Vector2i(630, 530) if some else Vector2i(470, 530))
+			v.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+			v.spin = false
+			add_child(v)
+			v.show_trophy((i if some else n) % 3 + 1, CityMap.LEVELS.find(cities[n]))
+			v.turn = PI - (float(i / 3) * 1.9 if some else 0.25)
+			var p := TextureRect.new()
+			p.texture = v.get_texture()
+			p.position = Vector2(10 + (i % 3) * 635, 5 + (i / 3) * 535) if some else Vector2(10 + (i % 4) * 475, 5 + (i / 4) * 535)
+			p.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			add_child(p)
+			views.append_array([v, p])
+		await frames(6)
+		await snap("trophies_%s" % (cities[sheet] if some else str(sheet + 1)))
+		for v in views: v.free()
 
 ## den: the garage, station by station and on the way between them, with a trophy from everywhere
 func den() -> void:
