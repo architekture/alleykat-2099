@@ -727,6 +727,31 @@ def pop(x, who, bg, ink, turn):
     return f
 
 
+def junk(t, x, y, s, c="#c8301c"):
+    """Three sails with ribs in them, and just enough boat."""
+    put(t, poly(t, [(x - 34 * s, y + 18 * s), (x + 36 * s, y + 14 * s), (x + 24 * s, y + 30 * s), (x - 24 * s, y + 30 * s)]), "#3a2018")
+    for dx, h, w in ((-22, 26, 15), (2, 40, 22), (25, 24, 14)):
+        a, b = x + dx * s, y + 14 * s
+        put(t, poly(t, [(a - w * 0.5 * s, b), (a + w * 0.6 * s, b), (a + w * 0.7 * s, b - h * 0.6 * s), (a + w * 0.1 * s, b - h * s), (a - w * 0.4 * s, b - h * 0.8 * s)]), c)
+        for k in range(1, 5):
+            curve(t, [(a - w * 0.45 * s, b - k * h * 0.19 * s), (a + w * 0.62 * s, b - k * h * 0.17 * s)], "#5a1410", 1.4 * s)
+
+
+def hillside(t, cols, sky="#58a8d8", cell=17):
+    """More houses than hill."""
+    flat(t, sky)
+    for row in range(t.h // 13 + 1):
+        y = 10 + row * 13
+        for k in range(-1, t.w // cell + 2):
+            x, h = int(k * cell + row * 7 % cell + t.r.integers(-2, 3)), int(t.r.integers(13, 20))
+            c = cols[int(t.r.integers(len(cols)))]
+            if t.r.random() < 0.08 + row * 0.3:
+                t.rect(x, y - h // 2, cell - 1, h, c)
+                t.rect(x, y - h // 2 - 2, cell - 1, 2, "#7a3a2a")
+                for wx in (3, 10):
+                    t.rect(x + wx, y - h // 2 + 3, 3, 5, "#ffe8a0" if t.r.random() < 0.4 else "#22303c")
+
+
 BRICK, PALE = "#8a4a3a", "#cfc4ac"
 
 
@@ -790,6 +815,18 @@ def murals():
     S("mural_57", BRICK, "brick", fill("#e8f0f0"), lit(X.torn, X.head("cap", True, 3), 128, 40, 80, "#4a3af0", "#20d090", "#1c1034", w=256, view=0.58, turn=0.3))
     S("mural_58", BRICK, "brick", D(X.heights, "#d8e4e0", "#1c3c50", ("#a0c8c0", "#58989a", "#28607a"), 8, 17))
     S("mural_59", BRICK, "brick", cloudy("#2a1c5a", "#e8407a", "#ffe0f0"), W("PALLI", 126, 38, 6.6, "#38e8ff", "#7a6af0", halo="#ffffff", fat=2.2))
+    S("mural_72", BRICK, "brick", waves("#f8b070", "#1c5a7a", "#2a7a90", "#123c5a"), D(junk, 74, 32, 1.05), D(junk, 184, 36, 0.8, "#e8a03a"))
+    S("mural_73", BRICK, "brick", cloudy("#14204a", "#e83a5a", "#ffd0a0"), W("LIFT", 126, 38, 7.2, "#48e8c8", "#1c8ab8", halo="#ffffff", deep="#14102c", fat=3.2))
+    S("mural_74", PALE, "plaster", D(X.types, "#1c6a48", "#f4ecdc", "#ffb03a", "DING", (128,)))
+    S("mural_75", PALE, "plaster", D(hillside, ("#e8483a", "#f0b03a", "#38a0a8", "#f08aa8", "#5a8a4a", "#f0e4cc", "#6a5ab0")))
+    S("mural_76", PALE, "plaster", fill("#f8c84a"), lit(X.torn, X.head("long", False, 5), 128, 40, 80, "#e8306a", "#1c98a8", "#241440", w=256, view=0.6, turn=-0.3))
+    S("mural_77", BRICK, "brick", cloudy("#1c4a9a", "#f05a3a", "#ffe07a"), W("VALPO", 126, 38, 6.4, "#ffffff", "#ffc83a", halo="#1c2a5a", fat=2.4))
+    S("mural_78", PALE, "plaster", sun("#6a3a8a", "#e8507a", "#ff9a5a", "#ffe08a", x=0.5, y=0.9), *[D(C.palm, x, y, q) for x, y, q in ((38, 38, 1.5), (92, 46, 1.2), (176, 44, 1.3), (226, 38, 1.55))])
+    S("mural_79", BRICK, "brick", bare, D(X.wildstyle, "SLAPS", 16, 14, 216, 50, ("#38b8e8", "#ff5a8a", "#ffe08a"), line="#17131f", outer="#f4f0ec", deep="#5a1c6a"))
+    S("mural_80", PALE, "plaster", D(X.types, "#ffc83a", "#17151c", "#e8302a", "MERGE", (40, 64, 28)))
+    S("mural_81", "#c8784a", "plaster", bare, lit(X.engrave, X.head("crop", False, 5), 66, 40, 80, "#f4ecdc", 5, 0.5, under="#8a4a34", w=130, view=0.9, turn=0.5), D(X.roller, "BOH", 136, 18, 100, 44, "#f4ecdc", 11))
+    S("mural_82", "#d89a5a", "plaster", D(X.ghost, [("OTTICA", 14, 26, 6, 40), ("SARTORIA", 46, 20, 5, 46)], "#6a2a1c", "#e8b878", 0.7))
+    S("mural_83", PALE, "plaster", fill("#e8a85a"), *[D(C.cat, x, y, q, f, c) for x, y, q, f, c in ((52, 44, 1.5, 1, "#2a2430"), (128, 42, 1.6, -1, "#c86a2a"), (204, 44, 1.5, 1, "#8a8a90"))])
     # painted by somebody passing through: any city may have these
     S("mural_60", "#a8604a", "brick", bare, *[D(X.rider, 38 + k * 60, 52, 1.35, "#17151c", k * 0.7) for k in range(4)])
     S("mural_61", BRICK, "brick", bare, D(X.hose, HAND, "ZONK", 24, 10, 200, 40, "#38c8e8", 7))
@@ -843,6 +880,10 @@ def gables():
     G(31, PALE, "plaster", D(X.blocks, ("#17151c", "#f0e8d8", "#d83a2a", "#8ab0b8"), 56))
     G(32, "#c8b490", "plaster", bare, D(X.serpent, "#1c1c28", "#e8c040", "#e8402a", thick=20, waves=1.5))
     G(33, BRICK, "brick", bare, *[pasted(X.head(h, False, k * 4), 112, 56 + k * 112, 106, turn=0.05, w=212, view=0.40, at=(0, 0.02), cell=6) for k, h in enumerate(("crop", "long"))])
+    G(34, BRICK, "brick", leaves("#1c3a4a", "#1c6a4a", "#2a9a6a", "#58b86a"), D(C.tiger, 112, 112, 3.2))
+    G(35, PALE, "plaster", rays("#38a8b0", "#58c0c0", x=0.5, y=0.5), D(C.dog, 112, 116, 3.7, 1, "#c88a4a"))
+    G(36, PALE, "plaster", sun("#4a2a7a", "#e84a7a", "#ff9a5a", "#ffe08a", x=0.5, y=0.35), lit(X.levels, X.head("cap", True, 1), 112, 116, 224, ("#1c1030", "#5a1c5a", "#c83a6a", "#ff8a5a", "#ffe8a0"), view=1.2, turn=0.45))
+    G(37, "#c8784a", "plaster", fill("#2a5a6a"), lit(X.levels, X.head("crop", False, 5), 112, 116, 224, ("#4a5a60", "#8a9494", "#c0c0b8", "#e4e0d4", "#ffffff"), view=1.15, at=(0, -0.05), turn=-0.5))
 
 
 # ---------------------------------------------------------------- adverts, 12 x 6 m
@@ -973,6 +1014,14 @@ def boards():
     A(35, "right", "#e87a2a", "#fff4d8", "MOTO!", "2 SEATS, 2 HELMETS", C.moto, s=1.6, accent="#ffe07a")
     A(36, "loud", "#8a3ad8", "#ffffff", "K-LEGS", "DEBUT ALBUM: LACTIC", lambda t, x, y, s: [C.person(t, x + k * 58, y, s, hair=h, shirt=c, skin="#f0c8a0") for k, h, c in ((-1, "#38e8ff", "#ffffff"), (1, "#ffe83a", "#ffffff"), (0, "#ff5ac8", "#2a2a3a"))], s=1.3, accent="#ff8ad8")
     A(37, "mini", "#e0e4ec", "#2a3448", "OFFICE", "LIVE. LAUGH. LOG IN.", C.chair, s=1.6)
+    A(60, "right", "#1c5a48", "#fff0d0", "MICRO/FLAT", "BED OR DOOR. CHOOSE.", lambda t, x, y, s: C.key(t, x, y, s, c="#f0b83a"), accent="#e8d08a")
+    A(61, "loud", "#2a7ac8", "#ffffff", "AIR CON", "BRING A SWEATER", C.fog, s=1.6, accent="#c8f0ff")
+    A(62, "left", "#e8a02a", "#5a1c3a", "STAIRS", "PART OF THE COMMUTE", lambda t, x, y, s: C.shoe(t, x, y, s, c="#e8483a"), accent="#ffe8a8")
+    A(63, "loud", "#c8382a", "#ffffff", "ASCENSOR", "UP, IF IT FEELS OK", C.tram, s=1.4, accent="#ffb05a")
+    A(64, "sky", "#e87a6a", "#ffffff", "VALET", "WE PARK YOUR BIKE", C.scooter, s=1.7, accent="#6a3a7a")
+    A(65, "mini", "#e0f0d0", "#1c4a2a", "GREEN 6", "SIX GREENS. NO JOY.", lambda t, x, y, s: C.bottle(t, x, y, s, c="#5aa83a"), s=1.5)
+    A(66, "type", "#8a2a24", "#ffe8c0", "ALL ROADS/LEAD HERE", "MOST ARE DUG UP", None, accent="#ffc86a")
+    A(67, "left", "#d8a04a", "#3a1c1c", "2 WHEELS", "PARKED SINCE 1987", lambda t, x, y, s: C.scooter(t, x, y, s, c="#c8301c"), s=1.8, accent="#fff0c8")
 
 
 def tile(t, x, y, s):

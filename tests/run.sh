@@ -44,6 +44,7 @@ levels 1 lisbon
 levels 1 pittsburgh
 levels 1 kigali
 levels 1 seoul
+levels 1 hongkong
 jam
 traffic 1 normal jakarta
 traffic 1 normal cdmx
@@ -105,6 +106,7 @@ demo 1 lisbon
 demo 1 pittsburgh
 demo 1 kigali
 demo 1 seoul
+demo 1 hongkong
 finish 1 austin
 finish 1 tucson
 finish 1 sf
@@ -125,6 +127,7 @@ finish 1 lisbon
 finish 1 pittsburgh
 finish 1 kigali
 finish 1 seoul
+finish 1 hongkong
 clip gus
 clip vik
 clip sol
@@ -152,6 +155,7 @@ streets 1 normal quick lisbon
 streets 1 normal quick pittsburgh
 streets 1 normal quick kigali
 streets 1 normal quick seoul
+streets 1 normal quick hongkong
 race 1 normal montreal
 race 2 hard seattle
 race 1 normal tokyo
@@ -169,12 +173,14 @@ race 1 normal lisbon
 race 1 normal pittsburgh
 race 1 normal kigali
 race 1 normal seoul
+race 1 normal hongkong
 race 1 easy novice tokyo
 race 1 easy novice bogota
 race 1 easy novice lisbon
 race 1 easy novice pittsburgh
 race 1 easy novice kigali
 race 1 easy novice seoul
+race 1 easy novice hongkong
 grid 1 normal austin
 grid 1 normal tucson
 grid 1 normal sf
@@ -195,6 +201,7 @@ grid 1 normal lisbon
 grid 1 normal pittsburgh
 grid 1 normal kigali
 grid 1 normal seoul
+grid 1 normal hongkong
 crowd 1 montreal
 crowd 1 seattle
 crowd 1 tokyo
@@ -212,20 +219,22 @@ crowd 1 lisbon
 crowd 1 pittsburgh
 crowd 1 kigali
 crowd 1 seoul
+crowd 1 hongkong
 blend
 rivals
 looks
 grounded
 states
 pictures
-pieces austin sf kigali seoul
+pieces austin sf kigali seoul hongkong
 welded
 tubes
 stocked austin tucson sf montreal seattle tokyo barcelona london milan bogota
-stocked melbourne jakarta cdmx paris nyc warsaw lisbon pittsburgh kigali seoul
+stocked melbourne jakarta cdmx paris nyc warsaw lisbon pittsburgh kigali seoul hongkong
 folk
 gliders pittsburgh seattle lisbon
 gliders paris barcelona nyc
+gliders hongkong
 seam
 hops
 signs
@@ -234,6 +243,7 @@ edges sf bogota montreal seattle
 edges melbourne jakarta paris tokyo
 edges tucson nyc warsaw cdmx
 edges lisbon pittsburgh kigali seoul
+edges hongkong
 slipstream
 tuck
 gears

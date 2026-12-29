@@ -2091,7 +2091,7 @@ func levels() -> void:                                     # all of them, or the
 			high = maxf(high, y)
 			was = y
 		check(step < 0.5, "%s: road from %d to %d m up, no steps in it" % [n, int(low), int(high)])
-		check(steep < {"tucson": 0.10, "sf": 0.27, "montreal": 0.14, "seattle": 0.26, "bogota": 0.21, "lisbon": 0.25, "pittsburgh": 0.30, "kigali": 0.11, "seoul": 0.11}.get(CityMap.LEVELS[i], 0.01), "%s: steepest grade %.1f%%" % [n, steep * 100.0])
+		check(steep < {"tucson": 0.10, "sf": 0.27, "montreal": 0.14, "seattle": 0.26, "bogota": 0.21, "lisbon": 0.25, "pittsburgh": 0.30, "kigali": 0.11, "seoul": 0.11, "hongkong": 0.17}.get(CityMap.LEVELS[i], 0.01), "%s: steepest grade %.1f%%" % [n, steep * 100.0])
 		var land := "FLAT" if steep < 0.04 else ("ROLLING" if steep < 0.115 else "HILLY")
 		check(land == CityMap.terrain(i), "%s: %s, and the city screen says so" % [n, land])
 		var ghosts := _ghosts(c)
@@ -2843,7 +2843,7 @@ func blend() -> void:
 
 ## The field: whose bodies they have, and in what colors.
 func rivals() -> void:
-	var women := [1, 4, 5, 7, 13, 16, 18, 19]                                 # by their voices
+	var women := [1, 4, 5, 7, 13, 16, 18, 19, 20, 21]                                 # by their voices
 	var bodies := {}
 	var tones := {}
 	for k in Rival.ROSTER.size():
@@ -2935,7 +2935,7 @@ func looks() -> void:
 			if u.TOP == o.TOP or (u.WHO == o.WHO and absf(light(u.SKIN) - light(o.SKIN)) < 2.5): twins.append([Rival.ROSTER[j][0], Rival.ROSTER[k][0]])
 	check(paled.is_empty(), "no face is painted lighter than its owner %s" % [paled])
 	check(twins.is_empty(), "no two in the same top, or with the same body and the same skin %s" % [twins])
-	check(bands.size() == 4 and bands.values().all(func(a: Array) -> bool: return a.size() >= 3 and a.size() <= 6), "skin tones from deep to light, none of them rare: %s" % [bands])
+	check(bands.size() == 4 and bands.values().all(func(a: Array) -> bool: return a.size() >= 3 and a.size() <= 7), "skin tones from deep to light, none of them rare: %s" % [bands])
 	var least := {"tones": 9, "bodies": 9, "women": 9, "darker half": 9}
 	for city in CityMap.LEVELS:
 		for go in 200:
@@ -3013,7 +3013,7 @@ func signs() -> void:
 
 ## Put anywhere, by a reset or anything else, a bike is on the road and not under or over it.
 func grounded() -> void:
-	for city in ["sf", "bogota", "montreal", "tucson", "seattle", "lisbon", "pittsburgh", "kigali", "seoul"]:
+	for city in ["sf", "bogota", "montreal", "tucson", "seattle", "lisbon", "pittsburgh", "kigali", "seoul", "hongkong"]:
 		if r: r.free()
 		Game.level = CityMap.LEVELS.find(city)
 		boot()

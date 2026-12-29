@@ -8,7 +8,7 @@ const REMARKS := {
 	"austin": "WATCH FOR BATS. AND SCOOTERS.", "tucson": "DRINK SOMETHING. ANYTHING.", "sf": "IT'S UPHILL. BOTH WAYS.", "montreal": "THE POTHOLES HAVE SENIORITY.", "seattle": "IT'S ONLY RAIN.",
 	"tokyo": "KEEP LEFT. KEEP UP.", "barcelona": "THE CHURCH ISN'T DONE. NEITHER ARE YOU.", "london": "LEFT. THE OTHER LEFT.", "milan": "TRAM TRACKS EAT SKINNY TIRES.", "bogota": "BREATHE LATER.",
 	"melbourne": "PACK FOR ALL FOUR SEASONS.", "jakarta": "THERE'S A GAP. THERE'S ALWAYS A GAP.", "cdmx": "THIN AIR. THICK TRAFFIC.", "paris": "COBBLES. SORRY ABOUT YOUR HANDS.", "nyc": "NOBODY IS GOING TO MOVE.",
-	"warsaw": "WIDE ROADS. WIDER TRAMS.", "lisbon": "UP IS PRETTY. DOWN IS FAST.", "pittsburgh": "BRING LOW GEARS.", "kigali": "SAVE SOMETHING FOR THE COBBLES.", "seoul": "THE RIVER IS THE EASY PART."}
+	"warsaw": "WIDE ROADS. WIDER TRAMS.", "lisbon": "UP IS PRETTY. DOWN IS FAST.", "pittsburgh": "BRING LOW GEARS.", "kigali": "SAVE SOMETHING FOR THE COBBLES.", "seoul": "THE RIVER IS THE EASY PART.", "hongkong": "THE ESCALATOR IS NOT FOR YOU."}
 
 var t := 0.0
 var level: int

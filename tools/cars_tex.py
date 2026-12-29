@@ -32,6 +32,9 @@ COACHES = [
     ("_pit", "bus", "#e8e4d8", "#f0b81c", None, None, "#17171c", "61C * YINZ LATE", "61C"),
     ("_kgl", "bus", "#f4f4ee", "#2a8a5a", None, None, "#ffffff", "UP * THEN UP AGAIN", "302 UP"),
     ("_seo", "bus", "#2a62c8", "#1c4aa0", "#2456b4", None, "#ffffff", "402 * STAND UP", "402"),
+    ("_vap", "bus", "#e8e4d0", "#1c6a4a", "#2a7a5a", None, "#ffffff", "802 * SIN APURO", "802 AV"),
+    ("_lax", "bus", "#e86a2a", "#e86a2a", None, "#f4ece0", "#ffffff", "LOCAL 720 * SOON", "720 SM"),
+    ("_rom", "tram", "#3a7a4a", "#3a7a4a", None, "#e8e0c8", "#f4ece0", "8 * PIANO PIANO", "8 TRAM"),
 ]
 
 
@@ -518,27 +521,27 @@ def front(suffix, style, body, stripe, low, line, ink, words):
     out(t, "bus_front" + suffix)
 
 
-def london():
+def double(suffix, body, wheels, words, sign, panel, ink, line):
     """Two floors."""
-    t = new(512, 192, "#c21c20", "bus_side_ldn")
+    t = new(512, 192, body, "bus_side" + suffix)
     t.noise(3)
     mul(t, 1 + 0.06 * cloud(t.r, 192, 512, 12))
     for y in (16, 102):
         for i in range(8):
             window(t, 4 + i * 64, y, 56, 42, t.r.random() < 0.45)
-    t.rect(96, 64, 320, 34, "#f0e8d0")
-    say(t, "GIN O'CLOCK", 256, 68, "#1c3a6a", 4)
+    t.rect(96, 64, 320, 34, panel)
+    say(t, words, 256, 68, ink, 4)
     for y in (8, 62, 150):
         groove(t, 0, y, 512, 2)
-    t.rect(0, 152, 512, 4, "#e8dcc0")
+    t.rect(0, 152, 512, 4, line)
     skirt(t, 0, 158, 512, 34)
-    for cx in (106, 416):
+    for cx in wheels:
         arch(t, cx, 192, 28, 150, 192)
     for _ in range(30):
         run(t, int(t.r.integers(0, 512)), int(t.r.choice([10, 62, 152])), int(t.r.integers(12, 40)), t.r.uniform(0.1, 0.3))
     dust(t, 0, 0, 512, 192, 44, 0.6)
-    out(t, "bus_side_ldn")
-    t = new(128, 192, "#c21c20", "bus_front_ldn")
+    out(t, "bus_side" + suffix)
+    t = new(128, 192, body, "bus_front" + suffix)
     t.noise(3)
     mul(t, 1 + 0.06 * cloud(t.r, 192, 128, 10))
     for y, h in ((16, 44), (88, 50)):
@@ -548,7 +551,7 @@ def london():
             sheen(t, x, y, 52, h)
     somebody(t, 92, 138, 40, "#080c12")
     t.rect(12, 63, 104, 20, "#101010")
-    say(t, "38 AGAIN", 64, 66, "#ffd020", 2, GLOW)
+    say(t, sign, 64, 66, "#ffd020", 2, GLOW)
     for y in range(152, 168, 4):
         t.rect(40, y, 48, 2, "#1c1c20")
     for x in (16, 112):
@@ -558,7 +561,7 @@ def london():
         t.rect(x, 174, 3, 5, "#2a2a30")
     t.rect(0, 186, 128, 6, "#24242a")
     dust(t, 0, 0, 128, 192, 36, 0.5)
-    out(t, "bus_front_ldn")
+    out(t, "bus_front" + suffix)
 
 
 def build():
@@ -567,7 +570,8 @@ def build():
     for suffix, style, body, stripe, low, line, ink, words, sign in COACHES:
         side(suffix, style, body, stripe, low, line, ink, words)
         front(suffix, style, body, stripe, low, line, ink, sign)
-    london()
+    double("_ldn", "#c21c20", (106, 416), "GIN O'CLOCK", "38 AGAIN", "#f0e8d0", "#1c3a6a", "#e8dcc0")
+    double("_hkg", "#1c6a48", (), "MIND THE TEA", "NORTH PT", "#f0b83a", "#1c1c24", "#f0ece0")
 
 
 if __name__ == "__main__":

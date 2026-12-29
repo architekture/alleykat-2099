@@ -5,7 +5,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 from texlib import Tex, text_mask, glyph
 from walls_tex import shop, weather, win
-import bags_tex, bike_tex, cities_tex, cities2_tex, cities3_tex, tops_tex, bottoms_tex, hats_tex, shoes_tex, people_tex, pads_tex, street_art_tex, cars_tex, walls_tex, crowd_tex, nature_tex
+import bags_tex, bike_tex, cities_tex, cities2_tex, cities3_tex, cities4_tex, tops_tex, bottoms_tex, hats_tex, shoes_tex, people_tex, pads_tex, street_art_tex, cars_tex, walls_tex, crowd_tex, nature_tex
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets")
 GLOW = 40
@@ -467,7 +467,7 @@ def garage():
     t = Tex(32, 32, "#2a66b8", seed=166).noise(5).shade_v(1.15, .85).scratches(5, ["#7aa8e0", "#1a3a6a"], 5); out(t, "standblue")
 
 PARTS = (fonts, rider, bike, ground, facades, signs, props, tucson, sanfran, fits, garage, crowd_tex.build, bags_tex.build, tops_tex.build, bottoms_tex.build, hats_tex.build, shoes_tex.build, people_tex.build,
-         cities_tex.build, cities2_tex.build, cities3_tex.build, walls_tex.build, nature_tex.build, street_art_tex.build, cars_tex.build)      # no two of them write the same file
+         cities_tex.build, cities2_tex.build, cities3_tex.build, cities4_tex.build, walls_tex.build, nature_tex.build, street_art_tex.build, cars_tex.build)      # no two of them write the same file
 if __name__ == "__main__":
     with multiprocessing.get_context("fork").Pool(4) as pool:
         for job in [pool.apply_async(fn) for fn in PARTS]: job.get()

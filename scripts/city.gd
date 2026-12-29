@@ -24,7 +24,7 @@ var lawn_ := "grass"
 var lamp_ns: ShaderMaterial
 var lamp_ew: ShaderMaterial
 
-const HANGING := ["Blade", "Estendal"]      # things on a front that leave the ground floor free
+const HANGING := ["Blade", "Estendal", "HKNeon", "Scaffold"]      # things on a front that leave the ground floor free
 const TILE := {"f_glass": Vector2(16, 16), "f_glass2": Vector2(16, 16), "f_office": Vector2(14, 14), "f_brick": Vector2(12, 8)}
 
 
