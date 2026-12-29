@@ -413,6 +413,27 @@ func shop() -> void:                                        # somebody a few rac
 	await snap("shop_whole_fit")
 	Save.erase(1)
 
+## Every frame, straight from the side.
+func bikes() -> void:
+	var w := Node3D.new()
+	add_child(w)
+	w.add_child(Psx.environment())
+	w.add_child(Psx.sun())
+	var cam := Camera3D.new()
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.size = 5.6
+	w.add_child(cam)
+	cam.position = Vector3(20, 0.45, 0)
+	cam.look_at(Vector3(0, 0.45, 0))
+	for i in Game.PARTS.FRAME.size():
+		var b := BikeVisual.new()
+		w.add_child(b)
+		b.setup({"FRAME": i, "BARS": 0, "RIMS": 0, "CRANKS": 0, "TIRES": 0})
+		b.pose(0, 0)
+		b.position = Vector3(0, 2.0 - (i / 5) * 1.33, (i % 5 - 2) * -1.85)
+	await frames(8)
+	await snap("bikes")
+
 func station() -> void:                                     # the repair stand, row by row
 	var m := _menu(1)
 	for i in 5:

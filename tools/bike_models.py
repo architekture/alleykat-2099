@@ -1,12 +1,13 @@
 """Every bike part the garage has. Called from bike() in build_models.py; the paint is in bike_tex.py.
 A part is named <What>_<key>, with the key it has in Game.PARTS. All frames share their axles, cranks, saddle and steering axis, so everybody fits on every one."""
-from math import sin, cos, pi, tau, radians, asin, hypot, atan2
+from math import sin, cos, tan, pi, tau, radians, asin, hypot, atan2
 from mathutils import Vector
 from meshlib import Mesh
 
 AX_R, AX_F, BB = (0, -.485, .34), (0, .505, .34), (0, -.075, .295)
 SEAT, HT, HB, STEER = (0, -.235, .80), (0, .345, .845), (0, .388, .69), (0, .36, .78)
 CHAIN_X, COG = .046, .032
+TYRE = .3395                                                                      # how far out the tread is
 CHROME = "shine#c4ccd8"
 DOWN, REST = (1, 0, .5, 1), (.5, 0, 0, 1)                                         # where on its sheet a tube finds its paint
 ALL = (1, 0, 0, 1)                                                                # the small ones have one paint for every tube
@@ -16,6 +17,11 @@ ALL = (1, 0, 0, 1)                                                              
 def bow(a, b, c, n=6):
     """From a to c, pulled toward b on the way."""
     a, b, c = Vector(a), Vector(b), Vector(c); return [a.lerp(b, k / n).lerp(b.lerp(c, k / n), k / n) for k in range(n + 1)]
+
+def down(r, gap=.0125, foot=(-.082, .303)):
+    """Both ends of a straight down tube this thick: from the bottom bracket past the front tire, with this much daylight, to the head tube."""
+    y, z = AX_F[1] - foot[0], AX_F[2] - foot[1]; slope = tan(atan2(z, y) + asin((TYRE + gap + r) / hypot(y, z))); lean = (HT[1] - HB[1]) / (HT[2] - HB[2])
+    top = (foot[1] + slope * (HB[1] - lean * HB[2] - foot[0])) / (1 - slope * lean); return Vector((0, *foot)), Vector((0, HB[1] + lean * (top - HB[2]), top))
 
 def bent(m, pts, r, tex, uv, r1=None, n=6, flat=1.0):
     """A tube through these points, mitered where it bends, with one stretch of paint from end to end."""
@@ -58,7 +64,7 @@ def fork(name, tex, r, uv=ALL, flat=1.0, tips=None, extra=None):
 def straight(key, r, flat=1.0, top=SEAT, uv=ALL, rest=ALL, saddle="2a2a2e", extra=None, tips=None, chrome=False, tex=None, back=stays):
     """Two triangles, as frames have been since 1890."""
     tex = tex or "frame_" + key; m = Mesh()
-    m.tube(top, HT, r, tex, uv=rest, flat=flat); m.tube(BB, HB, r * 1.25, tex, uv=uv, flat=flat); m.tube(BB, top, r * 1.05, tex, uv=rest, flat=flat); m.tube(HB, HT, .021, tex, n=8, uv=rest)
+    m.tube(top, HT, r, tex, uv=rest, flat=flat); m.tube(*down(r * 1.25), r * 1.25, tex, uv=uv, flat=flat); m.tube(BB, top, r * 1.05, tex, uv=rest, flat=flat); m.tube(HB, HT, .021, tex, n=8, uv=rest)
     back(m, top, r, tex, rest, chrome); finish(m, top, saddle)
     if extra: extra(m, tex)
     m.build("Frame_" + key); fork(key, tex, r, rest, flat, tips)
@@ -101,7 +107,7 @@ def blade(m, st, tex, box, nose=0, ends=(True, True)):
 
 def frames():
     def taped(m, tex):
-        r = .0165; m.tube((0, .02, .825), (0, .10, .835), r * 1.35, "noise#26262a"); m.tube((0, .14, .47), (0, .19, .52), r * 1.55, "noise#c8c8c0"); m.tube((0, -.17, .59), (0, -.18, .64), r * 1.4, "noise#e8641c")
+        r = .0165; a, b = down(r * 1.25); m.tube((0, .02, .825), (0, .10, .835), r * 1.35, "noise#26262a"); m.tube(a.lerp(b, .38), a.lerp(b, .48), r * 1.42, "noise#c8c8c0"); m.tube((0, -.17, .59), (0, -.18, .64), r * 1.4, "noise#e8641c")
     def gusset(m, tex): m.quad((0, -.19, .60), (0, -.11, .40), (0, -.02, .36), (0, -.10, .52), tex, double=True)
     def locked(m, tex): m.tube((0, -.13, .44), (0, -.145, .485), .024, "noise#1c1c20"); m.tube((0, .06, .826), (0, .13, .832), .021, "noise#d8c020")      # a frame lock's leftover bracket, tape
     P = (0, -.237, .81)
@@ -110,10 +116,10 @@ def frames():
     straight("lopro", .026, .55, (0, -.222, .76), extra=gusset)
 
     def lugs(m, tex, metal=CHROME):                                               # a sleeve on every joint, drawn out to a point
-        r = .0155
-        for a, b, k in ((HT, P, 1), (HB, BB, 1.25), (P, HT, 1), (BB, HB, 1.25), (P, BB, 1.05), (BB, P, 1.05)):
+        r = .0155; foot, join = down(r * 1.25)
+        for a, b, k in ((HT, P, 1), (join, foot, 1.25), (P, HT, 1), (foot, join, 1.25), (P, BB, 1.05), (BB, P, 1.05)):
             a, b = Vector(a), Vector(b); d = (b - a).normalized(); m.tube(a, a + d * .052, r * k * 1.30, metal, r * k * 1.16, 8); m.tube(a + d * .052, a + d * .088, r * k * 1.16, metal, r * k * .98, 8)
-        for a, b in ((HB, HT), (HT, HB)): a, b = Vector(a), Vector(b); m.tube(a, a.lerp(b, .24), .0245, metal, .0235, 8)
+        for a, b, k in ((HB, HT, .42), (HT, HB, .24)): a, b = Vector(a), Vector(b); m.tube(a, a.lerp(b, k), .0245, metal, .0235, 8)
     straight("keirin_lugs", .0155, top=P, uv=DOWN, rest=REST, saddle="8a4a26", extra=lugs, tips=CHROME, chrome=True)
 
     candy = "satin#18b0b0"
@@ -134,19 +140,19 @@ def frames():
     straight("beater_milk", .0170, uv=DOWN, rest=REST, saddle="f0dcb0", extra=crate)
 
     key = "keirin_bend"; tex = "frame_" + key; m = Mesh(); top = (0, -.237, .80)  # the seat tube makes room for the wheel
-    m.tube(top, HT, .0165, tex, uv=REST); m.tube(BB, HB, .024, tex, uv=DOWN, n=8); bent(m, bow(BB, (0, -.015, .60), top, 8), .0175, tex, REST, n=8); m.tube(HB, HT, .022, tex, n=8, uv=REST)
+    m.tube(top, HT, .0165, tex, uv=REST); m.tube(*down(.024), .024, tex, uv=DOWN, n=8); bent(m, bow(BB, (0, -.015, .60), top, 8), .0175, tex, REST, n=8); m.tube(HB, HT, .022, tex, n=8, uv=REST)
     for s in (-1, 1):
         m.tube((s * .022, BB[1] - .03, BB[2]), (s * .058, AX_R[1], AX_R[2]), .0105, tex, .008, 5, REST); bent(m, bow((s * .015, -.225, .785), (s * .060, -.40, .66), (s * .058, AX_R[1], AX_R[2]), 5), .009, tex, REST, .007, 5)
     finish(m, top, "f0eef4"); m.build("Frame_" + key); fork(key, tex, .0165, REST)
 
     key = "beater_mixte"; tex = "frame_" + key; m = Mesh()                        # no top tube: a thin one on either side, all the way to the axle
-    m.tube(BB, HB, .0185, tex, uv=DOWN); m.tube(BB, SEAT, .0165, tex, uv=REST); m.tube(HB, HT, .021, tex, n=8, uv=REST); stays(m, SEAT, .0165, tex, REST)
+    m.tube(*down(.0185, .030), .0185, tex, uv=DOWN); m.tube(BB, SEAT, .0165, tex, uv=REST); m.tube(HB, HT, .021, tex, n=8, uv=REST); stays(m, SEAT, .0165, tex, REST)
     for s in (-1, 1): m.tube((s * .020, .350, .815), (s * .058, AX_R[1], AX_R[2]), .0085, tex, .0075, 5, REST)
     fender(m, AX_R, 40, 188, "noise#f0e8d0"); finish(m, SEAT, "8a4a26"); m.build("Frame_" + key)
     fork(key, tex, .0165, REST, extra=lambda f: fender(f, AX_F, 72, 206, "noise#f0e8d0"))
 
     key = "beater_klunk"; tex = "frame_" + key; m = Mesh(); top = (0, -.228, .775)       # a paper boy's bike: everything is bent, with a tank to hold nothing
-    bent(m, bow(top, (0, .08, .915), (0, .347, .838)), .0175, tex, REST, n=8); bent(m, bow(BB, (0, .24, .36), HB), .0205, tex, DOWN, n=8); m.tube(BB, top, .0175, tex, uv=REST); m.tube(HB, HT, .024, tex, n=8, uv=REST)
+    bent(m, bow(top, (0, .08, .915), (0, .347, .838)), .0175, tex, REST, n=8); bent(m, bow(down(0)[0], (0, .210, .632), (0, .381, .714), 8), .0205, tex, DOWN, n=8); m.tube(BB, top, .0175, tex, uv=REST); m.tube(HB, HT, .024, tex, n=8, uv=REST)
     for s in (-1, 1):
         bent(m, bow((s * .012, .372, .745), (s * .030, .10, .725), (s * .026, -.17, .625)), .0095, tex, REST); bent(m, bow((s * .026, -.17, .625), (s * .042, -.37, .55), (s * .058, AX_R[1], AX_R[2])), .0095, tex, REST, .008)
         q = [(s * .019, -.10, .690), (s * .019, .30, .762), (s * .019, .30, .838), (s * .019, -.07, .826)]; m.quad(*(q if s > 0 else [q[1], q[0], q[3], q[2]]), "frame_tank")
@@ -154,8 +160,8 @@ def frames():
 
     for key in ("lopro_wind", "lopro_lime"):                                      # wings for tubes: deep and thin, the back wheel tucked into one, the stays joining low
         tex = "frame_" + key; m = Mesh(); top = (0, -.226, .800)
-        m.tube((0, -.055, .315), (0, .372, .718), .047, tex, .041, 10, DOWN, flat=.36); m.tube((0, -.215, .796), (0, .345, .822), .025, tex, .029, 8, REST, flat=.55); m.tube(BB, top, .044, tex, .032, 8, REST, caps=True, flat=.36)
-        m.tube((0, .392, .672), (0, .366, .770), .040, tex, .032, 8, REST, flat=.62); m.tube((0, .366, .770), (0, .340, .862), .032, tex, .038, 8, REST, caps=True, flat=.66)
+        m.tube(*down(.046, foot=(-.085, .335)), .047, tex, .041, 10, DOWN, flat=.36); m.tube((0, -.215, .796), (0, .345, .822), .025, tex, .029, 8, REST, flat=.55); m.tube(BB, top, .044, tex, .032, 8, REST, caps=True, flat=.36)
+        m.tube((0, .391, .675), (0, .366, .770), .039, tex, .032, 8, REST, flat=.62); m.tube((0, .366, .770), (0, .340, .862), .032, tex, .038, 8, REST, caps=True, flat=.66)
         for s in (-1, 1):
             m.tube((s * .020, BB[1] - .02, BB[2] + .004), (s * .058, AX_R[1], AX_R[2]), .027, tex, .015, 6, REST, flat=.42); m.tube((s * .011, -.150, .592), (s * .032, -.245, .520), .017, tex, .016, 6, REST, flat=.45); m.tube((s * .032, -.245, .520), (s * .058, AX_R[1], AX_R[2]), .016, tex, .012, 6, REST, flat=.45)
         finish(m, top, "141418", True); m.build("Frame_" + key)
@@ -194,7 +200,8 @@ def frames():
 
     key = "lopro_mono"; tex = "frame_" + key; m = Mesh()                          # one slab, half a fork
     hug = [(AX_R[1] + .362 * cos(radians(a)), AX_R[2] + .362 * sin(radians(a))) for a in (-10, 5, 20, 35, 48, 58)]
-    out = [(-.125, .250), (-.03, .238), (.09, .315), (.24, .47), (.37, .625), (.408, .672), (.372, .866), (.312, .866), (.262, .790), (.16, .655), (.05, .565), (-.05, .570), (-.115, .660), (-.190, .812), (-.262, .812), (-.335, .690)] + hug[::-1]
+    front = [(AX_F[1] + .366 * cos(radians(a)), AX_F[2] + .366 * sin(radians(a))) for a in (184, 170, 156, 142, 128, 113)]
+    out = [(-.125, .250), (-.05, .238), (.05, .262)] + front + [(.392, .692), (.372, .866), (.312, .866), (.262, .790), (.16, .655), (.05, .565), (-.05, .570), (-.115, .660), (-.190, .812), (-.262, .812), (-.335, .690)] + hug[::-1]
     plate(m, out, .021, .013, tex, (-.52, .22, .42, .90)); m.tube((0, .394, .676), HT, .027, "noise#14141a", n=8)
     for s in (-1, 1): m.tube((s * .020, BB[1] - .01, BB[2] + .010), (s * .058, AX_R[1], AX_R[2]), .036, "noise#14141a", .018, 6, flat=.36)
     finish(m, (0, -.226, .795), "ff2f7a", True); m.build("Frame_" + key)
@@ -220,7 +227,7 @@ def bars():
 
 # ------------------------------------------------------------ wheels. "Wheel_<key>_rear" where the back one is another; origin on the axle
 def tyre(m):
-    m.wheel_ring([(.0135, .331), (.007, .3395), (-.007, .3395), (-.0135, .331)], "tread#202022", 20)
+    m.wheel_ring([(.0135, .331), (.007, TYRE), (-.007, TYRE), (-.0135, .331)], "tread#202022", 20)
     m.wheel_ring([(.0105, .322), (.0135, .331)], "sidewall#202022", 20); m.wheel_ring([(-.0135, .331), (-.0105, .322)], "sidewall#202022", 20)
     m.tube((-.042, 0, 0), (.042, 0, 0), .016, "metal", n=8, caps=True)
 

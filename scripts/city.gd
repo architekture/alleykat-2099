@@ -961,7 +961,7 @@ func _route_markers() -> void:
 	_gantry(end, f, 8.0, "banner_finish", ["checker"])
 	for k in 4:
 		var a := end + r * (k * 4.0 - 8.0) + Vector3.UP * 0.05
-		quad(a - f * 1.5, a + r * 4.0 - f * 1.5, a + r * 4.0 + f * 1.5, a + f * 1.5, "checker", Rect2(k * 0.25, 0, 0.25, 1))
+		quad(a - f * 1.5, a + r * 4.0 - f * 1.5, a + r * 4.0 + f * 1.5, a + f * 1.5, "checker_road", Rect2(k * 0.25, 0, 0.25, 1))
 
 
 # ---------------------------------------------------------------- off-grid mountain road

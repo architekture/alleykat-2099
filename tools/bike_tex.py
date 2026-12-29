@@ -156,7 +156,7 @@ def mono():
     W, P, K = "#f2f2f0", "#ff2f7a", "#14141a"; half = Tex(256, 160, W, seed=508).noise(3)
     for k, c in enumerate((K, "#ffc81e", P, "#18b8e8")): [half.rect(x, 146 - k * 11 - .30 * x - 16 * np.sin(x / 256 * np.pi), 1, 7, c) for x in range(256)]
     t = Tex(256, 320, W); t.a[:160], t.a[160:] = half.a, half.a[:, ::-1]
-    t.text("NEIN", 146, 94, K, 2).text("NEIN", 256 - 146 - 46, 160 + 94, K, 2); out(t, "frame_lopro_mono")
+    t.text("NEIN", 132, 94, K, 2).text("NEIN", 256 - 132 - 46, 160 + 94, K, 2); out(t, "frame_lopro_mono")
 
 
 # ---------------------------------------------------------------- wheels

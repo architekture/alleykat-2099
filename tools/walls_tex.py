@@ -754,6 +754,33 @@ def grimemap():
     out(t, "grimemap", False)
 
 
+# ---------------------------------------------------------------- the finish
+def finish_line():
+    """Checks painted across 16 m of street, 3 m deep, a long time ago: rubbed away where wheels go, cracked, skidded on. Nothing is left where the street shows."""
+    t = new(512, 96, "#d6d1c2", "checker_road")
+    y, x = np.mgrid[0:96, 0:512]
+    black = (x // 32 + y // 24) % 2 == 1
+    put(t, black, "#1b1a1f")
+    mul(t, 1 + 0.10 * cloud(t.r, 96, 512, 14))
+    t.noise(9)
+    tracks = sum(np.exp(-(((x - at) / 17.0) ** 2)) for at in (74, 150, 206, 306, 362, 438))
+    grime = (0.45 * tracks + 0.35 * cloud(t.r, 96, 512, 9)).clip(0, 0.7)
+    t.a[..., :3] = t.a[..., :3] * (1 - grime[..., None]) + rgb("#5a544c") * grime[..., None]
+    for _ in range(5):  # somebody stopped, eventually
+        at, lean, w = t.r.uniform(20, 490), t.r.uniform(-0.5, 0.5), t.r.uniform(2.5, 5)
+        put(t, np.abs(x - at - lean * y - 5 * np.sin(y / 30 + at)) < w, "#141318", 0.62)
+    rub = 0.62 * cloud(t.r, 96, 512, 5) + 0.45 * cloud(t.r, 96, 512, 1.6) + 0.42 * tracks + 0.25 * (np.minimum(y, 95 - y) < 5)
+    gone = rub > 0.80
+    for _ in range(9):
+        cx, cy = t.r.uniform(0, 512), 0.0
+        while cy < 96:
+            gone |= ellipse(t, cx, cy, 1.5, 2.0)
+            cx += t.r.uniform(-2.6, 2.6)
+            cy += 1.6
+    t.a[gone, 3] = 0
+    out(t, "checker_road")
+
+
 # ---------------------------------------------------------------- cities
 def ground():
     blank("f_concrete", "#8c8880", "concrete")
@@ -1138,7 +1165,7 @@ def paris():
 
 
 def build():
-    for fn in (grimemap, ground, nyc, paris):
+    for fn in (grimemap, finish_line, ground, nyc, paris):
         fn()
 
 

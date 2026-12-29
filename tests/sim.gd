@@ -3374,6 +3374,28 @@ func pieces() -> void:
 		check(made[0] == made[1], "%s: the same city either way: %d pieces, %d corners" % [n, made[0][0], made[0][1]])
 
 
+## No frame runs into the front tyre.
+func tubes() -> void:
+	const TYRE := 0.3395
+	for i in Game.PARTS.FRAME.size():
+		var b := BikeVisual.new()
+		add_child(b)
+		b.setup({"FRAME": i, "BARS": 0, "RIMS": 0, "CRANKS": 0, "TIRES": 0})
+		b.pose(0, 0)
+		var axle := b.wheel_f.global_position
+		var least := INF
+		for mi: MeshInstance3D in [b.frame] + b.frame.find_children("*", "MeshInstance3D", true, false):
+			if mi == b.fork or b.fork.is_ancestor_of(mi) or b.steer_node.is_ancestor_of(mi): continue
+			var f := mi.mesh.get_faces()
+			for k in range(0, f.size(), 3):
+				for u in 13:
+					for v in 13 - u:
+						var p := mi.global_transform * (f[k] + (f[k + 1] - f[k]) * u / 12.0 + (f[k + 2] - f[k]) * v / 12.0) - axle
+						if absf(p.x) < 0.0135: least = minf(least, Vector2(p.y, p.z).length())
+		check(least - TYRE > 0.010 and least < 1.0, "%s: %.1f cm between the frame and the front tyre" % [Game.PARTS.FRAME[i][0], (least - TYRE) * 100.0])
+		b.free()
+
+
 ## Everybody who might turn up, in one piece each: nothing gets lost on the way, every corner hangs on its own bone, and the pictures fit on one pile.
 func welded() -> void:
 	var pieces := func(root: Node) -> Array: return root.find_children("*", "MeshInstance3D", true, false)
