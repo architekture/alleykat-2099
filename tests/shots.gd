@@ -956,6 +956,29 @@ func replay() -> void:
 	await _wait(5)
 	await snap("replay_%s_after" % Game.args[2])
 
+## Full lock at top speed on the fastest bike, until it goes.
+func slideout() -> void:
+	post()
+	for k in {"FRAME": 2, "RIMS": 2, "BARS": 2, "CRANKS": 2}: Game.loadout[k] = 2
+	Game.level = CityMap.LEVELS.find("austin")
+	CityMap.load_level(Game.level)
+	var r := await _stage(3, Vector2(-134, -1000))
+	r.player.ai = null
+	r.player.pos.x = -126.0
+	r.crowd.resize(0)
+	r.traffic.target = 0
+	for c in r.traffic.cars: c.queue_free()
+	r.traffic.cars.clear()
+	r.city.map._hash.clear()
+	r.player.invuln = 0.0
+	r.player.vel = r.player.forward() * r.player.top
+	Input.action_press("throttle")
+	Input.action_press("left")
+	for i in 14:
+		await get_tree().create_timer(0.17).timeout
+		await snap("slideout_%02d" % i)
+		print("  %d: %.0f mph, balance %.0f, state %d" % [i, r.player.speed() * 2.237, r.player.steady(), r.player.state])
+
 ## The title screen, and what Esc asks on it.
 func leaving() -> void:
 	post()
