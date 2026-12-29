@@ -23,6 +23,7 @@ A PS1-style messenger race through condensed, near-future cities. Godot 4.8 + Bl
 - **Kigali** (rolling): one long roller after another through town, then the cobbled climb of Kimihurura to the glowing dome.
 - **Seoul** (rolling): out of Gangnam over the rainbow bridge, the hump of Itaewon, the palace gate, Jongno, and up the Namsan road to the tower.
 - **Hong Kong** (hilly): along the ferry piers, back down the tram road, up under the escalator to Hollywood Road, and up Old Peak Road to the lookout. Traffic keeps left.
+- **Valparaiso** (hilly, mostly downhill): from the top of the painted hills, back and forth past the lookouts and the funicular, down the cobbles of Urriola and out along the port.
 
 **Play:** open the folder in Godot and press Play, or run
 

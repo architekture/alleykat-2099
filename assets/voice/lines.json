@@ -23,7 +23,7 @@
 	"ann_kigali": {"voice": "city", "keep": true, "lines": ["KIGALI!"]},
 	"ann_seoul": {"voice": "city", "keep": true, "lines": ["SEOUL, KOREA!|Soul, Korea!"]},
 	"ann_hongkong": {"voice": "city", "lines": ["HONG KONG!"]},
-	"ann_valparaiso": {"voice": "city", "lines": ["VALPARAISO!|Val pa rah ee so!"]},
+	"ann_valparaiso": {"voice": "city", "lines": ["VALPARAISO!|Valparaiso!"]},
 	"ann_la": {"voice": "city", "lines": ["LOS ANGELES!"]},
 	"ann_rome": {"voice": "city", "lines": ["ROME!"]},
 	"ann_go": {"voice": "ann", "lines": ["GO! GO! GO! GO!", "AND THEY'RE OFF!", "LET'S RIIIIDE!|Let's ride!", "PEDAL TO THE METAL! WAIT! IT'S ALL PEDAL!"]},

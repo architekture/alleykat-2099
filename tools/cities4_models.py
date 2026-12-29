@@ -70,4 +70,61 @@ def hongkong():
     boulder("andesrock"); export("hongkong")
 
 
-CITIES = (hongkong,)
+# ---------------------------------------------------------------- Valparaiso
+def fronds(m, x, y, z, r, n=11, drop=2.2, w=.8, seed=1):
+    q = random.Random(seed)
+    for i in range(n):
+        a = tau * i / n + q.uniform(-.1, .1); c, s = cos(a), sin(a); d = q.uniform(0, 1.2); P = lambda k, h, zz: (x + c * k - s * h, y + s * k + c * h, zz)
+        m.quad(P(0, -w, z), P(0, w, z), P(r * .55, w, z + 1.7 - d), P(r * .55, -w, z + 1.7 - d), "frond", (0, 0, 1, .55), double=True); m.quad(P(r * .55, -w, z + 1.7 - d), P(r * .55, w, z + 1.7 - d), P(r, w * .5, z + .6 - drop - d), P(r, -w * .5, z + .6 - drop - d), "frond", (0, .55, 1, 1), double=True)
+
+
+def valparaiso():
+    reset(); D = N + "24262c"; W = N + "f4f0e4"; T = "tinroof"
+    m = Mesh()                                                                  # a wedge of a building with a clock at the thin end
+    pts = [(-4, -20), (4, -20), (15, 18), (-15, 18)]
+    for i in range(4):
+        (x0, y0), (x1, y1) = pts[i], pts[(i + 1) % 4]; L = ((x1 - x0) ** 2 + (y1 - y0) ** 2) ** .5; k = max(1, round(L / 8)); [m.quad((x0 + (x1 - x0) * j / k, y0 + (y1 - y0) * j / k, z0), (x0 + (x1 - x0) * (j + 1) / k, y0 + (y1 - y0) * (j + 1) / k, z0), (x0 + (x1 - x0) * (j + 1) / k, y0 + (y1 - y0) * (j + 1) / k, z0 + 8), (x0 + (x1 - x0) * j / k, y0 + (y1 - y0) * j / k, z0 + 8), "f_plan", (0, 0, 1, 1)) for j in range(k) for z0 in (-1, 7, 15)]
+    m.face([(*p, 23) for p in pts], [(0, 0), (1, 0), (3, 5), (0, 5)], "roof"); block(m, 0, -15.6, 8.6, 8.6, 23, 32, "f_plan", None, 8, 9); clocks(m, 0, -15.6, 4.4, 28.4, 2.6); dome(m, [(5, 32), (4.4, 34.6), (2.6, 37), (1.2, 38), (1.1, 41), (.1, 45)], N + "4a7a6a", 10, 4, 0, -15.6); m.build("RelojTurri")
+    m = Mesh(); Q = "f_alegre#f0e0a8"                                           # a palace that could not decide, so it has one of everything
+    block(m, 0, 0, 26, 16, -2, 10, Q, None, 8, 8); gable(m, 0, 0, 26, 16, 10, 6.5, "kawara#7a5a5a", Q, "x"); [(block(m, s * 9, -8.6, 7, 4, -2, 13, Q, None, 7, 8), gable(m, s * 9, -8.6, 7, 4, 13, 4.6, "kawara#7a5a5a", Q)) for s in (-1, 1)]; block(m, 14, 5, 7, 7, -2, 18, Q, None, 7, 8); dome(m, [(5, 18), (3.4, 21), (1, 25), (.1, 28)], "kawara#7a5a5a", 8, 4, 14, 5); m.box((0, -10.6, 3.6), (11, 4.4, .4), W); [m.tube((x, -12.4, -1), (x, -12.4, 3.5), .2, W, n=6) for x in (-5, -1.7, 1.7, 5)]; m.build("Palacio")
+    m = Mesh(); block(m, 0, 9, 13, 26, -2, 10, "f_plan#f4f0e8", None, 8, 10); gable(m, 0, 9, 13, 26, 10, 7, "tileroof", "ashlar#f0ece0"); block(m, 0, -5, 6.4, 6, -2, 19, "ashlar#f0ece0", None, 6, 8); m.quad((-1.4, -8.06, 0), (1.4, -8.06, 0), (1.4, -8.06, 4), (-1.4, -8.06, 4), N + "4a2a1c"); clocks(m, 0, -5, 3.24, 15, 1.4); dome(m, [(4.2, 19), (2.2, 25), (.05, 36)], N + "5a8a78", 8, 5, 0, -5); m.build("Iglesia")
+    m = Mesh(); A = "f_lata#f0c83a"; block(m, 0, 0, 12, 8, -18, 7, A, None, 8, 8); gable(m, 0, 0, 12, 8, 7, 3.2, T, A, "x"); m.quad((-3, 4.05, .2), (3, 4.05, .2), (3, 4.05, 3.8), (-3, 4.05, 3.8), D); sign(m, 0, -4.06, 4.2, 9, 1.2, "reina"); [m.box((s * 7, 0, -.2), (2.6, 8, .3), N + "8a5a34") for s in (-1, 1)]; [m.tube((s * 7.8, y, -18), (s * 7.8, y, -.2), .16, N + "8a5a34", n=5) for s in (-1, 1) for y in (-3.6, 3.6)]; m.build("AscensorTop")
+    m = Mesh(); block(m, 0, 0, 12, 7, -1, 5.4, "f_plan#a8d0c8", None, 8, 8); m.quad((-3, -3.56, 0), (3, -3.56, 0), (3, -3.56, 3.6), (-3, -3.56, 3.6), D); sign(m, 0, -3.62, 3.9, 9, 1.2, "reina", False); gable(m, 0, 0, 12, 7, 5.4, 2.6, T, "f_plan#a8d0c8", "x"); m.build("AscensorBase")
+    m = Mesh(); m.box((0, 0, 1.7), (2.5, 3.4, 2.7), "ascensor", (0, 0, 1, 1)); m.box((0, 0, 3.2), (2.8, 3.8, .3), N + "e8d8b8"); m.box((0, 0, .1), (2.2, 3, .5), "metal"); m.build("AscensorCar")
+    for name, c in (("PortCrane", "e8a02a"), ("PortCrane2", "2a7ac8")):         # container cranes: legs over the quay, boom over the water (+Y)
+        m = Mesh(); K = N + c; [m.box((x, y, 14), (1.5, 1.5, 30), K) for x in (-9, 9) for y in (-9, 9)]; [m.box((0, y, z), (19.5, 1.1, 1.6), K) for y in (-9, 9) for z in (13, 28)]; [m.box((x, 0, z), (1.1, 19, 1.4), K) for x in (-9, 9) for z in (13, 28)]; [m.box((x, 14, 31), (1.2, 66, 1.8), K) for x in (-2.6, 2.6)]; [m.tube((0, y, 31), (0, 5, 50), .3, K, n=4) for y in (-17, 26, 45)]; m.box((0, 5, 41), (1.4, 1.4, 20), K); [m.box((0, y, 31.4), (6, .8, .8), K) for y in range(-16, 47, 9)]; m.box((0, -14, 33.6), (6, 7, 4), W); m.box((3.8, 14, 28.6), (2.2, 3, 2.6), "carglass"); m.box((0, 5, 51.4), (1.1, 1.1, 1.1), RED); [m.tube((x, 24, 30), (x, 24, 17), .08, D, n=3) for x in (-2.4, 2.4)]; m.box((0, 24, 15.6), (6.1, 2.4, 2.6), "container#2a6ab0", (0, 0, 2, 1)); m.build(name)
+    m = Mesh(); q = random.Random(8); tint = ("c8482a", "2a6ab0", "e0a82a", "3a8a5a", "e8e4dc", "8a3a5a")
+    for x in range(4):
+        for y in range(2): [m.box((x * 6.4 - 9.6, y * 2.7 - 1.35, k * 2.6 + 1.3), (6.1, 2.45, 2.58), "container#" + q.choice(tint), (0, 0, 2, 1)) for k in range(q.choice((2, 3, 3, 4)))]
+    m.build("Containers")
+    m = Mesh(); m.loft([(-62, 6, 3.4, 0, 3), (-56, 10, 4.6, 0, 1.8), (44, 10, 4.6, 0, 1.8), (62, .8, 3.4, 0, 4)], N + "2a4a7a", 10, axis="y"); m.box((0, -4, 6.6), (18.4, 104, 1), N + "a83a2a"); block(m, 0, -50, 16, 9, 7, 24, "f_lata2#ffffff", "roof", 8, 8); m.box((0, -50, 25.4), (21, 5, 3), W, mats={"+y": "carglass", "-y": "carglass"}); m.tube((0, -57, 7), (0, -57, 27), 2, N + "d8843a", 1.7, 9, caps=True)
+    for y in range(-38, 44, 7): [m.box((x, y, 8.4 + k * 2.6), (2.45, 6.2, 2.58), "container#" + q.choice(tint), (0, 0, 2, 1)) for x in (-6.3, -3.15, 0, 3.15, 6.3) for k in range(q.choice((1, 2, 3)))]
+    m.build("CargoShip")
+    m = Mesh(); m.loft([(-4.4, 1.1, .7, 0, .5), (-2, 1.6, .9, 0, .2), (2, 1.4, .9, 0, .2), (4.6, .2, .5, 0, .9)], N + "e8b02a", 8, axis="y"); m.box((0, -.4, .9), (2.6, 6, .14), W); m.box((0, -1.4, 1.7), (1.5, 1.7, 1.5), N + "c8382a", mats={"+y": "carglass"}); m.box((0, -1.4, 2.5), (1.8, 2.1, .12), W); m.build("Lancha")
+    m = Mesh(); S = N + "5a4434"; m.box((0, 0, .2), (7, 5, 1), "curb"); q = random.Random(2)                                                                   # they were here before the port
+    for x, y, a in ((-1.8, -.8, .3), (.6, .9, 2.2), (2.1, -1.1, 4.4), (-1.2, 1.5, 5.4)):
+        k = len(m.v); m.loft([(-1.1, .12, .1, 0, .16), (-.3, .42, .36, 0, .38), (.35, .36, .42, 0, .56), (.7, .2, .28, 0, 1.1), (.95, .16, .16, 0, 1.36), (1.2, .06, .07, 0, 1.34)], S, 7, axis="y"); [m.quad((s * .3, .1, .3), (s * .3, .5, .3), (s * .9, .3, .02), (s * .9, 0, .02), S, double=True) for s in (-1, 1)]; c, s_ = cos(a), sin(a); m.v[k:] = [(p[0] * c - p[1] * s_ + x, p[0] * s_ + p[1] * c + y, p[2] + .7) for p in m.v[k:]]
+    m.build("SeaLions")
+    m = Mesh(); H = 9.6; n = 20                                                 # painted stairs to a lookout, up to +Y
+    for i in range(n): z0, z1, y0, y1 = H * i / n, H * (i + 1) / n, i * .62, (i + 1) * .62; v = (i % 8) / 8; m.quad((-4, y0, z0 - .02), (4, y0, z0 - .02), (4, y0, z1), (-4, y0, z1), "stairs", (0, 1 - v - .125, 2, 1 - v - .03)); m.quad((-4, y0, z1), (4, y0, z1), (4, y1, z1), (-4, y1, z1), "curb", (0, 0, 2, .2))
+    [m.quad((s * 4, 0 if s > 0 else n * .62, -1 if s > 0 else -1), (s * 4, n * .62 if s > 0 else 0, -1), (s * 4, n * .62 if s > 0 else 0, H if s > 0 else 0), (s * 4, 0 if s > 0 else n * .62, 0 if s > 0 else H), "curb", (0, 0, 3, 2)) for s in (-1, 1)]; [m.tube((s * 3.8, 0, 1), (s * 3.8, n * .62, H + 1), .05, "metal", n=4) for s in (-1, 1)]
+    m.box((0, n * .62 + 4, H - 5), (12, 8, 10.4), "curb", (0, 0, 2, 2)); m.box((0, n * .62 + 7.9, H + 2), (12, .3, 4), "mural_75", mats={"+y": "curb"}); [m.box((s * 5.9, n * .62 + 4, H + .8), (.1, 7.8, 1), "metal") for s in (-1, 1)]; m.build("PaintedStairs")
+    m = Mesh(); C = N + "c89a62"; m.loft([(-.52, .1, .08, 0, .1), (-.3, .17, .14, 0, .14), (.15, .16, .14, 0, .14), (.4, .1, .1, 0, .13)], C, 7, axis="y"); m.loft([(.36, .08, .09, .06, .12), (.52, .1, .09, .08, .1), (.72, .04, .045, .1, .07)], C, 7, axis="y"); [m.box((.08 + s * .08, .46, .2), (.05, .08, .07), N + "7a5230") for s in (-1, 1)]; [m.tube((.12, y, .07), (.42, y + .05, .05), .04, C, .03, 5) for y in (-.3, -.18, .18, .3)]; m.tube((0, -.5, .1), (.3, -.66, .04), .03, C, n=4); m.build("DogNap")
+    m = Mesh(); m.tube((0, 0, -.3), (0, 0, 8.4), .16, "bark#8a7a6a", .12, 6); q = random.Random(5); [m.box((0, 0, z), (1.9, .1, .1), "bark#8a7a6a") for z in (7.2, 7.8)]; m.tube((.3, 0, 6.2), (.3, 0, 7), .24, "metal", n=7, caps=True)                                                              # more cable than pole
+    for i in range(11): z = q.uniform(6.6, 7.9); x = q.uniform(-.9, .9); m.path([(x, s * k * 3.75, z - .9 * (1 - (1 - k / 2) ** 2) * q.uniform(.7, 1.3)) for s in (q.choice((-1, 1)),) for k in range(3)], .025, D, 3, False)
+    [m.tube((.2 * cos(a), .2 * sin(a), 6.7), (.45 * cos(a + 1), .45 * sin(a + 1), 5.6 + (a % 1)), .03, D, n=3) for a in range(7)]; m.build("Poste")
+    m = Mesh(); q = "bark#a89888"; [m.tube((0, 0, z), (0, 0, z + 2.05), r, q, r2, 9, (0, 0, 1, 1)) for z, r, r2 in ((-.3, .5, .56), (1.75, .56, .52), (3.8, .52, .4), (5.85, .4, .3))]; fronds(m, 0, 0, 7.8, 3.6, 12, 1.2, .55, 4); m.build("Palmera")
+    m = Mesh(); m.tube((0, 0, -.2), (.2, 0, 2.2), .12, "bark", .08, 5); [m.quad((x - w, y, z), (x + w, y + d, z), (x + w, y + d, z + h), (x - w, y, z + h), "buganvilla", double=True) for x, y, z, w, h, d in ((0, 0, .9, 1.5, 2.6, .5), (.2, .3, 1.1, 1.3, 2.4, -.9), (0, -.2, .3, 1.0, 1.8, 1.1))]; m.build("Buganvilla")
+    m = Mesh(); coach(m, 11, 2.5, 3.15, "bus_side_vap", "bus_front_vap", N + "d8d4c8", .45); tyres(m, 2.5, (-3.4, 3.4), .48); [m.tube((s * .35, .6, 3.15), (s * .5, -5.2, 5.6), .04, D, n=4) for s in (-1, 1)]; m.box((0, .7, 3.3), (1.4, 2.2, .3), N + "b8b4a8"); [m.box((s * .85, 5.54, .85), (.34, .08, .24), "headlight") for s in (-1, 1)]; [m.box((s * .9, -5.54, .9), (.24, .08, .22), "taillight") for s in (-1, 1)]; m.build("Trole")
+    m = Mesh(); P = "carpaint#1c1c22"; small_car(m, 4.3, 1.72, P, ((-2.15, .4, .92), (-1.8, .3, .98), (1.0, .3, .94), (1.95, .34, .84), (2.15, .42, .7)), (-1.6, .95, .92, 1.46), roof=N + "f0b81c"); m.box((0, -.2, 1.62), (.7, .26, .22), AMBER); m.build("Colectivo")
+    m = Mesh(); m.tube((-3, -.9, 5.7), (3, -.9, 5.7), .02, "metal", n=3); m.quad((-3, -.9, 4.2), (3, -.9, 4.2), (3, -.9, 5.74), (-3, -.9, 5.74), "washing", double=True); [m.box((s * 3, -.45, 5.7), (.06, .95, .06), "metal") for s in (-1, 1)]; m.build("Estendal")
+    m = Mesh(); m.box((0, -.7, 4.36), (7, 1.4, .16), N + "8a5a34"); [m.tube((s * 3.4, -1.3, 4.4), (s * 3.4, -1.3, 7.2), .07, W, n=4) for s in (-1, 0, 1)]; [m.box((0, -1.3, z), (7, .07, .07), W) for z in (5.0, 5.4)]; [m.quad((x - .8, -1.36, 4.5), (x + .8, -1.36, 4.5), (x + .8, -1.36, 5.7), (x - .8, -1.36, 5.7), "buganvilla", double=True) for x in (-2.2, 1.9)]; m.quad((-3.7, -1.5, 7.1), (3.7, -1.5, 7.1), (3.7, 0, 7.9), (-3.7, 0, 7.9), T, (0, 0, 2, .5), double=True); m.build("Balcon")
+    m = Mesh(); gable(m, 0, 0, 7.9, 15.8, 0, 2.3, T, "f_lata#ffffff", over=.3); m.box((2, -3, 2.2), (1, 1, 2.4), N + "9a5a40"); m.build("LataRoof")
+    m = Mesh(); hill(m, ((-420, 60, 150, 330), (0, 0, 190, 420), (420, 40, 160, 340)), "andes#c0b890", "cliff#b8a888", 21, 14); q = random.Random(3)            # the hills go on, and so do the houses
+    for i in range(170):
+        cx, cy, H, R = ((-420, 60, 150, 330), (0, 0, 190, 420), (420, 40, 160, 340))[i % 3]; a = q.uniform(pi * 1.05, pi * 1.95); f = q.uniform(.45, .9); z = H * (1 - f) ** 1.1; x, y = cx + R * f * cos(a), cy + R * f * sin(a); w = q.uniform(9, 15); m.box((x, y, z + 2), (w, w, 14), "f_lata#" + q.choice(("f0a090", "f0d080", "90c8d0", "e890b0", "a0d0a0", "f8f4e8", "b8a0e0", "f0b070")), (0, 0, 2, 2), mats={"+z": T, "-z": None})
+    m.build("Cerros")
+    boulder("andesrock"); export("valparaiso")
+
+
+CITIES = (hongkong, valparaiso)

@@ -1,5 +1,5 @@
 """Textures for the four cities of the fourth tour. Imported by make_textures.py, after cities3_tex.py. Each city owns a run of numbers:
-city j (Hong Kong = 0, Valparaiso, Los Angeles, Rome = 3) has sign_126+6j.., mural_72+3j.., gable_34+j, ad_60+2j, 61+2j and streets from 179, 188, 197 and 206.
+city j (Hong Kong = 0, Valparaiso, Los Angeles, Rome = 3) has sign_126+6j.., mural_72+3j.., gable_34+j, ad_60+2j, 61+2j and streets from 179, 188, 199 and 209.
 Every city starts its own run of random seeds, so it can be made again by itself: python tools/cities4_tex.py hongkong"""
 import sys
 import numpy as np
@@ -57,7 +57,33 @@ def hongkong():
     blob("banyan", ["#2a5a34", "#3a7040", "#1e4828", "#4a8048", "#32643a"], 1.0, .92, 92, 5.0)
 
 
-CITIES = [("hongkong", hongkong)]
+# ---------------------------------------------------------------- Valparaiso
+def valparaiso():
+    tin = lambda every: lambda t: [(t.rect(x, 0, 1, 64, "#000000", mix=.17), t.rect(x + 1, 0, 1, 64, "#ffffff", mix=.12)) for x in range(0, 64, every)] + [t.rect(int(t.r.integers(0, 60)), int(t.r.integers(0, 50)), 2, int(t.r.integers(5, 14)), "#8a4a24", mix=.3) for _ in range(7)]
+    win("f_lata", "#e4e0d4", "#fbf8ee", "#2a3440", 2, 2, 12, 16, .35, extra=tin(4)); win("f_lata2", "#d8d4c8", "#f4eee0", "#2c3844", 3, 2, 9, 14, .35, extra=tin(3))
+    win("f_alegre", "#dcd8cc", "#ffffff", "#2a3a48", 3, 2, 10, 20, .35, sash=True, band="#f4f0e4", extra=lambda t: [t.rect(0, y, 64, 1, "#000000", mix=.13) for y in range(0, 64, 4)])
+    win("f_plan", "#c8bca4", "#ece4d0", "#2c343e", 3, 2, 10, 20, .35, wall="stone", arch=True, balcony="#2a2826", band="#e4dac0")
+    shop("s_vap1", "#e8c03a", "#c2271f", "COMPLETOS GIGANTES", "#ffe0a0"); shop("s_vap2", "#2a7a8a", "#e8e0c8", "LIBROS USADOS", "#ffe8c0", style="shutters"); shop("s_vap3", "#c85a4a", "#f0c03a", "EMPANADAS DEL CERRO", "#ffd890")
+    shop("s_vap4", "#6a4a8a", "#f08aa8", "HELADOS + VISTA", "#fff0f8"); shop("s_vap5", "#3a4a5a", "#38a0a8", "FERRETERIA EL ANCLA", "#d8f0f0", style="open"); shop("s_vap6", "#3a7a4a", "#e8843a", "BAR LA ULTIMA CURVA", "#ffc070", style="shutters")
+    signs(132, [("HOTEL", "#ff5a8a"), ("CAFE/ARTE", "#ffb03a"), ("MARISCOS", "#38c8ff"), ("LIBROS", "#a8ff48"), ("MIRADOR", "#ffe83a"), ("BAR", "#ff4a3a")])
+    streets(188, ["ALEMANIA", "FERRARI", "YUGOSLAVO", "CUMMING", "TEMPLEMAN", "ECUADOR", "L ROSAS", "URRIOLA", "ESMERALDA"], "#1c4a7a", "#ffffff", "#f0c03a", 140); streets(197, ["ALMTE MONT", "ERRAZURIZ"], "#1c4a7a", "#ffffff", "#f0c03a", 140)
+    t = new(64, 64, "#8a5a34").noise(8)                                         # the cabin of a funicular: planks, brass, somebody's initials
+    for x in range(0, 64, 4): t.rect(x, 0, 1, 64, "#5a3820")
+    for x in (4, 24, 44): t.rect(x, 12, 16, 24, "#f0e4c4"); t.rect(x + 1, 13, 14, 22, "#ffe0a0", GLOW + 60); t.rect(x + 7, 13, 2, 22, "#f0e4c4", 255)
+    t.rect(0, 42, 64, 3, "#e8b83a"); t.rect(0, 5, 64, 3, "#e8b83a"); out(t, "ascensor")
+    t = new(64, 64, "#b0aca0").noise(6)                                         # stairs, one colour a step
+    C = ["#e8483a", "#f0843a", "#f0c83a", "#58a858", "#38a0b8", "#4a5ac0", "#a858b0", "#f08aa8"]
+    for k in range(8): t.rect(0, k * 8, 64, 6, C[k]); t.rect(0, k * 8 + 6, 64, 2, "#5a5650"); t.rect(0, k * 8, 64, 1, "#ffffff", mix=.35)
+    t.noise(7); out(t, "stairs")
+    t = new(64, 64, "#e4e0d8").noise(5)                                         # what the port is for
+    for x in range(0, 64, 4): t.rect(x, 0, 1, 64, "#000000", mix=.22); t.rect(x + 1, 0, 1, 64, "#ffffff", mix=.14)
+    for y in (0, 61): t.rect(0, y, 64, 3, "#000000", mix=.3)
+    out(t, "container")
+    neon("reina", 128, 16, "#5a3820", [("REINA VICTORIA", 5, "#f0c83a", 1)]); neon("puerto", 128, 16, "#1c4a7a", [("PUERTO", 1, "#ffffff", 2)], noise=3)
+    blob("buganvilla", ["#d82a8a", "#e84aa0", "#b81c70", "#3a7a3a", "#f068b0"], 1.0, .9, 86, 4.4)
+
+
+CITIES = [("hongkong", hongkong), ("valparaiso", valparaiso)]
 
 
 def build(only=()):

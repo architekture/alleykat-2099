@@ -45,6 +45,7 @@ levels 1 pittsburgh
 levels 1 kigali
 levels 1 seoul
 levels 1 hongkong
+levels 1 valparaiso
 jam
 traffic 1 normal jakarta
 traffic 1 normal cdmx
@@ -107,6 +108,7 @@ demo 1 pittsburgh
 demo 1 kigali
 demo 1 seoul
 demo 1 hongkong
+demo 1 valparaiso
 finish 1 austin
 finish 1 tucson
 finish 1 sf
@@ -128,6 +130,7 @@ finish 1 pittsburgh
 finish 1 kigali
 finish 1 seoul
 finish 1 hongkong
+finish 1 valparaiso
 clip gus
 clip vik
 clip sol
@@ -156,6 +159,7 @@ streets 1 normal quick pittsburgh
 streets 1 normal quick kigali
 streets 1 normal quick seoul
 streets 1 normal quick hongkong
+streets 1 normal quick valparaiso
 race 1 normal montreal
 race 2 hard seattle
 race 1 normal tokyo
@@ -174,6 +178,7 @@ race 1 normal pittsburgh
 race 1 normal kigali
 race 1 normal seoul
 race 1 normal hongkong
+race 1 normal valparaiso
 race 1 easy novice tokyo
 race 1 easy novice bogota
 race 1 easy novice lisbon
@@ -181,6 +186,7 @@ race 1 easy novice pittsburgh
 race 1 easy novice kigali
 race 1 easy novice seoul
 race 1 easy novice hongkong
+race 1 easy novice valparaiso
 grid 1 normal austin
 grid 1 normal tucson
 grid 1 normal sf
@@ -202,6 +208,7 @@ grid 1 normal pittsburgh
 grid 1 normal kigali
 grid 1 normal seoul
 grid 1 normal hongkong
+grid 1 normal valparaiso
 crowd 1 montreal
 crowd 1 seattle
 crowd 1 tokyo
@@ -220,21 +227,22 @@ crowd 1 pittsburgh
 crowd 1 kigali
 crowd 1 seoul
 crowd 1 hongkong
+crowd 1 valparaiso
 blend
 rivals
 looks
 grounded
 states
 pictures
-pieces austin sf kigali seoul hongkong
+pieces austin sf kigali seoul hongkong valparaiso
 welded
 tubes
 stocked austin tucson sf montreal seattle tokyo barcelona london milan bogota
-stocked melbourne jakarta cdmx paris nyc warsaw lisbon pittsburgh kigali seoul hongkong
+stocked melbourne jakarta cdmx paris nyc warsaw lisbon pittsburgh kigali seoul hongkong valparaiso
 folk
 gliders pittsburgh seattle lisbon
 gliders paris barcelona nyc
-gliders hongkong
+gliders hongkong valparaiso
 seam
 hops
 signs
@@ -243,7 +251,7 @@ edges sf bogota montreal seattle
 edges melbourne jakarta paris tokyo
 edges tucson nyc warsaw cdmx
 edges lisbon pittsburgh kigali seoul
-edges hongkong
+edges hongkong valparaiso
 slipstream
 tuck
 gears

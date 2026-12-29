@@ -2091,7 +2091,7 @@ func levels() -> void:                                     # all of them, or the
 			high = maxf(high, y)
 			was = y
 		check(step < 0.5, "%s: road from %d to %d m up, no steps in it" % [n, int(low), int(high)])
-		check(steep < {"tucson": 0.10, "sf": 0.27, "montreal": 0.14, "seattle": 0.26, "bogota": 0.21, "lisbon": 0.25, "pittsburgh": 0.30, "kigali": 0.11, "seoul": 0.11, "hongkong": 0.17}.get(CityMap.LEVELS[i], 0.01), "%s: steepest grade %.1f%%" % [n, steep * 100.0])
+		check(steep < {"tucson": 0.10, "sf": 0.27, "montreal": 0.14, "seattle": 0.26, "bogota": 0.21, "lisbon": 0.25, "pittsburgh": 0.30, "kigali": 0.11, "seoul": 0.11, "hongkong": 0.17, "valparaiso": 0.20}.get(CityMap.LEVELS[i], 0.01), "%s: steepest grade %.1f%%" % [n, steep * 100.0])
 		var land := "FLAT" if steep < 0.04 else ("ROLLING" if steep < 0.115 else "HILLY")
 		check(land == CityMap.terrain(i), "%s: %s, and the city screen says so" % [n, land])
 		var ghosts := _ghosts(c)
@@ -3013,7 +3013,7 @@ func signs() -> void:
 
 ## Put anywhere, by a reset or anything else, a bike is on the road and not under or over it.
 func grounded() -> void:
-	for city in ["sf", "bogota", "montreal", "tucson", "seattle", "lisbon", "pittsburgh", "kigali", "seoul", "hongkong"]:
+	for city in ["sf", "bogota", "montreal", "tucson", "seattle", "lisbon", "pittsburgh", "kigali", "seoul", "hongkong", "valparaiso"]:
 		if r: r.free()
 		Game.level = CityMap.LEVELS.find(city)
 		boot()
@@ -3327,11 +3327,11 @@ func gliders() -> void:
 		c.free()
 
 
-## Where a box that slides along this way first meets a triangle, to within a metre and a half.
+## Where a box that slides along this way first meets a triangle, to within half a metre.
 func _touches(a: Vector3, b: Vector3, d: Vector3, hull: AABB, way: Vector3) -> Vector3:
 	var box := AABB(a, Vector3.ZERO).expand(b).expand(d)
 	if not _in_the_way(box, hull, way): return Vector3.INF
-	if box.get_longest_axis_size() < 1.5: return box.get_center()
+	if box.get_longest_axis_size() < 0.5: return box.get_center()
 	var ab := (a + b) * 0.5
 	var bd := (b + d) * 0.5
 	var da := (d + a) * 0.5

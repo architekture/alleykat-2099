@@ -1,7 +1,7 @@
 class_name Psx
 ## Turns "<texture>" / "<texture>#rrggbb" material names from Blender into PS1-shaded materials.
 
-const CUTOUT := ["leaves", "paloverde", "frond", "patch", "bat", "cypress", "euc", "gg_rail", "gg_truss", "lattice", "geodesic", "bare", "fir", "fir_wet", "sakura", "tank", "jersey", "jersey_arm", "stripes", "jacaranda", "maple", "pinheiro", "washing", "ginkgo", "bamboo", "banyan", "bananaleaf", "flametree", "rustleaf", "papel", "fro_fuzz", "fro_fuzz_pale", "blood_splat", "blood_drip"]
+const CUTOUT := ["leaves", "paloverde", "frond", "patch", "bat", "cypress", "euc", "gg_rail", "gg_truss", "lattice", "geodesic", "bare", "fir", "fir_wet", "sakura", "tank", "jersey", "jersey_arm", "stripes", "jacaranda", "maple", "pinheiro", "washing", "ginkgo", "bamboo", "banyan", "buganvilla", "bananaleaf", "flametree", "rustleaf", "papel", "fro_fuzz", "fro_fuzz_pale", "blood_splat", "blood_drip"]
 const COATS := {"satin": [0.5, 0.0, 0.0], "oil": [0.9, 0.75, 0.0], "pearl": [0.7, 0.7, 0.5], "steel": [0.6, 0.0, 0.0, 1.0]}      # lacquered paint and raw metal, by how its texture begins: polish, film, flake and brushed, see psx.gdshaderinc
 const CUTOUTS := ["spokes", "ring_", "cover_", "throw_", "carwheel", "mural_", "gable_", "tuft_", "checker_road"]      # every texture that begins like this
 const DIRTY := {"f_": 1.0, "b_": 1.0, "s_": 0.8, "attic": 1.0, "zinc": 1.0, "roof": 1.0, "ashlar": 1.0, "mural": 0.7, "gable": 0.7, "throw": 0.7, "hoard": 0.7, "sidewalk": 0.6, "curb": 0.6,
@@ -157,7 +157,8 @@ const MOODS := {
 	17: {"far": 1300.0, "low": "e8c8a0", "mid": "9098a4", "high": "4c5666", "land": ["7c7470", "5a4a40"], "hills": 0.045, "city": 0.3, "stars": 0.0, "clouds": 0.55, "fog": "a8a4a4", "begin": 110.0, "end": 1700.0, "ambient": "b4b4c0", "light": "ffe8c8", "power": 0.95},      # steel sky, last leaves
 	18: {"far": 1300.0, "low": "ffe4a0", "mid": "a4ccb8", "high": "3c84b0", "land": ["6a9474", "3e6a44"], "hills": 0.075, "city": 0.12, "stars": 0.0, "clouds": 0.45, "sun": Vector3(0.62, 0.2, 0.08), "fog": "b8ccb0", "begin": 90.0, "end": 1500.0, "ambient": "b0c0b8", "light": "fff0c0", "power": 1.15},      # mist burning off the hills after rain
 	19: {"far": 1400.0, "low": "ff9a7a", "mid": "2c7a8a", "high": "0c1c3c", "land": ["2c5260", "182a3a"], "hills": 0.050, "city": 0.9, "stars": 0.5, "clouds": 0.2, "fog": "3c6a78", "begin": 80.0, "end": 1300.0, "ambient": "90a8c8", "light": "ffd0b0", "power": 0.85},      # the last light going, the neon coming on
-	20: {"far": 1700.0, "low": "ff9c8c", "mid": "5a5a9c", "high": "141c48", "land": ["3a4a68", "1c2c3c"], "hills": 0.060, "city": 0.9, "stars": 0.25, "clouds": 0.45, "fog": "6a6484", "begin": 90.0, "end": 1500.0, "ambient": "a4a4cc", "light": "ffc8b0", "power": 0.85}}      # humid dusk, the harbor lighting up
+	20: {"far": 1700.0, "low": "ff9c8c", "mid": "5a5a9c", "high": "141c48", "land": ["3a4a68", "1c2c3c"], "hills": 0.060, "city": 0.9, "stars": 0.25, "clouds": 0.45, "fog": "6a6484", "begin": 90.0, "end": 1500.0, "ambient": "a4a4cc", "light": "ffc8b0", "power": 0.85},      # humid dusk, the harbor lighting up
+	21: {"far": 1700.0, "low": "fff0d0", "mid": "7cbcdc", "high": "2468b4", "land": ["8a9c98", "7a7460"], "hills": 0.055, "city": 0.15, "stars": 0.0, "clouds": 0.4, "sun": Vector3(0.25, 0.2, 0.08), "fog": "c0ccd0", "begin": 140.0, "end": 2100.0, "ambient": "b4b8cc", "light": "fff0cc", "power": 1.2}}      # sea air, late morning
 
 
 static func environment(mood := 0) -> WorldEnvironment:
