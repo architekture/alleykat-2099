@@ -47,6 +47,7 @@ levels 1 seoul
 levels 1 hongkong
 levels 1 valparaiso
 levels 1 la
+levels 1 rome
 jam
 traffic 1 normal jakarta
 traffic 1 normal cdmx
@@ -111,6 +112,7 @@ demo 1 seoul
 demo 1 hongkong
 demo 1 valparaiso
 demo 1 la
+demo 1 rome
 finish 1 austin
 finish 1 tucson
 finish 1 sf
@@ -134,6 +136,7 @@ finish 1 seoul
 finish 1 hongkong
 finish 1 valparaiso
 finish 1 la
+finish 1 rome
 clip gus
 clip vik
 clip sol
@@ -164,6 +167,7 @@ streets 1 normal quick seoul
 streets 1 normal quick hongkong
 streets 1 normal quick valparaiso
 streets 1 normal quick la
+streets 1 normal quick rome
 race 1 normal montreal
 race 2 hard seattle
 race 1 normal tokyo
@@ -184,6 +188,7 @@ race 1 normal seoul
 race 1 normal hongkong
 race 1 normal valparaiso
 race 1 normal la
+race 1 normal rome
 race 1 easy novice tokyo
 race 1 easy novice bogota
 race 1 easy novice lisbon
@@ -193,6 +198,7 @@ race 1 easy novice seoul
 race 1 easy novice hongkong
 race 1 easy novice valparaiso
 race 1 easy novice la
+race 1 easy novice rome
 grid 1 normal austin
 grid 1 normal tucson
 grid 1 normal sf
@@ -216,6 +222,7 @@ grid 1 normal seoul
 grid 1 normal hongkong
 grid 1 normal valparaiso
 grid 1 normal la
+grid 1 normal rome
 crowd 1 montreal
 crowd 1 seattle
 crowd 1 tokyo
@@ -236,6 +243,7 @@ crowd 1 seoul
 crowd 1 hongkong
 crowd 1 valparaiso
 crowd 1 la
+crowd 1 rome
 blend
 rivals
 looks
@@ -245,7 +253,7 @@ pictures
 pieces austin sf kigali seoul hongkong valparaiso
 welded
 tubes
-stocked austin tucson sf montreal seattle tokyo barcelona london milan bogota
+stocked austin tucson sf montreal seattle tokyo barcelona london milan bogota rome
 stocked melbourne jakarta cdmx paris nyc warsaw lisbon pittsburgh kigali seoul hongkong valparaiso
 folk
 gliders pittsburgh seattle lisbon
@@ -255,6 +263,7 @@ seam
 hops
 signs
 edges austin barcelona london milan
+edges rome
 edges sf bogota montreal seattle
 edges melbourne jakarta paris tokyo
 edges tucson nyc warsaw cdmx

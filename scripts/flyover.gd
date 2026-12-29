@@ -16,8 +16,9 @@ const SIGHTS := {
 	"kigali": [["CityTower", 0.6, 1.4], ["Convention", 2.8, 2.0]],
 	"seoul": [["Gwanghwamun", -0.5, 0.4], ["NamsanTower", 2.6, 1.8]],
 	"hongkong": [["PrismTower", 0.6, 1.4], ["PeakTower", 2.6, 1.8]],
-	"valparaiso": [["RelojTurri", 5.4, 6.2], ["Palacio", 3.4, 4.2]],
-	"la": [["RecordStack", 0.8, 1.6], ["Observatory", 2.6, 1.8]]}
+	"valparaiso": [["RelojTurri", 5.4, 6.2], ["Iglesia", 1.0, 1.8]],
+	"la": [["RecordStack", 0.8, 1.6], ["Observatory", 2.6, 1.8]],
+	"rome": [["Colosseo", 4.2, 1.6], ["Castel", 0.3, 1.6]]}
 const EACH := 1.35                   # seconds a sight
 const DOWN := 1.8                    # and the way down
 const LONG := EACH * 2 + DOWN

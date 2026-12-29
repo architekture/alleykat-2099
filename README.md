@@ -25,6 +25,7 @@ A PS1-style messenger race through condensed, near-future cities. Godot 4.8 + Bl
 - **Hong Kong** (hilly): along the ferry piers, back down the tram road, up under the escalator to Hollywood Road, and up Old Peak Road to the lookout. Traffic keeps left.
 - **Valparaiso** (hilly, mostly downhill): from the top of the painted hills, back and forth past the lookouts and the funicular, down the cobbles of Urriola and out along the port.
 - **Los Angeles** (rolling): along the beach past the pier, up to Wilshire and the tar pits, under the freeway, Hollywood, and up the canyon to the observatory.
+- **Rome** (rolling, cobbled): along the Tiber, over the bridge of statues, past the domes and the steps, round the Colosseum, and out through the gate onto the Appian Way.
 
 **Play:** open the folder in Godot and press Play, or run
 

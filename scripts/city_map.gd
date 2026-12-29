@@ -3,7 +3,7 @@ class_name CityMap
 ## City streets are axis-aligned, so collision is circles and rects in a hash grid. West of RAIL_X a level may leave
 ## the grid: there the road simply follows the racing line, with its own elevation ("rail" below).
 
-const LEVELS := ["austin", "tucson", "sf", "montreal", "seattle", "tokyo", "barcelona", "london", "milan", "bogota", "melbourne", "jakarta", "cdmx", "paris", "nyc", "warsaw", "lisbon", "pittsburgh", "kigali", "seoul", "hongkong", "valparaiso", "la"]         # scripts/level_<name>.gd
+const LEVELS := ["austin", "tucson", "sf", "montreal", "seattle", "tokyo", "barcelona", "london", "milan", "bogota", "melbourne", "jakarta", "cdmx", "paris", "nyc", "warsaw", "lisbon", "pittsburgh", "kigali", "seoul", "hongkong", "valparaiso", "la", "rome"]         # scripts/level_<name>.gd
 const GATE_RADIUS := 26.0
 const ROAD_EDGE := 13.0                      # how far off the mountain road's centre you can get
 const BRIDGE_EDGE := 9.0                     # ...and on a bridge, where there is a railing

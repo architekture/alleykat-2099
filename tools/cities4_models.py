@@ -3,10 +3,10 @@ Props that hang on a front have the wall at y = 0 and stick out towards -Y."""
 import random
 from math import sin, cos, pi, tau
 from mathutils import Matrix, Vector
-from meshlib import Mesh, reset, export, dome, block
-from cities_models import boulder, N, RED, AMBER, WHITE, shift, gable, sphere, sign, clocks, ferris, hill, coach, tyres
+from meshlib import Mesh, reset, export, dome, block, columns
+from cities_models import boulder, N, RED, AMBER, WHITE, shift, gable, sphere, sign, clocks, ferris, hill, coach, tyres, arch_front, figure, pyramid
 from cities2_models import tree, small_car
-from cities3_models import eaves
+from cities3_models import eaves, pine, battlements
 
 
 # ---------------------------------------------------------------- Hong Kong
@@ -204,4 +204,69 @@ def la():
     boulder("cliff"); export("la")
 
 
-CITIES = (hongkong, valparaiso, la)
+# ---------------------------------------------------------------- Rome
+def rome():
+    reset(); TR = "ashlar#e8dcc0"; W = "ashlar#ffffff"; BR = "romanbrick"; COL = "column#f0e6d0"; V = N + "f0ece2"; D = N + "2a2420"; G = "headlight#ffcf90"
+    m = Mesh(); n = 40; E = lambda i, k: (52 * k * cos(tau * i / n), 43 * k * sin(tau * i / n))                                # one half still has its top floor
+    H = [4 if 2 <= i < 23 else 3 if i in (0, 1, 23, 24) else 2 for i in range(n)]
+    for i in range(n):
+        (x0, y0), (x1, y1) = E(i, 1), E(i + 1, 1); (u0, v0), (u1, v1) = E(i, .9), E(i + 1, .9); h = H[i]; lv = [0, 10.5, 21, 31.5, 41]
+        for k in range(h):
+            z0, z1 = lv[k] if k else -2, lv[k + 1]; top = k == 3; m.quad((x0, y0, z0), (x1, y1, z0), (x1, y1, z1), (x0, y0, z1), TR if top else "arcade", (0, 0, 1, 1)); m.quad((u1, v1, z0), (u0, v0, z0), (u0, v0, z1), (u1, v1, z1), BR if k else "arcade", (0, 0, 1.4, 1.4) if k else (0, 0, 1, 1))
+            if top: c = ((x0 + x1) / 2 * 1.002, (y0 + y1) / 2 * 1.002); a = tau * (i + .5) / n; ex, ey = -sin(a) * 1.0, cos(a) * 1.0; m.quad((c[0] - ex, c[1] - ey, 34.5), (c[0] + ex, c[1] + ey, 34.5), (c[0] + ex, c[1] + ey, 37.4), (c[0] - ex, c[1] - ey, 37.4), D)
+        z = lv[h]; m.quad((x0, y0, z), (x1, y1, z), (u1, v1, z), (u0, v0, z), TR, (0, 0, 1, .6))
+        for j, a, b in ((i, 0, H[i - 1]), (i + 1, 1, H[(i + 1) % n])):
+            if b < h: p, q = E(j, 1), E(j, .9); m.quad((*p, lv[b]), (*q, lv[b]), (*q, lv[h]), (*p, lv[h]), BR, (0, 0, .6, 1.4), double=True)
+        (a0, b0), (a1, b1) = E(i, .74), E(i + 1, .74); (c0, d0), (c1, d1) = E(i, .5), E(i + 1, .5); m.quad((u0, v0, 17), (u1, v1, 17), (a1, b1, 11), (a0, b0, 11), BR, (0, 0, 1.4, 1)); m.quad((a0, b0, 11), (a1, b1, 11), (c1, d1, 2), (c0, d0, 2), TR, (0, 0, 1.4, 1)); m.quad((a1, b1, 9), (a0, b0, 9), (a0, b0, 11), (a1, b1, 11), D)
+    m.build("Colosseo")
+    m = Mesh(); arch_front(m, 4.6, 3.3, 7.4, 14, -3.6, TR, 7.2, 8, 6)            # a triumph, three arches of it
+    for s in (-1, 1): a = len(m.v); arch_front(m, 4.2, 2.0, 4.6, 14, -3.6, TR, 7.2, 6, 6); shift(m, a, s * 8.8)
+    m.box((0, 0, 14.4), (27.4, 8.6, .8), W); m.box((0, 0, 17), (25.6, 7.2, 4.6), TR, (0, 0, 4, 1)); m.box((0, 0, 19.6), (27, 8.2, .7), W); [m.quad((-7, s * 3.7, 15.6), (7, s * 3.7, 15.6), (7, s * 3.7, 18.6), (-7, s * 3.7, 18.6), "latin", double=True) for s in (-1, 1)]; [columns(m, (-12.4, -4.6, 4.6, 12.4), y, 0, 12.8, .5, "column#e8c890") for y in (-4.5, 4.5)]; [m.box((x, s * 4.5, 13.4), (1.3, 1.3, 1.2), W) for x in (-12.4, -4.6, 4.6, 12.4) for s in (-1, 1)]; [figure(m, x, s * 4.5, 14.7, 3.2, TR) for x in (-12.4, -4.6, 4.6, 12.4) for s in (-1, 1)]; m.build("ArcoTrionfo")
+    m = Mesh(); dome(m, [(21, -3), (21, 17), (21.6, 17.2), (21.4, 18.4)], BR + "#e8d0b8", 24, 14, 0, 16); dome(m, [(20.8, 18.4), (19.6, 19.6), (19.4, 20.4), (17.8, 21.4), (17.4, 22.2), (13, 25), (7, 27), (4.2, 27.4), (4, 26.4), (.1, 26.2)], "ashlar#a8a8a4", 24, 8, 0, 16)      # the hole in the roof is on purpose
+    block(m, 0, -5, 33, 12, -2, 15, TR, None, 8, 8); m.box((0, -13, -.4), (35, 13, 1.2), W); columns(m, [-14.7 + 4.2 * i for i in range(8)], -17.4, .2, 13, .85, COL); columns(m, (-14.7, -6.3, 6.3, 14.7), -13, .2, 13, .85, COL); m.box((0, -12.4, 14), (34.4, 12, 2.2), TR, (0, 0, 5, .5)); m.quad((-13, -18.46, 13.2), (13, -18.46, 13.2), (13, -18.46, 14.8), (-13, -18.46, 14.8), "latin"); gable(m, 0, -9, 34, 19, 15.1, 6.6, "tileroof#a89888", TR); m.quad((-3, -11.06, 0), (3, -11.06, 0), (3, -11.06, 9.4), (-3, -11.06, 9.4), N + "4a3a24"); m.build("Pantheon")
+    m = Mesh()                                                                  # everybody calls it the wedding cake
+    for k in range(9): m.box((0, -20 + k * 1.3, .4 + k * .9), (30 - k * .6, 1.4, 1 + k * 1.8), W if k % 2 else V, (0, 0, 5, .3))
+    [m.box((s * 24, -8, 5), (18, 22, 13), V, (0, 0, 3, 2)) for s in (-1, 1)]; m.box((0, 5, 8), (70, 22, 20), V, (0, 0, 9, 3)); m.box((0, -2, 13), (11, 8, 8), V, (0, 0, 2, 1)); figure(m, 0, -2, 17, 7, "metal#c8a84a", (.3, -.2, .3)); m.box((0, 7, 19.6), (74, 20, 2.4), V, (0, 0, 9, .5)); columns(m, [-30 + 4 * i for i in range(16)], -1, 20.6, 33, .95, V); m.box((0, 5, 27), (66, 6, 13), "ashlar#b8b4b0", (0, 0, 8, 2)); m.box((0, 1.6, 34.4), (74, 9, 3), V, (0, 0, 9, .5))
+    for s in (-1, 1): block(m, s * 34, 1, 10, 9, 20, 37.5, V, "roof", 8, 8); m.box((s * 34, 1, 38), (11.4, 10.4, 1), V); [m.box((s * 34 + x, -1.6, 40.4), (.9, 3.4, 1.7), "metal#5a6a5a") for x in (-2.4, -.8, .8, 2.4)]; [m.box((s * 34 + x, -3.4, 41.8), (.6, 1, 2.2), "metal#5a6a5a") for x in (-2.4, -.8, .8, 2.4)]; figure(m, s * 34, 2, 39, 6, "metal#5a6a5a", (.3 * s, 0, .4))
+    m.build("Vittoriano")
+    m = Mesh(); A = "f_travert#f4ecdc"; block(m, 0, 9, 40, 14, -2, 21, A, "roof", 8, 8); m.box((0, 1.6, 10.5), (13, 1.6, 21), W, (0, 0, 2, 3)); m.box((0, .7, 23.4), (15, 3, 5), W, (0, 0, 2, 1)); columns(m, (-5.4, -3.2, 3.2, 5.4), .4, 4.4, 16.4, .6, COL); m.box((0, .5, 17), (13.6, 2, 1.2), W); m.quad((-2.3, .76, 5), (2.3, .76, 5), (2.3, .76, 14.6), (-2.3, .76, 14.6), D); figure(m, 0, .2, 5, 6.4, W, (.4, -.2, .1)); [figure(m, x, .3, 21.4, 4, W) for x in (-5.6, -2, 2, 5.6)]        # throw a coin, not a bottle
+    q = random.Random(5)
+    for _ in range(26): x = q.uniform(-14, 14); y = q.uniform(-6.5, 1); r = q.uniform(1, 2.3) * (1 - abs(x) / 30); a = len(m.v); sphere(m, r, 0, "ashlar#e8e0cc", 6, 4); shift(m, a, x, y, max(0, (y + 7) * .5 - abs(x) * .08))
+    [m.quad((x - w, y0, z0), (x + w, y0, z0), (x + w, y1, z1), (x - w, y1, z1), "water#c8f0ff", (0, 0, 1, 1), double=True) for x, w, y0, z0, y1, z1 in ((0, 2.2, -5, .9, -.6, 4.6), (-6, 1.2, -5.6, .9, -2, 3), (6, 1.2, -5.6, .9, -2, 3))]; m.tube((0, -6, -1), (0, -6, .5), 14.6, W, n=20, caps=True); m.tube((0, -6, .5), (0, -6, .62), 13.6, "water#a8f0f0", n=20, caps=True); dome(m, [(15, .3), (15, 1.1), (14, 1.1), (13.6, .6)], W, 20, 8, 0, -6); m.build("Fontana")
+    m = Mesh(); hw = lambda k: 9 + 5 * abs((k % 24) / 24 - .5) * 2; S = "ashlar#f0e6d4"; n = 24           # the steps: everybody sits, nobody may
+    for k in range(n): y0 = k * 1.35; z = (k + 1) * .52; w = hw(k); m.quad((-w, y0, z - .54), (w, y0, z - .54), (w, y0, z), (-w, y0, z), S, (0, 0, 4, .1)); m.quad((-w, y0, z), (w, y0, z), (w, y0 + 1.36, z), (-w, y0 + 1.36, z), S, (0, .2, 4, .5)); [m.quad((s * w, y0 if s > 0 else y0 + 1.36, -5), (s * w, y0 + 1.36 if s > 0 else y0, -5), (s * w, y0 + 1.36 if s > 0 else y0, z + .7), (s * w, y0 if s > 0 else y0 + 1.36, z + .7), S, (0, 0, .3, 2), double=True) for s in (-1, 1)]
+    T = n * .52; m.box((0, 45, T / 2 - 3), (44, 26, T + 6), S, (0, 0, 6, 2)); m.box((0, 38, T + 1), (2.6, 2.6, 2), W); m.tube((0, 38, T + 2), (0, 38, T + 15), .95, "ashlar#c89a80", .6, 4); m.tube((0, 38, T + 15), (0, 38, T + 16.4), .6, "ashlar#c89a80", .02, 4)
+    block(m, 0, 54, 22, 12, T, T + 14, "f_travert#f8f0e0", "roof", 8, 8); gable(m, 0, 54, 12, 12.6, T + 14, 2.4, "tileroof", TR); [(block(m, s * 8.4, 51, 6, 6, T, T + 22, "f_travert#f8f0e0", None, 6, 8), dome(m, [(3.4, T + 22), (3, T + 24.4), (1.4, T + 26), (1.2, T + 27.4), (.1, T + 29)], "ashlar#8a9aa8", 8, 4, s * 8.4, 51)) for s in (-1, 1)]; clocks(m, -8.4, 51, 3.04, T + 18, 1.2); m.build("Scalinata")
+    m = Mesh(); block(m, 0, 0, 66, 66, -3, 9, BR + "#e8d4b8", "roof", 8, 8); battlements(m, -33, -33, 33, -33, 9, BR); dome(m, [(29, 9), (29, 27), (29.8, 27.4), (29.8, 29), (28, 29)], BR + "#f0dcc0", 26, 18); m.tube((0, 0, 28), (0, 0, 28.6), 28, "roof", n=26, caps=True); block(m, 0, 2, 30, 26, 28, 41, "f_travert#f0dcb8", "roof", 8, 8); block(m, 0, 2, 15, 15, 41, 50, BR, "roof", 8, 8); figure(m, 0, 2, 50.4, 7, "metal#5a6a5a", (.3, -.2, .3)); [m.quad((s * .8, 2.4, 53), (s * 4.4, 3.2, 53.6), (s * 3.4, 3.2, 57), (s * .5, 2.4, 55.6), "metal#5a6a5a", double=True) for s in (-1, 1)]      # a tomb, a fortress, a hideout, a museum
+    m.quad((-3, -33.06, 0), (3, -33.06, 0), (3, -33.06, 5.6), (-3, -33.06, 5.6), D); [(dome(m, [(6, -3), (6, 12), (6.5, 12.3), (6.5, 14)], BR, 10, 5, s * 33, -33), m.tube((s * 33, -33, 13.6), (s * 33, -33, 14), 6, "roof", n=10, caps=True)) for s in (-1, 1)]; m.build("Castel")
+    m = Mesh(); m.box((0, 0, .6), (1.7, 1.7, 1.6), W); figure(m, 0, 0, 1.4, 3.6, W, (.35, 0, .25)); [m.face([(s * .15, .3, 4.3), (s * .75, .6, 5.3), (s * 1.15, .8, 4.6), (s * .85, .75, 3.2), (s * .3, .4, 2.6)], [(0, 1), (.4, 1), (1, .8), (.8, .2), (.2, 0)][::1], W) or m.face([(s * .15, .3, 4.3), (s * .75, .6, 5.3), (s * 1.15, .8, 4.6), (s * .85, .75, 3.2), (s * .3, .4, 2.6)][::-1], [(0, 1), (.4, 1), (1, .8), (.8, .2), (.2, 0)], W) for s in (-1, 1)]; m.build("Angelo")
+    m = Mesh()                                                                  # what is left of the forum: three columns here, a front there
+    columns(m, (-22, -17.6, -13.2), 4, 1, 15, 1.0, COL); m.box((-17.6, 4, 15.9), (12, 2.4, 1.8), TR, (0, 0, 2, .4)); m.box((-17.6, 5, 0), (17, 9, 2.4), BR); columns(m, [6 + 4 * i for i in range(6)], -4, 2, 13, .9, COL); columns(m, (6, 26), 0, 2, 13, .9, COL); m.box((16, -3.4, 14), (24, 4, 2.2), TR, (0, 0, 4, .4)); m.box((16, 0, .4), (26, 13, 3.4), BR, (0, 0, 4, .6)); m.face([(4, -5.3, 15.1), (28, -5.3, 15.1), (16, -5.3, 18.6)], [(0, 0), (4, 0), (2, 1)], TR)
+    q = random.Random(9); [m.tube((x, y, -.4), (x, y, h), .85, COL, n=8, caps=True) for x, y, h in ((-6, 12, 3), (-1.6, 12, 1.4), (2.8, 12, 5.5), (7.2, 12, 1), (-30, -8, 2), (-26, -8, 4.4), (-10, -12, .8))]; [m.box((q.uniform(-32, 30), q.uniform(-14, 16), .3), (q.uniform(1, 2.6), q.uniform(.8, 1.6), 1), TR) for _ in range(12)]; m.tube((-4, -9, .5), (2, -10.5, .5), .85, COL, n=8, caps=True)
+    m.box((-3, 7, 2), (12, 1.6, 5.4), BR, (0, 0, 2, 1)); m.box((-6, 7, 5.6), (5, 1.6, 2.6), BR); m.build("ForoRuins")
+    m = Mesh(); pyramid(m, 0, 0, 22, 22, -1.2, 28, "ashlar#f0e8dc", .1, 6); m.quad((-6, -8.9, 4), (6, -8.9, 4), (6, -8.2, 6), (-6, -8.2, 6), "latin", double=True); m.build("Piramide")
+    m = Mesh(); arch_front(m, 10.6, 8.7, 6, 17, -2.4, BR + "#f0dcc8", 4.8, 8, 6)     # the gate: fits a bus, if the bus means it
+    for s in (-1, 1): dome(m, [(6.4, -3), (5.8, 4), (5.6, 19), (6.2, 19.6), (6.2, 21)], BR + "#f0dcc8", 14, 8, s * 16, 0); m.tube((s * 16, 0, 20.6), (s * 16, 0, 21), 5.8, "roof", n=14, caps=True); [m.box((s * 16 + 5.8 * cos(a), 5.8 * sin(a), 21.7), (1.3, 1.3, 1.5), BR) for a in [tau * i / 8 for i in range(8)]]; [m.quad((s * 16 + x - .3, -5.95, 9), (s * 16 + x + .3, -5.95, 9), (s * 16 + x + .3, -5.95, 11.4), (s * 16 + x - .3, -5.95, 11.4), D) for x in (-1.6, 1.6)]
+    battlements(m, -9, 0, 9, 0, 17, BR); m.build("PortaAppia")
+    m = Mesh()                                                                  # five arches of the aqueduct, and legs for uneven ground
+    for i in range(5): a = len(m.v); arch_front(m, 4.6, 2.7, 13, 19, -1.7, BR + "#e8ccb0", 3.4, 6, 6); shift(m, a, -18.4 + i * 9.2); m.box((-23 + i * 9.2, 0, -8), (3.8, 3.4, 16), BR, (0, 0, .6, 2.6))
+    m.box((23, 0, -8), (3.8, 3.4, 16), BR, (0, 0, .6, 2.6)); m.box((0, 0, 20.2), (46, 2.6, 2.6), BR, (0, 0, 7, .4)); m.build("Acquedotto")
+    m = Mesh(); block(m, 0, 0, 26, 26, -6, 5, BR, "roof", 8, 8); dome(m, [(12, 5), (12, 17), (12.6, 17.3), (12.6, 18.6)], TR, 22, 9); m.tube((0, 0, 18), (0, 0, 18.6), 12, "roof", n=22, caps=True); [m.box((12 * cos(a), 12 * sin(a), 19.8), (1.9, 1.9, 2.6), BR) for a in [tau * (i + .5) / 12 for i in range(12)]]; m.quad((-5.4, -11.2, 13.6), (5.4, -11.2, 13.6), (5.4, -11.2, 15.4), (-5.4, -11.2, 15.4), "latin", double=True); block(m, 21, 4, 18, 14, -6, 12, BR, "roof", 8, 8); battlements(m, 12, -3, 30, -3, 12, BR); [m.quad((x - 1, -3.06, 5), (x + 1, -3.06, 5), (x + 1, -3.06, 8), (x - 1, -3.06, 8), D) for x in (17, 21, 25)]; m.quad((-2, -13.06, 0), (2, -13.06, 0), (2, -13.06, 4), (-2, -13.06, 4), D); m.build("Mausoleo")
+    m = Mesh(); m.box((0, 0, 1.6), (4.6, 3.4, 4.4), BR, (0, 0, 1, 1)); m.box((.3, 0, 4.4), (3.2, 2.8, 1.8), BR, taper=(.6, .7)); m.quad((-1.5, -1.76, .8), (1.5, -1.76, .8), (1.5, -1.76, 2.9), (-1.5, -1.76, 2.9), TR); figure(m, -3.2, -.8, 0, 2.4, TR); m.box((-3.2, -.8, 0), (1.2, 1.2, .9), TR); m.build("Sepolcro")
+    m = Mesh(); block(m, 0, 0, 120, 90, -10, 34, "f_travert#e8e0d0", "roof", 24, 22); dome(m, [(30, 34), (30, 62), (32, 64), (31, 68), (28, 84), (20, 98), (9, 106), (6, 107), (5.6, 118), (.2, 128)], "ashlar#a8b4bc", 20, 10); m.box((0, 0, 131), (.8, .8, 8), "metal#c8a84a"); [dome(m, [(9, 34), (9, 44), (7, 50), (.1, 56)], "ashlar#a8b4bc", 10, 6, x, -22) for x in (-36, 36)]; m.build("Cupolone")
+    for name, h, w, sd in (("RomePine", 11.5, 9.5, 1), ("RomePine2", 9, 8, 4)): m = Mesh(); pine(m, 0, 0, h, w, "romepine", "bark#c89878", sd); m.build(name)
+    m = Mesh(); m.tube((0, 0, -.3), (0, 0, 1), .14, "bark", n=5); [m.loft([(.5, .5, .5), (2.4, .85, .85), (5, .7, .7), (7.6, .32, .32), (9, .02, .02)], N + "2c4a30", 7)]; m.build("Cipresso")
+    m = Mesh(); I = N + "3a4038"; m.tube((0, 0, 0), (0, 0, 1.05), .17, I, n=9); dome(m, [(.21, 1.05), (.2, 1.16), (.1, 1.25), (.02, 1.32)], I, 9, 4); m.path([(0, -.15, .78), (0, -.36, .8), (0, -.42, .66)], .035, I, 5); m.tube((0, -.42, .66), (0, -.42, .06), .018, "water#d8f8ff", n=4); m.box((0, -.4, .03), (.5, .4, .06), "ashlar"); m.build("Nasone")
+    m = Mesh(); K = N + "c23a34"; [m.tube((-.03, y, .23), (.03, y, .23), .23, D, n=9, caps=True) for y in (-.62, .62)]; m.box((0, 0, .32), (.36, .8, .1), K); m.box((0, -.48, .55), (.42, .7, .42), K, taper=(.8, .9)); m.box((0, -.42, .82), (.32, .74, .12), D); m.quad((-.26, .5, .3), (.26, .5, .3), (.2, .56, .98), (-.2, .56, .98), K, double=True); m.tube((0, .6, .3), (0, .46, 1.02), .05, K, n=5); m.box((0, .46, 1.02), (.64, .06, .06), "metal"); m.tube((0, .54, .96), (0, .62, .96), .09, "carlight", n=7, caps=True); m.build("Motorino")
+    m = Mesh(); C = N + "e8dcc4"
+    for x in (-1.4, 1.4): m.tube((x, 0, 0), (x, 0, .74), .04, "metal", n=4); m.tube((x, 0, .72), (x, 0, .77), .46, N + "c23a34", n=9, caps=True); [m.box((x + dx, dy, .44), (.4, .4, .06), N + "8a5a34") for dx, dy in ((-.7, 0), (.7, 0))]; [m.box((x + (.88 if dx > 0 else -.88), 0, .7), (.05, .4, .5), N + "8a5a34") for dx in (-1, 1)]; m.tube((x, .1, 0), (x, .1, 2.4), .035, "metal", n=4); pyramid(m, x, .1, 2.5, 2.5, 2.2, .6, C, .05)
+    m.build("Tavolini")
+    m = Mesh(); F = N + "e8883a"; m.loft([(-.24, .08, .08, 0, .12), (0, .11, .11, 0, .13), (.18, .08, .1, 0, .17), (.27, .07, .07, 0, .26), (.36, .03, .04, 0, .25)], F, 7, axis="y"); [m.box((s * .045, .26, .35), (.035, .03, .06), F) for s in (-1, 1)]; m.path([(0, -.24, .1), (.12, -.4, .06), (.24, -.36, .05)], .022, F, 4); m.build("Gatto")
+    m = Mesh(); m.tube((-3, -.9, 5.7), (3, -.9, 5.7), .02, "metal", n=3); m.quad((-3, -.9, 4.2), (3, -.9, 4.2), (3, -.9, 5.74), (-3, -.9, 5.74), "washing", double=True); [m.box((s * 3, -.45, 5.7), (.06, .95, .06), "metal") for s in (-1, 1)]; m.build("EstendalRoma")
+    m = Mesh(); q = random.Random(6); [m.quad((x - w, -.12, z), (x + w, -.12, z), (x + w, -.14, z + h), (x - w, -.14, z + h), "leaves#a8c878", double=True) for x, z, w, h in ((-2.6, 4.2, 1.5, 3.6), (-1.8, 6.4, 1.6, 3.4), (.4, 4.0, 1.4, 2.4))]; m.build("EstendalIvy")
+    m = Mesh(); coach(m, 12, 2.4, 3.2, "bus_side_rom", "bus_front_rom", N + "d8d4c4", .4); [m.box((0, y, .35), (1.9, 1.8, .5), D) for y in (-3.4, 3.4)]; m.tube((0, .8, 3.2), (0, -.9, 4.9), .05, D, n=4); m.box((0, -.9, 4.9), (1.4, .08, .06), "metal"); m.box((0, 6.04, .85), (.44, .08, .3), "headlight"); [m.box((s * .85, -6.04, .8), (.24, .08, .2), "taillight") for s in (-1, 1)]; m.build("TramOtto")
+    m = Mesh(); P = "carpaint#e8d8a8"; small_car(m, 3.1, 1.42, P, ((-1.55, .42, .86), (-1.3, .3, .96), (.7, .3, .92), (1.3, .32, .82), (1.55, .42, .66)), (-1.25, .62, .9, 1.42), wheels=(-.95, .95), r=.27); m.box((0, -.2, 1.5), (.7, .9, .04), N + "6a4a34"); m.build("Cinquino")
+    boulder("cliff"); export("rome")
+
+
+CITIES = (hongkong, valparaiso, la, rome)

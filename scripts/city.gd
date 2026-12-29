@@ -1017,7 +1017,7 @@ func mountain_road(areas: Array, peaks: float, soil: String, steep: String, plan
 		var open := 1.0 if CityMap.bridge_s < INF else 1.0 - 0.92 * smoothstep(fin - 30.0, fin + 90.0, s)          # canyon opens onto the valley past the finish
 		var town := smoothstep(CityMap.line_s[CityMap.rail_i], CityMap.line_s[CityMap.rail_i] + 170.0, s)
 		var h := CityMap.rail_height(s) - 0.7 - 1.3 * (1.0 - smoothstep(9.0, 21.0, d))      # well clear of the underside of the road
-		h += open * town * (maxf(0.0, d - 17.0) * 0.30 + (0.5 + 0.5 * ridge.get_noise_2dv(p)) * peaks * smoothstep(16.0, 90.0, d))
+		h += open * town * (maxf(0.0, d - 17.0) * CityMap.opt("RISE", 0.30) + (0.5 + 0.5 * ridge.get_noise_2dv(p)) * peaks * smoothstep(16.0, 90.0, d))
 		return lerpf(-14.0, h, land.call(s, p))
 	terrain = ground
 	var wild := RandomNumberGenerator.new()                              # its own dice: what grows by the road moves nothing else

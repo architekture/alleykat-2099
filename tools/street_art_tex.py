@@ -824,7 +824,7 @@ def murals():
     S("mural_78", PALE, "plaster", sun("#6a3a8a", "#e8507a", "#ff9a5a", "#ffe08a", x=0.5, y=0.9), *[D(C.palm, x, y, q) for x, y, q in ((38, 38, 1.5), (92, 46, 1.2), (176, 44, 1.3), (226, 38, 1.55))])
     S("mural_79", BRICK, "brick", bare, D(X.wildstyle, "SLAPS", 16, 14, 216, 50, ("#38b8e8", "#ff5a8a", "#ffe08a"), line="#17131f", outer="#f4f0ec", deep="#5a1c6a"))
     S("mural_80", PALE, "plaster", D(X.types, "#ffc83a", "#17151c", "#e8302a", "MERGE", (40, 64, 28)))
-    S("mural_81", "#c8784a", "plaster", bare, lit(X.engrave, X.head("crop", False, 5), 66, 40, 80, "#f4ecdc", 5, 0.5, under="#8a4a34", w=130, view=0.9, turn=0.5), D(X.roller, "BOH", 136, 18, 100, 44, "#f4ecdc", 11))
+    S("mural_81", "#c8784a", "plaster", bare, lit(X.engrave, X.head("bun", False, 5), 66, 42, 78, "#f4ecdc", 4, 0.45, under="#8a4a34", w=130, view=1.2, turn=0.5), D(X.roller, "BOH", 136, 18, 100, 44, "#f4ecdc", 11))
     S("mural_82", "#d89a5a", "plaster", D(X.ghost, [("OTTICA", 14, 26, 6, 40), ("SARTORIA", 46, 20, 5, 46)], "#6a2a1c", "#e8b878", 0.7))
     S("mural_83", PALE, "plaster", fill("#e8a85a"), *[D(C.cat, x, y, q, f, c) for x, y, q, f, c in ((52, 44, 1.5, 1, "#2a2430"), (128, 42, 1.6, -1, "#c86a2a"), (204, 44, 1.5, 1, "#8a8a90"))])
     # painted by somebody passing through: any city may have these

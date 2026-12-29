@@ -105,7 +105,33 @@ def la():
     blob("chaparral", ["#5a6038", "#7a7a48", "#94905a", "#a89c68", "#6a5a3a"], 1.1, .7, 80, 3.6)
 
 
-CITIES = [("hongkong", hongkong), ("valparaiso", valparaiso), ("la", la)]
+# ---------------------------------------------------------------- Rome
+def rome():
+    G = "#3a5a44"; B = "#6a4a34"
+    win("f_ocra", "#e0a860", "#f0dcb8", "#2a3038", 3, 2, 10, 20, .3, shut=G, band="#f0dcb8"); win("f_ocra2", "#d88a5c", "#f0dcc0", "#2a3038", 3, 2, 10, 19, .3, shut=B, band="#c87848")
+    win("f_travert", "#d8ccb4", "#efe6d0", "#26303a", 3, 2, 11, 21, .35, wall="stone", arch=True, band="#efe6d0")
+    shop("s_rom1", "#8a4a34", "#2a6a4a", "BAR SPORT", "#ffe0a0"); shop("s_rom2", "#d8c8a4", "#8a2a2a", "GELATO, FORSE", "#fff0e0"); shop("s_rom3", "#5a4a3c", "#c8a03a", "FERRAMENTA", "#ffd890", style="open")
+    shop("s_rom4", "#c89a64", "#3a5a8a", "BARBIERE GINO", "#f0f4ff", style="shutters"); shop("s_rom5", "#b86a44", "#e8dcc0", "TAVOLO TRA 3 ORE", "#ffd890"); shop("s_rom6", "#6a5a4a", "#6a2a4a", "LIBRI & POLVERE", "#ffe8c0", style="shutters")
+    signs(144, [("BAR", "#ff4a3a"), ("HOTEL", "#38c8ff"), ("FARMACIA", "#48e878"), ("CINEMA", "#ffb03a"), ("APERTO/FORSE", "#ff5ac8"), ("LIBRI", "#ffe83a")])
+    streets(209, ["LUNGOTEVER", "ANGELI", "CORSO", "SISTINA", "NAZIONALE", "CAVOUR", "FORI", "PORTA", "APPIA ANT"], "#ece6d8", "#2a2620", "#8a7a64", 110)
+    t = new(64, 64, "#cdb48c").noise(8)                                         # one storey of an amphitheatre, two bays wide
+    for y in range(0, 64, 7): t.rect(0, y, 64, 1, "#a88e68", mix=.5)
+    for x in (0, 32):
+        for r, c in ((11, "#e8d4ac"), (9, "#3a2c24")): t.circle(x + 16, 26, r, c); t.rect(x + 16 - r, 26, 2 * r, 30, c)
+        for k in range(16): t.rect(x + 8, 40 + k, 16, 1, "#c87a3a", mix=k / 34)
+        t.rect(x - 2 if x else 62, 6, 2, 50, "#e8d4ac"); t.rect(x, 6, 3, 50, "#dcc49a"); t.rect(x + 3, 6, 1, 50, "#8a7050")
+    t.rect(0, 0, 64, 4, "#ecdcb8"); t.rect(0, 4, 64, 2, "#8a7050"); t.rect(0, 56, 64, 5, "#dcc49a"); t.rect(0, 61, 64, 3, "#947a58"); t.noise(7); out(t, "arcade")
+    t = new(64, 64, "#b8764e").noise(10)                                        # long flat bricks, two thousand years of them
+    for y in range(0, 64, 4):
+        t.rect(0, y, 64, 1, "#d8c0a0", mix=.55)
+        for x in range((y * 3) % 13, 64, 13): t.rect(x, y, 1, 4, "#d8c0a0", mix=.45)
+    for _ in range(16): t.rect(int(t.r.integers(0, 58)), int(t.r.integers(0, 60)), int(t.r.integers(4, 12)), 3, ["#8a5236", "#d09468", "#6a7a4a"][t.r.integers(3)], mix=.45)
+    t.noise(6); out(t, "romanbrick")
+    neon("latin", 128, 16, "#d8ccb4", [("FESTINA LENTE", 5, "#5a4a38", 1)], noise=5)
+    blob("romepine", ["#1e3a22", "#2c5230", "#42703a", "#5c8a48"], 1.5, .55, 96, 5.0)
+
+
+CITIES = [("hongkong", hongkong), ("valparaiso", valparaiso), ("la", la), ("rome", rome)]
 
 
 def build(only=()):
