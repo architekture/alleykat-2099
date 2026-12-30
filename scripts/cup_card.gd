@@ -45,12 +45,14 @@ func _draw() -> void:
 	var jolt := exp(-t * 9.0)
 	if medal: draw_texture_rect(medal.get_texture(), Rect2(332, -8, 144, 216), false)
 	var words: PackedStringArray = {"flat": ["FLAT", "BROKE"], "rolling": ["ROLLING", "BLACKOUT"], "hills": ["HILLS", "TO PAY"], "grime": ["GRIME", "TRIALS"]}[cup]
-	var tall := minf(7.6, 7.6 * 268.0 / maxf(big_width(words[0], 7.6), big_width(words[1], 7.6))) * (1.0 + 0.55 * jolt)
+	var tall := minf(6.6, 6.6 * 250.0 / maxf(big_width(words[0], 6.6), big_width(words[1], 6.6))) * (1.0 + 0.55 * jolt)
 	var shake := Vector2(sin(t * 95.0), cos(t * 71.0)) * 4.0 * jolt
 	for k in 2:
-		var at := Vector2(168, 40 + k * 55) + shake
+		var at := Vector2(168, 34 + k * 47) + shake
 		for w in 8: big(words[k], at + Vector2.from_angle(w * TAU / 8) * 2.2, tall, NIGHT, 1, "loud", -0.05, false)      # an edge, so it stands out in front of anything
 		big(words[k], at, tall, Color.WHITE.lerp(INK if k == 0 else Color(c[0]), minf(t * 5.0, 1.0)), 1, "loud", -0.05)
+	var kind: String = {"flat": "CUP", "rolling": "INVITATIONAL", "hills": "CHALLENGE", "grime": ""}[cup]
+	if kind and t > 0.22: tape(kind, Vector2(168, 116) + shake, 2.6 * (1.0 + 0.5 * exp(-(t - 0.22) * 16.0)), -0.05, 1.0, 999.0, Color(c[1]))
 	draw_rect(Rect2(0, FLOOR, size.x, size.y - FLOOR), Color.BLACK)
 	draw_rect(Rect2(0, FLOOR, size.x, 1), Color(c[0]))
 	var names: Array = Cup.ALL[cup].CITIES.map(func(id: String) -> String: return CityMap.info(CityMap.LEVELS.find(id)).NAME)

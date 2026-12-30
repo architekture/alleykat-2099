@@ -41,7 +41,7 @@ class Board extends PixelUI:
 
 	func _table(c: Array) -> void:
 		var n := on.done
-		big(Cup.ALL[on.cup].NAME, Vector2(LEFT + 4, 21), minf(3.4, 3.4 * 300.0 / big_width(Cup.ALL[on.cup].NAME, 3.4, "loud")), Color(c[0]), 0, "loud")
+		big(Cup.ALL[on.cup].FULL, Vector2(LEFT + 4, 21), minf(3.4, 3.4 * 300.0 / big_width(Cup.ALL[on.cup].FULL, 3.4, "loud")), Color(c[0]), 0, "loud")
 		txt("FINAL STANDINGS" if n == Cup.RACES else "AFTER RACE %d OF %d" % [n, Cup.RACES], LEFT + 4, 38, PixelUI.INK)
 		txt("%d, %d AND %d FOR THE PODIUM. WINS BREAK A TIE." % Cup.POINTS, LEFT + 324, 38, PixelUI.DIM, 1, 2)
 		for k in Cup.RACES: txt(CODES[Cup.ALL[on.cup].CITIES[k]], _col(k), 50, PixelUI.YEL if k == n - 1 else PixelUI.DIM, 1, 1)
@@ -88,13 +88,13 @@ class Board extends PixelUI:
 		if on.t < GearView.HIT: return
 		glints(Vector2(136, 168), on.t, smoothstep(0.0, 0.4, on.t - GearView.HIT))
 		big(["", "GOLD", "SILVER", "BRONZE"][at], Vector2(350, 62), 7.0 + 2.0 * jolt, Trophy.METAL[at].lerp(Color.WHITE, jolt), 1, "loud", -0.05)
-		big(Cup.ALL[on.cup].NAME, Vector2(350, 104), minf(2.2, 2.2 * 220.0 / big_width(Cup.ALL[on.cup].NAME, 2.2, "loud")), Color(Cup.ALL[on.cup].COLORS[0]), 1, "loud")
+		big(Cup.ALL[on.cup].FULL, Vector2(350, 104), minf(2.2, 2.2 * 220.0 / big_width(Cup.ALL[on.cup].FULL, 2.2, "loud")), Color(Cup.ALL[on.cup].COLORS[0]), 1, "loud")
 		var pay := on.t - Standings.PAID
 		if pay > 0.0:
 			var knock := exp(-pay * 14.0)
 			big("+" + Shop.cash(on.prize.won), Vector2(350, 142), 4.0 + 2.0 * knock, PixelUI.YEL.lerp(Color.WHITE, knock), 1, "loud", -0.03)
 			txt("YOU HAVE " + Shop.cash(Save.mine.money), 350, 166, PixelUI.CYAN, 1, 1)
-		if on.prize.opened: txt("%s IS OPEN." % Cup.ALL[on.prize.opened].NAME, 350, 190, PixelUI.INK, 2, 1, "loud")
+		if on.prize.opened: txt("%s IS OPEN." % Cup.ALL[on.prize.opened].FULL, 350, 190, PixelUI.INK, 2, 1, "loud")
 		_out()
 
 	func _nothing() -> void:

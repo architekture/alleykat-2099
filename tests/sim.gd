@@ -4358,17 +4358,26 @@ func intro() -> void:
 		if seen.is_empty() or seen[-1] != [CityMap.city, i.shot]:
 			seen.append([CityMap.city, i.shot])
 			if i.race.player.racer != Rival.ROSTER[Rival.from(CityMap.city)][0] or i.who != i.race.player: lost.append(CityMap.city)
-			alone = alone and get_tree().get_nodes_in_group("landmark").all(func(n: Node) -> bool: return i.race.city.is_ancestor_of(n)) and i.race.bikes.size() == 6
+			alone = alone and get_tree().get_nodes_in_group("landmark").all(func(n: Node) -> bool: return i.race.city.is_ancestor_of(n)) and i.race.bikes.size() == (6 if CupIntro.MEET[i.at] else 2)
 		var eye := i.race.cam.position
 		var low := eye.y < CityMap.height(Vector2(eye.x, eye.z)) + (0.5 if i.shot == "sight" else 0.02)
 		if low or i.shot == "sight" and eye.y < 9.0 and i.race.city.map.blocked(Vector2(eye.x, eye.z)): stuck.append([CityMap.city, i.shot])
 		await get_tree().process_frame
-	check(seen.map(func(s: Array) -> String: return s[0]) == range(12).map(func(k: int) -> String: return Cup.ALL[id].CITIES[k / 2]), "each of them comes up once, in order, with two shots: %s" % [seen])
-	check(range(12).all(func(k: int) -> bool: return (seen[k][1] == "sight") == (k % 2 == 0)) and range(6).map(func(k: int) -> String: return seen[k * 2 + 1][1]).all(func(s: String) -> bool: return s in CupIntro.CREW), "  a landmark, then riders")
+	var want := []
+	for k in 6: want += [Cup.ALL[id].CITIES[k]] if CupIntro.MEET[k] == 0 else [Cup.ALL[id].CITIES[k], Cup.ALL[id].CITIES[k]]
+	check(seen.map(func(s: Array) -> String: return s[0]) == want, "each of them comes up once, in order: %s" % [seen])
+	var firsts := range(9).filter(func(k: int) -> bool: return k == 0 or want[k] != want[k - 1])
+	check(range(9).all(func(k: int) -> bool: return seen[k][1] == "sight" if k in firsts else seen[k][1] in CupIntro.CREW), "  a landmark, and in three of them riders")
 	check(lost.is_empty(), "  who are led by whoever lives there %s" % [lost])
 	check(alone, "  and one city at a time")
 	check(stuck.is_empty(), "the camera is never in a wall or in the ground %s" % [stuck])
-	for k in 6: check(CupIntro.SETS[Cup.ALL[id].CITIES[k]].slice(0, 1) + CupIntro.SETS[Cup.ALL[id].CITIES[k]].slice(2) != Flyover.SIGHTS[Cup.ALL[id].CITIES[k]][0], "%s: not a picture you know from its own flyover" % Cup.ALL[id].CITIES[k])
+	var alike := []
+	for c in CupIntro.SETS: for d in CupIntro.SETS:
+		if c < d:                                         # how each part of the picture changes: which way, and how much
+			var gap := 0.0
+			for k in 7: gap += absf((CupIntro.SETS[c][2][k] - CupIntro.SETS[c][1][k]) - (CupIntro.SETS[d][2][k] - CupIntro.SETS[d][1][k])) / [0.5, 0.4, 0.5, 0.3, 0.5, 15.0, 10.0][k]
+			if gap < 0.8: alike.append([c, d, snappedf(gap, 0.01)])
+	check(CupIntro.SETS.size() == 24 and alike.is_empty(), "24 landmarks, and no two are filmed alike %s" % [alike])
 	check(main.screen == i and i.card_.visible and i.race == null, "the title card")
 	await until(func() -> bool: return i._said, 200)
 	check(i._voice.stream == load(Voices.path("ann_cup_" + id, 0)), "  with its name called out")

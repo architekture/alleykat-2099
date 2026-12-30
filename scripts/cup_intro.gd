@@ -2,19 +2,41 @@ class_name CupIntro extends Film
 ## The way into a cup, once each time you start one: its six cities, one landmark and one of your rivals in each, and then the title card.
 ## Everything is built before the first shot, so nothing holds up a cut. It runs on the last bars of the opening film's song: the card lands on its last hit.
 
-const FROM := 25.0                   # bars into intro.wav
+const SHOT := 0.5                    # bars a shot, which is two beats
+const MEET := [0, 1, 0, 1, 0, 1]     # in which cities the riders get a shot too, after the landmark's
 const CARD := Film.LOGO
-const EACH := (CARD - FROM) / Cup.RACES      # bars a city: the first half is the landmark's
-const SEVERAL := 6                   # riders in each
+const FROM := CARD - SHOT * (Cup.RACES + 3)      # bars into intro.wav
+const SEVERAL := 6                   # riders in those, and in the others
+const FEW := 2
 
-## The landmark, how to film it, and from where to where. Eighths of a turn round it as in Flyover.SIGHTS, but never the same picture. Then which way to film the riders.
+## The landmark, and the first and the last picture of it. No two are filmed alike, and none the way its city's own flyover does it. Every picture is
+## [from where (eighths of a turn round it, 0 = from the south, 2 = from the east), how far off (shares of its height, or of its width if that is more),
+## how high (shares of its height), how high it looks, how far to the right of it (shares of its width), lens, tilt in degrees].
 const SETS := {
-	"austin": ["Capitol", "rise", -0.6, -0.3], "cdmx": ["Angel", "low", 0.4, 0.9], "la": ["RecordStack", "rise", 7.3, 6.9], "nyc": ["Chrysler", "rise", 0.9, 1.2], "tucson": ["Courthouse", "rise", 1.9, 2.3], "seattle": ["SpaceNeedle", "rise", 0.1, 0.5],
-	"barcelona": ["Sagrada", "low", 5.0, 5.4], "warsaw": ["Palac", "rise", 0.2, 0.6], "rome": ["Colosseo", "low", 0.4, 0.8], "paris": ["Eiffel", "low", 5.0, 5.4], "kigali": ["Convention", "low", 1.8, 2.2], "lisbon": ["ArcoAugusta", "low", -0.3, 0.2],
-	"tokyo": ["Pagoda", "rise", 3.1, 3.5], "seoul": ["Gwanghwamun", "rise", 0.9, 1.3], "sf": ["GGTower", "low", 4.6, 5.0], "jakarta": ["Monas", "low", 4.4, 4.8], "hongkong": ["PrismTower", "rise", 4.6, 5.0], "valparaiso": ["AscensorTop", "rise", 3.7, 4.1],
-	"melbourne": ["Flinders", "low", 1.0, 1.4], "london": ["BigBen", "rise", 5.0, 5.4], "montreal": ["Olympic", "low", 2.5, 3.0], "milan": ["Duomo", "low", 5.0, 5.4], "pittsburgh": ["GlassCastle", "low", 7.0, 7.5], "bogota": ["Monserrate", "rise", 1.6, 1.9]}
-## [how high, how high it looks (shares of the landmark's height), how far off, lens], at the first frame and at the last.
-const MOVES := {"rise": [[0.10, 0.30, 1.05, 60.0], [0.62, 0.62, 0.95, 60.0]], "low": [[0.03, 0.42, 0.80, 76.0], [0.05, 0.56, 0.68, 76.0]]}
+	"austin": ["Capitol", [-0.45, 0.80, 1.05, 0.88, 0.0, 44, 0], [-0.45, 1.20, 0.10, 0.50, 0.0, 58, 0]],                # down from the dome
+	"cdmx": ["Angel", [0.3, 0.42, 0.05, 0.66, 0.0, 76, 6], [1.7, 0.42, 0.05, 0.72, 0.0, 76, -6]],                      # round its feet
+	"la": ["RecordStack", [7.3, 1.25, 0.60, 0.60, 1.6, 58, 0], [7.0, 1.15, 0.72, 0.60, -1.2, 58, 0]],                  # sideways, past the letters on the hill
+	"nyc": ["Chrysler", [1.0, 0.42, 1.12, 0.80, 0.0, 66, 0], [1.0, 0.34, 0.52, 0.86, 0.0, 70, 0]],                    # a dive down its side
+	"tucson": ["Courthouse", [2.1, 0.55, 2.40, 0.60, 0.0, 62, 0], [2.1, 1.10, 0.20, 0.55, 0.0, 62, 0]],                # out of the sky and onto the lawn
+	"seattle": ["SpaceNeedle", [0.3, 0.24, 0.02, 0.84, 0.0, 78, -15], [0.3, 0.17, 0.02, 0.90, 0.0, 78, 15]],           # from the foot, turning
+	"barcelona": ["Sagrada", [5.2, 0.80, 0.06, 0.82, 0.0, 17, 0], [5.2, 0.80, 0.06, 0.50, 0.0, 70, 0]],                # the crane, and then the rest of it
+	"warsaw": ["Palac", [0.4, 1.00, 0.12, 0.40, 0.0, 60, 0], [0.4, 1.00, 0.95, 0.70, 0.0, 60, 0]],                     # the elevator
+	"rome": ["Colosseo", [0.2, 0.95, 2.20, 0.20, 0.0, 60, -8], [1.3, 0.85, 1.90, 0.20, 0.0, 60, 4]],                   # from above, into the arena
+	"paris": ["Eiffel", [5.2, 0.85, 0.045, 0.40, 0.0, 70, 0], [5.2, 0.40, 0.045, 0.58, 0.0, 88, 0]],                     # in between the legs
+	"kigali": ["Convention", [2.0, 1.90, 0.40, 0.55, 0.0, 40, 0], [2.0, 0.85, 0.12, 0.50, 0.0, 66, 0]],                # low over the red earth
+	"lisbon": ["ArcoAugusta", [0.0, 1.06, 0.08, 0.46, 0.0, 62, 0], [0.0, 0.30, 0.08, 0.36, 0.0, 86, 0]],               # through the arch
+	"tokyo": ["Pagoda", [3.3, 0.42, 0.98, 0.84, 0.0, 46, 0], [3.3, 1.45, 0.80, 0.52, 0.0, 58, 0]],                     # back from the top roof
+	"seoul": ["Gwanghwamun", [0.9, 1.50, 0.12, 0.45, 0.0, 58, 0], [0.9, 1.20, 1.45, 0.40, 0.0, 60, 0]],                # up over the roofs
+	"sf": ["GGTower", [4.4, 1.00, 0.40, 0.50, 0.9, 62, 12], [5.3, 0.42, 0.46, 0.66, -0.5, 74, -12]],                   # past it on one wing
+	"jakarta": ["Monas", [5.5, 0.42, 1.02, 0.92, 0.0, 52, 0], [4.2, 0.42, 1.02, 0.92, 0.0, 52, 0]],                    # round the flame
+	"hongkong": ["PrismTower", [4.8, 0.95, 0.10, 0.02, 0.0, 60, 0], [4.8, 0.95, 0.10, 0.62, 0.0, 60, 0]],              # nose up
+	"valparaiso": ["AscensorTop", [3.6, 1.70, 0.10, 0.30, -1.2, 60, -16], [4.1, 1.40, 1.20, 0.50, 0.0, 60, 0]],        # up the slope, as the cabin goes
+	"melbourne": ["Flinders", [1.2, 0.95, 0.35, 0.45, -0.62, 56, 0], [0.9, 0.85, 0.35, 0.45, 0.30, 56, 0]],            # along the platforms
+	"london": ["BigBen", [5.2, 1.15, 0.50, 0.55, 0.0, 62, 0], [5.2, 1.05, 0.62, 0.72, 0.0, 23, 0]],                    # what time is it
+	"montreal": ["Olympic", [2.7, 0.62, 0.05, 0.16, -0.32, 70, 0], [2.9, 0.62, 0.05, 0.84, 0.16, 70, 0]],              # up along the arm
+	"milan": ["Duomo", [5.2, 1.15, 0.78, 0.60, 0.0, 60, 0], [5.2, 0.62, 0.92, 0.62, 0.0, 66, 0]],                      # over the spires
+	"pittsburgh": ["GlassCastle", [6.8, 0.52, 0.03, 0.72, 0.0, 86, 0], [6.8, 1.10, 0.10, 0.50, 0.0, 62, 0]],           # stepping back to see it all
+	"bogota": ["Monserrate", [0.8, 1.15, 0.80, 0.45, 0.0, 58, -4], [2.2, 1.25, 0.60, 0.45, 0.0, 58, 4]]}               # round the hilltop
 const CREW := ["curb", "fork", "dolly", "lead", "tail", "face"]
 
 var cup: String
@@ -25,6 +47,7 @@ var card_: CupCard
 var medal := GearView.new(Vector2i(576, 864))
 var _voice := AudioStreamPlayer.new()
 var _said := false
+var came := FROM                     # when this city came on
 
 const OUT := 0.2                      # seconds, lights out
 
@@ -42,7 +65,7 @@ class Signs extends PixelUI:
 		if on.at < 0 or on.at >= Cup.RACES: return
 		for y in [0.0, H - 22]: draw_rect(Rect2(0, y, W, 22), Color.BLACK)
 		var c := Color(Cup.ALL[on.cup].COLORS[on.at % 2])
-		var x := 16.0 - 200.0 * pow(maxf(0.0, 1.0 - fmod(on.t - CupIntro.FROM, CupIntro.EACH) * 9.0), 2.0)
+		var x := 16.0 - 200.0 * pow(maxf(0.0, 1.0 - (on.t - on.came) * 9.0), 2.0)
 		var place: String = CityMap.level.NAME
 		var wide := big_width(place, 2.0, "name")
 		draw_rect(Rect2(x - 6, H - 46, wide + 12, 19), c)
@@ -96,7 +119,7 @@ func build(breathe := Callable()) -> void:
 		r.level = CityMap.LEVELS.find(city_)
 		r.star = local(city_)
 		r.cup = cup
-		r.riders = SEVERAL
+		r.riders = SEVERAL if MEET[k] else FEW
 		r.rules = Game.DIFFICULTY[1][1].duplicate()
 		r.rules.traffic = int(r.rules.traffic * 0.4)
 		r.rules.bars = 1
@@ -126,24 +149,27 @@ func _process(dt: float) -> void:
 	t += minf(dt, 0.1) / BAR
 	var heard := Game.music_at() if sync and not OS.has_feature("movie") else -1.0
 	if heard >= 0.0: t += clampf(heard / BAR - t, -0.03, 0.03) * minf(dt * 8.0, 1.0)      # ease back to the beat
-	var now := mini(int((t - FROM) / EACH), Cup.RACES)
+	var now := 0
+	var since := t - FROM                                      # bars into this city
+	while now < Cup.RACES and since >= SHOT * (1 + MEET[now]):
+		since -= SHOT * (1 + MEET[now])
+		now += 1
 	if now != at:
 		at = now
+		came = t - since
 		if at < Cup.RACES: _enter(at)
 		else: _show_card()
 	if at == Cup.RACES:
 		_card((t - CARD) * BAR)
 		return
-	var since := t - FROM - at * EACH
-	var half := EACH * 0.5
-	var next: String = "sight" if since < half else CREW[(at + Cup.IDS.find(cup)) % CREW.size()]
+	var next: String = "sight" if since < SHOT else CREW[(at / 2 + Cup.IDS.find(cup) * 7 / 2) % CREW.size()]
 	if next != shot:
 		if next == "sight":
 			shot = next
 			who = race.player
-		else: _cut([next, FROM + at * EACH + half, half])
+		else: _cut([next, came + SHOT, SHOT])
 	clock = t * BAR
-	if shot == "sight": _sight(SETS[CityMap.city], clampf(since / half, 0.0, 1.0))
+	if shot == "sight": _sight(SETS[CityMap.city], clampf(since / SHOT, 0.0, 1.0))
 	else:
 		_follow(dt)
 		_shoot(clampf((t - _from) / _long, 0.0, 1.0))
@@ -209,15 +235,15 @@ func _sight(s: Array, k: float) -> void:
 	var box := it.global_transform * it.get_aabb()
 	var foot := maxf(box.position.y, -5.0)
 	var tall := box.end.y - foot
-	var a: Array = MOVES[s[1]][0]
-	var b: Array = MOVES[s[1]][1]
+	var wide := maxf(box.size.x, box.size.z)
 	var e := lerpf(k, smoothstep(0.0, 1.0, k), 0.4)
-	var way := lerpf(s[2], s[3], e) * TAU / 8.0
-	var off := maxf(tall, maxf(box.size.x, box.size.z) * 0.85) * lerpf(a[2], b[2], e) + 10.0
-	var mid := box.get_center()
-	var from := Vector3(mid.x + sin(way) * off, 0.0, mid.z + cos(way) * off)
-	from.y = maxf(foot + tall * lerpf(a[0], b[0], e), CityMap.height(Vector2(from.x, from.z)) + 2.2)
+	var p: Array = range(7).map(func(i: int) -> float: return lerpf(s[1][i], s[2][i], e))
+	var out := Vector3(sin(p[0] * TAU / 8.0), 0.0, cos(p[0] * TAU / 8.0))
+	var from: Vector3 = box.get_center() + out * maxf(tall, wide * 0.85) * p[1]
+	from.y = maxf(foot + tall * p[2], CityMap.height(Vector2(from.x, from.z)) + 2.2)
+	var to: Vector3 = box.get_center() + Vector3(out.z, 0.0, -out.x) * wide * p[4]
+	to.y = foot + tall * p[3]
 	race.cam.near = 0.25
-	race.cam.fov = lerpf(a[3], b[3], e)
-	race.cam.look_at_from_position(from, Vector3(mid.x, foot + tall * lerpf(a[1], b[1], e), mid.z))
-	race.cam.rotate_object_local(Vector3.BACK, 0.07 * signf(s[3] - s[2]))
+	race.cam.fov = p[5]
+	race.cam.look_at_from_position(from, to)
+	race.cam.rotate_object_local(Vector3.BACK, deg_to_rad(p[6]))

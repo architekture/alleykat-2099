@@ -2675,7 +2675,7 @@ func dogs() -> void:
 		r.free()
 
 
-## A cup's way in: `cupintro flat` takes a picture of every shot and of the card, `cupintro flat scout [landmark city move]...` tries angles.
+## A cup's way in: `cupintro flat` takes three pictures of every shot and one of the card, `cupintro flat sights` only the landmarks.
 func cupintro() -> void:
 	var id: String = Game.args[2]
 	Save.slot = 0
@@ -2689,25 +2689,23 @@ func cupintro() -> void:
 	var from := Time.get_ticks_msec()
 	await i.build()
 	print("built in %d ms, %d MB of video memory" % [Time.get_ticks_msec() - from, Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576])
-	if "scout" in Game.args:
+	if "sights" in Game.args:
 		i.t = CupIntro.FROM
 		for k in Cup.RACES:
 			i._enter(k)
-			for w in Game.args.slice(4):
-				if w.begins_with("--") or w.get_slice(":", 0) != CityMap.city: continue
-				var s := w.split(":")
-				for a in 8:
-					i._sight([s[1], s[2], float(a), a + 0.4], 0.6)
-					await frames(2)
-					await snap("scout-%s-%s-%s-%d" % [s[0], s[1], s[2], a])
+			for part in 3:
+				i._sight(CupIntro.SETS[CityMap.city], part / 2.0)
+				await frames(2)
+				await snap("sight-%s-%d-%d" % [id, k, part])
+		i.free()
 		return
-	from = Time.get_ticks_msec()
 	i.roll()
 	i.set_process(false)
-	for k in Cup.RACES:
-		for part in [0.08, 0.40, 0.60, 0.92]:
+	var shots := int((CupIntro.CARD - CupIntro.FROM) / CupIntro.SHOT)
+	for k in shots:
+		for part in [0.08, 0.50, 0.92]:
 			var slow := 0
-			while i.t < CupIntro.FROM + (k + part) * CupIntro.EACH:
+			while i.t < CupIntro.FROM + (k + part) * CupIntro.SHOT:
 				await get_tree().process_frame
 				var a := Time.get_ticks_usec()
 				i._process(1.0 / 60.0)

@@ -4,6 +4,7 @@ Kokoro makes a short sample of an invented person, Chatterbox performs the lines
 still be understood after crushing, and the liveliest clear take wins. No real person's voice is used.
 Takes are cached in build/voices/takes, so editing one line only re-records that line. Set up once with tools/setup_voices.sh.
 A group marked "keep" in lines.json was chosen by ear: it is left alone as long as its recordings exist. Name the group to record it anyway.
+"take" says which take of a group to use instead of the one that scores best, and "gap" the longest pause between words, in seconds.
 usage: build/voices/env/bin/python tools/make_voices.py [group ...]"""
 import hashlib, json, os, re, sys, wave, warnings
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")); OUT = os.path.join(ROOT, "assets", "voice"); WORK = os.path.join(ROOT, "build", "voices")
@@ -54,12 +55,20 @@ def trim(x, sr, roomy=False):
     e = np.sqrt(np.convolve(x ** 2, np.ones(480) / 480, "same")); on = np.nonzero(e > e.max() * (.012 if roomy else .04))[0]; return x[max(0, on[0] - int(.02 * sr)):on[-1] + int((.12 if roomy else .07) * sr)]
 
 
-def after_lead(x):
-    """What comes after the first pause that leaves a name's worth of speech."""
+def after_lead(x, most=2.4):
+    """What comes after the first pause that leaves a name's worth of speech, at most so many seconds."""
     e = np.sqrt(np.convolve(x ** 2, np.ones(480) / 480, "same")); on = np.nonzero(e > e.max() * .03)[0]
     for a, b in zip(on, on[1:]):
-        if b - a > .09 * SR and a > .7 * SR and .35 * SR < on[-1] - b < 2.4 * SR: return x[(a + b) // 2:]
+        if b - a > .09 * SR and a > .7 * SR and .35 * SR < on[-1] - b < most * SR: return x[(a + b) // 2:]
     return x
+
+
+def tighten(x, gap):
+    """No pause longer than this."""
+    e = np.sqrt(np.convolve(x ** 2, np.ones(480) / 480, "same")); on = np.nonzero(e > e.max() * .03)[0]; keep = np.ones(len(x), bool)
+    for a, b in zip(on, on[1:]):
+        if b - a > gap * SR: m = int(a + gap * SR / 2); keep[m:m + int(b - a - gap * SR)] = False
+    return x[keep]
 
 
 def crush(x, v):
@@ -130,12 +139,12 @@ def record(want):
     if any(p.exitcode for p in ps): sys.exit("recording failed")
 
 
-def judge(v, t):
+def judge(v, t, only=None, gap=None):
     """The best take so far: clear first, then lively and loud."""
     import mlx_whisper; best = None
     for k in range(TAKES + 5):
-        if not os.path.exists(take(v, t, k)): continue
-        raw = np.load(take(v, t, k)); raw = after_lead(raw) if v in LEAD else raw; x, rate = crush(raw, v); up = np.interp(np.arange(0, len(x) - 1, rate / 16000), np.arange(len(x)), x).astype("f4")
+        if not os.path.exists(take(v, t, k)) or only not in (None, k): continue
+        raw = np.load(take(v, t, k)); raw = after_lead(raw, 2.4 if len(t) < 23 else 3.6) if v in LEAD else raw; raw = tighten(raw, gap) if gap else raw; x, rate = crush(raw, v); up = np.interp(np.arange(0, len(x) - 1, rate / 16000), np.arange(len(x)), x).astype("f4")
         got = mlx_whisper.transcribe(up, path_or_hf_repo="mlx-community/whisper-small.en-mlx", language="en", temperature=0., condition_on_previous_text=False)["text"].strip()
         bad = heard_wrong(t, got); live, f0 = liveliness(raw); slow = max(0., len(x) / rate - .9 - .095 * len(t)); loud = 12 * np.log2(max(f0, 60) / 150)
         lively = -.1 * abs(12 * np.log2(max(f0, 60) / PITCH[v])) if v in PITCH else .10 * min(live, 6) + .03 * min(max(loud, 0), 14)
@@ -153,7 +162,7 @@ def main():
     record([(v, t, k) for v, t in mine.values() for k in range(TAKES)]); weak = {j for j in mine.values() if judge(*j)[3] > .12}
     record([(v, t, k) for v, t in weak for k in range(TAKES, TAKES + 5)]); report = []                                   # mumbled every time: try again
     for n, (v, t) in mine.items():
-        _, x, rate, bad, live, f0, got, k = judge(v, t); report.append((bad, n, t, got, live, f0, len(x) / rate))
+        d = lines[n.rsplit("_", 1)[0]]; _, x, rate, bad, live, f0, got, k = judge(v, t, d.get("take"), d.get("gap")); report.append((bad, n, t, got, live, f0, len(x) / rate))
         with wave.open(os.path.join(OUT, n + ".wav"), "wb") as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(rate); w.writeframes((x * 32767).astype("<i2").tobytes())
     for f in os.listdir(OUT):                       # drop recordings of lines that were removed from the list
         if f.endswith(".wav") and f[:-4] not in jobs: [os.remove(os.path.join(OUT, f + e)) for e in ("", ".import") if os.path.exists(os.path.join(OUT, f + e))]

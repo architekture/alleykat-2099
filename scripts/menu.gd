@@ -500,7 +500,7 @@ class Panel_ extends PixelUI:
 		spot(Rect2(8, top + 58, 176, 13), menu._to_difficulty)
 		txt("DIFFICULTY", 14, top + 60, PixelUI.DIM, 1, 0)
 		txt(Game.DIFFICULTY[Game.difficulty][0], 178, top + 60, PixelUI.YEL, 1, 2)
-		tape(info.NAME if menu.cup() == "" else Cup.ALL[menu.cup()].NAME, Vector2(294, 48), 3.0, -0.045, _slap(), 196)
+		tape(info.NAME if menu.cup() == "" else Cup.ALL[menu.cup()].FULL, Vector2(294, 48), 3.0, -0.045, _slap(), 196)
 		if not Menu.can_ride(all[menu.row]): return
 		var banner := Rect2(296, 203, 176, 28)
 		draw_rect(banner, PixelUI.HOT)

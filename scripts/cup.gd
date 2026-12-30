@@ -15,10 +15,10 @@ const YOU := "you"
 const TH := ["", "1ST", "2ND", "3RD", "4TH", "5TH", "6TH", "7TH", "8TH", "9TH", "10TH"]
 const IDS := ["flat", "rolling", "hills", "grime"]
 const ALL := {
-	"flat": {"NAME": "FLAT BROKE", "REGION": "NORTH AMERICA", "COLORS": ["ff4a58", "5a96ff"], "CITIES": ["austin", "cdmx", "la", "nyc", "tucson", "seattle"]},
-	"rolling": {"NAME": "ROLLING BLACKOUT", "REGION": "EUROPE, AND KIGALI", "COLORS": ["ffd21e", "ff9a1e"], "CITIES": ["barcelona", "warsaw", "rome", "paris", "kigali", "lisbon"]},
-	"hills": {"NAME": "HILLS TO PAY", "REGION": "AROUND THE PACIFIC", "COLORS": ["2ee0c4", "ff7a62"], "CITIES": ["tokyo", "seoul", "sf", "jakarta", "hongkong", "valparaiso"]},
-	"grime": {"NAME": "GRIME TRIALS", "REGION": "FOUR CONTINENTS", "COLORS": ["b87aff", "a8ee3a"], "CITIES": ["melbourne", "london", "montreal", "milan", "pittsburgh", "bogota"]}}
+	"flat": {"NAME": "FLAT BROKE", "FULL": "FLAT BROKE CUP", "REGION": "NORTH AMERICA", "COLORS": ["ff4a58", "5a96ff"], "CITIES": ["austin", "cdmx", "la", "nyc", "tucson", "seattle"]},
+	"rolling": {"NAME": "ROLLING BLACKOUT", "FULL": "ROLLING BLACKOUT INVITATIONAL", "REGION": "EUROPE, AND KIGALI", "COLORS": ["ffd21e", "ff9a1e"], "CITIES": ["barcelona", "warsaw", "rome", "paris", "kigali", "lisbon"]},
+	"hills": {"NAME": "HILLS TO PAY", "FULL": "HILLS TO PAY CHALLENGE", "REGION": "AROUND THE PACIFIC", "COLORS": ["2ee0c4", "ff7a62"], "CITIES": ["tokyo", "seoul", "sf", "jakarta", "hongkong", "valparaiso"]},
+	"grime": {"NAME": "GRIME TRIALS", "FULL": "THE GRIME TRIALS", "REGION": "FOUR CONTINENTS", "COLORS": ["b87aff", "a8ee3a"], "CITIES": ["melbourne", "london", "montreal", "milan", "pittsburgh", "bogota"]}}
 
 
 static func fresh() -> Dictionary:

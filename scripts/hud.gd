@@ -185,7 +185,7 @@ class Panel_ extends PixelUI:
 		if x < W:
 			draw_colored_polygon(PackedVector2Array([Vector2(x - 40, 196), Vector2(x + W, 182), Vector2(x + W, 230), Vector2(x - 40, 244)]), PixelUI.HOT)
 			txt(CityMap.level.NAME, W / 2 - x * 0.35, 187, PixelUI.YEL, 6, 1)
-			txt(CityMap.level.FACTS if hud.race.cup == "" else "%s   RACE %d OF %d" % [Cup.ALL[hud.race.cup].NAME, Cup.done(hud.race.cup) + 1, Cup.RACES], W / 2 + x * 0.5, 7, PixelUI.INK, 1, 1)
+			txt(CityMap.level.FACTS if hud.race.cup == "" else "%s   RACE %d OF %d" % [Cup.ALL[hud.race.cup].FULL, Cup.done(hud.race.cup) + 1, Cup.RACES], W / 2 + x * 0.5, 7, PixelUI.INK, 1, 1)
 		if fmod(f.t, 1.0) < 0.6: txt("ANY BUTTON: STRAIGHT TO THE START", W / 2, H - 14, PixelUI.DIM, 1, 1)
 
 	## Streaks flying out from the vanishing point, leaving the middle of the screen clear.
