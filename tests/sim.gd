@@ -4350,32 +4350,36 @@ func intro() -> void:
 	await until(func() -> bool: return main.screen is CupIntro and not main._busy, 4000)
 	var i: CupIntro = main.screen
 	check(i.stops.size() == 6 and i.home == i.stops[0].city, "all six cities are standing before the first shot")
-	var seen := []                                        # [city, shot]
+	var seen := []
+	var rush := {}                                        # degrees a second the picture turns, city by city
+	var before := Basis()
+	var clock_ := 0.0
 	var stuck := []
-	var lost := []
 	var alone := true
 	while main.screen == i and i.at < Cup.RACES:
-		if seen.is_empty() or seen[-1] != [CityMap.city, i.shot]:
-			seen.append([CityMap.city, i.shot])
-			if i.race.player.racer != Rival.ROSTER[Rival.from(CityMap.city)][0] or i.who != i.race.player: lost.append(CityMap.city)
-			alone = alone and get_tree().get_nodes_in_group("landmark").all(func(n: Node) -> bool: return i.race.city.is_ancestor_of(n)) and i.race.bikes.size() == (6 if CupIntro.MEET[i.at] else 2)
+		var now := i.race.cam.basis.orthonormalized()
+		if seen.is_empty() or seen[-1] != CityMap.city:
+			seen.append(CityMap.city)
+			rush[CityMap.city] = 0.0
+			alone = alone and get_tree().get_nodes_in_group("landmark").all(func(n: Node) -> bool: return i.race.city.is_ancestor_of(n))
+		elif i.t > clock_: rush[CityMap.city] = maxf(rush[CityMap.city], rad_to_deg((before.inverse() * now).get_rotation_quaternion().get_angle()) / ((i.t - clock_) * Film.BAR))
+		before = now
+		clock_ = i.t
 		var eye := i.race.cam.position
-		var low := eye.y < CityMap.height(Vector2(eye.x, eye.z)) + (0.5 if i.shot == "sight" else 0.02)
-		if low or i.shot == "sight" and eye.y < 9.0 and i.race.city.map.blocked(Vector2(eye.x, eye.z)): stuck.append([CityMap.city, i.shot])
+		var low := eye.y < CityMap.height(Vector2(eye.x, eye.z)) + 0.5
+		if low or eye.y < 9.0 and i.race.city.map.blocked(Vector2(eye.x, eye.z)): stuck.append(CityMap.city)
 		await get_tree().process_frame
-	var want := []
-	for k in 6: want += [Cup.ALL[id].CITIES[k]] if CupIntro.MEET[k] == 0 else [Cup.ALL[id].CITIES[k], Cup.ALL[id].CITIES[k]]
-	check(seen.map(func(s: Array) -> String: return s[0]) == want, "each of them comes up once, in order: %s" % [seen])
-	var firsts := range(9).filter(func(k: int) -> bool: return k == 0 or want[k] != want[k - 1])
-	check(range(9).all(func(k: int) -> bool: return seen[k][1] == "sight" if k in firsts else seen[k][1] in CupIntro.CREW), "  a landmark, and in three of them riders")
-	check(lost.is_empty(), "  who are led by whoever lives there %s" % [lost])
+	check(seen == Cup.ALL[id].CITIES, "each of them comes up once, in order: %s" % [seen])
+	check(rush.values().max() < 30.0, "and nobody gets dizzy: degrees a second %s" % [rush.values().map(func(d: float) -> int: return roundi(d))])
 	check(alone, "  and one city at a time")
 	check(stuck.is_empty(), "the camera is never in a wall or in the ground %s" % [stuck])
 	var alike := []
 	for c in CupIntro.SETS: for d in CupIntro.SETS:
-		if c < d:                                         # how each part of the picture changes: which way, and how much
+		if c < d:                                         # how the picture starts, and how it changes
 			var gap := 0.0
-			for k in 7: gap += absf((CupIntro.SETS[c][2][k] - CupIntro.SETS[c][1][k]) - (CupIntro.SETS[d][2][k] - CupIntro.SETS[d][1][k])) / [0.5, 0.4, 0.5, 0.3, 0.5, 15.0, 10.0][k]
+			for k in 7:
+				gap += absf((CupIntro.SETS[c][2][k] - CupIntro.SETS[c][1][k]) - (CupIntro.SETS[d][2][k] - CupIntro.SETS[d][1][k])) / [0.4, 0.3, 0.3, 0.15, 0.4, 10.0, 8.0][k]
+				if k > 0: gap += absf(CupIntro.SETS[c][1][k] - CupIntro.SETS[d][1][k]) / [1.0, 0.5, 0.5, 0.3, 0.5, 20.0, 10.0][k]
 			if gap < 0.8: alike.append([c, d, snappedf(gap, 0.01)])
 	check(CupIntro.SETS.size() == 24 and alike.is_empty(), "24 landmarks, and no two are filmed alike %s" % [alike])
 	check(main.screen == i and i.card_.visible and i.race == null, "the title card")

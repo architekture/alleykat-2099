@@ -122,7 +122,7 @@ These are the defaults. Remap them in the game under **Options > Controls** in t
 | Prices and payouts | `scripts/shop.gd`. Every race and purchase is noted in the save, with the date |
 | Test shortcuts: M is $1,000 in the garage, T and Y fill an empty save slot | `tests/stock.gd`. Exported builds do not have them |
 | Cups: cities, order, points, prize money, continues, who is a nemesis | `scripts/cup.gd`. Medals: `scripts/medal.gd`, `tools/medal_models.py`, `tools/medal_tex.py` |
-| The way into a cup: each landmark's own camera move, which cities show riders, and how | `SETS`, `MEET` and `CREW` in `scripts/cup_intro.gd` (title cards: `scripts/cup_card.gd`, a silhouette per city in `SIGNS`) |
+| The way into a cup: each landmark's own camera move (`tests/run.sh` complains above 30 degrees a second, or if two are alike) | `SETS` in `scripts/cup_intro.gd` (title cards: `scripts/cup_card.gd`, a silhouette per city in `SIGNS`) |
 | Grips and tape | `GRIPS` in `scripts/game.gd`, painted by `grips()` in `tools/bike_tex.py` |
 | Save slots: what is kept, starting money | `scripts/save.gd` (screen: `_slots` in `scripts/menu.gd`). Lifetime stats: counted by `_count` in `scripts/race.gd`, shown by `scripts/stats.gd`. Items are saved by the key in `PARTS`, so never change a key once a version is out |
 | Free starting outfit | the first item of each kind in `PARTS`, or `FREE`, in `scripts/game.gd` |

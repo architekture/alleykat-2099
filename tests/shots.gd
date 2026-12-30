@@ -2703,7 +2703,7 @@ func cupintro() -> void:
 	i.set_process(false)
 	var shots := int((CupIntro.CARD - CupIntro.FROM) / CupIntro.SHOT)
 	for k in shots:
-		for part in [0.08, 0.50, 0.92]:
+		for part in [0.04, 0.50, 0.96]:
 			var slow := 0
 			while i.t < CupIntro.FROM + (k + part) * CupIntro.SHOT:
 				await get_tree().process_frame
