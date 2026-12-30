@@ -9,7 +9,7 @@ signal exit
 enum {RACES, BIKE, WHO, FITS, OPTIONS}
 const TABS := ["RACES", "BIKE", "RIDER", "FITS", "OPTIONS"]
 # rows on the laptop: its desktop, and the window behind each entry (CONTROLS has a page to itself). Volumes are named after their audio bus
-const SETTINGS := {"": ["SOUND", "GAME", "CONTROLS"], "SOUND": ["ANNOUNCER", "OPPONENTS", "DRIVERS", "AMBIENT", "MUSIC", "SUBTITLES", "SOUND TEST", "BACK"], "GAME": ["DIFFICULTY", "AERO", "BLOOD", "BACK"]}
+const SETTINGS := {"": ["SOUND", "GAME", "CONTROLS", "STATS"], "SOUND": ["ANNOUNCER", "OPPONENTS", "DRIVERS", "AMBIENT", "MUSIC", "SUBTITLES", "SOUND TEST", "BACK"], "GAME": ["DIFFICULTY", "AERO", "BLOOD", "BACK"]}
 const LEAVE := {"garage": ["STAY", "TITLE SCREEN", "EXIT GAME"], "title": ["STAY", "EXIT GAME"]}      # what Esc asks, by page
 const WIPE := ["NO, KEEP IT", "YES, ERASE IT"]
 const BUY := ["BUY IT", "NOT NOW"]
@@ -44,6 +44,7 @@ var page := "title"         # title, slots (who is riding), garage (the five sta
 var section := RACES
 var row := 0
 var folder := ""            # which window is open on the laptop
+var facts := []             # what is in STATS, see Stats.rows
 var track := 0              # the song on the sound test, as a place in Game.SONGS
 var testing := false        # it is playing
 var t := 0.0
@@ -183,13 +184,13 @@ class Panel_ extends PixelUI:
 			return
 		if menu.afresh >= 0:
 			ask("START OVER?", Menu.AFRESH, menu.afresh, menu._begin_again, "{B} KEEP GOING" if pad else "[ESC] KEEP GOING")
-			txt("%s FROM THE FIRST RACE, WITH %d CONTINUES. YOU KEEP YOUR MONEY." % [Cup.ALL[Cup.now()].NAME, Cup.CONTINUES], W / 2, 107, PixelUI.INK, 1, 1)
+			txt("%s FROM THE FIRST RACE, WITH %d CONTINUES. YOU KEEP YOUR MONEY." % [Cup.ALL[Cup.now()].NAME, Cup.allowed()], W / 2, 107, PixelUI.INK, 1, 1)
 			return
 		live = menu.pick < 0 and not menu.showing
 		_tabs(W, pad)
 		if menu.section == Menu.OPTIONS:
 			draw_rect(Rect2(0, H - 16, W, 16), Color(0.05, 0.02, 0.10, 0.85))
-			var does: Array = [["{A}" if pad else "[ENTER]", "OPEN", menu._accept], ["{B}" if pad else "[ESC]", "EXIT", menu._ask_leave]] if menu.folder == "" else [["{D-PAD LEFT/RIGHT}" if pad else "[A][D]", "CHANGE", null], ["{B}" if pad else "[ESC]", "BACK", menu._close]]
+			var does: Array = [["{A}" if pad else "[ENTER]", "OPEN", menu._accept], ["{B}" if pad else "[ESC]", "EXIT", menu._ask_leave]] if menu.folder == "" else [["{D-PAD LEFT/RIGHT}" if pad else "[A][D]", "SKIP" if menu.folder == "STATS" else "CHANGE", null], ["{B}" if pad else "[ESC]", "BACK", menu._close]]
 			does.insert(1, ["{START}" if pad else "[R]", "RACE", menu._race])
 			prompts([["{LB}{RB} SECTION" if pad else "[Q][E] SECTION", null], ["{D-PAD UP/DOWN} PICK" if pad else "[W][S] PICK", null]] + does.map(func(d: Array) -> Array: return [d[0] + " " + d[1], d[2]]), H - 11)
 			return
@@ -250,7 +251,7 @@ class Panel_ extends PixelUI:
 			return
 		if menu.hard >= 0:
 			ask("HOW HARD?", Game.DIFFICULTY.map(func(o: Array) -> String: return o[0]), menu.hard, menu._begin, "{B} BACK" if pad else "[ESC] BACK")
-			txt(Game.DIFFICULTY[menu.hard][2], W / 2, 107, PixelUI.INK, 1, 1)
+			txt("%s %d CONTINUES A CUP." % [Game.DIFFICULTY[menu.hard][2], Cup.CONTINUES[Game.DIFFICULTY[menu.hard][0]]], W / 2, 107, PixelUI.INK, 1, 1)
 			txt("NOT A PROMISE. CHANGE IT ANY TIME IN THE GARAGE: OPTIONS, THEN GAME.", W / 2, 246, PixelUI.YEL, 1, 1)
 			return
 		txt("WHO'S RIDING?", W / 2, 6, PixelUI.YEL, 4, 1)
@@ -659,13 +660,15 @@ class Laptop_ extends PixelUI:
 	const LABELS := {"ANNOUNCER": "ANNOUNCER VOICE", "OPPONENTS": "OPPONENT VOICES", "DRIVERS": "DRIVER VOICES", "AMBIENT": "AMBIENT SOUNDS", "SUBTITLES": "SUBTITLES", "BLOOD": "BLOOD", "AERO": "AERO TUCK", "MUSIC": "MUSIC", "DIFFICULTY": "DIFFICULTY", "SOUND TEST": "SOUND TEST", "BACK": "BACK TO OPTIONS"}
 	const NOTES := {"ANNOUNCER": "THE GUY WHO THINKS THIS IS AN ARCADE.", "OPPONENTS": "NINE PEOPLE WITH OPINIONS ABOUT YOU.", "DRIVERS": "DRIVERS, AND ANYONE ON THE SIDEWALK.",
 		"AMBIENT": "TRAFFIC, TIRES, WIND, U-LOCKS, BEEPS.", "MUSIC": "TWENTY SONGS. NO REFUNDS.", "SUBTITLES": "WHAT EVERYBODY JUST YELLED, IN WRITING.", "BLOOD": "A FEW DROPS WHEN SOMEBODY EATS IT.", "AERO": "HOLD THE BUTTON, OR PRESS IT ON AND OFF.", "BACK": "THAT WILL DO.",
-		"SOUND": "TURN IT UP. TURN THEM DOWN.", "GAME": "HOW MUCH DO YOU WANT THIS TO HURT?", "CONTROLS": "YOUR HANDS, YOUR RULES."}
-	const INSIDE := {"SOUND": "VOLUMES, SUBTITLES, SOUND TEST", "GAME": "DIFFICULTY, AERO TUCK, BLOOD", "CONTROLS": "KEYBOARD AND CONTROLLER"}      # what each window has in it
+		"SOUND": "TURN IT UP. TURN THEM DOWN.", "GAME": "HOW MUCH DO YOU WANT THIS TO HURT?", "CONTROLS": "YOUR HANDS, YOUR RULES.", "STATS": "SOMEBODY HAS BEEN KEEPING COUNT."}
+	const INSIDE := {"SOUND": "VOLUMES, SUBTITLES, SOUND TEST", "GAME": "DIFFICULTY, AERO TUCK, BLOOD", "CONTROLS": "KEYBOARD AND CONTROLLER", "STATS": "EVERY MILE AND EVERY BUS"}      # what each window has in it
 	const ICONS := {"SOUND": ["     X      ", "    XX   X  ", "   XXX    X ", "XXXXXX  X X ", "XXXXXX  X  X", "XXXXXX  X  X", "XXXXXX  X  X", "XXXXXX  X X ", "   XXX    X ", "    XX   X  ", "     X      "],
 		"GAME": ["            ", "  XX    XX  ", " XXXXXXXXXX ", " XX XXXX XX ", "XX   XX XX X", "XXX XXXX XXX", "XXXXXXXXXXXX", "XXXX    XXXX", "XXX      XXX", "XX        XX", "            "],
-		"CONTROLS": ["XXXXXXXXXXXX", "X          X", "X XX XX XX X", "X XX XX XX X", "X          X", "X XX XX XX X", "X XX XX XX X", "X          X", "X  XXXXXX  X", "X          X", "XXXXXXXXXXXX"]}
+		"CONTROLS": ["XXXXXXXXXXXX", "X          X", "X XX XX XX X", "X XX XX XX X", "X          X", "X XX XX XX X", "X XX XX XX X", "X          X", "X  XXXXXX  X", "X          X", "XXXXXXXXXXXX"],
+		"STATS": ["         XX ", "         XX ", "         XX ", "     XX  XX ", "     XX  XX ", "     XX  XX ", " XX  XX  XX ", " XX  XX  XX ", " XX  XX  XX ", "            ", "XXXXXXXXXXXX"]}
 	const SLIDER := 142                                       # where the bars begin
 	var menu: Menu
+	var _down := 0.0                                          # how far STATS is scrolled
 
 	func _process(_dt: float) -> void:
 		if menu.section == Menu.OPTIONS or menu.t < 0.5: queue_redraw()      # nobody is looking
@@ -681,15 +684,16 @@ class Laptop_ extends PixelUI:
 		var pad := Game.has_pad()
 		draw_rect(Rect2(0, 0, W, H), Color("1c1030"))
 		for i in 7: draw_rect(Rect2(0, H - 8 * (7 - i) - 14, W, 8), Color(1.0, 0.23, 0.6, 0.02 + i * 0.022))       # wallpaper: a sunset, naturally
-		draw_rect(Rect2(0, 0, W, 13), PixelUI.HOT)
 		var remap := menu.page == "controls"
-		txt("%s.EXE" % ("CONTROLS" if remap else (menu.folder if menu.folder != "" else "OPTIONS")), 5, 3, PixelUI.INK)
+		if remap: _controls(W, H, pad)
+		elif menu.folder == "": _desktop(W, H, pad)
+		elif menu.folder == "STATS": _stats(W, H, pad)
+		else: _options(W, H, pad)
+		draw_rect(Rect2(0, 0, W, 13), PixelUI.HOT)
+		txt("%s.EXE" % ("CONTROLS" if remap else (menu.folder if menu.folder != "" else "OPTIONS")) + (" - ARCADE" if menu.folder == "STATS" and Save.arcade else ""), 5, 3, PixelUI.INK)
 		for i in 3: draw_rect(Rect2(W - 12 - i * 10, 3, 7, 7), Color("1c1030"))
 		txt("X", W - 11, 3, PixelUI.INK)
 		if remap or menu.folder != "": spot(Rect2(W - 14, 1, 11, 11), menu._close)
-		if remap: _controls(W, H, pad)
-		elif menu.folder == "": _desktop(W, H, pad)
-		else: _options(W, H, pad)
 		var crack := Color(0.75, 0.80, 0.95, 0.55)                                                                    # dropped once, in the corner
 		var c := Vector2(W - 3, 27)
 		for p in [[Vector2(-13, -9), Vector2(-20, -27)], [Vector2(-9, 7), Vector2(-14, 24), Vector2(-9, 44)], [Vector2(-4, 14), Vector2(3, 30)], [Vector2(-10, -1), Vector2(-26, 2)]]:
@@ -717,16 +721,16 @@ class Laptop_ extends PixelUI:
 		var all: Array = Menu.SETTINGS[""]
 		for i in all.size():
 			var on: bool = i == row
-			var y := 20 + i * 44
-			if on: draw_rect(Rect2(6, y, W - 44, 40), Color(1.0, 0.23, 0.6, 0.45))
-			spot(Rect2(6, y, W - 44, 40), menu._touch.bind(i))
+			var y := 16 + i * 34
+			if on: draw_rect(Rect2(6, y, W - 44, 33), Color(1.0, 0.23, 0.6, 0.45))
+			spot(Rect2(6, y, W - 44, 33), menu._touch.bind(i))
 			var c := PixelUI.YEL if on else PixelUI.CYAN
 			for pass_ in 2:
 				for r in 11:
 					for x in 12:
-						if ICONS[all[i]][r][x] == "X": draw_rect(Rect2(16 + x * 2 + (1 - pass_), y + 9 + r * 2 + (1 - pass_), 2, 2), Color("0a0412") if pass_ == 0 else c)
-			txt(all[i], 54, y + 6, PixelUI.YEL if on else PixelUI.INK, 2)
-			txt(INSIDE[all[i]], 54, y + 26, PixelUI.INK if on else PixelUI.DIM)
+						if ICONS[all[i]][r][x] == "X": draw_rect(Rect2(16 + x * 2 + (1 - pass_), y + 5 + r * 2 + (1 - pass_), 2, 2), Color("0a0412") if pass_ == 0 else c)
+			txt(all[i], 54, y + 3, PixelUI.YEL if on else PixelUI.INK, 2)
+			txt(INSIDE[all[i]], 54, y + 21, PixelUI.INK if on else PixelUI.DIM)
 		_foot(W, H, NOTES[all[row]], PixelUI.INK, "{A} OPENS IT" if pad else "[ENTER] OPENS IT")
 
 	## One window of settings.
@@ -779,6 +783,41 @@ class Laptop_ extends PixelUI:
 		elif id == "SOUND TEST": _foot(W, H, "%s - %s" % [Game.SONGS[menu.track][2], Game.SONGS[menu.track][1]] if Game.volumes.MUSIC > 0 else "THE MUSIC IS TURNED OFF.", PixelUI.YEL if menu.testing else PixelUI.INK,
 			("{D-PAD LEFT/RIGHT} NEXT SONG   {A} " if pad else "[A][D] NEXT SONG   [ENTER] ") + ("STOP" if menu.testing else "PLAY"))
 		else: _foot(W, H, Game.DIFFICULTY[Game.difficulty][2] if id == "DIFFICULTY" else NOTES[id], PixelUI.INK, change if id != "BACK" else ("{A} GOES BACK" if pad else "[ENTER] GOES BACK"))
+
+	## Everything that ever happened to you. More than fits: it scrolls with the row you are on.
+	func _stats(W: float, H: float, pad: bool) -> void:
+		var room := H - 13 - 26
+		var at := []                                              # where every row is, all the way down
+		var y := 0
+		for f in menu.facts:
+			if f[3] != "": y += 24 if y > 0 else 20
+			at.append(y)
+			y += 13
+		at.append(y + 6)                                          # BACK
+		var long: float = at[-1] + 16
+		var want := 0.0 if menu.row == 0 else clampf(at[menu.row] - room / 2 + 6, 0.0, long - room)
+		_down = want if absf(want - _down) < 1.0 else lerpf(_down, want, 0.3)
+		for i in at.size():
+			var on: bool = i == menu.row
+			y = 13 + at[i] - roundi(_down)
+			if y < -20 or y > H: continue
+			var last: bool = i == menu.facts.size()
+			if not last and menu.facts[i][3] != "":
+				txt(menu.facts[i][3], 12, y - 13, PixelUI.CYAN)
+				if Stats.old(Save.mine): txt(Stats.SINCE, 270, y - 13, PixelUI.DIM, 1, 2)
+				draw_rect(Rect2(12, y - 3, 258, 1), Color(PixelUI.CYAN, 0.4))
+			var bar := Rect2(6, y, W - 50, 13)
+			if on: draw_rect(bar, Color(1.0, 0.23, 0.6, 0.45))
+			var seen := bar.intersection(Rect2(0, 13, W, room))
+			if seen.size.y > 4.0: spot(seen, menu._touch.bind(i))
+			txt(LABELS.BACK if last else menu.facts[i][0], 12, y + 3, PixelUI.YEL if on else PixelUI.INK)
+			if not last: txt(menu.facts[i][1], 270, y + 3, PixelUI.YEL if on else PixelUI.CYAN, 1, 2)
+		var part := room * room / long
+		draw_rect(Rect2(W - 40, 15, 3, room - 4), Color(0.35, 0.28, 0.45, 0.6))
+		draw_rect(Rect2(W - 40, 15 + roundf((room - 4 - part) * _down / (long - room)), 3, roundf(part)), PixelUI.HOT)
+		draw_rect(Rect2(0, H - 26, W, 26), Color("0a0412"))
+		if menu.row == menu.facts.size(): _foot(W, H, NOTES.BACK, PixelUI.INK, "{A} GOES BACK" if pad else "[ENTER] GOES BACK")
+		else: _foot(W, H, menu.facts[menu.row][2], PixelUI.INK, "{D-PAD UP/DOWN} SCROLL   {D-PAD LEFT/RIGHT} SKIP" if pad else "[W][S] SCROLL   [A][D] SKIP")
 
 	func _controls(W: float, H: float, pad: bool) -> void:
 		txt("KEYBOARD", 119, 18, PixelUI.CYAN)
@@ -1229,6 +1268,9 @@ func _navigate() -> void:
 	elif section == OPTIONS and settings()[row] in Game.BUSES and (Input.is_action_pressed("opt_prev") or Input.is_action_pressed("opt_next")):
 		_repeat -= get_process_delta_time()                  # held down: keep going, but stop at the ends
 		if _repeat <= 0.0: _swap(-1 if Input.is_action_pressed("opt_prev") else 1, 0.08)
+	elif folder == "STATS" and (Input.is_action_pressed("menu_up") or Input.is_action_pressed("menu_down")):
+		_repeat -= get_process_delta_time()
+		if _repeat <= 0.0: _move(-1 if Input.is_action_pressed("menu_up") else 1, 0.07)
 	elif on.call("spin") and section in [BIKE, WHO, FITS]: _look_round()
 	elif on.call("go"): _race()
 	elif on.call("erase") and section == RACES: _ask_afresh()
@@ -1248,7 +1290,7 @@ func _accept() -> void:
 				crow = 0
 				note = ""
 				Game.sfx("select", -6.0)
-			"SOUND", "GAME": _open(settings()[row])
+			"SOUND", "GAME", "STATS": _open(settings()[row])
 			"SOUND TEST": _play()
 			"BACK": _close()
 			_: _swap(1)
@@ -1273,6 +1315,7 @@ func _accept_key() -> void:
 
 ## The rows on the laptop right now.
 func settings() -> Array:
+	if folder == "STATS": return facts.map(func(f: Array) -> String: return f[0]) + ["BACK"]
 	return SETTINGS[folder]
 
 
@@ -1280,6 +1323,7 @@ func settings() -> Array:
 func _open(which: String) -> void:
 	folder = which
 	row = 0
+	if which == "STATS": facts = Stats.rows(Save.mine, not Save.arcade)
 	Game.sfx("select", -6.0)
 
 
@@ -1373,7 +1417,7 @@ func on_glass(px: Vector2) -> Vector2:
 func _touch(i: int) -> void:
 	var again := i == row
 	if not again: _move(i - row)
-	if settings()[i] in ["SOUND", "GAME", "CONTROLS", "BACK"] if section == OPTIONS else again: _accept()
+	if settings()[i] in SETTINGS[""] + ["BACK"] if section == OPTIONS else again: _accept()
 
 
 func _key_row(i: int) -> void:
@@ -1510,7 +1554,8 @@ func _pan(d: int) -> void:
 	_inspect()
 
 
-func _move(d: int) -> void:
+func _move(d: int, again := 0.35) -> void:
+	_repeat = again
 	_put_back()
 	row = posmod(row + d, {RACES: courses().size(), WHO: Riders.all.size(), OPTIONS: settings().size()}.get(section, CATS.get(section, []).size() + 1))
 	sure = false
@@ -1737,7 +1782,8 @@ func _swap(d: int, again := 0.35) -> void:
 		_move(d)
 		return
 	if section == OPTIONS:
-		_set_option(settings()[row], d)
+		if folder == "STATS": _skip(d)
+		else: _set_option(settings()[row], d)
 		return
 	var what := cat()
 	if what == "RESET": return
@@ -1794,6 +1840,13 @@ func _change(heard := true) -> void:
 		if heard: Game.sfx("blip", -8.0)
 		_dress()
 		_inspect()
+
+
+## To where the next part of STATS begins, or this one, or the one before. BACK counts as one.
+func _skip(d: int) -> void:
+	var parts := range(facts.size()).filter(func(i: int) -> bool: return facts[i][3] != "") + [facts.size()]
+	var to := parts.filter(func(i: int) -> bool: return i > row if d > 0 else i < row)
+	_move((parts[0 if d > 0 else -1] if to.is_empty() else to[0 if d > 0 else -1]) - row, 0.35)
 
 
 func _set_option(id: String, d: int) -> void:

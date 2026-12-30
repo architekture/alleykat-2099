@@ -4,10 +4,10 @@ class_name Cup
 ##   cup      the one you are riding, or "" for one-off races
 ##   medals   {cup: the best you have done}
 ##   kept     cities raced before there were cups: those stay open
-##   runs     {cup: {"field": the nine you ride against, by where they are from, "results": [everybody in order, for each race], "continues": left, "beef": {rival: U-lock hits between you}}}
+##   runs     {cup: {"field": the nine you ride against, by where they are from, "results": [everybody in order, for each race], "used": continues gone, "beef": {rival: U-lock hits between you}}}
 
 const RACES := 6
-const CONTINUES := 3
+const CONTINUES := {"EASY": 6, "NORMAL": 4, "HARD": 3}      # for a whole cup
 const POINTS := [5, 3, 1]                     # for the first three of a race, nobody else
 const PURSE := [200, 100, 50]                 # on top of what the races paid
 const BEEF := 4                               # hits that make a nemesis: two knock somebody down
@@ -76,8 +76,18 @@ static func done(id: String) -> int:
 	return _run(id).get("results", []).size()
 
 
+## Continues left, on the difficulty you are on now: change it in the middle of a cup and what you have used stays used.
 static func continues(id: String) -> int:
-	return int(_run(id).get("continues", CONTINUES))
+	return maxi(allowed() - _used(id), 0)
+
+
+static func allowed() -> int:
+	return CONTINUES[Game.DIFFICULTY[Game.difficulty][0]]
+
+
+static func _used(id: String) -> int:
+	var run := _run(id)
+	return int(run.get("used", 3 - int(run.get("continues", 3))))          # up to 0.6.2 a cup wrote down what was left of three
 
 
 ## Where race number `k` is, the next one if you do not say.
@@ -93,7 +103,7 @@ static func place(id: String, k: int) -> int:
 ## Ready for the next race: with nothing raced yet, this is where everybody signs up.
 static func enter(id: String) -> void:
 	if not _run(id).is_empty(): return
-	_career().runs[id] = {"field": Rival.field(ALL[id].CITIES).map(func(k: int) -> String: return Rival.ROSTER[k][5]), "results": [], "continues": CONTINUES, "beef": {}}
+	_career().runs[id] = {"field": Rival.field(ALL[id].CITIES).map(func(k: int) -> String: return Rival.ROSTER[k][5]), "results": [], "used": 0, "beef": {}}
 
 
 static func drop(id: String) -> void:
@@ -126,13 +136,13 @@ static func amend(id: String, order: Array) -> void:
 ## Another go at the race you just finished.
 static func again(id: String) -> void:
 	_run(id).results.pop_back()
-	_run(id).continues = continues(id) - 1
+	_run(id).used = _used(id) + 1
 
 
 ## You left in the middle of a race. That costs a continue, and without one you are last.
 static func walk_out(id: String, order: Array) -> void:
 	if continues(id) > 0:
-		_run(id).continues = continues(id) - 1
+		_run(id).used = _used(id) + 1
 		return
 	order.erase(YOU)
 	record(id, order + [YOU])

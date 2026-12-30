@@ -44,13 +44,13 @@ A PS1-style messenger race through condensed, near-future cities. Godot 4.8 + Bl
 | Look back / reset / pause | D-pad down / Back / Start | Q / R / Esc |
 | Fullscreen | | F11 |
 
-**Career:** four cups of six races, one after the other, and any medal opens the next cup and its cities. A win is 5 points, second 3, third 1, and most points take the cup; level on points it is most wins, then most seconds, and so on. The same nine rivals ride all six. Enter on a cup in RACES starts its next race, Enter on a city a one-off race that has nothing to do with the cup. Each cup has three CONTINUES: RESTART or leaving, from the grid on, or trying again after the results uses one, and without any, leaving means last place. X (X) on a cup starts it over; you keep your money. Gold pays $200, silver $100, bronze $50, on top of what the races paid. `scripts/cup.gd` has the cups and all the rules, `scripts/standings.gd` the standings and the medals.
+**Career:** four cups of six races, one after the other, and any medal opens the next cup and its cities. A win is 5 points, second 3, third 1, and most points take the cup; level on points it is most wins, then most seconds, and so on. The same nine rivals ride all six. Enter on a cup in RACES starts its next race, Enter on a city a one-off race that has nothing to do with the cup. Each cup has CONTINUES, six on EASY, four on NORMAL and three on HARD: RESTART or leaving, from the grid on, or trying again after the results uses one, and without any, leaving means last place. X (X) on a cup starts it over; you keep your money. Gold pays $200, silver $100, bronze $50, on top of what the races paid. `scripts/cup.gd` has the cups and all the rules, `scripts/standings.gd` the standings and the medals.
 
-**Arcade:** the card under the save slots. Every city, part and outfit, no money, no trophies, and nothing you do there touches a career.
+**Arcade:** the card under the save slots. Every city, part and outfit, no money, no trophies, and nothing you do there touches a career. It has lifetime stats of its own.
 
 **Money:** first pays $100, second $50, third $25, on any difficulty; nobody else gets anything, nor does a totaled bike. In BIKE and FITS, left and right also show what you do not own, only to look at. Enter opens the rack to buy it, V there shows the whole bike or outfit. The first of a type costs the most, more of the same are cheaper. Nothing can be sold.
 
-**Saves:** any button on the title screen leads to three careers, each with its own rider, outfit, bike, money, wins, cups and difficulty, and to ARCADE. Enter (A) rides, X (X) or Delete erases, after asking. An empty one asks for a difficulty first; OPTIONS, GAME changes it later. To switch, leave the garage for the title screen. Sound, controls and display are the same for all three. Each slot is a file in the game's user folder (`garage_slot_1.json`, and `garage_arcade.json` for what you last had on in ARCADE, with a `.bak` beside it that takes over if the file is damaged). It saves when you race, cross the line, leave the garage or close the window.
+**Saves:** any button on the title screen leads to three careers, each with its own rider, outfit, bike, money, wins, cups and difficulty, and to ARCADE. Enter (A) rides, X (X) or Delete erases, after asking. An empty one asks for a difficulty first; OPTIONS, GAME changes it later. To switch, leave the garage for the title screen. Sound, controls and display are the same for all three. Each slot is a file in the game's user folder (`garage_slot_1.json`, and `garage_arcade.json` for ARCADE: what you last had on, and its stats, with a `.bak` beside it that takes over if the file is damaged). It saves when you race, cross the line, leave the garage or close the window.
 
 **Menu:** Q / E (LB / RB) pans between Races, Bike, Rider, Fits and Options, and goes round at the ends. Up / down (W / S) picks a row. Left / right (A / D, D-pad) changes it, and in Bike and Fits, Enter (A) opens the rack: every variant of what is on that row, turning slowly. Enter (A) there puts it on or buys it, Esc (B) leaves things as they were. V (Y) on Bike, Rider and Fits opens the whole thing in the middle of the screen, turning at the same speed: the bare bike, the rider pedaling it, or the rider standing around in the outfit; V (Y) or Esc (B) closes it. On Races, left / right crosses to the other column. Enter on a city, or R (Start) anywhere, starts the race that is picked on Races. Esc (B) asks whether to go back to the title screen or exit the game.
 
@@ -71,11 +71,12 @@ A PS1-style messenger race through condensed, near-future cities. Godot 4.8 + Bl
 - **The film** is not a video. It puts the game's own riders on real streets, picks five places at random each time, and cuts on the bar to `intro.wav` (`intro_song` in `tools/make_audio.py`). In `scripts/film.gd`, `SCENES` is the edit, `CARDS` the text, `RACES` / `CRUISES` / `FINISHES` the places, and `_shoot` the cameras.
 - **Demo races** start on a good stretch of a random city (`DEMOS`, one per city) and last 45 seconds. They never touch your bike, city, difficulty or save.
 
-**Options:** the laptop on the bed. It opens on three windows, and Esc (B) closes the one you are in. All of it is saved.
+**Options:** the laptop on the bed. It opens on four windows, and Esc (B) closes the one you are in. All of it is saved.
 
 - **Sound:** five volumes (announcer, opponents, drivers and people on the sidewalk, ambient for every sound effect, music) and subtitles. Hold left / right to run a slider. Voices play a line at the new volume. **Sound test:** left / right plays the next song, Enter (A) stops and starts it. It keeps playing while you move the other sliders, until you leave Sound.
 - **Game:** difficulty, and blood on or off.
 - **Controls:** remapping.
+- **Stats:** everything that ever happened to you in this save. Up / down scrolls, left / right skips to the next part. Races, places and money go back to the first race, the rest to 0.5.27, marked with a * in a save from before that. ARCADE has its own.
 
 - **The finish:** everybody skids to a stop sideways past the line, each to a spot of their own. Steer as you cross to choose which way you come round.
 - **Draft:** sit close behind the wheel ahead for more speed, for as long as you stay there: within 6 m for 20% on EASY, 3.7 m for 17% on NORMAL, 2.4 m for 14% on HARD. Opponents always get 2 m and 12%.
@@ -121,7 +122,7 @@ These are the defaults. Remap them in the game under **Options > Controls** in t
 | Prices and payouts | `scripts/shop.gd`. Every race and purchase is noted in the save, with the date |
 | Test shortcuts: M is $1,000 in the garage, T and Y fill an empty save slot | `tests/stock.gd`. Exported builds do not have them |
 | Cups: cities, order, points, prize money, continues, who is a nemesis | `scripts/cup.gd`. Medals: `scripts/medal.gd`, `tools/medal_models.py`, `tools/medal_tex.py` |
-| Save slots: what is kept, starting money | `scripts/save.gd` (screen: `_slots` in `scripts/menu.gd`). Lifetime stats: `_count` in `scripts/race.gd`. Items are saved by the key in `PARTS`, so never change a key once a version is out |
+| Save slots: what is kept, starting money | `scripts/save.gd` (screen: `_slots` in `scripts/menu.gd`). Lifetime stats: counted by `_count` in `scripts/race.gd`, shown by `scripts/stats.gd`. Items are saved by the key in `PARTS`, so never change a key once a version is out |
 | Free starting outfit | the first item of each kind in `PARTS`, or `FREE`, in `scripts/game.gd` |
 | Voice lines, voices | `assets/voice/lines.json`, `VOICES` in `tools/make_voices.py` |
 | When people speak | `scripts/voices.gd` |

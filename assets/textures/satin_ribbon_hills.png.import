@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ctxewe8spvq1n"
-path="res://.godot/imported/shine_medal_rolling.png-3ca7a74a6ec02bd32f05cfabe5382ef3.ctex"
+uid="uid://bbxxxu4mxd2x3"
+path="res://.godot/imported/satin_ribbon_hills.png-c47df32764b59cd7ff3a8d04e715f225.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/shine_medal_rolling.png"
-dest_files=["res://.godot/imported/shine_medal_rolling.png-3ca7a74a6ec02bd32f05cfabe5382ef3.ctex"]
+source_file="res://assets/textures/satin_ribbon_hills.png"
+dest_files=["res://.godot/imported/satin_ribbon_hills.png-c47df32764b59cd7ff3a8d04e715f225.ctex"]
 
 [params]
 

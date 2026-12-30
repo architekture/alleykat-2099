@@ -6,6 +6,8 @@ const WIDE := Vector2i(584, 340)          # the same, for all of it
 const FIRST := {"BIKE": 1.5 * PI, "WHO": 1.5 * PI + 0.75, "FITS": -0.35}      # what you see of it first: the chain side, that with a face, the front
 const PACE := 7.0                          # metres a second on the bike: 70 turns of the pedals a minute
 const TURN := 0.49                         # radians a second: once round in thirteen seconds
+const LIE := 0.32                          # how far round a medal lies on its table
+const HIT := 0.40                          # seconds a medal falls: to the third chord in trophy.wav
 const DUMMY := Color("57506e")
 const SHOW := {"HEADWEAR": ["Head"], "TOP": ["Torso", "UpperArmL", "UpperArmR"], "BOTTOM": ["Pelvis", "ThighL", "ThighR"], "SHOES": ["FootL", "FootR"], "BAG": ["Bag"]}
 const FACING := {"HEADWEAR": 0.5, "TOP": 0.0, "BOTTOM": 0.4, "SHOES": 1.0, "BAG": PI - 0.3, "FRAME": 1.5 * PI, "RIMS": 1.5 * PI, "TIRES": 1.5 * PI, "CRANKS": 1.5 * PI + 0.35, "BARS": PI + 0.5, "CHAIN": 1.5 * PI}      # what you see first
@@ -14,10 +16,13 @@ var turn := 0.0
 var spin := true
 var _table := Node3D.new()
 var _cam := Camera3D.new()
+var _sun := DirectionalLight3D.new()
 var _shown := []
 var _t := 0.0
 var _rig: RiderRig                      # somebody alive, to keep moving
 var _bike: BikeVisual
+var _medal: Node3D
+var _paper: ShaderMaterial
 
 
 func _init(pixels := PIXELS) -> void:
@@ -33,10 +38,9 @@ func _init(pixels := PIXELS) -> void:
 	_cam.environment = e
 	_cam.fov = 24
 	add_child(_cam)
-	var sun := DirectionalLight3D.new()
-	sun.light_energy = 0.6
-	sun.rotation = Vector3(-0.6, 0.5, 0)
-	add_child(sun)
+	_sun.light_energy = 0.6
+	_sun.rotation = Vector3(-0.6, 0.5, 0)
+	add_child(_sun)
 	add_child(_table)
 
 
@@ -124,16 +128,51 @@ func show_trophy(place: int, level: int) -> void:
 	_table.rotation.y = 0.0
 
 
-## The same for a medal, by its ribbon.
-func show_medal(cup: String, place: int) -> void:
+## A medal on a table, seen from above and a little from the side, as in a magazine. It does not turn round, it sways: just enough for the light to move over it.
+## aside: how far to the left of the middle it lies, in halves of the picture's height.
+func show_medal(cup: String, place: int, aside := 0.0) -> void:
 	_clear()
 	_shown = ["MEDAL", cup, place]
-	var it := Medal.make(cup, place)
-	_table.add_child(it)
-	it.position.y = Medal.DROP * 0.60
-	_cam.look_at_from_position(Vector3(0, 0, 0.16 / tan(deg_to_rad(_cam.fov / 2))), Vector3.ZERO)
-	turn = PI
-	_table.rotation.y = 0.0
+	spin = false
+	_medal = Medal.make(cup, place, true)
+	_table.add_child(_medal)
+	_medal.rotation.x = -PI / 2
+	var sheet := MeshInstance3D.new()
+	sheet.mesh = PlaneMesh.new()
+	sheet.mesh.size = Vector2(3, 3)
+	_paper = ShaderMaterial.new()
+	_paper.shader = preload("res://shaders/table.gdshader")
+	var ink := Color(Cup.ALL[cup].COLORS[1])
+	_paper.set_shader_parameter("ground", ink.lerp(Color("1c0c38"), 0.86))
+	_paper.set_shader_parameter("burst", ink.lerp(Color("2a1450"), 0.58))
+	sheet.material_override = _paper
+	add_child(sheet)
+	_sun.shadow_enabled = true
+	_sun.rotation = Vector3(-0.80, -0.80, 0)
+	_sun.light_energy = 0.9
+	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	_sun.directional_shadow_max_distance = 2.0
+	_sun.shadow_bias = 0.03
+	_sun.shadow_normal_bias = 1.2
+	var lens := tan(deg_to_rad(_cam.fov / 2))
+	var back := 0.122 / lens
+	_cam.look_at_from_position(Vector3(0.0, 1.0, 0.80).normalized() * back, Vector3.ZERO)
+	_cam.h_offset = aside * back * lens
+	land(9.0)
+
+
+## Where it is `t` seconds after it was let go: in the air until HIT, then on the table for good.
+func land(t: float) -> void:
+	var fall := clampf(t / HIT, 0.0, 1.0)
+	var up := 1.0 - fall * fall
+	var since := maxf(t - HIT, 0.0)
+	_medal.position = Vector3(0, Medal.TABLE + 0.20 * up, -Medal.DROP + 0.052)      # the middle of all of it, ribbon included, in the middle of the picture
+	_medal.rotation.x = -PI / 2 + 0.55 * up
+	turn = PI + LIE + 0.9 * up + 0.12 * sin(since * 0.7)
+	_table.rotation.y = PI - turn
+	_paper.set_shader_parameter("reach", 1.6 * smoothstep(0.0, 0.35, since))
+	_paper.set_shader_parameter("turn", since * 0.05)
+	_paper.set_shader_parameter("flash", exp(-since * 7.0) if since > 0.0 else 0.0)
 
 
 ## The whole thing. BIKE: only the bike, to look at the details. WHO: `fit` riding it. FITS: `fit` on foot, passing the time.

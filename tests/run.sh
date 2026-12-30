@@ -71,6 +71,7 @@ smooth
 flow
 saves
 stats
+lifetime
 cup
 career
 arcade

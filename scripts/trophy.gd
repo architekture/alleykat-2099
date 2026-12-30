@@ -30,7 +30,7 @@ const CITIES := {
 	"pittsburgh": ["Bin", "ffffff", "NUTS, BOLTS AND A LUNCH BREAK."],
 	"kigali": ["Shop", "2a9a58", "FINALLY. ONE WITH A BIKE."],
 	"seoul": ["Shop", "a03ae0", "THIS WAY UP."],
-	"hongkong": ["Bin", "ffffff", "READY IN TWO WEEKS."],
+	"hongkong": ["Bin", "ffffff", "WIND IT UP. IT'S OFF THE SHELF IN SECONDS."],
 	"valparaiso": ["Club", "e02838", "BEST IN SHOW. DON'T ASK WHICH."],
 	"la": ["Bin", "ffffff", "LANDED IT. ONCE."],
 	"rome": ["Club", "a03ae0", "SLEPT THROUGH THE WHOLE RACE."],

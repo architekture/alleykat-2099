@@ -10,7 +10,7 @@ hung loose hangs as loose. Heights are Gus's (z = 0 is the joint the part hangs 
   bulges  [x, height, how wide, how tall, how far out (minus: at the back)], left and right: chest, seat
   leg, arm, spine, head, foot, hand  sizes, next to his      hip  half the distance between the hips      stance  how they stand (RiderRig.idle)
 scripts/riders.gd reads the same numbers."""
-import json, os
+import json, os, sys
 from math import sin, cos, exp, hypot, pi, tau, radians
 import numpy as np
 from mathutils import Vector
@@ -132,13 +132,18 @@ def sol(h):
     for a, d, z, off in ((140, -46, .222, .046), (235, 52, .222, .044), (182, -76, .234, .050), (100, -48, .216, .050)): h.lock(H if d > 0 else "hair_sol2", [(a, .246, .006), (a + d * .5, .254, .026), (a + d, z, off)], (.022, .028, .003), .009)      # and the top stands up
 
 def mina(h):
-    """Cropped on top, long only at the edges: a short fringe, strands by the ears, and a bit of tail down the neck."""
+    """Clipped, but not lately: it has started to stand up on top. Long only at the edges: a short fringe, strands by the ears, and a tail down the neck that is a mullet, on purpose."""
     H = "hair_mina"
-    h.cap("buzz_mina", lambda a: .205 if 40 < a < 140 else (.112 if 190 < a < 350 else .150), lambda a, z: .004 + .010 * max(0, (z - .19) / .075), n=16, rows=5, ragged=0, lump=.001)
+    h.cap("buzz_mina", lambda a: .205 if 40 < a < 140 else (.112 if 190 < a < 350 else .150), lambda a, z: .006 + .011 * max(0, (z - .19) / .075), n=16, rows=5, ragged=0, lump=.0015)
+    if not h.hat:                                                                 # short tufts, a finger wide, each with a mind of its own
+        for row, (z, n, off) in enumerate(((.182, 22, .0095), (.200, 22, .0125), (.217, 18, .0155), (.233, 15, .0180), (.247, 11, .0200), (.259, 6, .0210))):
+            for k in range(n):
+                a = 360 * (k + .5 * (row % 2)) / n + (5, -4, 0, 7)[k % 4]; d = (9, -11, 5, -7, 12)[(k + row) % 5]
+                if row or not 30 < a % 360 < 150: h.lock("buzz_mina", [(a, z - .012, .005), (a + d * .5, z - .002, .45 * off + .005), (a + d, z + .004, off + .0020 * ((k + row) % 3 - 1))], (.024, .020, .002), .004)
     for k, a in enumerate(range(46, 142, 10)): h.lock(H, [(a * .85 + 13.5, .222, .003), (a * .95 + 4.5, .196, .012), (a + (3 if k % 2 else -3), .152 + .010 * (k % 3), .012)], (.018, .021, .003), .004)
     for s in (0, 1):
         for da, z, w in ((29, .030, .019), (17, .046, .019), (6, .100, .016)): a = 180 - da if s else da; h.lock(H, [(a, .186, .003), (a, .150, .010), (a, .5 * z + .07, .013), (a + (4 if s else -4), z, .008)], (.012, w, w, .003), .005)
-    for k, a in enumerate(range(224, 322, 8)): e = abs(a - 270) / 46; h.lock(H, [(a, .140 - .030 * e - .014 * (k % 3), .001), (a, .092 - .02 * e, .010), (a * .8 + 54, .026, .018), (a * .62 + 102.6, -.052 + .030 * e - .012 * (k % 3), .034)], (.003, .020, .022, .003), .006)
+    for k, a in enumerate(range(224, 322, 8)): e = abs(a - 270) / 46; h.lock(H, [(a, .150 - .030 * e - .014 * (k % 3), .003), (a, .092 - .02 * e, .014), (a * .8 + 54, .026, .023), (a * .66 + 91.8, -.040 + .030 * e, .032), (a * .66 + 91.8 + (5 if k % 2 else -5), -.068 + .036 * e - .012 * (k % 3), .046)], (.004, .022, .025, .020, .003), .007)      # and it kicks out at the end
 
 def odarka(h):
     """Wheat, combed back in a hurry into a ponytail down to the shoulders. Some of it got away at the front."""
@@ -185,14 +190,16 @@ def walker(h):
     for a0, a1, z, w in ((100, 56, .118, .010), (103, 48, .074, .012), (114, 132, .098, .011)): h.lock(H, [(a0, .216, .013), (a0 * .5 + a1 * .5, .200, .020), (a1, z * .5 + .09, .017), (a1 - (4 if a1 < 90 else -4), z, .013)], (.010, w, w * .9, .002), .004)      # strings that did not stay there
 
 def dave(h):
-    """A mullet on purpose: short at the sides, spikes on top that needed product, a flick over the collar, and one rat tail nobody has talked him out of."""
+    """A mullet on purpose: short at the sides, spikes on top that needed product, less of it at the front than there used to be, a flick over the collar, and one rat tail nobody has talked him out of."""
     H = "hair_dave"
     h.cap(H, lambda a: .198 if 46 < a < 134 else (.138 if a <= 200 or a >= 340 else .064), lambda a, z: .004 + .012 * min(1, max(0, (z - .185) / .05)) + .008 * max(0, sin(radians(a + 180))), n=22, ragged=.004, lump=.002)
-    for k, a in enumerate(range(52, 134, 10)): h.lock(H, [(a, .188 + .006 * (k % 2), .002), (a + (3 if k % 2 else -4), .218, .028), (a + (7 if k % 2 else -9), .232 + .010 * (k % 3), .050 + .008 * (k % 2))], (.026, .020, .002), .008)      # the front, up and away
+    def cut(pts, crown=False):                                                    # 27% off everything you see from the front. What is behind that stays as long as it was
+        k = .73 if crown else 1 - .27 * min(1, max(0, sin(radians(pts[0][0])) + .75) / .6); a, z, o = pts[0]; return [(a + (b - a) * k, z + (y - z) * k, o + (q - o) * k) for b, y, q in pts]
+    for k, a in enumerate(range(52, 134, 10)): h.lock(H, cut([(a, .188 + .006 * (k % 2), .002), (a + (3 if k % 2 else -4), .218, .028), (a + (7 if k % 2 else -9), .232 + .010 * (k % 3), .050 + .008 * (k % 2))]), (.026, .020, .002), .008)      # the front, up and away
     for row, (z, off, turn) in enumerate(((.226, .044, 12), (.246, .046, 20), (.259, .044, 34))):      # rows of spikes going back over the top
         for k, a in enumerate(range(20 + row * 14, 380 + row * 14, (30, 45, 72)[row])):
             if 215 < a % 360 < 325 and row == 0: continue
-            h.lock(H, [(a, z - .012, .004), (a + turn * .4, z, .024), (a + turn * (1 if k % 2 else -.6), z + .004, off + .010 * (k % 3) - .004)], (.026, .021, .002), .008)
+            h.lock(H, cut([(a, z - .012, .004), (a + turn * .4, z, .024), (a + turn * (1 if k % 2 else -.6), z + .004, off + .010 * (k % 3) - .004)], row > 0), (.026, .021, .002), .008)
     for s in (0, 1):
         for a0, z in ((24, .140), (10, .128), (-6, .108)): a = 180 - a0 if s else a0; h.lock(H, [(a, .196, .006), (a, .165, .009), (a + (-5 if s else 5) * .5, z, .006)], (.022, .022, .004), .004)      # tight at the sides
     for k, a in enumerate(range(208, 336, 14)): e = abs(a - 270) / 62; z = -.024 + .045 * e - .010 * (k % 3); h.lock(H, [(a, .240, .008), (a, .185, .017), (a, .115, .021), (a * .85 + 40.5, .040, .024), (a * .7 + 81, z + .026, .038), (a * .7 + 81 + (6 if k % 2 else -6), z + .004 * (k % 2), .070)], (.012, .034, .036, .032, .024, .002), .008)      # the party
@@ -229,8 +236,9 @@ PEOPLE = {      # head shape, haircut, seed
 
 
 def build(rider):
-    """rider: builds Gus and everything there is to wear."""
-    for who in ALL:
+    """rider: builds Gus and everything there is to wear. `build_models.py -- riders mina` makes only her."""
+    some = [who for who in ALL if who["id"] in sys.argv]
+    for who in some or ALL:
         if who is ALL[0]: continue
         reset(); move = bend(who["body"]); Mesh.bend = move; Mesh.keep = lambda name: name.startswith(WEAR)
         try: rider()

@@ -254,6 +254,38 @@ func options() -> void:
 		await frames(9)
 		await snap("options_out%d" % i)
 
+## The desktop, and STATS all the way down: a long career, a save from before 0.5.27, somebody new and ARCADE.
+func stats() -> void:
+	Save.open(1)
+	for i in 212: Save.mine.log.append({"at": "", "city": CityMap.LEVELS[i * i % 24], "place": [1, 1, 2, 3, 0, 5, 8][i % 7], "won": [100, 90, 60, 40, 0, 0, 0][i % 7]})
+	for i in 30: Save.mine.log.append({"bought": "x", "for": 290})
+	Save.mine.merge({"races": 212, "wins": 61, "stats": {"starts": 240, "metres": 402000.0, "secs": 39000.0, "skidded": 13800.0, "top": 17.4, "swing": 1410, "hit": 688, "struck": 402, "hop": 3127, "boost": 655, "eat": 840, "person": 219, "takedowns": 231, "totaled": 38,
+		"down": {"CAR": 512, "BUS": 44, "REAR": 87, "TRIP": 61, "PED": 73, "WALL": 340, "U-LOCK": 129, "SLIDE": 22}, "rivals": {Rival.ROSTER[2][0]: {"hit": 98, "struck": 71, "takedowns": 33, "downed": 24}}}}, true)
+	var m := _menu(Menu.OPTIONS)
+	m.row = 3
+	await frames(260)
+	await snap("stats_desktop")
+	m._open("STATS")
+	for i in 5:
+		await frames(60)
+		await snap("stats_%d" % i)
+		m._skip(1)
+	Save.mine.stats.starts = 100
+	m._open("STATS")
+	m._move(4)
+	await frames(60)
+	await snap("stats_old")
+	Save.mine = Save.fresh()
+	m._open("STATS")
+	m._move(-2)
+	await frames(60)
+	await snap("stats_new")
+	Save.arcade = true
+	m._open("STATS")
+	await frames(60)
+	await snap("stats_arcade")
+	Save.arcade = false
+
 ## Every screen with something to press or click on it. With --pad: the controller's buttons.
 func prompts() -> void:
 	var m := _menu()
@@ -2408,21 +2440,33 @@ func _cup(id: String, places: Array, hits := 11) -> void:
 		Cup.record(id, all)
 	if hits > 0: Save.mine.career.runs[id].beef = {Save.mine.career.runs[id].field[3]: hits}
 
-## Every medal, close up, and on the wall.
+## Every medal on its table, and the way it hangs on a wall. With a number, all of them for that place.
 func medals() -> void:
 	post()
-	var ui := HBoxContainer.new()
-	add_child(ui)
-	for id in Cup.IDS:
-		var g := GearView.new(Vector2i(440, 560))
-		add_child(g)
-		g.spin = false
-		g.show_medal(id, 1 + Cup.IDS.find(id) % 3)
-		g.turn = PI + 0.25
-		g.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-		var pic := TextureRect.new()
-		pic.texture = g.get_texture()
-		ui.add_child(pic)
+	var sheet := GridContainer.new()
+	sheet.columns = 4
+	add_child(sheet)
+	var places := Cup.IDS.map(func(id: String) -> int: return 1 + Cup.IDS.find(id) % 3 if not Game.args[-1].is_valid_int() else int(Game.args[-1]))
+	for hung in [false, true]:
+		for id in Cup.IDS:
+			var g := GearView.new(Vector2i(476, 536))
+			add_child(g)
+			g.show_medal(id, places[Cup.IDS.find(id)])
+			if hung:
+				g._clear()
+				var it := Medal.make(id, places[Cup.IDS.find(id)])
+				g._table.add_child(it)
+				it.position.y = Medal.DROP * 0.60
+				g._table.rotation.y = 0.0
+				g.turn = PI
+				g._paper.set_shader_parameter("reach", 0.0)
+				g.get_child(-1).visible = false
+				g._cam.look_at_from_position(Vector3(0, 0, 0.17 / tan(deg_to_rad(g._cam.fov / 2))), Vector3.ZERO)
+			g.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+			var pic := TextureRect.new()
+			pic.texture = g.get_texture()
+			sheet.add_child(pic)
+	RenderingServer.set_default_clear_color(Color("4a3a6a"))
 	await frames(8)
 	await snap("medals")
 
@@ -2522,10 +2566,10 @@ func cuprace() -> void:
 	r.hud.paused = true
 	await _wait(3)
 	await snap("cup_pause")
-	Save.mine.career.runs.flat.continues = 0
+	Save.mine.career.runs.flat.used = 9
 	await _wait(3)
 	await snap("cup_pause_none")
-	Save.mine.career.runs.flat.continues = 2
+	Save.mine.career.runs.flat.used = 2
 	r.hud.paused = false
 	while r.player.state == Bike.S.RIDE: await _wait(1)
 	for i in 5: r.bikes[i + 1].place = i + 1

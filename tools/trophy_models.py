@@ -212,16 +212,24 @@ def pittsburgh(m):                                               # welded togeth
     for s in (-1, 1): m.tube(b, b + Vector((s * .013, 0, .013)), .0075, "metal", n=6, caps=True); m.tube(b + Vector((s * .013, 0, .010)), b + Vector((s * .010, 0, .028)), .0065, "metal", n=6, caps=True)
     m.tube(a - Vector((0, .005, .004)), a + Vector((0, .005, -.004)), .014, "metal", n=12, caps=True); turned(m, .25)
 
-def hongkong(m):                                                 # under renovation
-    X, Y, wood, tie = .068, .048, "satin_pine#fff0b0", "noise#17171c"; cup(m, .010, 1.75); ring(m, 0, .050, .012, METAL, 16)
-    j = lambda i, k: .003 * sin(i * 5 + k * 3)
-    for i, (x, y) in enumerate(((-X, -Y), (0, -Y), (X, -Y), (-X, Y), (0, Y), (X, Y))):
-        if (x, y) != (0, -Y): m.tube((x, y, 0), (x + j(i, 1), y, (.232, .2, .214, .222, .206, .236)[i]), .0046, wood, .0038, 7, caps=True)
-    for k, z in enumerate((.040, .098, .156, .200)):
-        for y in (-Y, Y): m.tube((-X - .016, y, z + j(k, 2)), (X + .014, y, z + j(k, 4)), .0040, wood, n=7, caps=True); [m.tube((x, y, z - .004), (x, y, z + .005), .0068, tie, n=7, caps=True) for x in (-X, X)]
-        for x in (-X, X): m.tube((x, -Y - .014, z - .008), (x, Y + .014, z - .008 + j(k, 7)), .0040, wood, n=7, caps=True)
-    for s in (-1, 1): m.tube((s * X, Y, .010), (-s * X, Y, .190), .0036, wood, n=6, caps=True)
-    m.box((0, -.010, .160 + .052), (.124, .070, .005), wood); turned(m, .45, 1.04)
+def hongkong(m):                                                 # a wind-up tram, two decks tall and hardly wider than its driver
+    X, Y, dark, trim = .064, .0265, "noise#1c2030", "satin_marble#f4ead0"; red = "satin_marble#e83a30"
+    for x in (-.030, .030):                                      # two axles, close together
+        for s in (-1, 1): m.tube((x, s * .0170, .011), (x, s * .0235, .011), .011, "noise#2a2830", n=12, caps=True); m.tube((x, s * .0235, .011), (x, s * .0245, .011), .0052, METAL, n=10, caps=True)
+    m.box((0, 0, .016), (.090, .030, .010), "noise#2a2830")
+    def deck(z, h, long, win):                                   # sides, a row of windows, and round ends
+        m.loft([(z, long, Y), (z + h, long, Y)], METAL, 20, power=.38, smooth=False); m.loft([(z + win, long + .0007, Y + .0007), (z + win + .022, long + .0007, Y + .0007)], dark, 20, power=.38, smooth=False)
+        for i in range(6): [m.box((-long * .80 + long * 1.60 * i / 5, s * (Y + .0002), z + win + .011), (.0050, .0032, .0230), METAL) for s in (-1, 1)]
+        for s in (-1, 1): [m.box((s * (long + .0002), y, z + win + .011), (.0032, .0045, .0230), METAL) for y in (-.0125, .0125)]
+    deck(.020, .052, X, .023); m.loft([(.072, X + .0024, Y + .0022), (.077, X + .0024, Y + .0022)], trim, 20, power=.38, smooth=False); deck(.077, .046, X - .001, .016)
+    m.loft([(.123, X + .003, Y + .003), (.127, X + .003, Y + .003), (.133, X - .006, Y - .007)], METAL, 20, power=.38, smooth=False)
+    m.box((0, 0, .1365), (.052, .020, .007), METAL); m.path([(.012, 0, .139), (-.020, 0, .163), (.018, 0, .182)], .0022, "metal", 6); m.tube((.018, -.020, .182), (.018, .020, .182), .0024, "metal", n=6, caps=True)      # what it would run on
+    m.box((0, -Y - .0012, .0325), (.086, .0014, .0040), red); m.box((0, Y + .0012, .0325), (.086, .0014, .0040), red); m.box((X + .0018, 0, .0850), (.0020, .026, .0090), "noise#f4f0e6"); m.box((X + .0030, 0, .0850), (.0010, .018, .0040), dark)      # where it says it goes
+    for y in (-.014, .014): m.tube((X, y, .0320), (X + .0045, y, .0320), .0038, "headlight#fff0c0", n=10, caps=True)
+    m.loft([(.0400, .0105, .0105, X + .010, 0), (.0430, .0095, .0095, X + .010, 0), (.0490, .0060, .0060, X + .010, 0), (.0510, .0012, .0012, X + .010, 0)], red, 12); m.box((X + .005, 0, .0395), (.022, .006, .0020), "metal")      # ding, and ding
+    a, b = Vector((-.012, -Y, .053)), Vector((-.012, -Y - .020, .053)); m.tube(a, b, .0032, "metal", n=8, caps=True)      # the key
+    for s in (-1, 1): m.path([b + Vector((sin(t) * .0085 * s + s * .0085, 0, cos(t) * .0085)) for t in (tau * i / 10 for i in range(11))], .0026, "metal", 6)
+    turned(m, .62, 1.04)
 
 def dog(m, y=0):
     m.loft([(.000, .036, .046, 0, .034), (.030, .040, .046, 0, .030), (.070, .034, .036, 0, .010), (.110, .029, .031, 0, -.012), (.138, .022, .023, 0, -.020)], METAL, 14); c = Vector((0, -.032, .164))

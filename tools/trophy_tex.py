@@ -10,7 +10,7 @@ PLAQUES = {"austin": ["PROPERTY", "OF THE CITY", "OF AUSTIN"], "tucson": ["DO NO
     "milan": ["SIZE 42", "DO NOT PIN"], "bogota": ("SPEED SKATING", "1997", "500 METERS"), "melbourne": ["FOR SPRING"], "jakarta": ("BADMINTON", "MIXED DOUBLES", "1989"),
     "cdmx": ["BATH TOY", "(RETIRED)"], "paris": ("TINY TIGERS", "KARATE 1987", "MOST IMPROVED"), "nyc": ["FOR SERVICE", "TO THE LEDGE"], "warsaw": ("VOLLEYBALL", "AUTUMN 1986", "BEST SETTER"),
     "lisbon": ("SOUVENIR", "HAND PAINTED", "MOSTLY"), "pittsburgh": ["MADE ON", "MY LUNCH"], "kigali": ("HILL CLIMB", "2003", "FASTEST LAP"), "seoul": ("DANCE BATTLE", "2002", "TOP ROCK"),
-    "hongkong": ["BACK IN", "2 WEEKS"], "valparaiso": ("DOG SHOW 1992", "BEST IN CLASS", "(CLASS OF 1)"), "la": ("SKATE JAM", "1999", "BEST BAIL"), "rome": ["DO NOT WAKE"]}
+    "hongkong": ["WIND GENTLY", "RUNS 2 FEET"], "valparaiso": ("DOG SHOW 1992", "BEST IN CLASS", "(CLASS OF 1)"), "la": ("SKATE JAM", "1999", "BEST BAIL"), "rome": ["DO NOT WAKE"]}
 out = lambda t, name: t.save(os.path.join(OUT, name + ".png"))
 
 

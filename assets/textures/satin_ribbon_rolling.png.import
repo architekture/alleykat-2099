@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cf2h2jk4o25cf"
-path="res://.godot/imported/ribbon_grime.png-4474366fa9e73c1516198053a5f67265.ctex"
+uid="uid://cnf7hld2u6v0f"
+path="res://.godot/imported/satin_ribbon_rolling.png-88eeb9b0461cbf9c6d3bab97fa58bbf6.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/ribbon_grime.png"
-dest_files=["res://.godot/imported/ribbon_grime.png-4474366fa9e73c1516198053a5f67265.ctex"]
+source_file="res://assets/textures/satin_ribbon_rolling.png"
+dest_files=["res://.godot/imported/satin_ribbon_rolling.png-88eeb9b0461cbf9c6d3bab97fa58bbf6.ctex"]
 
 [params]
 

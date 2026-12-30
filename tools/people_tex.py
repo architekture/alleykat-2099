@@ -121,7 +121,7 @@ def mina():
         for y in range(0, 74):
             for x in range(128):
                 edge = 34 if 39 < x < 89 else (52 if 28 < x < 100 else 72)
-                if y < edge: t.a[y, x, :3] = (rgb(S) * .36 + rgb("#2a2426") * .64) * (.84 + .24 * r.random())                                    # a number two, skin showing through
+                if y < edge: t.a[y, x, :3] = (rgb(S) * .24 + rgb("#262026") * .76) * (.84 + .24 * r.random())                                    # a number three, a little skin showing through
     for mood in ("", "wink"): face("mina", S, 820, scalp, "#2a2426", "#241c1e", "#2e1c14", ("#a03440", "#bc4a50"), lid="#120e12", lash=3, brow_w=2, arch=.9, extra=lambda t: t.rect(72, 91, 1, 2, "#5a3a2a"), mouth=97, bones=True, mood=mood)      # eyeliner like a stage light, a mole over the lip
     def ink(t):
         I = "#2a2c36"; [t.rect(x * 4, y * 4 + 40, 4, 4, I) for x in range(16) for y in range(3) if (x + y) % 2]; t.rect(0, 38, 64, 1, I); t.rect(0, 53, 64, 1, I)                 # two-tone, all the way round
@@ -129,7 +129,7 @@ def mina():
     arm("mina", S, 821, ink); hair("hair_mina", "#17151c", "#48506a", 822)
     t = Tex(32, 32, "#6a5548", seed=823)
     for y in range(32):
-        for x in range(32): t.a[y, x, :3] = (rgb(S) * .36 + rgb("#2a2426") * .64) * (.84 + .24 * t.r.random())      # same as on her face
+        for x in range(32): t.a[y, x, :3] = (rgb(S) * .24 + rgb("#262026") * .76) * (.84 + .24 * t.r.random())      # same as on her face
     out(t, "buzz_mina")
 
 

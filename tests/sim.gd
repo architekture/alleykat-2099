@@ -933,7 +933,7 @@ func mouse() -> void:
 	check(not m.testing and Game.tune == "menu", "  another click stops it")
 	await click(glass.call(Vector2(60, y.call("BACK"))))
 	check(m.folder == "" and m.row == 0, "  back to the desktop")
-	await click(glass.call(Vector2(100, 40 + 44)))
+	await click(glass.call(Vector2(100, 30 + 34)))
 	check(m.folder == "GAME", "  and GAME")
 	await click(glass.call(Vector2(220, y.call("DIFFICULTY"))))
 	var hard := Game.difficulty
@@ -943,7 +943,7 @@ func mouse() -> void:
 	check(not Game.blood, "  blood off")
 	await click(glass.call(Vector2(Menu.DESKTOP.x - 9, 6)))
 	check(m.folder == "", "  the X closes it")
-	await click(glass.call(Vector2(100, 40 + 88)))
+	await click(glass.call(Vector2(100, 30 + 68)))
 	check(m.page == "controls", "  the key list")
 	for i in 200: await get_tree().process_frame
 	await click(glass.call(Vector2(60, 34 + 14 * 4)))
@@ -1109,7 +1109,7 @@ func binds() -> void:
 	await ticks(20)
 	await press(KEY_ENTER)                                   # NORMAL, and on to the height chart
 	for i in 3: await press(KEY_Q)
-	await press(KEY_UP)
+	for i in 2: await press(KEY_UP)                          # STATS, CONTROLS
 	await press(KEY_ENTER)
 	var m: Menu = main.screen
 	check(m.page == "controls" and m.section == Menu.OPTIONS, "the laptop opens the controls page")
@@ -1615,7 +1615,7 @@ func options() -> void:
 	var db := func(b: String) -> float: return AudioServer.get_bus_volume_db(AudioServer.get_bus_index(b))
 	var mute := func(b: String) -> bool: return AudioServer.is_bus_mute(AudioServer.get_bus_index(b))
 	for b in Game.BUSES: check(Game.volumes[b] == Game.LOUDEST and db.call(b) == 0.0 and not mute.call(b), "%s starts at full volume" % b)
-	check(m.folder == "" and m.settings() == ["SOUND", "GAME", "CONTROLS"], "the laptop opens on three things")
+	check(m.folder == "" and m.settings() == ["SOUND", "GAME", "CONTROLS", "STATS"], "the laptop opens on four things")
 	await press(KEY_D)
 	check(m.folder == "", "  sideways does nothing")
 	await press(KEY_ENTER)
@@ -2442,6 +2442,65 @@ func pack() -> void:
 
 
 # ---------------------------------------------------------------- lifetime stats
+## The STATS window on the laptop: the right numbers, all of them within reach, and room for them.
+func lifetime() -> void:
+	check(Stats.many(1234567) == "1,234,567" and Stats.many(999.0) == "999" and Stats.many(0) == "0", "commas where they belong")
+	check(Stats.far(100.0) == "328 FT" and Stats.far(16093.44) == "10.0 MILES" and Stats.far(1609344.0) == "1,000 MILES", "feet, then miles")
+	check(Stats.spell(125.0) == "2 MIN" and Stats.spell(7500.0) == "2 H 05 MIN", "minutes, then hours")
+	Save.open(1)
+	var none := Stats.rows(Save.mine)
+	check(none.all(func(l: Array) -> bool: return not "*" in l[0]) and none[-1][1] == "NOBODY YET", "somebody new has a list of nothing (%d rows)" % none.size())
+	var says := func(called: String) -> String:
+		for l in Stats.rows(Save.mine, not Save.arcade): if l[0].trim_suffix("*") == called: return l[1]
+		return "NOT THERE"
+	for l in [["austin", 1, 100], ["tokyo", 3, 40], ["tokyo", 0, 0], ["tokyo", 7, 0]]: Save.mine.log.append({"at": "", "city": l[0], "place": l[1], "won": l[2]})
+	Save.mine.log.append({"bought": "x", "for": 60})
+	Save.mine.log.append({"cup": "flat", "medal": 1, "won": 1200})
+	Save.mine.merge({"races": 4, "wins": 1}, true)
+	check(Stats.rows(Save.mine).any(func(l: Array) -> bool: return l[0] == "HOPS*") and Stats.rows(Save.mine)[0][0] == "RACES", "races from before anything was counted: the list says so where it matters")
+	Save.mine.stats = {"starts": 5, "metres": 16093.44, "secs": 7500.0, "skidded": 100.0, "top": 15.0, "swing": 8, "hit": 6, "struck": 5, "hop": 1234, "boost": 3, "eat": 9, "person": 2, "takedowns": 2, "totaled": 1,
+		"down": {"CAR": 11, "BUS": 2, "REAR": 3, "TRIP": 4, "PED": 5, "WALL": 6, "U-LOCK": 7, "SLIDE": 8},
+		"rivals": {"LADY BIRD": {"hit": 1, "struck": 1}, "OTHER": {"hit": 5, "struck": 4, "takedowns": 2, "downed": 1}}}
+	Save.write()
+	Save.open(1)                                              # JSON only knows fractions
+	for l in [["RACES", "4"], ["WINS", "1"], ["PODIUMS", "2"], ["DISTANCE", "10.0 MILES"], ["TIME IN THE SADDLE", "2 H 05 MIN"], ["TOP SPEED", "33 MPH"], ["MONEY WON", Shop.cash(1340)], ["MONEY SPENT", Shop.cash(60)], ["MOST RACED CITY", "TOKYO"],
+			["HIT BY CARS", "11"], ["HIT BY BUSES", "2"], ["HIT FROM BEHIND", "3"], ["TRIPPED OVER A CRASH", "4"], ["RAN INTO SOMEBODY", "5"], ["RODE INTO A WALL", "6"], ["TAKEN OUT BY A U-LOCK", "7"], ["SLID OUT", "8"], ["BIKES TOTALED", "1"], ["ALL OF IT TOGETHER", "46"],
+			["U-LOCK HITS", "6"], ["SWINGS THAT LANDED", "75%"], ["RIDERS TAKEN DOWN", "2"], ["PEDESTRIANS BUMPED", "2"], ["DISTANCE SKIDDED", "328 FT"], ["SLIDE BOOSTS", "3"], ["HOPS", "1,234"], ["BARS EATEN", "9"],
+			["YOU KEEP FIGHTING", "OTHER"], ["YOU HIT THEM", "5"], ["THEY HIT YOU", "4"], ["YOU PUT THEM DOWN", "2"], ["THEY PUT YOU DOWN", "1"]]:
+		check(says.call(l[0]) == l[1], "%s: %s (%s)" % [l[0], l[1], says.call(l[0])])
+	var kinds := RegEx.create_from_string('"([A-Z-]+)"')
+	for line in FileAccess.get_file_as_string("res://scripts/bike.gd").split("\n"):
+		if "\tcrash(" in line: for k in kinds.search_all(line): check(Stats.PAGE[1][1].any(func(l: Array) -> bool: return l[1] == "down/" + k.get_string(1)), "%s has a row" % k.get_string(1))
+	var main := _switch_on()
+	await ticks(20)
+	main.menu("garage")
+	await ticks(20)
+	var m: Menu = main.screen
+	while m.section != Menu.OPTIONS: await press(KEY_Q)
+	await press(KEY_UP)
+	await press(KEY_ENTER)
+	check(m.folder == "STATS" and m.row == 0 and m.settings().size() == Stats.rows(Save.mine).size() + 1, "STATS is the last thing on the laptop")
+	for f in m.facts: check(PixelUI.width(f[0] + "  " + f[1]) <= 258 and PixelUI.width(f[2]) <= 300, "  %s fits" % f[0])
+	var tops := []
+	for i in 5:
+		tops.append(m.settings()[m.row])
+		await press(KEY_D)
+	check(tops == ["RACES", "HIT BY CARS", "U-LOCK HITS", "YOU KEEP FIGHTING", "BACK"] and m.row == 0, "D skips from part to part and goes round")
+	await press(KEY_A)
+	check(m.settings()[m.row] == "BACK", "  A the other way")
+	await press(KEY_D)
+	hold(KEY_DOWN, true)
+	await ticks(60)
+	hold(KEY_DOWN, false)
+	check(m.row > 4 and m.row < m.facts.size(), "held down it scrolls (row %d after a second)" % m.row)
+	await press(KEY_ESCAPE)
+	check(m.folder == "" and m.settings()[m.row] == "STATS" and m.leave < 0, "Esc closes it")
+	await press(KEY_ENTER)
+	await press(KEY_UP)
+	await press(KEY_ENTER)
+	check(m.folder == "", "  and so does BACK")
+
+
 ## Everything that is counted, done once each, and nothing after the end.
 func stats() -> void:
 	boot(false, true)
@@ -3994,13 +4053,25 @@ func cup() -> void:
 	var tied := t.filter(func(row: Array) -> bool: return row[3] == 5).map(func(row: Array) -> String: return row[0])
 	check(tied == [they[0], they[1]] and t[0][0] == rest[0] and t[0][3] == 10, "level on points, the one with the win is ahead")
 	run.results = real
+	Game.difficulty = 1
 	Cup.again("flat")
-	check(Cup.done("flat") == 2 and Cup.continues("flat") == 2, "a continue takes the last race back")
+	check(Cup.done("flat") == 2 and Cup.continues("flat") == 3, "a continue takes the last race back: three of NORMAL's four left")
 	Cup.walk_out("flat", at.call(3, []))
 	Cup.walk_out("flat", at.call(3, []))
-	check(Cup.done("flat") == 2 and Cup.continues("flat") == 0, "leaving in the middle costs one, and the race is still to come")
+	check(Cup.done("flat") == 2 and Cup.continues("flat") == 1, "leaving in the middle costs one, and the race is still to come")
+	var left := []
+	for d in [0, 1, 2]:
+		Game.difficulty = d
+		left.append(Cup.continues("flat"))
+	check(left == [3, 1, 0], "three used is three used: of EASY's 6, NORMAL's 4 and HARD's 3 that leaves %s" % [left])
 	Cup.walk_out("flat", at.call(3, []))
 	check(Cup.done("flat") == 3 and Cup.place("flat", 2) == 10 and Cup.continues("flat") == 0, "  with none left it is last place")
+	Game.difficulty = 1
+	run.erase("used")                                                # a cup from before there were different numbers of them
+	run.continues = 1.0
+	check(Cup.continues("flat") == 2, "a cup from 0.6.2 with one of three left has two of four now")
+	Cup.walk_out("flat", at.call(3, []))
+	check(Cup.continues("flat") == 1 and Cup.done("flat") == 3, "  and counts on from there")
 	check(Cup.nemesis("flat")[0] == "", "nobody has it in for you")
 	var name_ := Cup.title(they[4])
 	Cup.fight("flat", {name_: {"hit": 2, "struck": 1, "takedowns": 1}, Cup.title(they[5]): {"hit": 2}})
@@ -4075,17 +4146,17 @@ func career() -> void:
 	main._pause(true)
 	main._on_pause_menu(q.hud.choices().find("GARAGE"))
 	await ticks(20)
-	check(main.screen is Menu and Cup.continues("flat") == 2 and Cup.done("flat") == 0, "  so back to the garage for other cranks takes a continue")
+	check(main.screen is Menu and Cup.continues("flat") == 3 and Cup.done("flat") == 0, "  so back to the garage for other cranks takes a continue")
 	main.screen._race()
 	await until(racing)
 	main.screen.land()
-	for left in [1, 0]:
+	for left in [2, 1, 0]:
 		main._pause(true)
 		main._on_pause_menu(main.screen.hud.choices().find("RESTART"))
 		await until(func() -> bool: return racing.call() and main.screen.age == 0.0 and main.screen.cup == "flat")
-		check(Cup.continues("flat") == left and Save.read(1).career.runs.flat.continues == left, "  and so does RESTART: %d left" % left)
+		check(Cup.continues("flat") == left and Save.read(1).career.runs.flat.used == 4 - left, "  and so does RESTART: %d left" % left)
 	check(main.screen.age == 0.0 and not "RESTART" in main.screen.hud.choices(), "  and with none left it is not on the menu")
-	Save.mine.career.runs.flat.continues = 3
+	Save.mine.career.runs.flat.used = 1
 	q = main.screen
 	var names := q.bikes.slice(1).map(func(b: Bike) -> String: return b.racer)
 	names.sort()
@@ -4094,7 +4165,7 @@ func career() -> void:
 	main._pause(true)
 	main._on_pause_menu(q.hud.choices().find("RESTART"))
 	await until(func() -> bool: return main.screen.get_instance_id() != was and racing.call())
-	check(Cup.continues("flat") == 2 and Save.read(1).career.runs.flat.continues == 2, "RESTART takes a continue, on file at once")
+	check(Cup.continues("flat") == 2 and Save.read(1).career.runs.flat.used == 2, "RESTART takes a continue, on file at once")
 	q = main.screen
 	var again := q.bikes.slice(1).map(func(b: Bike) -> String: return b.racer)
 	again.sort()
@@ -4179,7 +4250,7 @@ func career() -> void:
 	check(m.afresh == 0, "X asks if you want to start the cup over")
 	await key("menu_down")
 	await key("accept")
-	check(m.afresh < 0 and not Cup.started("rolling") and Cup.continues("rolling") == 3 and Save.read(1).money == had + 200, "  it does, and you keep your money")
+	check(m.afresh < 0 and not Cup.started("rolling") and Cup.continues("rolling") == 4 and Save.read(1).money == had + 200, "  it does, and you keep your money")
 
 
 ## ARCADE: everything there is, and nothing to win.
@@ -4217,7 +4288,11 @@ func arcade() -> void:
 	await ticks(20)
 	Game.save_settings()
 	check(FileAccess.get_file_as_string(Save.path(1)) == career_, "your career has not noticed")
+	var own: Dictionary = Save.read(0)
+	check(own.races == 1 and own.wins == 1 and own.stats.get("starts") == 1 and own.trophies.is_empty() and own.money == Save.CASH, "ARCADE keeps a count of its own")
+	check(not Stats.rows(own, false).any(func(l: Array) -> bool: return "MONEY" in l[0]), "  without any money in it")
 	Save.open(1)
 	check(not Save.arcade and Game.rider == "gus" and Game.loadout.FRAME == 0 and not Save.owns(Game.PARTS.FRAME.size() - 1, "FRAME"), "  and is as you left it")
+	check(Save.mine.races == 0 and Save.mine.stats.is_empty(), "  with nothing in its stats")
 	Save.open_arcade()
 	check(Game.rider == "walker" and Game.loadout.FRAME == Game.PARTS.FRAME.size() - 1 and Game.level == 5, "ARCADE remembers what you had on")

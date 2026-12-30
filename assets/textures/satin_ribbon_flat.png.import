@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cwleq1eryhnts"
-path="res://.godot/imported/ribbon_flat.png-07e8fcfc287dfc0c7d3dcc9b5e38892d.ctex"
+uid="uid://c41olewt634gc"
+path="res://.godot/imported/satin_ribbon_flat.png-49c67de40bcbe7a3421c28ec987207c6.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/ribbon_flat.png"
-dest_files=["res://.godot/imported/ribbon_flat.png-07e8fcfc287dfc0c7d3dcc9b5e38892d.ctex"]
+source_file="res://assets/textures/satin_ribbon_flat.png"
+dest_files=["res://.godot/imported/satin_ribbon_flat.png-49c67de40bcbe7a3421c28ec987207c6.ctex"]
 
 [params]
 

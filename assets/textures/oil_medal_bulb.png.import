@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://3i8o4qs8vltq"
-path="res://.godot/imported/oil_medal_fuse.png-c034ec6c389c6498427e244a33fff21a.ctex"
+uid="uid://bn6w8blp64ost"
+path="res://.godot/imported/oil_medal_bulb.png-dfc9f4568b889f8a64c249f4f2c90416.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/oil_medal_fuse.png"
-dest_files=["res://.godot/imported/oil_medal_fuse.png-c034ec6c389c6498427e244a33fff21a.ctex"]
+source_file="res://assets/textures/oil_medal_bulb.png"
+dest_files=["res://.godot/imported/oil_medal_bulb.png-dfc9f4568b889f8a64c249f4f2c90416.ctex"]
 
 [params]
 

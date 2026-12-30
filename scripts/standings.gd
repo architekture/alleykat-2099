@@ -7,7 +7,7 @@ signal leave
 const CODES := {"austin": "AUS", "cdmx": "MEX", "la": "LA", "nyc": "NYC", "tucson": "TUC", "seattle": "SEA", "barcelona": "BCN", "warsaw": "WAW", "rome": "ROM", "paris": "PAR", "kigali": "KGL", "lisbon": "LIS",
 	"tokyo": "TYO", "seoul": "SEL", "sf": "SF", "jakarta": "JKT", "hongkong": "HKG", "valparaiso": "VAL", "melbourne": "MEL", "london": "LDN", "montreal": "MTL", "milan": "MIL", "pittsburgh": "PIT", "bogota": "BOG"}
 const SHUFFLE := 0.7               # seconds in: from how it was to how it is now
-const HIT := 0.40                  # the third chord in trophy.wav
+const TABLE := Vector2i(960, 540)  # pixels of the table the medal lands on: all of the screen
 const PAID := 2.2                  # seconds into the medal: the money
 
 var cup: String
@@ -82,15 +82,11 @@ class Board extends PixelUI:
 
 	func _medal() -> void:
 		var at: int = on.prize.place
-		var hit := maxf(on.t - Standings.HIT, 0.0)
-		var jolt := exp(-hit * 7.0) if on.t > Standings.HIT else 0.0
-		var in_ := smoothstep(0.0, 0.18, on.t)
-		var mid := Vector2(140, 135)
-		rays(mid + Vector2(0, 30), 460.0 * smoothstep(0.0, 0.30, hit) + 14.0 * jolt, on.t * 0.35, Color(Trophy.METAL[at], 0.16 + 0.45 * jolt))
-		var s := in_ * (1.0 + 0.10 * jolt)
-		draw_texture_rect(on.view.get_texture(), Rect2(mid - Vector2(108, 137) * s, Vector2(216, 275) * s), false)
-		glints(mid + Vector2(0, 45), on.t, in_)
-		if on.t < Standings.HIT: return
+		var jolt := exp(-(on.t - GearView.HIT) * 7.0) if on.t > GearView.HIT else 0.0
+		var shake := Vector2(sin(on.t * 90.0), cos(on.t * 70.0)) * 3.0 * jolt
+		draw_texture_rect(on.view.get_texture(), Rect2(shake - Vector2(4, 4), size + Vector2(8, 8)), false)
+		if on.t < GearView.HIT: return
+		glints(Vector2(136, 168), on.t, smoothstep(0.0, 0.4, on.t - GearView.HIT))
 		big(["", "GOLD", "SILVER", "BRONZE"][at], Vector2(350, 62), 7.0 + 2.0 * jolt, Trophy.METAL[at].lerp(Color.WHITE, jolt), 1, "loud", -0.05)
 		big(Cup.ALL[on.cup].NAME, Vector2(350, 104), minf(2.2, 2.2 * 220.0 / big_width(Cup.ALL[on.cup].NAME, 2.2, "loud")), Color(Cup.ALL[on.cup].COLORS[0]), 1, "loud")
 		var pay := on.t - Standings.PAID
@@ -146,7 +142,9 @@ func go() -> void:
 	prize = Cup.finish(cup)
 	t = 0.0
 	if prize.won > 0:
-		view.show_medal(cup, prize.place)
+		view.size = TABLE
+		view.show_medal(cup, prize.place, 0.72)
+		view.land(0.0)
 		Game.sfx("trophy")
 
 
@@ -154,6 +152,7 @@ func _process(dt: float) -> void:
 	var was := t
 	t += dt
 	ui.queue_redraw()
+	if prize and prize.won > 0: view.land(t)
 	if prize and prize.won > 0 and was < PAID and t >= PAID: Game.sfx("paid", -2.0)
 	if t < 0.3: return                                      # the press that got us here does nothing else
 	if Input.is_action_just_pressed("accept"): go()

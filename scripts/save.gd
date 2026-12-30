@@ -1,12 +1,12 @@
 class_name Save
 ## The save slots: who rides, what they own and what they have done. Sound, controls and display belong to all of them, see Game.save_settings.
-## ARCADE has a file of its own that only remembers what you had on: there everything is yours, and nothing counts.
+## ARCADE has a file of its own: there everything is yours and nothing is at stake. It remembers what you had on, and counts its own lifetime stats.
 ## A slot is a JSON file. Items go by their key in Game.PARTS and cities by their id, so adding or moving some never mixes up what anybody has.
 
 const SLOTS := 3
 const CASH := 45                             # what a new rider has in their pocket
 
-static var slot := 0                         # the one you are playing, from 1. 0: none, and nothing counts (ARCADE, demos, tests, --race)
+static var slot := 0                         # the one you are playing, from 1. 0: none, and nothing is at stake (ARCADE, demos, tests, --race)
 static var arcade := false
 static var mine := {}                        # what is in it
 
@@ -165,13 +165,13 @@ static func trophy(level: int) -> int:
 
 ## You crossed the line, or totaled the bike: then the place is 0. Pays the purse, and says how much that is.
 static func raced(won_place: int, time: float, stats := {}) -> int:
-	if slot == 0: return 0
-	var won := Shop.purse(won_place)
+	if slot == 0 and not arcade: return 0
+	var won := 0 if arcade else Shop.purse(won_place)
 	mine.races += 1
 	mine.money += won
 	if won_place == 1: mine.wins += 1
 	_add(mine.stats, stats)
-	_shelve(mine, CityMap.LEVELS[Game.level], won_place)
+	if not arcade: _shelve(mine, CityMap.LEVELS[Game.level], won_place)
 	_note({"city": CityMap.LEVELS[Game.level], "difficulty": Game.DIFFICULTY[Game.difficulty][0], "place": won_place, "time": snappedf(time, 0.01), "won": won}.merged({"in": Cup.now()} if Cup.now() != "" else {}))
 	write()
 	return won
@@ -179,7 +179,7 @@ static func raced(won_place: int, time: float, stats := {}) -> int:
 
 ## You left before the end. What happened until then still happened.
 static func left(stats: Dictionary) -> void:
-	if slot == 0 or stats.is_empty(): return
+	if slot == 0 and not arcade or stats.is_empty(): return
 	_add(mine.stats, stats)
 	write()
 
