@@ -2583,11 +2583,11 @@ func cuprace() -> void:
 	await snap("cup_results")
 
 
-## The dog, out for a ride: `pup [who]`. From behind as you see it in a race, close up, tucked, and barking at somebody.
+## The dog, out for a ride: `pup [who] [bag]`. From behind as you see it in a race, close up, tucked, and barking at somebody.
 func pup() -> void:
 	Game.level = 0
 	Game.rider = Game.args[2] if Game.args.size() > 2 and Game.args[2] in Riders.ids() else "mina"
-	Game.loadout.merge({"BAG": 14, "TOP": 48, "HEADWEAR": 36, "BOTTOM": 13, "SOCKS": 3, "GLOVES": 5, "SHOES": 26, "FRAME": 8}, true)
+	Game.loadout.merge({"BAG": int(Game.args[3]) if Game.args.size() > 3 else 14, "TOP": 48, "HEADWEAR": 36, "BOTTOM": 13, "SOCKS": 3, "GLOVES": 5, "SHOES": 26, "FRAME": 8}, true)
 	CityMap.load_level(0)
 	var r := await _stage(3, CityMap.ROUTE[2] + CityMap.leg_dir(3) * 90.0)
 	for b in r.bikes: if b != r.player: b.place_at(b.pos + CityMap.leg_dir(3) * 60.0, b.rotation.y)
@@ -2623,3 +2623,46 @@ func rack() -> void:
 	for i in 2: m._browse(1)
 	await frames(150)
 	await snap("rack_%s_%s" % [Game.args[2], Game.args[3]])
+
+
+## Every dog and its bag from close up, all round: `dogs`. Where the fur meets the bag is what to look at.
+func dogs() -> void:
+	var root := Node3D.new()
+	add_child(root)
+	root.add_child(Psx.environment())
+	var sun := Psx.sun()
+	sun.light_color = Color.WHITE
+	sun.light_energy = 0.66
+	root.add_child(sun)
+	get_viewport().scaling_3d_scale = 1.0
+	var cam := Camera3D.new()
+	cam.fov = 24
+	root.add_child(cam)
+	for i in Game.variants("BAG", "pack"):
+		var r := RiderRig.new()
+		root.add_child(r)
+		r.setup({"WHO": "vik", "HEADWEAR": Game.variants("HEADWEAR", "none")[0], "TOP": Game.variants("TOP", "tank")[0], "BAG": i})
+		r.stand(0.0, 0.0, 0.0)
+		await frames(2)
+		var at := r.pup.global_position + Vector3(0.04, -0.03, 0)
+		var n := 0
+		for v in [Vector2(0.0, 0.25), Vector2(0.8, 0.35), Vector2(-0.9, 0.35), Vector2(-1.5, 0.5), Vector2(0.2, 1.3), Vector2(2.4, 1.1)]:
+			r.pup.sit([0.5, 3.5, 8.0, 0.5, 0.5, 0.5][n])
+			cam.look_at_from_position(at + Vector3(sin(v.x), v.y, cos(v.x)).normalized() * 1.05, at)
+			await frames(2)
+			await snap("dogs_%s_%d" % [Game.PARTS.BAG[i][1].get_slice("/", 1), n])
+			n += 1
+		var bike := BikeVisual.new()                          # on the bike, bent over: the way a replay sees it
+		root.add_child(bike)
+		bike.setup({})
+		bike.pose(0, 0)
+		for v in [Vector2(0.5, 0.7), Vector2(-1.2, 0.5), Vector2(1.4, 0.3)]:
+			r.ride(bike, 0.0, 0.0, 0.0, 1, 0.0, 0.0, 0.0, 1.0 if n > 6 else 0.0)
+			for i_ in 90: r.pup.sit(1.0 + i_ / 60.0, 0.8)
+			at = r.pup.global_position + Vector3(0, 0, 0.05)
+			cam.look_at_from_position(at + Vector3(sin(v.x), v.y, cos(v.x)).normalized() * 1.2, at)
+			await frames(2)
+			await snap("dogs_%s_%d" % [Game.PARTS.BAG[i][1].get_slice("/", 1), n])
+			n += 1
+		bike.free()
+		r.free()

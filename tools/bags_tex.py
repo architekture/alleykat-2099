@@ -175,20 +175,46 @@ def thanks():
     t.rect(0, 152, 128, 2, R); t.rect(0, 156, 128, 1, R); rolltop(t, "bag_thanks")
 
 # ------------------------------------------------------------ the one from school, see backpack() in gear_models.py
-def school():
-    """Forest green nylon that has been to a lot of classes, on a suede bottom that has been on a lot of floors. A sheet of 128 x 128, 0-95 across the front, 96-127 the sides."""
-    G, B = "#2f5238", "#7c4a28"; t = Tex(128, 128, G, seed=420).noise(6).noise(6, 4)
-    for x in range(0, 128, 2): t.a[:, x, :3] *= .97
-    r = np.random.default_rng(3)
-    for _ in range(26): x, y = r.integers(0, 128), r.integers(0, 78); blob(t, x, y, r.uniform(4, 13), r.uniform(3, 8), "#58735a" if r.uniform() < .6 else "#223c2a", r.uniform(0, 3), .16)      # sun, and rain
-    t.rect(0, 81, 128, 47, B); [blob(t, r.integers(0, 128), r.integers(84, 128), r.uniform(5, 14), r.uniform(3, 8), c, r.uniform(0, 3), .22) for c in ("#5c341a", "#9a6440", "#5c341a", "#a87450") * 6]
-    t.rect(0, 80, 128, 1, "#3a2212"); stitch(t, [(0, 83), (127, 83)], "#d8b47a", 3, 2); t.scratches(16, ["#a87850", "#53301a"], 6)
-    blob(t, 48, 39, 15, 9, "#1c2a20", mix=.5); t.rect(33, 29, 30, 18, "#5c341a"); t.rect(34, 30, 28, 16, "#8a5630"); stitch(t, [(35, 31), (60, 31), (60, 44), (35, 44), (35, 31)], "#d8b47a", 2, 2)      # leather patch, whatever it said is worn off
-    t.rect(39, 35, 14, 1, "#5c341a"); t.rect(39, 38, 18, 1, "#5c341a"); t.rect(39, 41, 9, 1, "#5c341a")
-    pin(t, 26, 70, 5, "#ffd21e"); pin(t, 37, 72, 4, "#e8442c"); t.shade_v(1.06, .92); t.save(os.path.join(ROOT, "textures", "bag_pack.png"))
+def school(name, G, sun, rain, B, light, dark, thread, seed, art):
+    """Nylon that has been to a lot of classes, on a suede bottom that has been on a lot of floors. 256 x 256: 0-191 across the front, its middle at 96, 192-255 the sides. The pocket starts at row 121, the suede at 161, the dog ends at 48."""
+    t = Tex(256, 256, G, seed=seed).noise(6).noise(6, 4); t.a[:, ::3, :3] *= .97; r = np.random.default_rng(seed)
+    for _ in range(26): blob(t, r.integers(0, 256), r.integers(0, 156), r.uniform(8, 26), r.uniform(6, 16), sun if r.uniform() < .6 else rain, r.uniform(0, 3), .14)
+    t.rect(0, 161, 256, 95, B, mix=.93); [blob(t, r.integers(0, 256), r.integers(166, 256), r.uniform(2, 7), r.uniform(1, 3), c, r.uniform(-.4, .4), .16) for c in (dark, light) * 60]
+    t.rect(0, 160, 256, 2, dark); stitch(t, [(0, 166), (255, 166)], thread, 5, 3, 2); t.scratches(18, [light, dark], 9); art(t); t.shade_v(1.06, .92); t.save(os.path.join(ROOT, "textures", name + ".png"))
+
+def patch(t, x, y, w, h, face, edge, thread=None):
+    """Sewn on: its shadow, its border, its cloth."""
+    t.rect(x + 2, y + 3, w, h, "#000000", mix=.35); t.rect(x, y, w, h, edge); t.rect(x + 2, y + 2, w - 4, h - 4, face)
+    if thread: stitch(t, [(x + 3, y + 3), (x + w - 5, y + 3), (x + w - 5, y + h - 5), (x + 3, y + h - 5), (x + 3, y + 3)], thread, 3, 2)
+def badge(t, x, y, r, face, edge): blob(t, x + 2, y + 3, r + 1, r + 1, "#000000", mix=.35); t.circle(x, y, r, edge); return blob(t, x, y, r - 2.5, r - 2.5, face)
+def heart(t, x, y, k, c): poly(t, [(x, y + 6 * k), (x - 6 * k, y - k), (x - 5 * k, y - 4 * k), (x - 2 * k, y - 4 * k), (x, y - 2 * k), (x + 2 * k, y - 4 * k), (x + 5 * k, y - 4 * k), (x + 6 * k, y - k)], c)
+def smiley(t, x, y): pin(t, x, y, 11, "#ffd21e"); [t.rect(x + k, y - 5, 2, 5, INK) for k in (-5, 3)]; [t.circle(x + np.cos(a) * 6, y + np.sin(a) * 5, 1, INK) for a in np.linspace(.35, 2.8, 12)]
+
+def enzo(t):
+    patch(t, 66, 58, 60, 36, "#8a5630", "#5c341a", "#d8b47a"); t.text("ENZO", 97, 70, "#3a1e0c", 2, center=True); t.text("ENZO", 96, 69, "#4a2812", 2, center=True)      # burned into the leather
+    smiley(t, 50, 141); pin(t, 76, 146, 8, "#e8442c"); poly(t, [(79, 139), (71, 147), (75, 147), (73, 153), (81, 145), (77, 145)], "#ffffff")
+def rusty(t):
+    m = badge(t, 106, 80, 23, "#ff9a3a", "#f4ecd8"); yy, xx = np.mgrid[0:256, 0:256]                                                                  # somebody's national park
+    for y, c in ((71, "#ff7a4a"), (78, "#e8447c")): t.a[m & (yy >= y), :3] = rgb(c)
+    t.circle(106, 76, 8, "#ffe83a"); [t.a.__setitem__((m & (yy - 72 - q > abs(xx - x) * k), slice(0, 3)), rgb(c)) for x, q, k, c in ((96, 4, .9, "#6a2a5c"), (115, 8, .8, "#4a1c48"))]; t.a[m & (yy > 94), :3] = rgb("#2a1030")
+    pin(t, 48, 142, 10, "#ff3a9a"); poly(t, [(51, 133), (42, 144), (47, 144), (45, 152), (54, 141), (49, 141)], "#ffffff"); pin(t, 73, 146, 9, "#17171c"); t.text("99", 73, 143, "#38e8ff", center=True)
+    patch(t, 94, 130, 52, 21, "#f4ecd8", "#d8442c"); t.text("RUSTY", 120, 137, "#d8442c", center=True)
+def biscuit(t):
+    patch(t, 78, 62, 58, 30, "#2a62b8", "#f4ecd8"); [t.circle(x, y, 5, "#f8f2e4") for x in (92, 122) for y in (73, 81)]; t.rect(92, 73, 30, 9, "#f8f2e4")      # a bone, for reference
+    badge(t, 52, 142, 12, "#f4ecd8", "#e8a02c"); heart(t, 52, 141, 1.2, "#e0344c"); pin(t, 77, 146, 8, "#2ac86a"); t.line(73, 146, 76, 149, "#ffffff", 2); t.line(76, 149, 81, 142, "#ffffff", 2)
+    patch(t, 98, 128, 44, 26, "#f4ecd8", "#17171c"); [t.rect(100 + 5 * i, 130 + 5 * k, 5, 5 if k < 4 else 2, INK) for i in range(8) for k in range(5) if (i + k) % 2]                              # chequers: finished something once
+def domino(t):
+    patch(t, 88, 57, 38, 46, "#17171c", "#f4ecd8"); t.rect(93, 79, 28, 2, "#f4ecd8"); [t.circle(x, y, 2.8, "#f4ecd8") for x, y in ((98, 64), (107, 69), (116, 74), (98, 87), (116, 87), (98, 97), (116, 97))]      # three and four
+    x, y = 53, 141; badge(t, x, y, 13, "#38e8ff", "#17171c"); poly(t, [(x - 8, y - 9), (x - 1, y - 4), (x - 7, y + 2)], "#ff3a9a"); poly(t, [(x + 8, y - 9), (x + 1, y - 4), (x + 7, y + 2)], "#ff3a9a"); blob(t, x, y + 1, 8, 6, "#ff3a9a"); [t.rect(x + k, y - 1, 2, 3, INK) for k in (-4, 3)]      # a cat. They have talked about it
+    pin(t, 80, 146, 8, "#e8442c"); heart(t, 80, 146, .8, "#ffffff"); patch(t, 98, 131, 46, 20, "#ff3a9a", "#17171c"); t.text("GOOD?", 121, 138, "#ffffff", center=True)
+def packs():
+    school("bag_pack", "#2f5238", "#58735a", "#223c2a", "#7c4a28", "#9a6440", "#5c341a", "#d8b47a", 420, enzo)
+    school("bag_pack_teal", "#1f6470", "#4a8a90", "#164a56", "#a06c3c", "#c08c58", "#7a4c26", "#f0d8a0", 430, rusty)
+    school("bag_pack_wine", "#7a2438", "#a04a58", "#581828", "#4a382e", "#685244", "#30241e", "#d8b47a", 431, biscuit)
+    school("bag_pack_gold", "#d8981c", "#ecb84c", "#b0741a", "#3a3a42", "#56565e", "#24242a", "#f4ecd8", 432, domino)
 
 def fur():
-    """White dog. The second sheet is loose curls with air between them, worn over the first."""
+    """A white dog; the others are dyed. The second sheet is loose curls with air between them, worn over the first."""
     r = np.random.default_rng(11); t = Tex(64, 64, "#f2eee6", seed=421)
     for _ in range(150): x, y, k = r.uniform(0, 64), r.uniform(0, 64), r.uniform(2, 4.5); c = ("#dcd4c6", "#ffffff", "#e8e0d2")[r.integers(3)]; [t.circle((x + k * np.cos(a)) % 64, (y + k * np.sin(a)) % 64, .9, c) for a in np.linspace(0, r.uniform(2.5, 5), 12)]
     t.noise(3); t.save(os.path.join(ROOT, "textures", "dogfur.png"))
@@ -198,7 +224,9 @@ def fur():
         for a in np.linspace(a0, a0 + r.uniform(2.5, 5), 16):
             i, j = int(x + k * np.cos(a)) % 64, int(y + k * np.sin(a)) % 64; t.a[j, i, :3] = rgb(c); t.a[j, i, 3] = 255
     m = t.a[..., 3] > 0; print("cut_dogfuzz: %.0f%% covered" % (m.mean() * 100)); t.save(os.path.join(ROOT, "textures", "cut_dogfuzz.png"))
+    yy, xx = np.mgrid[0:64, 0:64]; w = np.abs((xx + 5 * np.sin(yy * np.pi / 16) + 3 * np.sin(yy * np.pi / 32 + 2)) % 32 - 16) < 3.2                                   # black, and white where the light got in: streaks from top to bottom
+    k = t.a[..., :3] / 255; t.a[..., :3] = k * np.where(w[..., None], rgb("#f4f0ea"), rgb("#3a343e")); t.save(os.path.join(ROOT, "textures", "cut_dogstreak.png"))
 
 
 def build():
-    for fn in (school, fur, grape, pigeon, house, primary, filthy, office, royal, pixels, thanks): fn()
+    for fn in (packs, fur, grape, pigeon, house, primary, filthy, office, royal, pixels, thanks): fn()

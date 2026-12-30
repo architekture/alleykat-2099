@@ -88,7 +88,7 @@ func _worn(cat: String, i: int) -> AABB:
 		var b: AABB = at * p.get_aabb()
 		if n == "Bag" and rig.pup:
 			_pup = rig.pup
-			b = b.merge(at * _pup.transform * AABB(Vector3(-0.07, 0, -0.07), Vector3(0.14, 0.12, 0.14)))
+			b = b.merge(at * _pup.transform * AABB(Vector3(-0.08, 0, -0.08), Vector3(0.16, 0.14, 0.16)))
 		if n == "Head": b = b.merge(at * rig.hat_node.transform * rig.hat_node.get_aabb())
 		box = b if box.size == Vector3.ZERO else box.merge(b)
 	rig.free()

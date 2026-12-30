@@ -1203,7 +1203,7 @@ func shop() -> void:
 	check([Shop.cash(5), Shop.cash(1240), Shop.cash(28445), Shop.cash(1000000)] == ["$5", "$1,240", "$28,445", "$1,000,000"], "money is written with commas")
 	check(range(11).map(Shop.purse) == [0, 100, 50, 25, 0, 0, 0, 0, 0, 0, 0], "$100, $50, $25, and nothing for the rest or a totaled bike")
 	Save.open(1)
-	Save.mine.money = 29410
+	Save.mine.money = 29770
 	var bought := 0
 	for cat in Game.PARTS:
 		for i in Game.PARTS[cat].size():
@@ -1212,7 +1212,7 @@ func shop() -> void:
 			var money: int = Save.mine.money
 			check(cost > 0 and Save.buy(cat, i) and Save.mine.money == money - cost and not Save.buy(cat, i), "%s %s: $%d, once" % [cat, Game.PARTS[cat][i][0], cost])
 			bought += 1
-	check(bought == 248 and Save.mine.money == 0 and Save.count(Save.read(1)) == Save.total(), "all %d of them come to $29,410 (%d left)" % [bought, Save.mine.money])
+	check(bought == 251 and Save.mine.money == 0 and Save.count(Save.read(1)) == Save.total(), "all %d of them come to $29,770 (%d left)" % [bought, Save.mine.money])
 	Save.erase(1)
 	Save.open(1)
 	var cranks := Shop.price("CRANKS", Game.variants("CRANKS", "alloy")[0])
@@ -1297,7 +1297,7 @@ func saves() -> void:
 	old.save(Game.save_path)
 	Game.load_settings()
 	check(Game.PARTS.TOP[Game.loadout.TOP][0] == "JUST A SHIRT" and Save.starters().values().count(0) == 12, "everybody starts from nothing, in a white shirt")
-	check(Save.total() == 261 and Save.count(Save.fresh()) == 13, "261 things to own, 13 of them free")
+	check(Save.total() == 264 and Save.count(Save.fresh()) == 13, "264 things to own, 13 of them free")
 	for cat in Game.PARTS:
 		var keys: Array = Game.PARTS[cat].map(func(o: Array) -> String: return o[1])
 		check(keys.all(func(k: String) -> bool: return keys.count(k) == 1), "%s: every item is saved under a name of its own" % cat)
@@ -2689,14 +2689,14 @@ func _twitch(rig: RiderRig, n: int, step: Callable, only := []) -> Array:
 			was[part] = [old[-1] if old else p, p]
 	return worst
 
-## The dog in the backpack: she moves, never with a jerk, barks at whoever swings at you, and mostly keeps it to herself.
+## The dog in the backpack: it moves, never with a jerk, barks at whoever swings at you, and mostly keeps it to herself.
 func pup() -> void:
 	Game.loadout.BAG = Game.PARTS.BAG.find_custom(func(o: Array) -> bool: return o[1] == "pack/bag_pack")
 	boot()
 	r._add_bike("DUMMY", Rival.ROSTER[0][1])
 	await ticks(5)
 	var dog: Pup = r.player.rig.pup
-	check(dog != null and r.player.rig.bones().size() == 19 and r.player.rig.bones().size() < Weld.MOST, "she is in the bag, and moves in a race")
+	check(dog != null and r.player.rig.bones().size() == 19 and r.player.rig.bones().size() < Weld.MOST, "the dog is in the bag, and moves in a race")
 	var jerk := 0.0
 	var turned := {}
 	var was: Array[Vector3] = []
@@ -2707,7 +2707,7 @@ func pup() -> void:
 		if i > 1: jerk = maxf(jerk, (was[i] - 2.0 * was[i - 1] + was[i - 2]).length())
 		turned[snappedf(atan2(dog.head.basis.z.x, dog.head.basis.z.z), 0.5)] = true
 		if i % 60 == 0: turned[["", "pant"][int(dog.mouth.visible)]] = true
-	check(jerk < 0.006 and turned.size() > 5 and turned.has("pant"), "she looks round and pants, without a jerk (%.1f mm)" % (jerk * 1000))
+	check(jerk < 0.006 and turned.size() > 5 and turned.has("pant"), "it looks round and pants, without a jerk (%.1f mm)" % (jerk * 1000))
 	var heard := []
 	var them: Bike = r.bikes[1]
 	r.time = 100.0
@@ -2719,7 +2719,7 @@ func pup() -> void:
 		if i % 20 == 0: r._on_event("swing", {}, them)
 		if r._hush != had: heard.append(r.time)
 	var gaps := range(1, heard.size()).map(func(i: int) -> float: return heard[i] - heard[i - 1])
-	check(heard.size() >= 5 and heard.size() <= 11 and gaps.min() >= Race.QUIET, "five minutes beside a brawler: she barks %d times, never twice in %d seconds" % [heard.size(), Race.QUIET])
+	check(heard.size() >= 8 and heard.size() <= 16 and gaps.min() >= Race.QUIET, "five minutes beside a brawler: the dog barks %d times, never twice in %d seconds" % [heard.size(), Race.QUIET])
 	r._hush = 0.0
 	them.pos = r.player.pos + Vector2(30, 0)
 	for i in 40: r._on_event("swing", {}, them)
@@ -2728,7 +2728,7 @@ func pup() -> void:
 	dog.bark(Vector3(1, 0, 0))
 	for i in 20:
 		dog.sit(dog._was + 1.0 / 60.0)
-	check(dog.head.basis.z.x > 0.8, "she turns to whoever it is")
+	check(dog.head.basis.z.x > 0.8, "it turns to whoever it is")
 
 ## Clothes, bags and hands on one body: `clip vik`. Whoever is not named is Gus.
 func clip() -> void:

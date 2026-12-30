@@ -57,7 +57,7 @@ func setup(build := {}, cap := Color.WHITE) -> void:
 	var sock: PackedStringArray = Game.option("SOCKS", build)[1].split("/")
 	var cut: String = CUT.get(top[0], top[0])
 	var bare := bag[0] == "none"
-	var swap := {} if bare else {"bag": bag[1], "bag_c": bag[1], "bag_roll": bag[1]}      # each model is wrapped in the first texture of its type
+	var swap := {} if bare else {"bag": bag[1], "bag_c": bag[1], "bag_roll": bag[1], "bag_pack": bag[1]}      # each model is wrapped in the first texture of its type
 	if who != Riders.all[0].id: swap.merge({"face": "face_" + who, "skin": "skin_" + who, "neck": "neck_" + who, "arm": "arm_" + who})
 	for m in ["shirt", "tank", "jersey", "wind_grey", "hoodie_grey", "surplus_olive"]: swap.merge({m: top[1], m + "_arm": top[1] + "_arm"})
 	for m in ["cut_blue", "cargo_olive", "lycra_91", "work_tan", "run_green"]: swap[m] = bottom[1]
@@ -76,7 +76,7 @@ func setup(build := {}, cap := Color.WHITE) -> void:
 		if n.begins_with("Shin"): socks.append(_make("ShinSock%s_%s" % [side, sock[0]], swap.merged({"sock": PAIRS.get(sock[1], sock[1]) if side == "R" else sock[1]}), tints))
 		if n.begins_with("Forearm") or n.begins_with("Shin"): p.add_child(hands[-1] if n.begins_with("Forearm") else socks[-1])
 	if bag[0] == "pack":
-		pup = Pup.new()
+		pup = Pup.new(bag[1])
 		pup.position += Riders.lift(body)
 		parts.Bag.add_child(pup)
 	if "HAIR" in build:

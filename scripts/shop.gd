@@ -17,7 +17,7 @@ const PRICES := {
 	"plain": [25, 15], "tank": [30, 20], "tee": [35, 20], "league": [45, 25], "hoodie": [80, 60], "surplus": [90, 70], "jersey": [100, 75], "wind": [110, 85],
 	"cutoffs": [25, 15], "cargo": [40, 25], "runner": [40, 25], "work": [60, 45], "lycra": [70, 55],
 	"hitop": [50, 30], "slipon": [40, 25], "lowtop": [60, 45], "road": [150, 150],
-	"messenger": [100, 60], "sling": [60, 45], "rolltop": [120, 90], "pack": [160, 160],
+	"messenger": [100, 60], "sling": [60, 45], "rolltop": [120, 90], "pack": [160, 120],
 	"mitt": [25, 15], "bmx": [30, 20], "winter": [40, 25], "crew": [10, 5], "tall": [15, 10], "ankle": [10, 5]}
 
 

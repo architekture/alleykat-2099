@@ -1,5 +1,5 @@
 """Race helmets, low-tops and slip-ons. Called from rider() in build_models.py. Their paint: racers() in hats_tex.py, and shoes_tex.py, which explain the sheets."""
-from math import sin, cos, pi, tau, radians, copysign
+from math import exp, sin, cos, pi, tau, radians, copysign
 import numpy as np
 from mathutils import Matrix, Vector
 from meshlib import Mesh
@@ -149,35 +149,74 @@ def gloves(S, s):
 
 
 # ------------------------------------------------------------ the school backpack, and who is in it
-PUP = (-.070, -.241, .360)                                                       # her neck, see scripts/pup.gd
+PUP = (-.070, -.241, .360); DOG = 1.10                                           # the dog's neck, and how big a dog: NECK and SIZE in scripts/pup.gd
 def backpack(belt):
-    """A teardrop with a pocket on it. Sheet, 128 x 128: rows 0-79 the body from the zip down, 80-127 the suede under it; columns 0-95 the front, 96-127 the sides."""
-    m = Mesh(); T = "bag_pack"; V = lambda z: float(np.interp(z, [.015, .115, .400], [.004, .370, .996]))
-    rows = [(.015, .118, -.215), (.030, .138, -.248), (.115, .146, -.262), (.240, .142, -.258), (.310, .128, -.244), (.355, .106, -.226)]      # height, half the width, how far back
-    for (z0, w0, y0), (z1, w1, y1) in zip(rows, rows[1:]):
-        c0, c1 = .030, .030; u = lambda x, w: .375 + .36 * x / .146
-        m.quad((-w0 + c0, y0, z0), (w0 - c0, y0, z0), (w1 - c1, y1, z1), (-w1 + c1, y1, z1), T); m.uv[-1] = [(u(-w0 + c0, w0), V(z0)), (u(w0 - c0, w0), V(z0)), (u(w1 - c1, w1), V(z1)), (u(-w1 + c1, w1), V(z1))]
-        for s in (1, -1):
-            a = [(s * (w0 - c0), y0, z0), (s * w0, y0 + .032, z0), (s * w1, y1 + .032, z1), (s * (w1 - c1), y1, z1)]; ua = [(.66, V(z0)), (.74, V(z0)), (.74, V(z1)), (.66, V(z1))]
-            b = [(s * w0, y0 + .032, z0), (s * w0, -.10, z0), (s * w1, -.10, z1), (s * w1, y1 + .032, z1)]; ub = [(.77, V(z0)), (.98, V(z0)), (.98, V(z1)), (.77, V(z1))]
-            for q, t in ((a, ua), (b, ub)): m.face(q if s > 0 else q[::-1], t if s > 0 else t[::-1], T)
-        m.quad((w0, -.10, z0), (-w0, -.10, z0), (-w1, -.10, z1), (w1, -.10, z1), "noise#1c2a20")
-    z, w, y = rows[-1]; m.quad((-w, -.10, z), (w, -.10, z), (w - .03, y, z), (-w + .03, y, z), "noise#141a16"); m.quad((-.118, -.10, .015), (.118, -.10, .015), (.118, -.215, .015), (-.118, -.215, .015), "noise#4a2f1c")      # open at the top: dark in there. Underneath
-    m.path([(.106, -.10, .356), (.106, -.194, .357), (.076, -.226, .356), (-.076, -.226, .356), (-.106, -.194, .357), (-.106, -.10, .356)], .0062, "noise#1f3326", 5)      # the edge of the zip
-    m.quad((.010, -.222, .357), (.076, -.222, .357), (.100, -.12, .366), (.030, -.12, .366), "noise#2c4a34", double=True)      # the half that is still closed
+    """A teardrop with a pocket on it, unzipped as far as a dog needs. Sheet: the upper 5/8 the body from the zip down, the rest the suede under it; the left 3/4 the front, the right quarter the sides."""
+    m = Mesh(); T = "bag_pack"; V = lambda z: float(np.interp(z, [.015, .115, .400], [.004, .370, .996])); U = lambda x: .375 + .36 * x / .146
+    plain = lambda pts, v=.70: m.face(pts, [(.80 + .15 * (k in (1, 2)), v + .10 * (k > 1)) for k in range(4)], T)
+    # The outline of the bag at each height, from one side round the front to the other. Near the top the cloth goes round the dog as well, like cloth would: the shortest way
+    def outline(w, y):
+        side = [(-w, a, .98 - .21 * k / 3) for k, a in enumerate(np.linspace(-.10, y + .032, 4))]; front = [(x, y, -1) for x in np.linspace(-w + .030, w - .030, 13)]
+        return side + [(-w + .010, y + .016, .70), (-w + .030, y, .66)] + front + [(w - .010, y + .016, .70)] + [(w, a, .77 + .21 * k / 3) for k, a in enumerate(np.linspace(y + .032, -.10, 4))]
+    Q = np.array((0., -.165)); E = [(PUP[0] + .069 * cos(a), PUP[1] + .004 + .052 * sin(a)) for a in np.linspace(0, tau, 40, endpoint=False)]
+    def hull(pts):
+        pts = sorted(set(pts)); out = []
+        for run in (pts, pts[::-1]):
+            h = []
+            for q in run:
+                while len(h) > 1 and (h[-1][0] - h[-2][0]) * (q[1] - h[-2][1]) - (h[-1][1] - h[-2][1]) * (q[0] - h[-2][0]) <= 0: h.pop()
+                h.append(q)
+            out += h[:-1]
+        return out
+    def reach(h, d):                                       # how far from Q to the edge of h, that way
+        best = 0
+        for a, b in zip(h, h[1:] + h[:1]):
+            a, e = np.array(a) - Q, np.array(b) - np.array(a); k = d[0] * e[1] - d[1] * e[0]
+            if abs(k) > 1e-9:
+                t, u = (a[0] * e[1] - a[1] * e[0]) / k, (a[0] * d[1] - a[1] * d[0]) / k
+                if t > 0 and -1e-6 <= u <= 1 + 1e-6: best = max(best, t)
+        return best
+    rings = []
+    for z, w, y, k in ((.015, .118, -.215, 0), (.030, .138, -.248, 0), (.115, .146, -.262, 0), (.200, .144, -.260, 0), (.245, .141, -.257, .10), (.285, .133, -.250, .62), (.320, .124, -.240, .95), (.350, .110, -.228, 1)):      # height, half the width, how far back, how much dog
+        o = outline(w, y); h = hull([(a, b) for a, b, _ in o] + E); ring = []
+        for a, b, u in o:
+            d = np.array((a, b)) - Q; r = np.hypot(*d); g = max(r, reach(h, d / r)); x, yy = Q + d / r * (r + (g - r) * k)
+            sag = .008 * exp(-((x - PUP[0]) / .050) ** 2) * (yy < -.20) if z == .350 else 0; ring.append(((x, yy, z - sag), U(x) if u < 0 else u, V(z)))      # what is painted on the front stays where it is, however the cloth is pulled
+        rings.append(ring)
+    for lo, hi in zip(rings, rings[1:]):
+        for k, (a, b, c, d) in enumerate(zip(lo, lo[1:], hi[1:], hi)):
+            if k != 5: m.face([a[0], b[0], c[0], d[0]], [q[1:] for q in (a, b, c, d)], T, True)
+        m.quad(lo[-1][0], lo[0][0], hi[0][0], hi[-1][0], "noise#1c1c20")
+    under = [q[0] for k, q in enumerate(rings[0]) if k != 5][::-1]; m.face(under, [(.4 + .2 * (k % 2), .05) for k in range(len(under))], T)      # underneath
+    rim = [Vector(q[0]) for k, q in enumerate(rings[-1]) if k != 5]; back = lambda x: Vector((x, -.10, .358)); mid = lambda p: Vector((p[0] * .82 - .010, -.178 + (p[1] + .178) * .80, 0))
+    # Inside: the lining goes down all round to a dark floor, and the dog stands on something under that
+    open_ = [p for p in rim if p.x < .012]; edge = open_ + [Vector((.012, open_[-1].y, .350))]; loop = edge + [back(.012), back(-.045), Vector((-.110, -.10, .350))]; low = [mid(p) + Vector((0, 0, .300)) for p in loop]
+    for a, b, c, d in zip(loop, loop[1:] + loop[:1], low[1:] + low[:1], low): m.quad(b, a, d, c, "noise#26262e")
+    m.face(low, [(.5, .5)] * len(low), "noise#101014")
+    # The half that is still zipped up: from the front edge to the back, a little fuller in the middle
+    xs = np.linspace(.012, .110, 7); right = [p for p in rim if p.x >= -.01]; fy = [max(p.y for p in right if abs(p.x - .110) < 1e-3)] ; run = sorted(((p.x, p.y) for p in right if p.y < -.19), key=lambda q: q[0]); f = lambda x: float(np.interp(x, [q[0] for q in run], [q[1] for q in run]))
+    at = lambda x, k: Vector((x, f(x) + (-.10 - f(x)) * k / 4, .350 + .008 * k / 4 + .013 * sin(pi * k / 4) * sin(pi * min(1, (.118 - x) / .075) / 2)))
+    for a, b in zip(xs, xs[1:]):
+        for k in range(4): plain([at(a, k), at(b, k), at(b, k + 1), at(a, k + 1)], .72)
+    lip = [at(.012, k) for k in range(5)]
+    for a, b in zip(lip, lip[1:]): m.quad(a, b, b - Vector((0, 0, .030)), a - Vector((0, 0, .030)), "noise#26262e", double=True)
+    # The zip: tape all round the hole, brass teeth on it, and a pull where it stopped
+    zip_ = [Vector((-.110, -.10, .352))] + open_[1:] + lip[:]; m.path(zip_, .0062, "noise#1c1c20", 6); m.path([p + Vector((0, 0, .0052)) for p in zip_], .0022, "noise#c8a24a", 4); m.path([back(-.108), back(.012)], .0062, "noise#1c1c20", 6)
+    m.path([p for p in rim if p.x > .012 and p.y < -.13] + [Vector((.110, -.10, .352))], .0050, "noise#1c1c20", 6); q = lip[0]; m.box((q.x + .004, q.y - .008, q.z - .012), (.009, .004, .026), "noise#c8a24a")
     P = [(.045, .104, -.268), (.062, .110, -.290), (.150, .108, -.288), (.186, .096, -.268)]                              # the pocket: suede at the bottom like the rest
     for (z0, w0, y0), (z1, w1, y1) in zip(P, P[1:]):
-        u = lambda x: .375 + .36 * x / .146; m.quad((-w0, y0, z0), (w0, y0, z0), (w1, y1, z1), (-w1, y1, z1), T); m.uv[-1] = [(u(-w0), V(z0)), (u(w0), V(z0)), (u(w1), V(z1)), (u(-w1), V(z1))]
+        m.face([(-w0, y0, z0), (w0, y0, z0), (w1, y1, z1), (-w1, y1, z1)], [(U(-w0), V(z0)), (U(w0), V(z0)), (U(w1), V(z1)), (U(-w1), V(z1))], T)
         for s in (1, -1): q = [(s * w0, y0, z0), (s * w0, -.25, z0), (s * w1, -.25, z1), (s * w1, y1, z1)]; t = [(.80, V(z0)), (.88, V(z0)), (.88, V(z1)), (.80, V(z1))]; m.face(q if s > 0 else q[::-1], t if s > 0 else t[::-1], T)
-    z, w, y = P[-1]; m.quad((-w, y, z), (w, y, z), (w, -.250, z + .004), (-w, -.250, z + .004), "noise#24402c"); z, w, y = P[0]; m.quad((-w, -.25, z), (w, -.25, z), (w, y, z), (-w, y, z), "noise#4a2f1c")
+    z, w, y = P[-1]; plain([(-w, y, z), (w, y, z), (w, -.250, z + .004), (-w, -.250, z + .004)]); z, w, y = P[0]; plain([(-w, -.25, z), (w, -.25, z), (w, y, z), (-w, y, z)], .10)
     m.path([(-.092, -.271, .187), (.092, -.271, .187)], .0045, "noise#c8a24a", 4); m.box((.074, -.276, .176), (.008, .004, .024), "noise#c8a24a")      # brass zip, and its pull
-    m.path([(-.022, -.108, .372), (-.018, -.112, .402), (.018, -.112, .402), (.022, -.108, .372)], .006, "noise#24402c", 5)                      # the loop you hang it up by
+    m.path([(-.022, -.104, .354), (-.018, -.108, .392), (.018, -.108, .392), (.022, -.104, .354)], .006, "noise#1c1c20", 6)                      # the loop you hang it up by
     for s in (-1, 1): belt(m, [(s * .070, -.10, .35), (s * .085, -.06, .465), (s * .112, -.03, .478), (s * .118, .045, .452), (s * .122, .118, .385), (s * .128, .126, .28), (s * .150, .098, .16), (s * .176, .0, .09), (s * .14, -.10, .06)], .024)
     m.build("Bag_pack")
 
 def dog():
-    """A maltipoo, from the paws up, looking back the way you came. She is fur over fur: white, and a little apricot at the ears."""
-    r = np.random.default_rng(7)
+    """Something fluffy, from the paws up, looking back the way you came. Fur over fur. White here, apricot at the ears; COATS in scripts/pup.gd dyes the others, so bib, paws, topknot and ears each have a white of their own."""
+    r = np.random.default_rng(7); BIB, PAW, TOP = "dogfur#fffdfa", "dogfur#fefcfa", "dogfur#fdfbf8"
+    def done(m, name): m.v = [tuple(c * DOG for c in p) for p in m.v]; m.build(name)
     def ball(m, c, rad, mat="dogfur", n=10, rows=6, lump=.004, fuzz=.007, squash=1.0):
         c = Vector(c); bump = r.uniform(-lump, lump, (rows + 1, n)); D = lambda i, k: Vector((cos(tau * i / n) * sin(pi * k / rows), sin(tau * i / n) * sin(pi * k / rows), -cos(pi * k / rows) * squash))
         for tex, out in ((mat, 0), ("cut_dogfuzz" + ("#" + mat.split("#")[1] if "#" in mat else ""), fuzz)) if fuzz else ((mat, 0),):
@@ -188,15 +227,15 @@ def dog():
                     if k == 0: q = [(i, 0), (i + 1, 1), (i, 1)]
                     m.face([at(*p) for p in q], [(p[0] * 2 / n, p[1] * 1.0 / rows) for p in q], tex, True)
     K = "noise#17171c"
-    m = Mesh(); ball(m, (0, .012, -.020), (.050, .042, .056)); ball(m, (0, -.018, -.012), (.034, .026, .034), rows=5, n=8)                     # chest and bib
-    for s in (-1, 1): ball(m, (s * .034, -.012, -.012), (.015, .030, .014), n=8, rows=5, fuzz=.004); ball(m, (s * .034, -.034, -.032), (.0145, .013, .019), n=8, rows=5, fuzz=.004)      # paws over the edge
-    m.build("Dog_body")
-    m = Mesh(); ball(m, (0, 0, .050), (.049, .046, .045), n=12, rows=7); ball(m, (0, -.004, .088), (.030, .028, .017), n=8, rows=5, lump=.006)       # head, and a topknot that does what it wants
-    ball(m, (0, -.042, .038), (.025, .025, .019), n=10, rows=6, lump=.002, fuzz=.004)                                                        # muzzle
+    m = Mesh(); ball(m, (0, .012, -.020), (.050, .042, .056)); ball(m, (0, -.012, -.010), (.034, .026, .034), BIB, rows=5, n=8)                     # chest and bib
+    for s in (-1, 1): ball(m, (s * .033, -.030, -.004), (.0145, .030, .0125), PAW, n=8, rows=5, fuzz=.004); ball(m, (s * .033, -.0575, -.016), (.0150, .0115, .0185), PAW, n=8, rows=5, fuzz=.004)      # paws over the edge
+    done(m, "Dog_body")
+    m = Mesh(); ball(m, (0, 0, .050), (.049, .046, .045), n=12, rows=7); ball(m, (0, -.004, .088), (.030, .028, .017), TOP, n=8, rows=5, lump=.006)       # head, and a topknot that does what it wants
+    ball(m, (0, -.042, .038), (.025, .025, .019), BIB, n=10, rows=6, lump=.002, fuzz=.004)                                                        # muzzle
     ball(m, (0, -.068, .046), (.0092, .0075, .0070), K, 8, 5, 0, 0); m.box((0, -.0665, .036), (.0025, .003, .010), K)
-    for s in (-1, 1): ball(m, (s * .0215, -.0445, .0605), (.0078, .0062, .0084), K, 8, 5, 0, 0); m.box((s * .0195, -.0512, .0635), (.0030, .0016, .0030), "noise#ffffff")      # buttons, with a light in them
-    m.path([(-.020, -.0655, .031), (-.010, -.0665, .0275), (0, -.0680, .031), (.010, -.0665, .0275), (.020, -.0655, .031)], .0014, K, 4); m.build("Dog_head")
+    for s in (-1, 1): ball(m, (s * .0215, -.0445, .0605), (.0078, .0062, .0084), "noise#17171d", 8, 5, 0, 0); m.box((s * .0195, -.0512, .0635), (.0030, .0016, .0030), "noise#ffffff")      # buttons, with a light in them
+    m.path([(-.020, -.0655, .031), (-.010, -.0665, .0275), (0, -.0680, .031), (.010, -.0665, .0275), (.020, -.0655, .031)], .0014, K, 4); done(m, "Dog_head")
     m = Mesh()
     for s in (-1, 1): ball(m, (s * .055, .002, -.022), (.013, .023, .034), "dogfur#f6dcb8", 8, 6, .004, .007); ball(m, (s * .047, .002, .004), (.013, .018, .015), "dogfur#fbeedd", 8, 5, .002, .005)
-    m.build("Dog_ears")                                                          # they hang from (0, 0, .068) on the head
-    m = Mesh(); ball(m, (0, -.006, -.010), (.0165, .018, .0085), K, 8, 5, 0, 0); ball(m, (0, -.006, -.0175), (.0185, .019, .0085), n=8, rows=5, lump=.001, fuzz=.003); m.quad((.0085, -.034, -.024), (-.0085, -.034, -.024), (-.0095, -.012, -.006), (.0095, -.012, -.006), "noise#f0708a", double=True); m.build("Dog_mouth")      # open. From (0, -.036, .026)
+    done(m, "Dog_ears")                                                          # they hang from (0, 0, .068) on the head
+    m = Mesh(); ball(m, (0, -.006, -.010), (.0165, .018, .0085), K, 8, 5, 0, 0); ball(m, (0, -.006, -.0175), (.0185, .019, .0085), BIB, n=8, rows=5, lump=.001, fuzz=.003); m.quad((.0085, -.034, -.024), (-.0085, -.034, -.024), (-.0095, -.012, -.006), (.0095, -.012, -.006), "noise#f0708a", double=True); done(m, "Dog_mouth")      # open. From (0, -.036, .026)

@@ -130,7 +130,7 @@ These are the defaults. Remap them in the game under **Options > Controls** in t
 | Playable characters: names, ages, stories, body measurements | `assets/characters.json` (heads and hair: `tools/people_models.py`, faces and tattoos: `tools/people_tex.py`) |
 | Parts and their stats, clothes, shoes, bags | `PARTS` in `scripts/game.gd` (models: `rider()` in `tools/build_models.py`, bag designs and the dog's fur: `tools/bags_tex.py`, gloves: `tools/gloves_tex.py`, tops: `tools/tops_tex.py`, bottoms: `tools/bottoms_tex.py`, hats and hair: `tools/hats_tex.py`; race helmets, low-tops and slip-ons: `tools/gear_models.py`, backpack, gloves and socks: `tools/gear_models.py`, shoe and sock designs: `tools/shoes_tex.py`) |
 | Desktop icon | `tools/icon_tex.py`, writes `assets/icon/` (set in `project.godot` and `export_presets.cfg`) |
-| The dog in the backpack: where she looks, when she pants, how she barks | `scripts/pup.gd` (model: `dog()` in `tools/gear_models.py`; how often she barks: `QUIET` and `_woof` in `scripts/race.gd`) |
+| The dogs in the backpacks: where they look, when they pant, how they bark, their colors (`COATS`) | `scripts/pup.gd` (bags: `packs()` in `tools/bags_tex.py`; models: `backpack()` and `dog()` in `tools/gear_models.py`; how often they bark: `QUIET` and `_woof` in `scripts/race.gd`) |
 | Clothes rack: size, speed and lighting of the turning model | `scripts/gear_view.gd` (layout: `_rack` in `scripts/menu.gd`) |
 | Menu stations, camera angles, globe | `scripts/menu.gd` (models: `garage()` and `bedroom()` in `tools/build_models.py`) |
 | Options on the laptop | `SETTINGS` and `Laptop_` in `scripts/menu.gd`; volumes are `BUSES` in `scripts/game.gd` |

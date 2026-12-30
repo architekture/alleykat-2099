@@ -300,8 +300,8 @@ func _weather() -> void:
 	if sky: sky.position = cam.position - cam.basis.z * (5.0 + player.speed() * (0.9 if CityMap.level.WEATHER == "snow" else 0.35)) + Vector3.UP * (4.5 if CityMap.level.WEATHER == "snow" else 6.0)
 
 
-## Your dog has seen that. Not every time, and then nothing for a good while: she is not that kind of dog.
-const QUIET := 30.0                # seconds
+## Your dog has seen that. Not every time, and then nothing for a while: it is not that kind of dog.
+const QUIET := 19.0                # seconds
 func _woof(at: Bike) -> void:
 	var pup := player.rig.pup
 	if pup == null or time < _hush or player.state != Bike.S.RIDE or over or randf() > 0.6: return
