@@ -293,5 +293,6 @@ mall 1 easy warsaw
 LIST
 xargs -P 10 -I{} sh -c '"$G" --headless --path . --fixed-fps 60 --quit-after 60000 res://tests/sim.tscn -- $1 --test 2>&1 | head -c 200000 > "$D/$(echo $1 | tr " " _)"' _ {} < "$D.list"
 for f in "$D"/*; do grep -E "^  |^PASS|^FAIL|SCRIPT ERROR|at: .*\.gd" "$f" | grep -vE "^ +at: (clear|cleanup)" | awk 'NR <= 30 || /FAIL|SCRIPT ERROR/' | head -60; done
+grep -h "^  MORE STARTS" "$D"/*                          # passed or not: the same city here run after run means its limit needs another look
 n=$(wc -l < "$D.list")
 if [ "$(cat "$D"/* | grep -c '^PASS')" -eq "$n" ] && ! grep -q "SCRIPT ERROR" "$D"/*; then echo "ALL" $n "PASS"; else echo "FAILURES"; exit 1; fi

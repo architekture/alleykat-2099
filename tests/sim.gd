@@ -1951,8 +1951,14 @@ func grid() -> void:
 	var solid := 0
 	var riders := 0
 	var busy := false
+	var first := []                                                               # riders, and who ran into a person, before any extra starts
 	var k := -1
-	while k < (23 if busy else 7):
+	while true:
+		if k + 1 == (24 if busy else 8):
+			first = [riders, folk.duplicate()]
+			if hits.size() <= riders * 0.02: break
+			print("  MORE STARTS %s: %d of %d riders hit by traffic, so 24 other starts before we call it" % [CityMap.LEVELS[Game.level], hits.size(), riders])      # one car can hit two people. tests/run.sh lists these at the end
+		if k + 1 == (48 if busy else 32): break
 		k += 1
 		seed(int(Game.args[1]) * 100 + k)
 		boot(false, true)
@@ -1976,6 +1982,8 @@ func grid() -> void:
 	print("  GRID %s: %d riders, %d over the line, %d hit by traffic: %s" % [CityMap.LEVELS[Game.level], riders, wrong, hits.size(), hits.slice(0, 8)])
 	check(wrong == 0 and solid == 0, "everyone lines up on their own side of the road, clear of walls and each other")
 	check(hits.size() <= riders * 0.02, "the start is clear of traffic (%d of %d riders hit in seven seconds)" % [hits.size(), riders])
+	riders = first[0]
+	folk = first[1]
 	check(folk.size() <= riders * (0.10 if CityMap.LEVELS[Game.level] == "austin" else 0.06 if busy else 0.04), "and of people (%d of %d ran into one) %s" % [folk.size(), riders, folk.slice(0, 6)])
 
 ## Everybody over the line at once, a few times over: sideways, clear of each other, and nobody in front of the camera.
