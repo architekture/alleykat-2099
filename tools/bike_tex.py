@@ -291,6 +291,23 @@ def tires():
     t = Tex(128, 32, "#ffffff", seed=542); yy, xx = np.mgrid[0:32, 0:128]; k = xx / 128 + .09 * np.sin(yy / 32 * 2 * np.pi) + .03 * np.sin(yy * .8 + xx * 2 * np.pi * 3 / 128)
     C = np.array([rgb(c) for c in ("#ff3a9a", "#ff9a1c", "#ffe63a", "#38e08c", "#38c8ff", "#9a4cf0")]); t.a[..., :3] = C[(np.floor(k * 12) % 6).astype(int)]; t.noise(8); out(t, "tread_dye")
 
+def grips():
+    """Bar tape, 8 cm of it from left to right, once round the bar from top to bottom. Every turn laps over the one before, on a slant."""
+    y, x = np.mgrid[0:64, 0:64]; lap = (x + y / 2) % 16                              # half a tile further along after one time round: 4 turns, and it still meets itself
+    def seams(t, x, y, period, dark, light):
+        k = (x + y * period / t.h) % period; t.a[k < 1.5, :3] *= dark; t.a[(k >= 1.5) & (k < 3.5), :3] = np.minimum(t.a[(k >= 1.5) & (k < 3.5), :3] * light, 255); return t
+    t = Tex(64, 64, "#dedede", seed=550).noise(7, 2); out(seams(t, x, y, 16, .52, 1.14), "grip")
+    Y, X = np.mgrid[0:128, 0:128]; u, v = X / 128 * 2 * np.pi, Y / 128 * 2 * np.pi     # the lights of the menu, poured into each other
+    k = (.5 + .30 * np.sin(u + 1.3 * np.sin(v) + .7 * np.sin(2 * u + v)) + .22 * np.sin(2 * v - u + 1.1 * np.sin(u + v))) * 6.5
+    C = np.array([rgb(c) for c in ("#3a1a80", "#ff3a9a", "#ff8a5a", "#ffe83a", "#38e8ff", "#7a3ae0", "#ff3a9a")]); i = np.clip(k, 0, 5.999); j = i.astype(int); f = np.clip(((i % 1) - .5) * 4 + .5, 0, 1)[..., None]
+    t = Tex(128, 128, "#ffffff", seed=551); t.a[..., :3] = C[j] * (1 - f) + C[j + 1] * f; t.noise(4); out(seams(t, X, Y, 32, .80, 1.05), "swirl")
+    t = Tex(64, 64, "#262a5c", seed=552).noise(6, 2); b = .5 + .5 * np.sin(2 * np.pi * (x + 2 * y) / 64 + 1.2 * np.sin(2 * np.pi * y / 64)); t.a[..., :3] = t.a[..., :3] * (1 - b[..., None] * .5) + rgb("#5a2c78") * b[..., None] * .5; out(seams(t, x, y, 16, .60, 1.25), "petrol")
+    t = Tex(64, 64, "#b08a3c", seed=553).noise(5, 2); K = "#17130e"                  # fans, one over the other, the way they did hotel lobbies in 1925
+    for cy in range(-16, 81, 16):
+        for cx in range(-16 + (cy // 16 % 2) * 16, 97, 32): t.circle(cx, cy, 16.5, "#b08a3c"); [t.circle(cx, cy, r, K, r - w) for r, w in ((16.5, 3), (10, 3), (4, 4))]
+    t.noise(4); out(t, "brass")
+    t = Tex(48, 32, "#c2271f", seed=554).noise(6); t.rect(24, 0, 24, 32, "#34343c"); [t.line(q, 0, q - 8, 31, "#17171c", 2) for q in (10, 22, 34, 46)]; t.rect(23, 0, 2, 32, "#0d0518"); out(t, "icon_stock")
+
 def links(name, noise, inner, gap):
     """One of each kind of link: the wide outer plates, then the inner ones with the rollers showing."""
     t = Tex(16, 8, "#ffffff", seed=530); t.rect(8, 0, 8, 8, inner).rect(8, 0, 8, 1, gap).rect(8, 7, 8, 1, gap).rect(10, 3, 4, 2, gap); t.rect(0, 0, 1, 8, gap)
@@ -349,7 +366,7 @@ def icons():
 
 
 def build():
-    for fn in (small, mixte, klunk, lugs, dusk, bend, sulk, wind, lime, fudge, gas, speckle, curl, perm, milk, mono, cards, covers, stickers, fine, rings, tires, icons): fn()
+    for fn in (small, mixte, klunk, lugs, dusk, bend, sulk, wind, lime, fudge, gas, speckle, curl, perm, milk, mono, cards, covers, stickers, fine, rings, tires, grips, icons): fn()
     spokes("spokes", [(16, "#d4dae0", 0)], 128, width=2); spokes("spokes_dark", [(10, "#4a4e58", 0)], 128, width=2)
     spokes("spokes_snow", [(9, "#d8283c", 0)], 128, "#d8283c", .30, .45); spokes("spokes_pair", [(8, "#d4dae0", 0), (8, "#d4dae0", .17)], 128, twist=.0)
     links("chain", 8, "#b0b0b0", "#606060"); links("shine_chain", 3, "#e0e0e0", "#909090"); [out(Tex(16, 16, "#ffffff", seed=531).noise(5), name) for name in ("shine", "satin")]

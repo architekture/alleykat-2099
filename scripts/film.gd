@@ -35,7 +35,7 @@ var sync := true                     # follow the music (tests keep their own ti
 var _late := 0.0
 var picks := []                      # one [city, leg, along] a scene; filled in if you do not
 var card := ""
-var ui := Overlay.new()
+var ui: PixelUI
 var _from := 0.0                     # when the shot started, and how long it is
 var _long := 1.0
 var _on_card := 0                    # frames the card has been up: it has to be on the screen before a city loads
@@ -116,6 +116,7 @@ func _ready() -> void:
 		used.append(picks[-1][0])
 	var l := CanvasLayer.new()
 	l.layer = 5
+	ui = Overlay.new()
 	ui.film = self
 	l.add_child(ui)
 	add_child(l)

@@ -487,7 +487,7 @@ func garage() -> void:
 				if Game.loadout[cat] != first: check(false, "%s: variants of %s do not come round" % [cat, types[i]])
 			check(seen.size() == n, "%s: %d types, all %d pieces can be reached" % [cat, types.size(), n])
 			check(looks.size() == n, "%s: all %d options look different" % [cat, n])
-			var rides: bool = section == Menu.BIKE and cat != "CHAIN"
+			var rides: bool = section == Menu.BIKE and not cat in ["CHAIN", "GRIPS"]
 			check(stats.size() == (types.size() if rides else 1), "%s: %s" % [cat, "every type has its own stats, whatever the variant" if rides else "for show, the stats stay as they are"])
 			if section == Menu.FITS:
 				m._inspect()
@@ -1203,7 +1203,7 @@ func shop() -> void:
 	check([Shop.cash(5), Shop.cash(1240), Shop.cash(28445), Shop.cash(1000000)] == ["$5", "$1,240", "$28,445", "$1,000,000"], "money is written with commas")
 	check(range(11).map(Shop.purse) == [0, 100, 50, 25, 0, 0, 0, 0, 0, 0, 0], "$100, $50, $25, and nothing for the rest or a totaled bike")
 	Save.open(1)
-	Save.mine.money = 33235
+	Save.mine.money = 33625
 	var bought := 0
 	for cat in Game.PARTS:
 		for i in Game.PARTS[cat].size():
@@ -1212,7 +1212,7 @@ func shop() -> void:
 			var money: int = Save.mine.money
 			check(cost > 0 and Save.buy(cat, i) and Save.mine.money == money - cost and not Save.buy(cat, i), "%s %s: $%d, once" % [cat, Game.PARTS[cat][i][0], cost])
 			bought += 1
-	check(bought == 270 and Save.mine.money == 0 and Save.count(Save.read(1)) == Save.total(), "all %d of them come to $33,235 (%d left)" % [bought, Save.mine.money])
+	check(bought == 280 and Save.mine.money == 0 and Save.count(Save.read(1)) == Save.total(), "all %d of them come to $33,625 (%d left)" % [bought, Save.mine.money])
 	Save.erase(1)
 	Save.open(1)
 	var cranks := Shop.price("CRANKS", Game.variants("CRANKS", "alloy")[0])
@@ -1275,11 +1275,11 @@ func shop() -> void:
 	await key("opt_prev")
 	await key("opt_next")
 	check(Game.loadout.FRAME == frame, "off and on again: the one that is yours, not the first of its kind")
-	for cat in ["BARS", "CHAIN"]:
+	for cat in ["BARS", "GRIPS", "CHAIN"]:
 		m._move(Menu.CATS[Menu.BIKE].find(cat) - m.row)
 		await key("accept")
 		await ticks(10)
-		check(m.rack == Game.rack(cat, Game.loadout[cat]) and m.rack.size() == {"BARS": 4, "CHAIN": 8}[cat], "%s have a rack of their own" % cat)
+		check(m.rack == Game.rack(cat, Game.loadout[cat]) and m.rack.size() == {"BARS": 4, "GRIPS": 11, "CHAIN": 8}[cat], "%s have a rack of their own" % cat)
 		await key("back")
 	await key("opt_next")
 	m._race()
@@ -1296,8 +1296,8 @@ func saves() -> void:
 	old.set_value("garage", "TOP", 4)
 	old.save(Game.save_path)
 	Game.load_settings()
-	check(Game.PARTS.TOP[Game.loadout.TOP][0] == "JUST A SHIRT" and Save.starters().values().count(0) == 12, "everybody starts from nothing, in a white shirt")
-	check(Save.total() == 283 and Save.count(Save.fresh()) == 13, "283 things to own, 13 of them free")
+	check(Game.PARTS.TOP[Game.loadout.TOP][0] == "JUST A SHIRT" and Save.starters().values().count(0) == 13, "everybody starts from nothing, in a white shirt")
+	check(Save.total() == 294 and Save.count(Save.fresh()) == 14, "294 things to own, 14 of them free")
 	for cat in Game.PARTS:
 		var keys: Array = Game.PARTS[cat].map(func(o: Array) -> String: return o[1])
 		check(keys.all(func(k: String) -> bool: return keys.count(k) == 1), "%s: every item is saved under a name of its own" % cat)
@@ -1398,7 +1398,7 @@ func saves() -> void:
 	check(Save.slot == 1 and Game.rider == "gus" and Game.level == 0 and Game.difficulty == 1 and Game.loadout == Save.starters(), "somebody new in slot 1 has none of that")
 	check(m.bike.get_child_count() > 0 and m.rig.who == "gus" and m.row == 0, "  and it is them in the garage")
 	Game.save_settings()
-	check(Save.open(3) and str([Game.loadout, Game.rider, Game.level, Game.difficulty]) == had, "slot 3 is as it was: city, difficulty, rider and all thirteen pieces")
+	check(Save.open(3) and str([Game.loadout, Game.rider, Game.level, Game.difficulty]) == had, "slot 3 is as it was: city, difficulty, rider and all %d pieces" % Game.PARTS.size())
 	for id in Riders.ids():
 		Game.rider = id
 		Save.write()
@@ -1406,9 +1406,9 @@ func saves() -> void:
 	old = ConfigFile.new()
 	old.load(Game.save_path)
 	check(old.get_value("garage", "TOP", 0) == 4 and old.has_section_key("sound", "MUSIC"), "the settings still have what 0.4 put there")
-	# from before there were gloves and socks, and in things that are no longer made
+	# from before there were gloves, socks and grips, and in things that are no longer made
 	var worn: Dictionary = Save.fresh()
-	for cat in ["GLOVES", "SOCKS"]:
+	for cat in ["GLOVES", "SOCKS", "GRIPS"]:
 		worn.owned.erase(cat)
 		worn.loadout.erase(cat)
 	worn.owned.TOP += ["league/shirt_lug", "wind/wind_zebra"]
@@ -1420,7 +1420,7 @@ func saves() -> void:
 	attic.store_string(JSON.stringify(worn))
 	attic.close()
 	var now := Save.read(2)
-	check(now.owned.SOCKS == ["crew/sock_gym"] and now.owned.GLOVES == ["mitt_band/glove"] and Save.count(now) == 18, "an old save gets the first socks and gloves, and keeps everything it paid for")
+	check(now.owned.SOCKS == ["crew/sock_gym"] and now.owned.GLOVES == ["mitt_band/glove"] and now.owned.GRIPS == ["stock"] and Save.count(now) == 19, "an old save gets the first socks, gloves and grips, and keeps everything it paid for")
 	check(Game.PARTS.TOP[Save.outfit(now).TOP][0] == "STATION FLOOR" and "league/shirt_bees" in now.owned.TOP, "  what is gone became what took its place, and is still on")
 	check(Game.PARTS.FRAME[Save.outfit(now).FRAME][0] == "SILENT TREATMENT" and Game.PARTS.CRANKS[Save.outfit(now).CRANKS][0] == "CARBON DATING" and "keirin_dusk" in now.owned.FRAME, "  the bike too")
 	DirAccess.remove_absolute(Save.path(2))
@@ -4209,8 +4209,16 @@ func career() -> void:
 	m._touch(0)
 	var racing := func() -> bool: return main.screen is Race and not main._busy
 	m._race()
+	var opening := func() -> bool: return main.screen is CupIntro and not main._busy
+	await until(opening, 4000)
+	check(main.screen.cup == "flat" and Cup.started("flat"), "somebody new gets the way in first")
+	await key("accept")
+	check(main.screen is CupIntro and main.screen.at == Cup.RACES and main.screen.card_.visible, "  any button: straight to the title card")
+	await ticks(30)
+	await key("accept")
 	await until(racing)
 	var q: Race = main.screen
+	check(q.fly != null and q.city.get_parent() == q, "  again: Austin's own, on streets that were standing already")
 	check(not q.at_stake(), "nothing is at stake on the way in")
 	q.land()
 	check(q.cup == "flat" and CityMap.city == "austin" and q.bikes.size() == 10, "the first race, in Austin")
@@ -4221,6 +4229,7 @@ func career() -> void:
 	check(main.screen is Menu and Cup.continues("flat") == 3 and Cup.done("flat") == 0, "  so back to the garage for other cranks takes a continue")
 	main.screen._race()
 	await until(racing)
+	check(main.screen is Race, "  and the way in is not shown twice")
 	main.screen.land()
 	for left in [2, 1, 0]:
 		main._pause(true)
@@ -4312,6 +4321,11 @@ func career() -> void:
 	m = main.screen
 	check(m is Menu and m.cup() == "rolling" and CityMap.LEVELS[Game.level] == "barcelona" and m.medals.size() == 1, "and home: it hangs on the wall, and the next cup is picked")
 	m._race()
+	await until(opening, 4000)
+	check(main.screen.cup == "rolling", "which has a way in of its own")
+	for k in 2:
+		await key("accept")
+		await ticks(30)
 	await until(racing)
 	main.screen.land()
 	await until(func() -> bool: return main.screen.age > 0.2)
@@ -4323,6 +4337,60 @@ func career() -> void:
 	await key("menu_down")
 	await key("accept")
 	check(m.afresh < 0 and not Cup.started("rolling") and Cup.continues("rolling") == 4 and Save.read(1).money == had + 200, "  it does, and you keep your money")
+
+
+## A cup's way in from the first shot to the start of its first race, with nobody touching anything: `intro hills`.
+func intro() -> void:
+	var id: String = Game.args[1]
+	var main := _switch_on()
+	Save.open(1)
+	for o in Cup.IDS: Save.mine.career.medals[o] = 1
+	Cup.pick(id)
+	main.race(false, true)
+	await until(func() -> bool: return main.screen is CupIntro and not main._busy, 4000)
+	var i: CupIntro = main.screen
+	check(i.stops.size() == 6 and i.home == i.stops[0].city, "all six cities are standing before the first shot")
+	var seen := []                                        # [city, shot]
+	var stuck := []
+	var lost := []
+	var alone := true
+	while main.screen == i and i.at < Cup.RACES:
+		if seen.is_empty() or seen[-1] != [CityMap.city, i.shot]:
+			seen.append([CityMap.city, i.shot])
+			if i.race.player.racer != Rival.ROSTER[Rival.from(CityMap.city)][0] or i.who != i.race.player: lost.append(CityMap.city)
+			alone = alone and get_tree().get_nodes_in_group("landmark").all(func(n: Node) -> bool: return i.race.city.is_ancestor_of(n)) and i.race.bikes.size() == 6
+		var eye := i.race.cam.position
+		var low := eye.y < CityMap.height(Vector2(eye.x, eye.z)) + (0.5 if i.shot == "sight" else 0.02)
+		if low or i.shot == "sight" and eye.y < 9.0 and i.race.city.map.blocked(Vector2(eye.x, eye.z)): stuck.append([CityMap.city, i.shot])
+		await get_tree().process_frame
+	check(seen.map(func(s: Array) -> String: return s[0]) == range(12).map(func(k: int) -> String: return Cup.ALL[id].CITIES[k / 2]), "each of them comes up once, in order, with two shots: %s" % [seen])
+	check(range(12).all(func(k: int) -> bool: return (seen[k][1] == "sight") == (k % 2 == 0)) and range(6).map(func(k: int) -> String: return seen[k * 2 + 1][1]).all(func(s: String) -> bool: return s in CupIntro.CREW), "  a landmark, then riders")
+	check(lost.is_empty(), "  who are led by whoever lives there %s" % [lost])
+	check(alone, "  and one city at a time")
+	check(stuck.is_empty(), "the camera is never in a wall or in the ground %s" % [stuck])
+	for k in 6: check(CupIntro.SETS[Cup.ALL[id].CITIES[k]].slice(0, 1) + CupIntro.SETS[Cup.ALL[id].CITIES[k]].slice(2) != Flyover.SIGHTS[Cup.ALL[id].CITIES[k]][0], "%s: not a picture you know from its own flyover" % Cup.ALL[id].CITIES[k])
+	check(main.screen == i and i.card_.visible and i.race == null, "the title card")
+	await until(func() -> bool: return i._said, 200)
+	check(i._voice.stream == load(Voices.path("ann_cup_" + id, 0)), "  with its name called out")
+	await ticks(5)
+	check(i.stops.slice(0, 6).all(func(r_: Variant) -> bool: return not is_instance_valid(r_)), "  and all six put away again")
+	var streets := i.home
+	await until(func() -> bool: return main.screen is Race and not main._busy, 2000)
+	r = main.screen
+	check(r.cup == id and CityMap.city == Cup.ALL[id].CITIES[0] and r.city == streets and r.fly != null, "then the first race, on the same streets")
+	var they := r.bikes.slice(1).map(func(b: Bike) -> String: return b.racer)
+	they.sort()
+	var signed := Cup.field(id).map(func(k: int) -> String: return Rival.ROSTER[k][0])
+	signed.sort()
+	check(they == signed and Cup.done(id) == 0 and Cup.continues(id) == Cup.allowed(), "  against the nine who signed up, and it has cost you nothing")
+	await until(func() -> bool: return r.age > 1.0, 2000)
+	check(r.age > 1.0 and r.bikes.all(func(b: Bike) -> bool: return b.pos.is_finite()), "  which starts")
+	main.race(false, true)
+	await ticks(5)
+	await until(func() -> bool: return not main._busy, 4000)
+	check(main.screen is Race, "once is enough")
+	Save.erase(1)
+	Save.slot = 0
 
 
 ## ARCADE: everything there is, and nothing to win.

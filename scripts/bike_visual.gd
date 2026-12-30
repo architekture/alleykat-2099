@@ -47,7 +47,12 @@ func setup(build: Dictionary) -> void:
 	add_child(steer_node)
 	fork = Psx.part("bike", "Fork_" + key)
 	steer_node.add_child(fork)
-	handlebar = Psx.part("bike", "Bars_" + bar)
+	var grips: String = Game.option("GRIPS", build)[1]
+	var wraps := {}                                          # whatever is "noise" on a bar is what you hold on to
+	if grips != "stock": for i in Psx.mesh("bike", "Bars_" + bar).get_surface_count():
+		var id: String = Psx.mesh("bike", "Bars_" + bar).surface_get_material(i).resource_name
+		if id.begins_with("noise#"): wraps[id] = grips
+	handlebar = Psx.part("bike", "Bars_" + bar, wraps)
 	steer_node.add_child(handlebar)
 	var rims: String = "Wheel_" + Game.option("RIMS", build)[1]
 	var tire: Array = TIRES[Game.option("TIRES", build)[1]]

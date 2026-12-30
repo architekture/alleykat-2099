@@ -10,7 +10,7 @@ const LIE := 0.32                          # how far round a medal lies on its t
 const HIT := 0.40                          # seconds a medal falls: to the third chord in trophy.wav
 const DUMMY := Color("57506e")
 const SHOW := {"HEADWEAR": ["Head"], "TOP": ["Torso", "UpperArmL", "UpperArmR"], "BOTTOM": ["Pelvis", "ThighL", "ThighR"], "SHOES": ["FootL", "FootR"], "SOCKS": ["FootL", "FootR"], "GLOVES": [], "BAG": ["Bag"]}
-const FACING := {"HEADWEAR": 0.5, "TOP": 0.0, "BOTTOM": 0.4, "SHOES": 1.0, "SOCKS": 0.7, "GLOVES": 0.0, "BAG": PI - 0.3, "FRAME": 1.5 * PI, "RIMS": 1.5 * PI, "TIRES": 1.5 * PI, "CRANKS": 1.5 * PI + 0.35, "BARS": PI + 0.5, "CHAIN": 1.5 * PI}      # what you see first
+const FACING := {"HEADWEAR": 0.5, "TOP": 0.0, "BOTTOM": 0.4, "SHOES": 1.0, "SOCKS": 0.7, "GLOVES": 0.0, "BAG": PI - 0.3, "FRAME": 1.5 * PI, "RIMS": 1.5 * PI, "TIRES": 1.5 * PI, "CRANKS": 1.5 * PI + 0.35, "BARS": PI + 0.5, "GRIPS": PI + 0.5, "CHAIN": 1.5 * PI}      # what you see first
 
 var turn := 0.0
 var spin := true
@@ -106,7 +106,7 @@ func _part(cat: String, i: int) -> AABB:
 	b.wheel_r.position -= Vector3(0, 0, 0.17)
 	var box := AABB()
 	if cat == "CHAIN": b.add_child(folded(i))
-	for p: MeshInstance3D in {"FRAME": [b.frame, b.fork], "BARS": [b.handlebar], "RIMS": [b.wheel_f, b.wheel_r], "TIRES": [b.wheel_f, b.wheel_r], "CRANKS": [b.crank] + b.pedals, "CHAIN": [b.get_child(-1)]}[cat]:
+	for p: MeshInstance3D in {"FRAME": [b.frame, b.fork], "BARS": [b.handlebar], "GRIPS": [b.handlebar], "RIMS": [b.wheel_f, b.wheel_r], "TIRES": [b.wheel_f, b.wheel_r], "CRANKS": [b.crank] + b.pedals, "CHAIN": [b.get_child(-1)]}[cat]:
 		var at := (b.steer_node.transform if p.get_parent() == b.steer_node else Transform3D.IDENTITY) * p.transform
 		p.reparent(_table, false)
 		p.transform = at
@@ -185,6 +185,25 @@ func land(t: float) -> void:
 	_paper.set_shader_parameter("reach", 1.6 * smoothstep(0.0, 0.35, since))
 	_paper.set_shader_parameter("turn", since * 0.05)
 	_paper.set_shader_parameter("flash", exp(-since * 7.0) if since > 0.0 else 0.0)
+
+
+## The same medal on a nail: sway() lets it swing.
+func hang_medal(cup: String, place: int) -> void:
+	_clear()
+	_shown = ["HANGING", cup, place]
+	spin = false
+	turn = PI
+	_medal = Medal.make(cup, place)
+	_table.add_child(_medal)
+	_medal.position.y = 0.15
+	_sun.light_energy = 0.9
+	_cam.look_at_from_position(Vector3(0, 0, 0.152 / tan(deg_to_rad(_cam.fov / 2))), Vector3.ZERO)
+	sway(0.0)
+
+
+## `t` seconds after somebody hung it there.
+func sway(t: float) -> void:
+	_medal.rotation = Vector3(0.0, 2.6 * exp(-1.5 * t) * cos(t * 4.2) + 0.30 * sin(t * 0.9), 0.30 * exp(-1.1 * t) * cos(t * 5.6) + 0.02 * sin(t * 1.3))
 
 
 ## The whole thing. BIKE: only the bike, to look at the details. WHO: `fit` riding it. FITS: `fit` on foot, passing the time.

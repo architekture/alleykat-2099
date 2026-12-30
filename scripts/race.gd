@@ -63,7 +63,9 @@ func _ready() -> void:
 	CityMap.load_level(level)
 	add_child(Psx.environment(CityMap.level.MOOD))
 	add_child(Psx.sun(CityMap.level.MOOD))
-	if city: add_child(city)
+	if city:
+		add_child(city)
+		city.air()
 	else:
 		city = City.new()
 		add_child(city)
@@ -76,7 +78,7 @@ func _ready() -> void:
 	player.bars = rules.bars
 	if autopilot:
 		player.ai = Rival.new(1.0, 0.8, 0.0)
-	for k in (_shuffled(Cup.field(cup)) if cup else Rival.lineup(CityMap.city, star)).slice(0, riders - 1):
+	for k in (_shuffled(Cup.field(cup)) if cup else Rival.lineup(CityMap.city, star)).filter(func(n: int) -> bool: return n != star).slice(0, riders - 1):
 		var r: Array = Rival.ROSTER[k]
 		var b := _add_bike(r[0], Rival.outfit(k, dyes.pop_back()), r[2])
 		b.ai = Rival.new(r[3] * rules.pace, r[4] * rules.temper, 0.0)

@@ -10,9 +10,12 @@ const REMARKS := {
 	"melbourne": "PACK FOR ALL FOUR SEASONS.", "jakarta": "THERE'S A GAP. THERE'S ALWAYS A GAP.", "cdmx": "THIN AIR. THICK TRAFFIC.", "paris": "COBBLES. SORRY ABOUT YOUR HANDS.", "nyc": "NOBODY IS GOING TO MOVE.",
 	"warsaw": "WIDE ROADS. WIDER TRAMS.", "lisbon": "UP IS PRETTY. DOWN IS FAST.", "pittsburgh": "BRING LOW GEARS.", "kigali": "SAVE SOMETHING FOR THE COBBLES.", "seoul": "THE RIVER IS THE EASY PART.", "hongkong": "THE ESCALATOR IS NOT FOR YOU.", "valparaiso": "THE DOGS KNOW THE RACING LINE.", "la": "FOUR MILES. ALLOW TWO HOURS. OR RIDE.", "rome": "NOTHING IS EVER FINISHED. LOOK AT THE STADIUM."}
 
+const TRIPS := {"flat": "SIX CITIES. ONE WALLET. EMPTY.", "rolling": "PACK AN ADAPTER. AND A FLASHLIGHT.", "hills": "THE VIEWS ARE FREE. THE LEGS ARE NOT.", "grime": "WASH NOTHING. TRUST NOBODY."}
+
 var t := 0.0
 var level: int
 var demo: bool
+var cup: String                    # all of its cities at once, see CupIntro
 var rider := GearView.new(GearView.WIDE)
 var _ui := Picture.new()
 var _since := 0
@@ -43,10 +46,10 @@ class Picture extends PixelUI:
 		for k in 7:                                                          # the line in the middle of the road goes by
 			draw_rect(Rect2(k * 90.0 - fmod(show.t * 110.0, 90.0), ROAD + 12, 44, 3), low)
 		draw_texture_rect(show.rider.get_texture(), Rect2(SUN.x - 118, ROAD + 21 - 138, 236, 137.4), false)
-		var place: String = CityMap.info(show.level).NAME
+		var place: String = CityMap.info(show.level).NAME if show.cup == "" else Cup.ALL[show.cup].REGION
 		var tall := minf(5.2, 5.2 * 290.0 / big_width(place, 5.2, "name"))
 		big(place, Vector2(20, 62), tall, INK, 0, "name", -0.045)
-		var said: PackedStringArray = Loading.REMARKS[id].replace(". ", ".\n").split("\n")
+		var said: PackedStringArray = (Loading.REMARKS[id] if show.cup == "" else Loading.TRIPS[show.cup]).replace(". ", ".\n").split("\n")
 		for k in said.size(): big(said[k], Vector2(24, 100 + k * 21), minf(2.2, 2.2 * 250.0 / big_width(said[k], 2.2, "name")), low.lightened(0.45), 0, "name", -0.045)
 		var at := fmod(show.t * 0.55, LAMPS.size())
 		var lamp: Color = LAMPS[int(at)].lerp(LAMPS[(int(at) + 1) % LAMPS.size()], smoothstep(0.3, 1.0, fmod(at, 1.0)))
@@ -69,8 +72,9 @@ class Picture extends PixelUI:
 		draw_circle(at, 2.0, c)
 
 
-func _init(p_level: int, p_demo := false) -> void:
+func _init(p_level: int, p_demo := false, p_cup := "") -> void:
 	level = p_level
+	cup = p_cup
 	demo = p_demo
 	layer = 5
 

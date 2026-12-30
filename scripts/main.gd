@@ -66,8 +66,12 @@ func race(autopilot := false, flyover := false) -> void:
 		if Cup.done(cup) == Cup.RACES:                          # you left before the medals
 			standings()
 			return
+		var fresh := flyover and not Cup.started(cup)
 		Cup.enter(cup)
 		Game.level = CityMap.LEVELS.find(Cup.city(cup))
+		if fresh:
+			_open_cup(cup)
+			return
 	var r := Race.new(autopilot, flyover)
 	r.cup = cup
 	r.done.connect(_on_race)
@@ -80,6 +84,33 @@ func race(autopilot := false, flyover := false) -> void:
 	screen.remove_child(r.city)
 	_swap(r)
 	_busy = false
+
+
+## You just signed up: a look at all six cities, the title card, and on into the first race. Its streets are standing already.
+func _open_cup(cup: String) -> void:
+	_busy = true
+	var card := Loading.new(Game.level, false, cup)
+	add_child(card)
+	for k in 2: await get_tree().process_frame
+	var i := CupIntro.new(cup)
+	_swap(i)
+	await i.build(card.breathe)
+	while card.showing(): await get_tree().process_frame
+	card.queue_free()
+	i.finished.connect(_first_race.bind(cup))
+	i.roll()
+	_busy = false
+
+
+func _first_race(cup: String) -> void:
+	var r := Race.new(false, true)
+	r.cup = cup
+	r.done.connect(_on_race)
+	r.city = screen.home
+	screen.home = null
+	CityMap.load_level(r.level)
+	Weld.forget()
+	_swap(r)
 
 
 ## Building a city takes a moment: the loading screen stays up until it has been drawn once.
@@ -128,7 +159,7 @@ func _curtain(wait: float) -> void:
 
 
 func _attracting() -> bool:
-	return screen is Film or screen is Race and screen.mode == Race.DEMO
+	return screen is Film and not screen is CupIntro or screen is Race and screen.mode == Race.DEMO
 
 
 func _input(e: InputEvent) -> void:
@@ -143,7 +174,7 @@ func _input(e: InputEvent) -> void:
 		return
 	if e is InputEventJoypadMotion and _calm > 0.0 or not Game.any_press(e): return
 	var title: bool = screen is Menu and screen.page == "title" and screen.leave < 0
-	var showing: bool = screen is Credits or screen is Race and screen.fly != null      # skipped a piece at a time
+	var showing: bool = screen is Credits or screen is CupIntro or screen is Race and screen.fly != null      # skipped a piece at a time
 	if _busy or not (title or showing or _attracting()): return
 	if e is InputEventJoypadMotion: _calm = 0.6
 	get_viewport().set_input_as_handled()

@@ -32,7 +32,7 @@ const TILE := {"f_glass": Vector2(16, 16), "f_glass2": Vector2(16, 16), "f_offic
 func build(breathe := Callable()) -> void:
 	rng.seed = 2099
 	art = CityMap.level.ART
-	RenderingServer.global_shader_parameter_set("grime", art.get("grime", 0.0))
+	air()
 	pave = CityMap.opt("PAVE", pave)
 	lawn_ = CityMap.opt("LAWN", lawn_)
 	lamp_ns = Psx.mat("headlight", Color(0.99, 1, 1)).duplicate()
@@ -48,6 +48,11 @@ func build(breathe := Callable()) -> void:
 	_street_props()
 	_route_markers()
 	await _flush(breathe)
+
+
+## How filthy it is here. The shaders know one city at a time: say it again when another one was built in between.
+func air() -> void:
+	RenderingServer.global_shader_parameter_set("grime", art.get("grime", 0.0))
 
 
 ## Draws all of the city once, from high up, behind whatever is in front of it: the graphics driver needs a moment for everything it has never drawn before.

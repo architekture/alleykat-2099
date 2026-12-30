@@ -228,23 +228,26 @@ GOLD, BLACK, CARBON = "shine#eaa81c", "shine#34343f", "satin_carbon"
 
 def bars():
     def bar(name, build, stem_to, metal="metal", *grips):
-        """metal: the bar and its stem. grips: what is wrapped round the ends."""
+        """metal: the bar and its stem. grips: what is wrapped round the ends, always "noise#...": BikeVisual puts another color on whatever is called that."""
         m = Mesh(); m.tube((0, .343, .850), (0, .340, .905), .018, metal, n=6, caps=True); m.tube((0, .342, .885), stem_to, .015, metal, n=6, caps=True); build(m, metal, *grips)
         if metal != "metal": m.tube((-.021, *stem_to[1:]), (.021, *stem_to[1:]), .0185, metal, n=10, caps=True)      # a clamp round the middle
         m.build("Bars_" + name, STEER)
+    def wrap(m, pts, r, tape, n=7):                                             # the pattern repeats every 8 cm, however the bar bends
+        long = [(Vector(b) - Vector(a)).length / .08 for a, b in zip(pts, pts[1:])]
+        for k, (a, b) in enumerate(zip(pts, pts[1:])): m.tube(a, b, r, tape, n=n, caps=True, uv=(0, sum(long[:k]), 1, sum(long[:k + 1])))
     def chop(m, metal, left, right, end="metal"):                               # hacksawed flats, mismatched grips
         for s, g in ((-1, left), (1, right)):
-            m.path([(0, .425, .90), (s * .09, .420, .905)], .0125, metal); m.tube((s * .085, .420, .905), (s * .205, .400, .910), .0175, g, n=7, caps=True); m.tube((s * .205, .400, .910), (s * .213, .399, .910), .0195, end, n=7, caps=True)
+            m.path([(0, .425, .90), (s * .09, .420, .905)], .0125, metal); wrap(m, [(s * .085, .420, .905), (s * .205, .400, .910)], .0175, g); m.tube((s * .205, .400, .910), (s * .213, .399, .910), .0195, end, n=7, caps=True)
     def rise(m, metal, grip):                                                   # up a little on the way out, then sawed off all the same
         for s in (-1, 1):
             bent(m, [(0, .425, .900), (s * .034, .425, .900), (s * .046, .424, .903), (s * .074, .418, .935), (s * .088, .416, .940), (s * .100, .414, .941)], .0125, metal, ALL, n=8)
-            m.tube((s * .097, .4145, .941), (s * .207, .398, .946), .0175, grip, n=8, caps=True); [m.tube((s * x, .4145 - (x - .097) * .15, .941 + (x - .097) * .045), (s * (x + .007), .4145 - (x - .090) * .15, .941 + (x - .090) * .045), .0198, grip, n=8, caps=True) for x in (.097, .200)]
+            wrap(m, [(s * .097, .4145, .941), (s * .207, .398, .946)], .0175, grip, 8); [m.tube((s * x, .4145 - (x - .097) * .15, .941 + (x - .097) * .045), (s * (x + .007), .4145 - (x - .090) * .15, .941 + (x - .090) * .045), .0198, grip, n=8, caps=True) for x in (.097, .200)]
     def bull(m, metal, tape):
         for s in (-1, 1):
-            m.path([(0, .43, .90), (s * .19, .43, .90), (s * .20, .47, .905)], .0125, metal); m.path([(s * .20, .47, .905), (s * .20, .56, .935), (s * .20, .60, .965)], .017, tape)
+            m.path([(0, .43, .90), (s * .19, .43, .90), (s * .20, .47, .905)], .0125, metal); wrap(m, [(s * .20, .47, .905), (s * .20, .56, .935), (s * .20, .60, .965)], .017, tape)
     def drop(m, metal, tape):
         for s in (-1, 1):
-            m.path([(0, .43, .895), (s * .15, .44, .885), (s * .19, .50, .875)], .0125, metal); m.path([(s * .19, .50, .875), (s * .20, .555, .83), (s * .20, .545, .775), (s * .20, .48, .755), (s * .20, .40, .755)], .0165, tape)
+            m.path([(0, .43, .895), (s * .15, .44, .885), (s * .19, .50, .875)], .0125, metal); wrap(m, [(s * .19, .50, .875), (s * .20, .555, .83), (s * .20, .545, .775), (s * .20, .48, .755), (s * .20, .40, .755)], .0165, tape)
     grey = "noise#26262a"; soot = "noise#2b2b32"
     bar("chop", chop, (0, .425, .90), "metal", "noise#c2271f", grey); bar("chop_rise", rise, (0, .425, .90), CHROME, "noise#b8783c")
     bar("chop_black", chop, (0, .425, .90), BLACK, soot, soot, BLACK); bar("chop_gold", chop, (0, .425, .90), GOLD, soot, soot, GOLD)
@@ -257,7 +260,7 @@ def bars():
     for s in (-1, 1):
         m.loft([(0, .030, .0125, .434, .895), (s * .045, .029, .0115, .434, .895), (s * .100, .025, .0100, .440, .892), (s * .145, .020, .0100, .454, .887), (s * .172, .0155, .0115, .473, .882), (s * .186, .0135, .0130, .492, .877)], K, 10, (0, 0, 2, 5), axis="x", caps=(False, True))
         hook = [(s * .184, .488, .878), (s * .194, .520, .866), (s * .199, .544, .845), (s * .200, .556, .818), (s * .200, .553, .790), (s * .200, .535, .768), (s * .200, .505, .757), (s * .200, .465, .754)]
-        bent(m, hook, .0135, K, (0, 0, 2, 7), n=8); bent(m, [hook[3], hook[4], hook[5], hook[6], hook[7], (s * .200, .395, .754)], .0160, soot, ALL, n=8); m.tube((s * .200, .397, .754), (s * .200, .390, .754), .0165, K, n=8, caps=True)
+        bent(m, hook, .0135, K, (0, 0, 2, 7), n=8); bent(m, [hook[3], hook[4], hook[5], hook[6], hook[7], (s * .200, .395, .754)], .0160, soot, (0, 0, 1, 2.5), n=8); m.tube((s * .200, .397, .754), (s * .200, .390, .754), .0165, K, n=8, caps=True)
     m.build("Bars_drop_aero", STEER)
 
 

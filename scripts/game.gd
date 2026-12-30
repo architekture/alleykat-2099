@@ -44,7 +44,7 @@ const BUSES := ["ANNOUNCER", "OPPONENTS", "DRIVERS", "AMBIENT", "MUSIC"]      # 
 const LOUDEST := 10
 # each option: display name, model/material key, stat deltas, blurb. Save files go by the key: never change one that players may own
 const PARTS := {
-	# bike. Key = models named <What>_<key> in bike.blend, a chain's is its material, a tire's is in BikeVisual.TIRES. Every variant of a type rides the same: same numbers.
+	# bike. Key = models named <What>_<key> in bike.blend, a chain's and a grip's is its material ("stock": whatever the bars came with), a tire's is in BikeVisual.TIRES. Every variant of a type rides the same: same numbers.
 	"FRAME": [["RUST BUCKET", "beater", [0, 1, 1, 3], "PULLED FROM A CREEK. WILL OUTLIVE YOU."],
 		["GOLDEN HOUR", "keirin_dusk", [2, 1, 2, 1], "LOOKS BEST RIGHT BEFORE IT GETS DARK."],
 		["LO-PRO 2099", "lopro", [3, 2, 1, -1], "STOLEN AERO. FAST, BRITTLE."],
@@ -73,9 +73,20 @@ const PARTS := {
 		["SMALL FORTUNE", "chop_gold", [0, 0, 2, 0], "YOU SAWED OFF THE EXPENSIVE PART."],
 		["BEAR MARKET", "bull_black", [0, 2, 0, 0], "EVERYTHING IS DOWN EXCEPT YOUR ELBOWS."],
 		["BULL MARKET", "bull_gold", [0, 2, 0, 0], "BUY HIGH. RIDE LOW."],
-		["DROP DEAD", "drop_black", [2, 0, -1, 0], "BLACK BARS, BLACK TAPE, BLACK TOENAILS."],
+		["DROP DEAD", "drop_black", [2, 0, -1, 0], "BLACK BARS, BLACK HEART, BLACK TOENAILS."],
 		["OLYMPIC DROPOUT", "drop_gold", [2, 0, -1, 0], "THEY KEPT THE MEDAL. YOU KEPT THE COLOR."],
 		["TUNNEL VISION", "drop_aero", [2, 0, -1, 0], "RAW CARBON, ONE PIECE. SO IS THE BILL."]],
+	"GRIPS": [["AS FOUND", "stock", [0, 0, 0, 0], "WHATEVER THE BARS CAME WITH."],
+		["GAFFER", "grip#24242a", [0, 0, 0, 0], "HOLDS THE BIKE TOGETHER. HOLDS YOU TOGETHER."],
+		["FRESH LINEN", "grip#f6f3ea", [0, 0, 0, 0], "GRAY BY TUESDAY."],
+		["BUBBLE WRAP", "grip#ff50ac", [0, 0, 0, 0], "PINK, SOFT, HARD TO LEAVE ALONE."],
+		["POOL RULES", "grip#34e0dc", [0, 0, 0, 0], "NO RUNNING. NO DIVING. NO BRAKES."],
+		["FIRE DRILL", "grip#ea2a1e", [0, 0, 0, 0], "LEAVE THE BUILDING. TAKE THE BIKE."],
+		["PAINTER'S TAPE", "grip#2478ff", [0, 0, 0, 0], "COMES OFF CLEAN. YOU WON'T."],
+		["KEY LIME", "grip#9eea20", [0, 0, 0, 0], "SOUR, STICKY, GONE BY SUMMER."],
+		["LAVA LAMP", "swirl", [0, 0, 0, 0], "STARE AT IT. NOT WHILE RIDING."],
+		["PARKING LOT", "petrol", [0, 0, 0, 0], "THE PRETTIEST PART OF ANY PUDDLE."],
+		["SPEAKEASY", "brass", [0, 0, 0, 0], "KNOCK TWICE. LOSE YOUR GRIP ONCE."]],
 	"RIMS": [["BENT BOX RIMS", "box", [0, 1, 0, 1], "32 SPOKES, 29 OF THEM TIGHT."],
 		["DEEP-V PINKS", "deep", [1, 0, 0, 2], "HEAVY, LOUD, HARD TO KILL."],
 		["TRI-SPOKES", "tri", [2, 0, 1, -1], "HUMS LIKE A UFO ABOVE 30."],
@@ -342,7 +353,7 @@ const ON_ROW := {"beater": "BEATER", "keirin": "KEIRIN", "lopro": "CARBON", "cho
 	"plain": "JUST A TEE", "tee": "GRAPHIC TEE", "league": "LITTLE LEAGUE TEE", "tank": "TANK TOP", "hoodie": "ZIP-UP HOODIE", "surplus": "SURPLUS JACKET", "jersey": "CYCLING JERSEY", "wind": "CYCLING WINDBREAKER",
 	"cap": "CYCLING CAP", "beanie": "BEANIE", "bucket": "BUCKET HAT", "cone": "TRAFFIC CONE", "helmet": "HELMET", "racer": "RACE HELMET", "cutoffs": "CUTOFFS", "cargo": "CARGO SHORTS", "work": "WORK PANTS", "runner": "RUNNING SHORTS", "lycra": "CYCLING SHORTS",
 	"hitop": "HIGH-TOPS", "lowtop": "LOW-TOPS", "slipon": "SLIP-ONS", "road": "CYCLING SHOES", "messenger": "MESSENGER BAG", "sling": "SLING BAG", "rolltop": "ROLLTOP PACK", "pack": "BACKPACK", "none": "NONE",
-	"mitt": "FINGERLESS", "bmx": "BMX GLOVES", "winter": "WINTER GLOVES", "crew": "CREW SOCKS", "tall": "TALL SOCKS", "ankle": "LOW SOCKS"}      # what the main menu calls a type. Chains go by their own names
+	"mitt": "FINGERLESS", "bmx": "BMX GLOVES", "winter": "WINTER GLOVES", "crew": "CREW SOCKS", "tall": "TALL SOCKS", "ankle": "LOW SOCKS"}      # what the main menu calls a type. Chains and grips go by their own names
 const FREE := {"TOP": "plain/shirt_white"}      # what you start with, by key, where that is not the first of its kind
 
 # damage: bike damage taken. stall: time spent off the bike. grace: seconds of protection after remounting.
@@ -657,7 +668,7 @@ static func kinds(cat: String) -> Array:
 	var all := []
 	for i in PARTS[cat].size(): if not kind(cat, i) in all: all.append(kind(cat, i))
 	var sorted := KINDS.keys().filter(func(k: String) -> bool: return k in all)
-	return sorted if sorted.size() == all.size() else all      # chains have no types
+	return sorted if sorted.size() == all.size() else all      # chains and grips have no types
 
 
 ## Everything of one type, as places in PARTS[cat].

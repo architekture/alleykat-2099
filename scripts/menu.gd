@@ -16,7 +16,7 @@ const BUY := ["BUY IT", "NOT NOW"]
 const USUAL := 1                              # the difficulty somebody new is offered first, as a place in Game.DIFFICULTY
 const AFRESH := ["KEEP GOING", "START OVER"]
 const CHEATS := "res://tests/stock.gd"        # not there in a shared build
-const CATS := {BIKE: ["FRAME", "BARS", "RIMS", "CRANKS", "CHAIN", "TIRES"], FITS: ["HEADWEAR", "TOP", "GLOVES", "BOTTOM", "SOCKS", "SHOES", "BAG"]}
+const CATS := {BIKE: ["FRAME", "BARS", "GRIPS", "RIMS", "CRANKS", "CHAIN", "TIRES"], FITS: ["HEADWEAR", "TOP", "GLOVES", "BOTTOM", "SOCKS", "SHOES", "BAG"]}
 const DESK := Vector3(-4.6, 0, -2.55)
 const GLOBE := Vector3(-4.22, 1.225, -2.50)
 const STAND := Vector3(0, 0, -1.3)
@@ -407,13 +407,17 @@ class Panel_ extends PixelUI:
 	func _scrap(cat: String, i: int, r: Rect2) -> void:
 		var part: bool = cat in Menu.CATS[Menu.BIKE]
 		var key: String = Game.PARTS[cat][i][1]
-		var id: String = key.get_slice("#", 0) if cat == "CHAIN" else ("ring_" if cat == "CRANKS" else "icon_") + key if part else Game.cloth(cat, i)
+		var id: String = key.get_slice("#", 0) if cat == "CHAIN" or cat == "GRIPS" and key != "stock" else ("ring_" if cat == "CRANKS" else "icon_") + key if part else Game.cloth(cat, i)
 		if not _scraps.has(id): _scraps[id] = load("res://assets/textures/%s.png" % id)      # keep them, or they are gone again before the frame is drawn
 		var tex: Texture2D = _scraps[id]
 		if part:
 			draw_rect(r, Color(0.05, 0.02, 0.10))
 			if cat == "CHAIN":                                    # two lengths of it
 				for k in 2: draw_texture_rect_region(tex, Rect2(r.position + Vector2(0, 1 + k * 8), Vector2(24, 6)), Rect2(k * 4, 0, 32, 8), Color(key.get_slice("#", 1)))
+				return
+			if cat == "GRIPS" and key != "stock":                         # a hand's width of it
+				var some := tex.get_size() * (1.0 if key.begins_with("swirl") else 0.75)
+				draw_texture_rect_region(tex, r, Rect2(0, 0, some.x, some.x * 2.0 / 3.0), Color(key.get_slice("#", 1)) if "#" in key else Color.WHITE)
 				return
 			draw_texture_rect(tex, Rect2(r.position + Vector2(4, 0), Vector2(16, 16)) if cat == "CRANKS" else r, false)
 			return

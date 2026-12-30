@@ -74,6 +74,10 @@ stats
 lifetime
 cup
 career
+intro flat
+intro rolling
+intro hills
+intro grime
 arcade
 shop
 binds

@@ -1870,7 +1870,7 @@ func wardrobe() -> void:                                    # or `wardrobe bag` 
 	var wanted: String = "" if Game.args.size() < 3 or Game.args[2].begins_with("--") else Game.args[2]
 	var only: String = "" if Game.args.size() < 4 or Game.args[3].begins_with("--") else Game.args[3]
 	const VIEWS := {"HEADWEAR": [1.73, 0.92, 0.5], "TOP": [1.20, 1.15, 0.0], "BOTTOM": [0.62, 1.45, 0.4], "SHOES": [0.10, 0.62, 0.9], "BAG": [1.22, 1.15, 0.0], "GLOVES": [0.86, 0.95, 0.35], "SOCKS": [0.22, 0.72, 0.6],
-		"FRAME": [0.47, 1.30, 1.5 * PI + 0.12], "RIMS": [0.47, 1.30, 1.5 * PI + 0.12], "CRANKS": [0.30, 0.50, 1.5 * PI + 0.25], "TIRES": [0.47, 1.30, 1.5 * PI + 0.12], "CHAIN": [0.42, 0.80, 1.5 * PI + 0.12], "BARS": [0.86, 0.66, 0.6]}      # height, how much fits in, turn
+		"FRAME": [0.47, 1.30, 1.5 * PI + 0.12], "RIMS": [0.47, 1.30, 1.5 * PI + 0.12], "CRANKS": [0.30, 0.50, 1.5 * PI + 0.25], "TIRES": [0.47, 1.30, 1.5 * PI + 0.12], "CHAIN": [0.42, 0.80, 1.5 * PI + 0.12], "BARS": [0.86, 0.66, 0.6], "GRIPS": [0.86, 0.66, 0.6]}      # height, how much fits in, turn
 	get_viewport().scaling_3d_scale = 1.0
 	var root := Node3D.new()
 	add_child(root)
@@ -1900,7 +1900,7 @@ func wardrobe() -> void:                                    # or `wardrobe bag` 
 	var sheets := []                                      # [name, slot, which pieces]
 	for cat in VIEWS:
 		if not wanted in ["", cat.to_lower()]: continue
-		if Game.PARTS[cat].size() < 7 or cat == "CHAIN": sheets.append([cat.to_lower(), cat, range(Game.PARTS[cat].size())])
+		if Game.PARTS[cat].size() < 7 or cat in ["CHAIN", "GRIPS"]: sheets.append([cat.to_lower(), cat, range(Game.PARTS[cat].size())])
 		else: for k in Game.kinds(cat).filter(func(t: String) -> bool: return only in ["", t]): sheets.append(["%s-%s" % [cat.to_lower(), k], cat, Game.variants(cat, k)])
 	for s in sheets:
 		var cat: String = s[1]
@@ -1920,7 +1920,7 @@ func wardrobe() -> void:                                    # or `wardrobe bag` 
 				r.lock_bag.visible = false
 			for back in 2:
 				var a: float = VIEWS[cat][2] + PI * back
-				var at := Vector3(0, VIEWS[cat][0], -0.45 if cat == "BARS" else 0.0)
+				var at := Vector3(0, VIEWS[cat][0], -0.45 if cat in ["BARS", "GRIPS"] else 0.0)
 				cam.position = at + Vector3(sin(a), 0.12, -cos(a)) * VIEWS[cat][1] / 2.0 / tan(deg_to_rad(10.0))
 				cam.look_at(at)
 				sun.rotation = cam.rotation + Vector3(-0.5, 0.5, 0)
@@ -2673,3 +2673,106 @@ func dogs() -> void:
 			n += 1
 		bike.free()
 		r.free()
+
+
+## A cup's way in: `cupintro flat` takes a picture of every shot and of the card, `cupintro flat scout [landmark city move]...` tries angles.
+func cupintro() -> void:
+	var id: String = Game.args[2]
+	Save.slot = 0
+	Save.mine = Save.fresh()
+	Save.slot = 1
+	post()
+	Cup.enter(id)
+	var i := CupIntro.new(id)
+	i.sync = false
+	add_child(i)
+	var from := Time.get_ticks_msec()
+	await i.build()
+	print("built in %d ms, %d MB of video memory" % [Time.get_ticks_msec() - from, Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576])
+	if "scout" in Game.args:
+		i.t = CupIntro.FROM
+		for k in Cup.RACES:
+			i._enter(k)
+			for w in Game.args.slice(4):
+				if w.begins_with("--") or w.get_slice(":", 0) != CityMap.city: continue
+				var s := w.split(":")
+				for a in 8:
+					i._sight([s[1], s[2], float(a), a + 0.4], 0.6)
+					await frames(2)
+					await snap("scout-%s-%s-%s-%d" % [s[0], s[1], s[2], a])
+		return
+	from = Time.get_ticks_msec()
+	i.roll()
+	i.set_process(false)
+	for k in Cup.RACES:
+		for part in [0.08, 0.40, 0.60, 0.92]:
+			var slow := 0
+			while i.t < CupIntro.FROM + (k + part) * CupIntro.EACH:
+				await get_tree().process_frame
+				var a := Time.get_ticks_usec()
+				i._process(1.0 / 60.0)
+				slow = maxi(slow, Time.get_ticks_usec() - a)
+			await snap("cup-%s-%d-%02d" % [id, k, part * 100])
+			if slow > 4000: print("%s %s: %.1f ms" % [id, CityMap.city, slow / 1000.0])
+	while i.t < CupIntro.CARD + 1.5: i._process(1.0 / 60.0)
+	await frames(3)
+	await snap("cup-%s-card" % id)
+
+
+## Signing up for a cup, the way it goes with somebody watching: how long each part takes, its longest picture, and how far it is off the beat.
+func cupstart() -> void:
+	Engine.max_fps = 120
+	var main: Node = load("res://scenes/main.tscn").instantiate()
+	add_child(main)
+	main.screen.finished.emit()
+	Save.open(1)
+	for o in Cup.IDS: Save.mine.career.medals[o] = 1
+	Cup.pick(Game.args[2])
+	var part := "loading"
+	var from := Time.get_ticks_msec()
+	var last := Time.get_ticks_usec()
+	var slow := 0
+	var off := 0.0
+	main.race(false, true)
+	while true:
+		await get_tree().process_frame
+		var now := Time.get_ticks_usec()
+		var s: Node = main.screen
+		var next := "loading"
+		if s is CupIntro and not main._busy:
+			next = "cities" if s.at < Cup.RACES else "card"
+			if s.at >= 0 and Game.music_at() >= 0.0 and s.t > CupIntro.FROM + 0.3: off = maxf(off, absf(Game.music_at() - s.t * Film.BAR))
+		elif s is Race: next = "race"
+		slow = maxi(slow, now - last)
+		last = now
+		if next != part or part == "race" and s.age > 0.5:
+			print("%s: %.1f s, longest picture %d ms, %d ms off the beat" % [part, (Time.get_ticks_msec() - from) / 1000.0, slow / 1000, off * 1000.0])
+			if part == "race": break
+			part = next
+			from = Time.get_ticks_msec()
+			slow = 0
+			off = 0.0
+		if part == "race" and s.fly == null and s.age > 0.5: break
+		if part == "race" and s.fly and Time.get_ticks_msec() - from > 1500: s.land()
+	main.free()
+	Save.erase(1)
+	Save.slot = 0
+
+
+## Only a cup's title card, at a few moments: `cupcard flat`.
+func cupcard() -> void:
+	var l := CanvasLayer.new()
+	add_child(l)
+	var c := CupCard.new()
+	c.cup = Game.args[2]
+	c.medal = GearView.new(Vector2i(576, 864))
+	c.medal.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(c.medal)
+	c.medal.hang_medal(c.cup, 1)
+	l.add_child(c)
+	for at in [0.06, 0.30, 1.10, 3.00]:
+		c.t = at
+		c.medal.sway(at)
+		c.queue_redraw()
+		await frames(3)
+		await snap("card-%s-%03d" % [c.cup, at * 100])

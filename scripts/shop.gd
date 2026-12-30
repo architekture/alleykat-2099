@@ -3,7 +3,7 @@ class_name Shop
 
 const PURSE := [100, 50, 25]                 # first, second, third. Nobody else, on any difficulty
 
-## What the first of a type costs, and each one after it. A type (or for chains the whole category) goes by its name in Game.kind,
+## What the first of a type costs, and each one after it. A type (or for chains and grips the whole category) goes by its name in Game.kind,
 ## and an item with a price of its own by its key in Game.PARTS. The free ones count: another beater is an "after it" from the start.
 const PRICES := {
 	"beater": [150, 90], "keirin": [500, 375], "lopro": [1250, 1125],
@@ -12,6 +12,7 @@ const PRICES := {
 	"steel": [50, 30], "alloy": [150, 115], "disc": [400, 360],
 	"chop": [50, 30], "bull": [120, 90], "drop": [250, 190], "drop_aero": [450, 400],
 	"slick": [40, 25], "gum": [60, 45], "pink": [120, 90],
+	"GRIPS": [30, 30], "swirl": [60, 60], "petrol": [60, 60], "brass": [60, 60],
 	"CHAIN": [30, 30], "shine_chain#f0b020": [60, 60],
 	"cap": [25, 15], "beanie": [25, 15], "bucket": [30, 20], "cone": [40, 25], "helmet": [60, 45], "racer": [150, 115],
 	"plain": [25, 15], "tank": [30, 20], "tee": [35, 20], "league": [45, 25], "hoodie": [80, 60], "surplus": [90, 70], "jersey": [100, 75], "wind": [110, 85],
