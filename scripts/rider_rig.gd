@@ -8,11 +8,12 @@ const UPPER := 0.31
 const FORE := 0.30
 # where the U-lock rides on each bag
 const LOCK := {"messenger": Transform3D(Basis(Vector3.FORWARD, 1.3), Vector3(0.08, 0.10, 0.345)), "sling": Transform3D(Basis(Vector3.FORWARD, 1.05), Vector3(0.09, 0.10, 0.285)),
-	"rolltop": Transform3D(Basis(Vector3.UP, PI / 2), Vector3(0.185, 0.34, 0.19))}
+	"rolltop": Transform3D(Basis(Vector3.UP, PI / 2), Vector3(0.185, 0.34, 0.19)), "pack": Transform3D(Basis(Vector3.UP, PI / 2), Vector3(0.172, 0.33, 0.185))}
 const POCKET := Transform3D(Basis(Vector3.UP, 0.40) * Basis(Vector3.RIGHT, 0.20) * Basis(Vector3.BACK, PI), Vector3(0.088, -0.05, 0.102))      # no bag: bend down in the right back pocket. From the hips
 const POCKET_JACKET := Transform3D(Basis(Vector3.UP, 0.40) * Basis(Vector3.RIGHT, 0.30) * Basis(Vector3.BACK, PI), Vector3(0.095, -0.05, 0.121))      # with a jacket between it and your back
 const CUT := {"plain": "tee", "league": "tee"}                  # tops that are made from another one's model
 const LONG := ["wind", "hoodie"]                                # sleeves down to the wrist
+const PAIRS := {"sock_odd": "sock_odd_r"}                       # what is on the right foot, where it is not the same
 # how far the front of the thigh is from the bone in each pair of pants
 const GIRTH := {"cutoffs": 0.094, "cargo": 0.109, "lycra": 0.090, "work": 0.094, "runner": 0.106}
 var parts := {}
@@ -26,6 +27,9 @@ var low_brim := false            # it covers the neck: scratch under it
 var lock_hand: MeshInstance3D
 var lock_bag: MeshInstance3D
 var bar: MeshInstance3D
+var pup: Pup                     # in the backpack, or nobody
+var hands: Array[MeshInstance3D] = []      # left and right, gloves and all
+var socks: Array[MeshInstance3D] = []
 var _signs := {}                 # what a hand can do besides being a fist, by hand and sign
 var _plain: Material             # their everyday face
 
@@ -35,6 +39,9 @@ func setup(build := {}, cap := Color.WHITE) -> void:
 	for c in get_children(): c.free()
 	parts.clear()
 	_signs.clear()
+	hands.clear()
+	socks.clear()
+	pup = null
 	who = Riders.of(build.get("WHO", "")).id
 	body = Riders.body(who)
 	var skin := Riders.tint(who, build.SKIN) if "SKIN" in build else Color.WHITE
@@ -46,6 +53,8 @@ func setup(build := {}, cap := Color.WHITE) -> void:
 	girth = GIRTH[pants] + Riders.extra(body, "thigh", -0.2, 1)
 	var shoes: PackedStringArray = Game.option("SHOES", build)[1].split("/")
 	var hat: PackedStringArray = Game.option("HEADWEAR", build)[1].split("/")
+	var glove: PackedStringArray = Game.option("GLOVES", build)[1].split("/")
+	var sock: PackedStringArray = Game.option("SOCKS", build)[1].split("/")
 	var cut: String = CUT.get(top[0], top[0])
 	var bare := bag[0] == "none"
 	var swap := {} if bare else {"bag": bag[1], "bag_c": bag[1], "bag_roll": bag[1]}      # each model is wrapped in the first texture of its type
@@ -53,6 +62,7 @@ func setup(build := {}, cap := Color.WHITE) -> void:
 	for m in ["shirt", "tank", "jersey", "wind_grey", "hoodie_grey", "surplus_olive"]: swap.merge({m: top[1], m + "_arm": top[1] + "_arm"})
 	for m in ["cut_blue", "cargo_olive", "lycra_91", "work_tan", "run_green"]: swap[m] = bottom[1]
 	for m in ["canvas", "low_tape", "low_five", "low_pit", "slip_check", "slip_oat"]: swap[m] = shoes[1]
+	swap.glove = glove[-1]
 	if shoes[1].begins_with("hi_"): swap.laces = shoes[1] + "_laces"
 	var style := {"Pelvis": pants, "Thigh": pants, "Torso": cut, "UpperArm": cut, "Forearm": cut if cut in LONG else "", "Foot": shoes[0], "Bag": bag[0], "Shin": "work" if pants == "work" else ""}
 	for n in ["Pelvis", "Torso", "Bag", "Head", "UpperArmL", "UpperArmR", "ForearmL", "ForearmR", "ThighL", "ThighR", "ShinL", "ShinR", "FootL", "FootR"]:
@@ -61,6 +71,14 @@ func setup(build := {}, cap := Color.WHITE) -> void:
 		var p := _make( n + ("_" + kind if kind != "" else ""), swap, tints)
 		parts[n] = p
 		(parts["Torso"] if n in ["Bag", "Head"] else self).add_child(p)
+		var side: String = n.right(1)
+		if n.begins_with("Forearm"): hands.append(_make("ForearmHand%s_%s" % [side, "bare" if glove[0] == "none" else glove[0]], swap, tints))
+		if n.begins_with("Shin"): socks.append(_make("ShinSock%s_%s" % [side, sock[0]], swap.merged({"sock": PAIRS.get(sock[1], sock[1]) if side == "R" else sock[1]}), tints))
+		if n.begins_with("Forearm") or n.begins_with("Shin"): p.add_child(hands[-1] if n.begins_with("Forearm") else socks[-1])
+	if bag[0] == "pack":
+		pup = Pup.new()
+		pup.position += Riders.lift(body)
+		parts.Bag.add_child(pup)
 	if "HAIR" in build:
 		var head: MeshInstance3D = parts.Head
 		var dye := Color(build.HAIR)
@@ -106,6 +124,7 @@ func bones() -> Array[Node3D]:
 	var out: Array[Node3D] = []
 	for n: String in parts: if n != "Bag": out.append(parts[n])
 	out.append_array([bar, lock_hand, lock_bag])
+	if pup: out.append_array(pup.bones())
 	return out
 
 
@@ -333,10 +352,12 @@ func idle(t: float, w: Dictionary) -> void:
 	var pants: float = w.get("BOTTOM", 0.0)
 	var shoes: float = w.get("SHOES", 0.0)
 	var bag: float = w.get("BAG", 0.0)
+	var mitts: float = w.get("GLOVES", 0.0)
+	var sox: float = w.get("SOCKS", 0.0)
 	var walk: float = w.get("WALK", 0.0)
 	var act := Poses.at(who, w.POSE) if "POSE" in w else {}
 	var pose: float = act.get("k", 0.0) * (1.0 - walk)
-	var busy := clampf(hat + top + pants + shoes + bag + pose, 0.0, 1.0)
+	var busy := clampf(hat + top + pants + shoes + bag + mitts + sox + pose, 0.0, 1.0)
 	var breath := sin(t * 1.7)
 	var sway := clampf(sin(t * 0.8) * 1.5, -1.0, 1.0) * (1.0 - 0.7 * busy) * (1.0 - walk)       # leans on one leg, then the other
 	var look := sin(t * 0.63)
@@ -345,11 +366,11 @@ func idle(t: float, w: Dictionary) -> void:
 	var itch := smoothstep(2.6, 3.6, turn) * (1.0 - smoothstep(5.5, 6.4, turn)) * (1.0 - busy) * (1.0 - walk)
 	var claw := smoothstep(0.9, 1.0, itch) * absf(sin((turn - 3.6) * PI / 0.95))      # two goes at it, with a rest between
 	var tap := smoothstep(6.8, 7.0, turn) * (1.0 - smoothstep(8.5, 8.7, turn)) * (1.0 - busy) * (1.0 - walk) * maxf(0.0, sin(t * 11.0))
-	var hip: Vector3 = Vector3(sway * 0.040 + body.stance.side - 0.055 * shoes, _tall(0.948) - 0.02 * walk + breath * 0.004 - 0.05 * pants - 0.03 * shoes, 0.07 * pants + 0.05 * shoes) + act.get("hip", Vector3.ZERO) * pose
-	var bend: float = 0.03 + body.stance.lean * (1.0 - busy) + 0.06 * top + 0.44 * pants + 0.30 * shoes - 0.02 * breath
+	var hip: Vector3 = Vector3(sway * 0.040 + body.stance.side - 0.055 * (shoes - sox), _tall(0.948) - 0.02 * walk + breath * 0.004 - 0.05 * pants - 0.03 * (shoes + sox), 0.07 * pants + 0.05 * (shoes + sox)) + act.get("hip", Vector3.ZERO) * pose
+	var bend: float = 0.03 + body.stance.lean * (1.0 - busy) + 0.06 * top + 0.44 * pants + 0.30 * (shoes + sox) - 0.02 * breath
 	bend = lerpf(bend, act.get("lean", 0.0), pose)
-	_body(hip, Basis(Vector3.UP, sway * 0.06 - 0.12 * bag + act.get("twist", 0.0) * pose) * Basis(Vector3.BACK, sway * 0.05 + body.stance.side * 1.6 - 0.05 * itch + 0.05 * shoes + act.get("roll", 0.0) * pose) * Basis(Vector3.RIGHT, -bend),
-		0.02 + 0.02 * breath - 0.30 * itch - 0.42 * top - 0.18 * pants - 0.30 * shoes + 0.06 * hat + act.get("nod", 0.0) * pose, glance + 0.10 * sin(t * 2.1) * top - 0.22 * shoes + 0.95 * bag + act.get("look", 0.0) * pose, act.get("tilt", 0.0) * pose)
+	_body(hip, Basis(Vector3.UP, sway * 0.06 - 0.12 * bag + act.get("twist", 0.0) * pose) * Basis(Vector3.BACK, sway * 0.05 + body.stance.side * 1.6 - 0.05 * itch + 0.05 * (shoes - sox) + act.get("roll", 0.0) * pose) * Basis(Vector3.RIGHT, -bend),
+		0.02 + 0.02 * breath - 0.30 * itch - 0.42 * top - 0.18 * pants - 0.30 * (shoes + sox) + 0.06 * hat - 0.34 * mitts + act.get("nod", 0.0) * pose, glance + 0.10 * sin(t * 2.1) * top - 0.22 * (shoes - sox) + 0.95 * bag + act.get("look", 0.0) * pose, act.get("tilt", 0.0) * pose)
 	parts.Head.set_surface_override_material(_face(), Psx.mat("face_%s_%s" % [who, act.face]) if pose > 0.4 and "face" in act else _plain)
 	if combed: hat_node.basis = Basis(Vector3.UP, 0.10 * sin(t * 5.0) * hat) * Basis(Vector3.RIGHT, 0.05 * sin(t * 5.0 + 1.0) * hat)
 	var clear: float = body.stance.arms + maxf(0.0, (Riders.table(body.trunk, 0.0)[0] + 0.06) - _joint(1).x - 0.02)       # wide hips push the arms out
@@ -360,11 +381,11 @@ func idle(t: float, w: Dictionary) -> void:
 		var ankle := Vector3(s * body.stance.feet, 0.10, s * 0.03)
 		var ph: float = w.get("STEP", 0.0) + (0.0 if i else PI)
 		ankle = ankle.lerp(Vector3(s * 0.09, 0.10 + maxf(0.0, cos(ph)) * 0.16, -sin(ph) * 0.30), walk)
-		var up := shoes if i else 0.0                                     # hold one foot up and turn it about
-		ankle = ankle.lerp(Vector3(0.12, 0.40, -0.36), up)
+		var up := shoes if i else sox                                     # hold one foot up and turn it about: the right one for the shoe, the left one for the sock
+		ankle = ankle.lerp(Vector3(s * 0.12, 0.40, -0.36), up)
 		if "feet" in act: ankle = ankle.lerp(act.feet[i], pose)
 		var e := _limb("ThighR" if i else "ThighL", "ShinR" if i else "ShinL", hip + Vector3(s * body.hip, -0.03, 0.0), ankle, Vector3(s * 0.18, 0.0, -1.0), THIGH * body.leg, SHIN * body.leg, false)
-		_foot(i, e.origin, -0.3 * cos(ph) * walk + up * 0.30 + (0.28 * (tap + act.get("tap", 0.0) * pose) if i == 0 else 0.0), -s * 0.22 + up * 0.55 * sin(t * 2.6))
+		_foot(i, e.origin, -0.3 * cos(ph) * walk + up * 0.30 + (0.28 * (tap + act.get("tap", 0.0) * pose) if i == 0 else 0.0), -s * 0.22 + up * 0.55 * sin(t * 2.6) * s)
 		var shoulder := _shoulder(i)
 		var hand := shoulder + Vector3(s * (0.11 + 0.01 * breath + clear), -0.545 * body.arm, -0.05 + 0.02 * sway * s + 0.22 * sin(ph) * walk)
 		var pole := Vector3(s * 0.5, -0.1, 1.0)
@@ -375,8 +396,9 @@ func idle(t: float, w: Dictionary) -> void:
 		for k in [[hat if i else 0.0, head * (hold + Vector3.ONE * 0.010 * sin(t * 5.0) * Vector3(1, 1, 0)), Vector3(1.0, -0.55, -0.1)],                                                                  # tug the brim straight
 				[top, torso * _on(Vector3(0.03 + 0.10 * sin(t * 3.0), 0.31, -0.235) if i else Vector3(-0.13, 0.09, -0.19 - 0.03 * maxf(0.0, sin(t * 3.0)))), Vector3(s, -0.55, 0.15)],      # sweep a hand across the print, tug the hem
 				[pants, parts["ThighR" if i else "ThighL"].transform * Vector3(s * 0.02, -0.20 - 0.06 * sin(t * 4.5), -girth - 0.055), Vector3(s, 0.1, 0.5)],                                                                    # brush them down
-				[shoes, shoulder + Vector3(s * 0.34, -0.36 * body.arm, -0.10 + 0.03 * sin(t * 2.6)), Vector3(s * 0.4, -0.6, 1.0)],                                                             # arms out for balance
-				[bag if parts.has("Bag") else 0.0, torso * _on(Vector3(0.135, 0.40 + 0.02 * sin(t * 4.0), -0.175) if i else Vector3(-0.27, 0.06, 0.05)), Vector3(s, -0.6, 0.2)]]:                                       # thumb under the strap
+				[shoes + sox, shoulder + Vector3(s * 0.34, -0.36 * body.arm, -0.10 + 0.03 * sin(t * 2.6)), Vector3(s * 0.4, -0.6, 1.0)],                                                             # arms out for balance
+				[bag if parts.has("Bag") else 0.0, torso * _on(Vector3(0.135, 0.40 + 0.02 * sin(t * 4.0), -0.175) if i else Vector3(-0.27, 0.06, 0.05)), Vector3(s, -0.6, 0.2)],
+				[mitts, torso * _on(Vector3(s * 0.115, 0.265 + 0.012 * sin(t * 2.2 + s), -0.335)), Vector3(s * 0.9, -0.75, 0.25)]]:                                       # thumb under the strap
 			hand = hand.lerp(k[1], k[0]) + Vector3(s * 0.20, 0.0, clampf((k[1].z - shoulder.z) / 0.08, -1.0, 1.0) * 0.10) * sin(PI * k[0])      # swing out and round, not through the body
 			pole = pole.lerp(k[2], k[0])
 		var does: Array = act.hands[i] if i < act.get("hands", []).size() else []
@@ -393,8 +415,12 @@ func idle(t: float, w: Dictionary) -> void:
 			var arm: MeshInstance3D = parts["ForearmR" if i else "ForearmL"]
 			var inside: Vector3 = -s * (does[3] - arm.basis.y * arm.basis.y.dot(does[3])).normalized()
 			arm.basis = arm.basis.slerp(Basis(inside, arm.basis.y, inside.cross(arm.basis.y)), pose)
+		if mitts > 0.0:                                               # fists up, and have a look at both sides
+			var arm: MeshInstance3D = parts["ForearmR" if i else "ForearmL"]
+			arm.basis = arm.basis * Basis(Vector3.UP, s * mitts * (0.35 + 0.75 * sin(t * 2.4 + 0.5 * s)))
 		_gesture(i, does[4] if does and pose > 0.5 else "")
 	_show_lock(false)
+	if pup: pup.sit(t)
 
 
 ## Airborne / sliding: limbs trail and flail. Origin is the hips.

@@ -5,7 +5,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 from texlib import Tex, text_mask, glyph
 from walls_tex import shop, weather, win
-import bags_tex, bike_tex, cities_tex, cities2_tex, cities3_tex, cities4_tex, tops_tex, bottoms_tex, hats_tex, shoes_tex, people_tex, pads_tex, street_art_tex, cars_tex, walls_tex, crowd_tex, nature_tex, trophy_tex, medal_tex, den_tex, gate_tex
+import bags_tex, bike_tex, cities_tex, cities2_tex, cities3_tex, cities4_tex, tops_tex, bottoms_tex, hats_tex, shoes_tex, gloves_tex, people_tex, pads_tex, street_art_tex, cars_tex, walls_tex, crowd_tex, nature_tex, trophy_tex, medal_tex, den_tex, gate_tex
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets")
 GLOW = 40
@@ -463,7 +463,7 @@ def garage():
     t = Tex(64, 96, "#1c5a5c", seed=306).noise(5); t.circle(32, 40, 24, "#ff7a1e"); [t.rect(4, y, 56, 2, "#1c5a5c") for y in (42, 48, 54, 60)]; t.line(8, 76, 24, 56, "#17171c", 3); t.line(24, 56, 42, 70, "#17171c", 3); t.line(42, 70, 56, 52, "#17171c", 3); t.text("CHAIN", 17, 6, "#f4ecd8"); t.text("WITCH", 17, 82, "#f4ecd8"); t.scratches(10, ["#3a8a8c", "#103a3c"], 8); out(t, "poster_b")
     t = Tex(32, 32, "#2a66b8", seed=166).noise(5).shade_v(1.15, .85).scratches(5, ["#7aa8e0", "#1a3a6a"], 5); out(t, "standblue")
 
-PARTS = (fonts, rider, bike, ground, facades, signs, props, tucson, sanfran, fits, garage, crowd_tex.build, bags_tex.build, tops_tex.build, bottoms_tex.build, hats_tex.build, shoes_tex.build, people_tex.build,
+PARTS = (fonts, rider, bike, ground, facades, signs, props, tucson, sanfran, fits, garage, crowd_tex.build, bags_tex.build, tops_tex.build, bottoms_tex.build, hats_tex.build, shoes_tex.build, gloves_tex.build, people_tex.build,
          cities_tex.build, cities2_tex.build, cities3_tex.build, cities4_tex.build, walls_tex.build, nature_tex.build, street_art_tex.build, cars_tex.build, trophy_tex.build, medal_tex.build, den_tex.build, gate_tex.build)      # no two of them write the same file
 if __name__ == "__main__":
     with multiprocessing.get_context("fork").Pool(4) as pool:

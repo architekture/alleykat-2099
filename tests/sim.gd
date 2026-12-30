@@ -503,8 +503,8 @@ func garage() -> void:
 		names.append(Game.on_row("TOP"))
 	for cat in Menu.CATS[Menu.FITS] + ["FRAME", "RIMS", "CRANKS", "TIRES"]: check(Game.kinds(cat).all(func(k: String) -> bool: return Game.ON_ROW.has(k) and Game.KINDS.has(k)), cat + " goes by the name of its type")
 	check(Game.kinds("BOTTOM") == ["cutoffs", "cargo", "work", "runner", "lycra"], "bottoms come round in order")
-	check(names == ["JUST A TEE", "GRAPHIC TEE", "VINTAGE TEE", "TANK TOP", "ZIP-UP HOODIE", "SURPLUS JACKET", "CYCLING JERSEY", "CYCLING WINDBREAKER"], "tops come round by type: " + ", ".join(names))
-	m.row = 4
+	check(names == ["JUST A TEE", "GRAPHIC TEE", "LITTLE LEAGUE TEE", "TANK TOP", "ZIP-UP HOODIE", "SURPLUS JACKET", "CYCLING JERSEY", "CYCLING WINDBREAKER"], "tops come round by type: " + ", ".join(names))
+	m.row = Menu.CATS[Menu.FITS].find("BAG")
 	m._wear("BAG", 0)
 	m.hold = 0.0
 	await press(KEY_ENTER)
@@ -873,9 +873,9 @@ func mouse() -> void:
 	for i in [Menu.WHO, Menu.BIKE, Menu.OPTIONS, Menu.FITS]:
 		await click(tab(i))
 		check(m.section == i, "tab %s" % Menu.TABS[i])
-	await click(Vector2(60, 37 + 14 * 3))
-	check(m.row == 3 and Game.loadout.SHOES == 0 and m.pick < 0, "FITS: a click picks SHOES")
-	await click(Vector2(60, 37 + 14 * 3))
+	await click(Vector2(60, 37 + 14 * 5))
+	check(m.row == 5 and Game.loadout.SHOES == 0 and m.pick < 0, "FITS: a click picks SHOES")
+	await click(Vector2(60, 37 + 14 * 5))
 	check(m.pick == 0, "  another opens the variants")
 	for i in 40: await get_tree().process_frame
 	await click(Vector2(60, 53 + 21 * 2 + 6))
@@ -885,18 +885,18 @@ func mouse() -> void:
 	var seen: int = m.rack[m.pick]
 	await click(Vector2(380, 212))
 	check(m.pick < 0 and Game.loadout.SHOES == seen, "  WEAR IT")
-	await click(Vector2(60, 37 + 14 * 3))
+	await click(Vector2(60, 37 + 14 * 5))
 	for i in 40: await get_tree().process_frame
 	await click(Vector2(60, 53 + 6))
 	await click(Vector2(60, 53 + 6))
 	check(m.pick < 0 and Game.loadout.SHOES == m.rack[0], "  or click it twice")
-	await click(Vector2(60, 37 + 14 * 3))
+	await click(Vector2(60, 37 + 14 * 5))
 	for i in 40: await get_tree().process_frame
 	await click(Vector2(475, 120))
 	check(m.pick < 0 and m.section == Menu.FITS, "  beside it closes it")
 	for i in 20: await get_tree().process_frame
 	var type := Game.kind("SHOES", Game.loadout.SHOES)
-	await click(Vector2(184, 37 + 14 * 3))
+	await click(Vector2(184, 37 + 14 * 5))
 	check(Game.kind("SHOES", Game.loadout.SHOES) != type, "the arrow: the next type")
 	await click(tab(Menu.BIKE))
 	await click(Vector2(60, 37 + 14))
@@ -1203,7 +1203,7 @@ func shop() -> void:
 	check([Shop.cash(5), Shop.cash(1240), Shop.cash(28445), Shop.cash(1000000)] == ["$5", "$1,240", "$28,445", "$1,000,000"], "money is written with commas")
 	check(range(11).map(Shop.purse) == [0, 100, 50, 25, 0, 0, 0, 0, 0, 0, 0], "$100, $50, $25, and nothing for the rest or a totaled bike")
 	Save.open(1)
-	Save.mine.money = 28445
+	Save.mine.money = 29410
 	var bought := 0
 	for cat in Game.PARTS:
 		for i in Game.PARTS[cat].size():
@@ -1212,7 +1212,7 @@ func shop() -> void:
 			var money: int = Save.mine.money
 			check(cost > 0 and Save.buy(cat, i) and Save.mine.money == money - cost and not Save.buy(cat, i), "%s %s: $%d, once" % [cat, Game.PARTS[cat][i][0], cost])
 			bought += 1
-	check(bought == 221 and Save.mine.money == 0 and Save.count(Save.read(1)) == Save.total(), "all %d of them come to $28,445 (%d left)" % [bought, Save.mine.money])
+	check(bought == 248 and Save.mine.money == 0 and Save.count(Save.read(1)) == Save.total(), "all %d of them come to $29,410 (%d left)" % [bought, Save.mine.money])
 	Save.erase(1)
 	Save.open(1)
 	var cranks := Shop.price("CRANKS", Game.variants("CRANKS", "alloy")[0])
@@ -1296,8 +1296,8 @@ func saves() -> void:
 	old.set_value("garage", "TOP", 4)
 	old.save(Game.save_path)
 	Game.load_settings()
-	check(Game.PARTS.TOP[Game.loadout.TOP][0] == "JUST A SHIRT" and Save.starters().values().count(0) == 10, "everybody starts from nothing, in a white shirt")
-	check(Save.total() == 232 and Save.count(Save.fresh()) == 11, "232 things to own, 11 of them free")
+	check(Game.PARTS.TOP[Game.loadout.TOP][0] == "JUST A SHIRT" and Save.starters().values().count(0) == 12, "everybody starts from nothing, in a white shirt")
+	check(Save.total() == 261 and Save.count(Save.fresh()) == 13, "261 things to own, 13 of them free")
 	for cat in Game.PARTS:
 		var keys: Array = Game.PARTS[cat].map(func(o: Array) -> String: return o[1])
 		check(keys.all(func(k: String) -> bool: return keys.count(k) == 1), "%s: every item is saved under a name of its own" % cat)
@@ -1398,7 +1398,7 @@ func saves() -> void:
 	check(Save.slot == 1 and Game.rider == "gus" and Game.level == 0 and Game.difficulty == 1 and Game.loadout == Save.starters(), "somebody new in slot 1 has none of that")
 	check(m.bike.get_child_count() > 0 and m.rig.who == "gus" and m.row == 0, "  and it is them in the garage")
 	Game.save_settings()
-	check(Save.open(3) and str([Game.loadout, Game.rider, Game.level, Game.difficulty]) == had, "slot 3 is as it was: city, difficulty, rider and all eleven pieces")
+	check(Save.open(3) and str([Game.loadout, Game.rider, Game.level, Game.difficulty]) == had, "slot 3 is as it was: city, difficulty, rider and all thirteen pieces")
 	for id in Riders.ids():
 		Game.rider = id
 		Save.write()
@@ -1406,6 +1406,20 @@ func saves() -> void:
 	old = ConfigFile.new()
 	old.load(Game.save_path)
 	check(old.get_value("garage", "TOP", 0) == 4 and old.has_section_key("sound", "MUSIC"), "the settings still have what 0.4 put there")
+	# from before there were gloves and socks, and in things that are no longer made
+	var worn: Dictionary = Save.fresh()
+	for cat in ["GLOVES", "SOCKS"]:
+		worn.owned.erase(cat)
+		worn.loadout.erase(cat)
+	worn.owned.TOP += ["league/shirt_lug", "wind/wind_zebra"]
+	worn.loadout.TOP = "wind/wind_zebra"
+	var attic := FileAccess.open(Save.path(2), FileAccess.WRITE)
+	attic.store_string(JSON.stringify(worn))
+	attic.close()
+	var now := Save.read(2)
+	check(now.owned.SOCKS == ["crew/sock_gym"] and now.owned.GLOVES == ["mitt_band/glove"] and Save.count(now) == 15, "an old save gets the first socks and gloves, and keeps everything it paid for")
+	check(Game.PARTS.TOP[Save.outfit(now).TOP][0] == "STATION FLOOR" and "league/shirt_bees" in now.owned.TOP, "  what is gone became what took its place, and is still on")
+	DirAccess.remove_absolute(Save.path(2))
 	# files that got hurt
 	Save.mine.money = 777
 	Save.write()
@@ -2593,6 +2607,10 @@ func _overlap(a: MeshInstance3D, b: MeshInstance3D, only_a := "", only_b := "") 
 				if box.has_point(p): worst = maxf(worst, _depth(p, sb))
 	return worst
 
+## The same for a forearm and the hand on it, whatever it wears.
+func _arm(rig: RiderRig, s: String, b: MeshInstance3D, only_b := "") -> float:
+	return maxf(_overlap(rig.parts["Forearm" + s], b, "", only_b), _overlap(rig.hands[int(s == "R")], b, "", only_b))
+
 ## How far hips, belt and buckle stick out through a shirt, above its hem.
 func _poke(rig: RiderRig) -> float:
 	var worst := 0.0
@@ -2671,6 +2689,47 @@ func _twitch(rig: RiderRig, n: int, step: Callable, only := []) -> Array:
 			was[part] = [old[-1] if old else p, p]
 	return worst
 
+## The dog in the backpack: she moves, never with a jerk, barks at whoever swings at you, and mostly keeps it to herself.
+func pup() -> void:
+	Game.loadout.BAG = Game.PARTS.BAG.find_custom(func(o: Array) -> bool: return o[1] == "pack/bag_pack")
+	boot()
+	r._add_bike("DUMMY", Rival.ROSTER[0][1])
+	await ticks(5)
+	var dog: Pup = r.player.rig.pup
+	check(dog != null and r.player.rig.bones().size() == 19 and r.player.rig.bones().size() < Weld.MOST, "she is in the bag, and moves in a race")
+	var jerk := 0.0
+	var turned := {}
+	var was: Array[Vector3] = []
+	for i in 3600:
+		dog.sit(i / 60.0, 0.6)
+		var nose: Vector3 = dog.head.transform * Vector3(0, 0.05, 0.07)
+		was.append(nose)
+		if i > 1: jerk = maxf(jerk, (was[i] - 2.0 * was[i - 1] + was[i - 2]).length())
+		turned[snappedf(atan2(dog.head.basis.z.x, dog.head.basis.z.z), 0.5)] = true
+		if i % 60 == 0: turned[["", "pant"][int(dog.mouth.visible)]] = true
+	check(jerk < 0.006 and turned.size() > 5 and turned.has("pant"), "she looks round and pants, without a jerk (%.1f mm)" % (jerk * 1000))
+	var heard := []
+	var them: Bike = r.bikes[1]
+	r.time = 100.0
+	r.player.state = Bike.S.RIDE
+	for i in 6000:                                          # five minutes next to somebody who never stops swinging
+		r.time += 0.05
+		them.pos = r.player.pos + Vector2(1.5, 0)
+		var had: float = r._hush
+		if i % 20 == 0: r._on_event("swing", {}, them)
+		if r._hush != had: heard.append(r.time)
+	var gaps := range(1, heard.size()).map(func(i: int) -> float: return heard[i] - heard[i - 1])
+	check(heard.size() >= 5 and heard.size() <= 11 and gaps.min() >= Race.QUIET, "five minutes beside a brawler: she barks %d times, never twice in %d seconds" % [heard.size(), Race.QUIET])
+	r._hush = 0.0
+	them.pos = r.player.pos + Vector2(30, 0)
+	for i in 40: r._on_event("swing", {}, them)
+	r._on_event("swing", {}, r.player)
+	check(r._hush == 0.0, "not at somebody far away, and not at you")
+	dog.bark(Vector3(1, 0, 0))
+	for i in 20:
+		dog.sit(dog._was + 1.0 / 60.0)
+	check(dog.head.basis.z.x > 0.8, "she turns to whoever it is")
+
 ## Clothes, bags and hands on one body: `clip vik`. Whoever is not named is Gus.
 func clip() -> void:
 	var him := {"WHO": Game.args[1] if Game.args.size() > 1 and Game.args[1] in Riders.ids() else Riders.ids()[0]}
@@ -2686,9 +2745,10 @@ func clip() -> void:
 	var combos := []                                           # clothes that touch: every top with every bag, every top with every bottom
 	for top in Game.PARTS.TOP.size():
 		if Game.PARTS.TOP[top][1] not in ["tee/shirt", "tank/tank", "jersey/jersey", "wind/wind_grey", "hoodie/hoodie_grey", "surplus/surplus_olive"]: continue      # same cut, other print
-		for bag in [0, 2, 3, 5]: combos.append({"TOP": top, "BAG": bag, "BOTTOM": (top + bag) % 4})
+		for bag in [0, 2, 3, 5, 14]: combos.append({"TOP": top, "BAG": bag, "BOTTOM": (top + bag) % 4})
 		for b in Game.kinds("BOTTOM").map(func(k: String) -> int: return Game.variants("BOTTOM", k)[0]): combos.append({"TOP": top, "BAG": 0, "BOTTOM": b})
 		combos.append({"TOP": top, "BAG": Game.variants("BAG", "none")[0], "BOTTOM": combos.size() % 4})      # no bag: the lock is in the back pocket
+	for i in combos.size(): combos[i].merge({"GLOVES": [8, 0, 1, 4, 10][i % 5], "SOCKS": [0, 3, 10][i % 3]})
 	for build in combos:
 		rig.setup(build.merged(him))
 		bike.setup(build)
@@ -2712,13 +2772,13 @@ func clip() -> void:
 				rig.idle(f * (0.3 if mode == "idle" else 0.37), modes[mode])
 				for s in ["L", "R"]:
 					for part in ["Pelvis", "Torso", "ThighL", "ThighR", "Head"] + ([] if bare else ["Bag"]):
-						note.call("%s: hand %s in %s" % [mode, s, part], _overlap(rig.parts["Forearm" + s], rig.parts[part], "", "buckle" if part == "Bag" else ""), who)
-					if bare: note.call("%s: hand %s in the lock" % [mode, s], _overlap(rig.parts["Forearm" + s], rig.lock_bag), who)
+						note.call("%s: hand %s in %s" % [mode, s, part], _arm(rig, s, rig.parts[part], "buckle" if part == "Bag" else ""), who)
+					if bare: note.call("%s: hand %s in the lock" % [mode, s], _arm(rig, s, rig.lock_bag), who)
 				if "POSE" in modes[mode]:                             # hands meet other hands and arms only here
 					for a in rig._signs.values():
 						for part in ["Head", "Torso"]: if a.visible: note.call("%s: fingers in %s" % [mode, part], _overlap(a, rig.parts[part]), who)
-					for part in ["ForearmL", "UpperArmL"]: note.call("%s: right arm in %s" % [mode, part], _overlap(rig.parts.ForearmR, rig.parts[part]), who)
-					note.call(mode + ": left arm in UpperArmR", _overlap(rig.parts.ForearmL, rig.parts.UpperArmR), who)
+					for part in ["ForearmL", "UpperArmL"]: note.call("%s: right arm in %s" % [mode, part], _arm(rig, "R", rig.parts[part]), who)
+					note.call(mode + ": left arm in UpperArmR", _arm(rig, "L", rig.parts.UpperArmR), who)
 				if bare: note.call(mode + ": lock in the back", _overlap(rig.lock_bag, rig.parts.Torso), who)
 				note.call(mode + ": hips through the shirt", _poke(rig), who)
 		for f in 4:
@@ -2733,14 +2793,22 @@ func clip() -> void:
 				if bare: note.call(how + ": lock in the back", _overlap(rig.lock_bag, rig.parts.Torso), who)
 				for s in ["L", "R"]:
 					note.call("%s: knee %s in the chest" % [how, s], _overlap(rig.parts["Shin" + s], rig.parts.Torso), who)
-					for part in ["Torso", "ThighL", "ThighR", "Head"]: note.call("%s: arm %s in %s" % [how, s, part], _overlap(rig.parts["Forearm" + s], rig.parts[part]), who)
+					for part in ["Torso", "ThighL", "ThighR", "Head"]: note.call("%s: arm %s in %s" % [how, s, part], _arm(rig, s, rig.parts[part]), who)
 	for hat in Game.PARTS.HEADWEAR.size():
+		rig.setup({"HEADWEAR": hat}.merged(him))
+		bike.setup({"BARS": 2})
+		rig.setup({"HEADWEAR": hat, "BAG": 14, "SOCKS": 3}.merged(him))
+		for tuck in [0.0, 1.0]:                               # she does not get a helmet in the ear, whatever you do
+			for f in 6:
+				rig.ride(bike, 0.2, 0.0, 0.0, 1, 0.0, f * 0.2 - 0.5, 0.0, tuck)
+				rig.pup.sit(f * 2.0, 1.0)
+				note.call("%s: %s on the dog" % ["tucked" if tuck > 0.0 else "riding", Game.PARTS.HEADWEAR[hat][0]], maxf(_overlap(rig.pup.head, rig.hat_node), _overlap(rig.hat_node, rig.pup.head)), str(f))
 		rig.setup({"HEADWEAR": hat}.merged(him))
 		for f in 40:
 			rig.idle(f * 0.3, {"HEADWEAR": 1.0} if f < 8 else {})
-			for s in ["L", "R"]: note.call("hand %s in the %s, %s" % [s, Game.PARTS.HEADWEAR[hat][0], "adjusting" if f < 8 else "idle"], _overlap(rig.parts["Forearm" + s], rig.hat_node)  , str(f))
+			for s in ["L", "R"]: note.call("hand %s in the %s, %s" % [s, Game.PARTS.HEADWEAR[hat][0], "adjusting" if f < 8 else "idle"], _arm(rig, s, rig.hat_node)  , str(f))
 	for what in worst:
-		if worst[what][0] > 0.002: check(worst[what][0] < (0.02 if " in the NONE" in what else 0.006),       # fingers do go into hair
+		if worst[what][0] > 0.002: check(worst[what][0] < (0.02 if " in the NONE" in what or "NONE on the dog" in what else 0.006),       # fingers do go into hair, and hair onto dogs
 			 "%s: %.1f cm (%s)" % [what, worst[what][0] * 100, worst[what][1]])
 	rig.setup(him)
 	for bars in Game.PARTS.BARS.size():                          # everybody reaches everything on every bike
@@ -3916,7 +3984,7 @@ func replay() -> void:
 		for i in r.bikes.size():
 			off[0] = maxf(off[0], r.bikes[i].position.distance_to(l[0][i].origin))
 			off[1] = maxf(off[1], r.bikes[i].rig.position.distance_to(l[1][i].origin))
-		for k in 54:
+		for k in Weld.MOST * 3:
 			var j := k - k % 3                                  # what is only there from the next picture on is shown at once
 			if (l[2][j] == Vector4.ZERO) == (p._welds[1]._was[j] == Vector4.ZERO): off[2] = maxf(off[2], (p._welds[1]._was[k].lerp(p._welds[1]._is[k], t.at - t._n) - l[2][k]).length())
 		for c: Traffic.Car in l[3]: off[3] = maxf(off[3], c.position.distance_to(l[3][c].origin) if c.is_inside_tree() else 99.0)
@@ -3937,7 +4005,7 @@ func replay() -> void:
 	check(Save.mine.money == money, "and nothing paid twice")
 	await ticks(10)
 	var c0: Array = r.traffic.cars.map(func(c: Traffic.Car) -> bool: return c.is_inside_tree())
-	check(not false in c0 and p._welds[1]._was.size() == 54, "the street goes on")
+	check(not false in c0 and p._welds[1]._was.size() == Weld.MOST * 3, "the street goes on")
 	await key("spin")
 	check(r.watching() and r.tape.at < 5.0, "again, from the start")
 	var by_grid := r.bikes.slice(1)

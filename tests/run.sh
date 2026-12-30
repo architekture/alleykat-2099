@@ -142,6 +142,7 @@ finish 1 hongkong
 finish 1 valparaiso
 finish 1 la
 finish 1 rome
+pup
 clip gus
 clip vik
 clip sol

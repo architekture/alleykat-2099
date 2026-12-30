@@ -603,7 +603,7 @@ func jackets() -> void:                                     # everything with a 
 	var cam := Camera3D.new()
 	cam.fov = 30
 	root.add_child(cam)
-	var look := ["wind/wind_chute", "hoodie/hoodie_brick", "surplus/surplus_sand", "hoodie/hoodie_hook", "wind/wind_zebra", "surplus/surplus_shrub"]
+	var look := ["wind/wind_chute", "hoodie/hoodie_brick", "surplus/surplus_sand", "hoodie/hoodie_hook", "wind/wind_floor", "surplus/surplus_shrub"]
 	for i in 6:
 		var b := BikeVisual.new()
 		var r := RiderRig.new()
@@ -1869,7 +1869,7 @@ func asks() -> void:
 func wardrobe() -> void:                                    # or `wardrobe bag` for one slot, `wardrobe headwear racer` for one type
 	var wanted: String = "" if Game.args.size() < 3 or Game.args[2].begins_with("--") else Game.args[2]
 	var only: String = "" if Game.args.size() < 4 or Game.args[3].begins_with("--") else Game.args[3]
-	const VIEWS := {"HEADWEAR": [1.73, 0.92, 0.5], "TOP": [1.20, 1.15, 0.0], "BOTTOM": [0.62, 1.45, 0.4], "SHOES": [0.10, 0.62, 0.9], "BAG": [1.22, 1.15, 0.0],
+	const VIEWS := {"HEADWEAR": [1.73, 0.92, 0.5], "TOP": [1.20, 1.15, 0.0], "BOTTOM": [0.62, 1.45, 0.4], "SHOES": [0.10, 0.62, 0.9], "BAG": [1.22, 1.15, 0.0], "GLOVES": [0.86, 0.95, 0.35], "SOCKS": [0.22, 0.72, 0.6],
 		"FRAME": [0.47, 1.30, 1.5 * PI + 0.12], "RIMS": [0.47, 1.30, 1.5 * PI + 0.12], "CRANKS": [0.30, 0.50, 1.5 * PI + 0.25], "TIRES": [0.47, 1.30, 1.5 * PI + 0.12], "CHAIN": [0.42, 0.80, 1.5 * PI + 0.12]}      # height, how much fits in, turn
 	get_viewport().scaling_3d_scale = 1.0
 	var root := Node3D.new()
@@ -1973,13 +1973,16 @@ func people() -> void:
 	var place := func(cat: String, key: String) -> int: return Game.PARTS[cat].find_custom(func(o: Array) -> bool: return o[1] == key)
 	const OUTFITS := [["none", "tee/shirt", "cutoffs/cut_blue", "none", 0], ["cap/cap_molto", "jersey/jersey_molto", "lycra/lycra_molto", "messenger/bag", 2], ["beanie_pom/knit_gran", "hoodie/hoodie_hook", "work/work_tan", "sling/bag_c", 1],
 		["none", "tank/tank_black", "runner/run_pink", "rolltop/bag_roll", 0], ["helmet/helmet_stickers", "surplus/surplus_olive", "cargo/cargo_tiger", "none", 1], ["bucket/bucket_denim", "wind/wind_chute", "lycra/lycra_black", "none", 2],
-		["racer_bowl/racer_bowl", "jersey/jersey_turbo", "lycra/lycra_black", "none", 1], ["racer_drop/racer_gum", "tee/shirt", "cutoffs/cut_blue", "messenger/bag", 2], ["racer_aero/racer_smooth", "wind/wind_chute", "lycra/lycra_black", "rolltop/bag_roll", 0]]
+		["racer_bowl/racer_bowl", "jersey/jersey_turbo", "lycra/lycra_black", "none", 1], ["racer_drop/racer_gum", "tee/shirt", "cutoffs/cut_blue", "messenger/bag", 2], ["racer_aero/racer_smooth", "wind/wind_chute", "lycra/lycra_black", "rolltop/bag_roll", 0],
+		["racer_orb/racer_white", "wind/wind_floor", "lycra/lycra_black", "pack/bag_pack", 2, {"GLOVES": 8, "SOCKS": 3, "SHOES": 26}], ["none", "league/shirt_dinos", "cutoffs/cut_blue", "pack/bag_pack", 1, {"GLOVES": 5, "SOCKS": 12, "SHOES": 28}],
+		["cap/cap", "league/shirt_guppies", "work/work_tan", "messenger/bag", 1, {"GLOVES": 1, "SOCKS": 7, "SHOES": 27}]]
 	var some := Riders.ids().filter(func(id: String) -> bool: return id in Game.args)
 	var wanted := range(OUTFITS.size()).filter(func(i: int) -> bool: return str(i) in Game.args)
 	for f in wanted if wanted else range(OUTFITS.size()):
 		var k: Array = OUTFITS[f]
 		for id in some if some else Riders.ids():
-			var fit := {"WHO": id, "HEADWEAR": place.call("HEADWEAR", k[0]), "TOP": place.call("TOP", k[1]), "BOTTOM": place.call("BOTTOM", k[2]), "BAG": place.call("BAG", k[3]), "SHOES": f % 3 if f < 6 else [14, 18, 7][f - 6], "BARS": k[4]}
+			var fit := {"WHO": id, "HEADWEAR": place.call("HEADWEAR", k[0]), "TOP": place.call("TOP", k[1]), "BOTTOM": place.call("BOTTOM", k[2]), "BAG": place.call("BAG", k[3]), "SHOES": f % 3 if f < 6 else [14, 18, 7][f % 3], "BARS": k[4]}
+			if k.size() > 5: fit.merge(k[5], true)
 			var r := RiderRig.new()
 			root.add_child(r)
 			r.setup(fit)
@@ -2578,3 +2581,45 @@ func cuprace() -> void:
 	r._finish_race()
 	while r.over_time < r.results_at() + 1.0: await _wait(1)
 	await snap("cup_results")
+
+
+## The dog, out for a ride: `pup [who]`. From behind as you see it in a race, close up, tucked, and barking at somebody.
+func pup() -> void:
+	Game.level = 0
+	Game.rider = Game.args[2] if Game.args.size() > 2 and Game.args[2] in Riders.ids() else "mina"
+	Game.loadout.merge({"BAG": 14, "TOP": 48, "HEADWEAR": 36, "BOTTOM": 13, "SOCKS": 3, "GLOVES": 5, "SHOES": 26, "FRAME": 8}, true)
+	CityMap.load_level(0)
+	var r := await _stage(3, CityMap.ROUTE[2] + CityMap.leg_dir(3) * 90.0)
+	for b in r.bikes: if b != r.player: b.place_at(b.pos + CityMap.leg_dir(3) * 60.0, b.rotation.y)
+	await _wait(60)
+	await snap("pup_race")
+	r.hud.visible = false
+	var cam := Camera3D.new()
+	add_child(cam)
+	cam.fov = 40
+	cam.make_current()
+	for k in 5:
+		if k == 4:
+			r.player.rig.pup.bark(Vector3(1, 0, 0.3))
+			await _wait(6)
+		else: await _wait(75)
+		if k == 3: r.player.tuck = 1.0
+		var b := r.player.global_transform
+		cam.global_transform = Transform3D(Basis(), b * [Vector3(-0.3, 1.8, 1.4), Vector3(-1.3, 1.7, 0.9), Vector3(0.9, 1.9, 1.3), Vector3(-0.9, 1.6, 1.0), Vector3(0.6, 1.8, 1.2)][k]).looking_at(b * Vector3(-0.05, 1.42, 0.1))
+		get_tree().paused = true
+		await frames(3)
+		await snap("pup_%d" % k)
+		get_tree().paused = false
+
+
+## One rack, open: `rack gloves 1` is the second type of gloves, with the third of them picked.
+func rack() -> void:
+	var cat: String = Game.args[2].to_upper()
+	var m := _menu(Menu.FITS)
+	m.row = Menu.CATS[Menu.FITS].find(cat)
+	m._wear(cat, Game.variants(cat, Game.kinds(cat)[int(Game.args[3])])[0])
+	await frames(30)
+	m._open_rack()
+	for i in 2: m._browse(1)
+	await frames(150)
+	await snap("rack_%s_%s" % [Game.args[2], Game.args[3]])

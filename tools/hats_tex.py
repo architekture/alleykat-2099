@@ -195,7 +195,7 @@ def helmets():
 
 
 # ------------------------------------------------------------ race helmets, 128 x 128. Left to right is back to front. Rows 0-111 go over the head: 111 is the edge over the right ear, 56 the crown.
-# paint(t) does the right half and the left one mirrors it; words go on afterwards, so they can be read on both sides. Rows 112-119 are the liner behind the vents, 120-127 the edge
+# paint(t) does the right half and the left one mirrors it; words go on afterwards, so they can be read on both sides. Rows 112-119 are the foam you see in the thickness of a vent, 120-127 the edge
 def racer(name, color, liner, edge, seed, paint=None, word=None):
     """word: what it says, how far along (0 is the back), which row, its colour"""
     t = Tex(128, 128, color, seed=seed).noise(2.5)
@@ -245,4 +245,14 @@ def racers():
     bowl("racer_probe", "#f2f4f4", "#b8c0c8", ("THEY", "KNOW"), "#3a9a5a", ("#0c2a3a", "#0e8a7a", "#7af07a", "#d8ffb0"), 803)
 
 
-def build(): hair(); caps(); knits(); buckets(); cones(); helmets(); racers()
+def vent():
+    """Behind the vents: black mesh, one stitch in four open, so whatever is under it stays a rumor."""
+    t = Tex(16, 16, "#121216", seed=804).noise(3)
+    for y in range(16):
+        for x in range(16):
+            if x % 2 == 0 and y % 2 == 0: t.a[y, x, 3] = 0
+            elif (x + y) % 4 == 1: t.a[y, x, :3] = rgb("#1e1e26")
+    out(t, "cut_vent")
+
+
+def build(): hair(); caps(); knits(); buckets(); cones(); helmets(); racers(); vent()

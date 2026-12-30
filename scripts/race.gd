@@ -21,6 +21,7 @@ var tape: Replay               # your races only
 var time := 0.0
 var age := 0.0                 # seconds since the wheels started turning on this screen; time may start later in the race
 var countdown := 3.99
+var _hush := 6.0                   # until then the dog says nothing
 var over := false
 var over_time := 0.0
 var seen_at := INF             # when you had enough of the trophy
@@ -299,6 +300,16 @@ func _weather() -> void:
 	if sky: sky.position = cam.position - cam.basis.z * (5.0 + player.speed() * (0.9 if CityMap.level.WEATHER == "snow" else 0.35)) + Vector3.UP * (4.5 if CityMap.level.WEATHER == "snow" else 6.0)
 
 
+## Your dog has seen that. Not every time, and then nothing for a good while: she is not that kind of dog.
+const QUIET := 30.0                # seconds
+func _woof(at: Bike) -> void:
+	var pup := player.rig.pup
+	if pup == null or time < _hush or player.state != Bike.S.RIDE or over or randf() > 0.6: return
+	_hush = time + QUIET
+	pup.bark(pup.global_transform.affine_inverse() * at.global_position)
+	Game.sfx("bark", -5.0, randf_range(0.96, 1.06))
+
+
 func _on_event(kind: String, data: Dictionary, b: Bike) -> void:
 	if tape: tape.event(kind, data, b)
 	_count(kind, data, b)
@@ -327,6 +338,7 @@ func _on_event(kind: String, data: Dictionary, b: Bike) -> void:
 				if Game.has_pad() and mode == PLAY: Input.start_joy_vibration(Input.get_connected_joypads()[0], 0.4, 0.5, 0.2)
 		"swing":
 			if dist < 30.0: Game.sfx("whoosh", vol - 2.0, randf_range(0.9, 1.15))
+			if b != player and dist < 5.0: _woof(b)
 		"struck":
 			if dist < 60.0:
 				Game.sfx("clang", vol, randf_range(0.9, 1.1))

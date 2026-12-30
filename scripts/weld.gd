@@ -2,7 +2,7 @@ class_name Weld extends MeshInstance3D
 ## Something that moves, drawn in one go: a rider, a bike or a car. All of its pieces become one mesh whose corners know their bone, their picture and what they are made of.
 ## The nodes it was made from stay, without a mesh, and are posed as ever: move() reads them. See rider.gdshader and car.gdshader.
 
-const MOST := 18                   # bones, see BONES in rider.gdshader
+const MOST := 20                   # bones, see BONES in rider.gdshader
 const CUTOUT := 1.0                # what a corner is, see IS in psx.gdshaderinc
 const PAINTED := 2.0
 const DYED := 4.0
@@ -23,6 +23,7 @@ static var _paintwork: ShaderMaterial
 var _look: ShaderMaterial
 var _bones: Array[Node3D] = []     # without the first, which is whatever does not move
 var _above := PackedInt32Array()   # the bone each hangs on, or -1
+var _via: Array[Transform3D] = []  # and where on it, if there is something in between that never moves
 var _seen := []                    # which of them can be seen
 var _was := PackedVector4Array()
 var _is := PackedVector4Array()
@@ -143,7 +144,13 @@ static func of(root: Node3D, bones: Array[Node3D]) -> Weld:
 		_add(all, mi, bones.find(on) + 1, at)
 		mi.mesh = null
 	for b in bones:
-		w._above.append(bones.find(b.get_parent()))
+		var via := Transform3D.IDENTITY
+		var on: Node = b.get_parent()
+		while on != root and not on in bones:
+			via = on.transform * via
+			on = on.get_parent()
+		w._above.append(bones.find(on))
+		w._via.append(via)
 		w._seen.append(b.visible)
 	w._look = _material("rider")
 	w.mesh = _mesh(all, w._look)
@@ -169,7 +176,8 @@ func move(jump := false) -> void:
 	var k := 3
 	for i in _bones.size():
 		var b := _bones[i]
-		var t := b.transform if _above[i] < 0 else at[_above[i]] * b.transform
+		var t := _via[i] * b.transform
+		if _above[i] >= 0: t = at[_above[i]] * t
 		at.append(t)
 		if b.visible:
 			now[k] = Vector4(t.basis.x.x, t.basis.x.y, t.basis.x.z, t.origin.x)

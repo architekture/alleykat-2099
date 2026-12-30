@@ -9,8 +9,8 @@ const TURN := 0.49                         # radians a second: once round in thi
 const LIE := 0.32                          # how far round a medal lies on its table
 const HIT := 0.40                          # seconds a medal falls: to the third chord in trophy.wav
 const DUMMY := Color("57506e")
-const SHOW := {"HEADWEAR": ["Head"], "TOP": ["Torso", "UpperArmL", "UpperArmR"], "BOTTOM": ["Pelvis", "ThighL", "ThighR"], "SHOES": ["FootL", "FootR"], "BAG": ["Bag"]}
-const FACING := {"HEADWEAR": 0.5, "TOP": 0.0, "BOTTOM": 0.4, "SHOES": 1.0, "BAG": PI - 0.3, "FRAME": 1.5 * PI, "RIMS": 1.5 * PI, "TIRES": 1.5 * PI, "CRANKS": 1.5 * PI + 0.35, "BARS": PI + 0.5, "CHAIN": 1.5 * PI}      # what you see first
+const SHOW := {"HEADWEAR": ["Head"], "TOP": ["Torso", "UpperArmL", "UpperArmR"], "BOTTOM": ["Pelvis", "ThighL", "ThighR"], "SHOES": ["FootL", "FootR"], "SOCKS": ["FootL", "FootR"], "GLOVES": [], "BAG": ["Bag"]}
+const FACING := {"HEADWEAR": 0.5, "TOP": 0.0, "BOTTOM": 0.4, "SHOES": 1.0, "SOCKS": 0.7, "GLOVES": 0.0, "BAG": PI - 0.3, "FRAME": 1.5 * PI, "RIMS": 1.5 * PI, "TIRES": 1.5 * PI, "CRANKS": 1.5 * PI + 0.35, "BARS": PI + 0.5, "CHAIN": 1.5 * PI}      # what you see first
 
 var turn := 0.0
 var spin := true
@@ -21,6 +21,7 @@ var _shown := []
 var _t := 0.0
 var _rig: RiderRig                      # somebody alive, to keep moving
 var _bike: BikeVisual
+var _pup: Pup
 var _medal: Node3D
 var _paper: ShaderMaterial
 
@@ -68,16 +69,26 @@ func _worn(cat: String, i: int) -> AABB:
 	var keep: Array = SHOW[cat].duplicate()
 	if cat == "BOTTOM" and Game.kind(cat, i) == "work": keep += ["ShinL", "ShinR"]
 	if cat == "TOP" and Game.kind(cat, i) in RiderRig.LONG: keep += ["ForearmL", "ForearmR"]
+	var pieces := keep.map(func(n: String) -> Array: return [rig.parts[n], rig.parts[n].transform if rig.parts[n].get_parent() == rig else rig.parts.Torso.transform * rig.parts[n].transform])
+	for k in 2:                                                            # a pair of gloves stands next to each other, backs to the front, and socks stand in somebody's shoes
+		var s := k * 2 - 1
+		if cat == "GLOVES": pieces.append([rig.hands[k], Transform3D(Basis(Vector3.UP, s * PI / 2) * Basis(Vector3.RIGHT, PI), Vector3(s * 0.058, 0, 0))])
+		if cat == "SOCKS": pieces.append([rig.socks[k], rig.parts["ShinR" if k else "ShinL"].transform])
+	var live: Array = {"GLOVES": ["glove", "noise#e8641c"], "SOCKS": ["sock"]}.get(cat, [])
 	var box := AABB()
-	for n in keep:
-		var p: MeshInstance3D = rig.parts[n]
-		var at: Transform3D = p.transform if p.get_parent() == rig else rig.parts.Torso.transform * p.transform
+	for piece: Array in pieces:
+		var p: MeshInstance3D = piece[0]
+		var at: Transform3D = piece[1]
+		var n: String = keep[pieces.find(piece)] if pieces.find(piece) < keep.size() else ""
 		p.reparent(_table, false)
 		p.transform = at
 		for m in p.find_children("*", "MeshInstance3D", true, false) + [p]:
 			if (n == "Torso" and m != p) or m.name.begins_with("Hair"): m.visible = false      # the head and the bag hang on it. The dummy is bald
-			else: _undress(m)
+			else: _undress(m, live if live else (["nothing"] if m in rig.hands + rig.socks else []))
 		var b: AABB = at * p.get_aabb()
+		if n == "Bag" and rig.pup:
+			_pup = rig.pup
+			b = b.merge(at * _pup.transform * AABB(Vector3(-0.07, 0, -0.07), Vector3(0.14, 0.12, 0.14)))
 		if n == "Head": b = b.merge(at * rig.hat_node.transform * rig.hat_node.get_aabb())
 		box = b if box.size == Vector3.ZERO else box.merge(b)
 	rig.free()
@@ -113,6 +124,7 @@ func _clear() -> void:
 	for c in _table.get_children(): c.free()
 	_rig = null
 	_bike = null
+	_pup = null
 
 
 ## What you won. It gets all the light there is.
@@ -218,13 +230,16 @@ func _pose(dt: float) -> void:
 		_bike.basis = Basis(Vector3.BACK, -sway * 0.09)
 		_rig.basis = _bike.basis
 		_rig.ride(_bike, 0.35, sway, 0.0, 1, 0.0, 0.30 * sin(_t * 0.5))
+		if _rig.pup: _rig.pup.sit(_t, 0.5)
 	elif _rig: _rig.idle(_t, {})
+	elif _pup: _pup.sit(_t)
 
 
-## Whoever wears it is a shop dummy.
-func _undress(m: MeshInstance3D) -> void:
+## Whoever wears it is a shop dummy. live: if this is about one thing only, what that is made of.
+func _undress(m: MeshInstance3D, live := []) -> void:
 	for k in m.mesh.get_surface_count():
-		if m.mesh.surface_get_material(k).resource_name in ["skin", "neck", "face", "arm", "noise#26262a"]: m.set_surface_override_material(k, Psx.mat("noise", DUMMY))
+		var made_of := m.mesh.surface_get_material(k).resource_name
+		if made_of in ["skin", "neck", "face", "arm"] or (live and not made_of in live): m.set_surface_override_material(k, Psx.mat("noise", DUMMY))
 
 
 func _process(dt: float) -> void:

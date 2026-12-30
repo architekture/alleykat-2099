@@ -3,7 +3,7 @@ A bag's face bends over the load, and the model gives every bend the same share 
 at true proportions, and `wrap` stretches each stretch of cloth to where the model expects it."""
 import os
 import numpy as np
-from texlib import Tex, text_mask
+from texlib import Tex, text_mask, rgb
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets")
 INK = "#17171c"
@@ -174,5 +174,31 @@ def thanks():
         t.circle(c, 61, 10, R); t.circle(c, 61, 8, "#f2f2ee"); [t.rect(x, 56, 2, 5, R) for x in (c - 4, c + 3)]; [t.circle(c + np.cos(a) * 5, 61 + np.sin(a) * 4.5, .9, R) for a in np.linspace(.3, 2.85, 12)]
     t.rect(0, 152, 128, 2, R); t.rect(0, 156, 128, 1, R); rolltop(t, "bag_thanks")
 
+# ------------------------------------------------------------ the one from school, see backpack() in gear_models.py
+def school():
+    """Forest green nylon that has been to a lot of classes, on a suede bottom that has been on a lot of floors. A sheet of 128 x 128, 0-95 across the front, 96-127 the sides."""
+    G, B = "#2f5238", "#7c4a28"; t = Tex(128, 128, G, seed=420).noise(6).noise(6, 4)
+    for x in range(0, 128, 2): t.a[:, x, :3] *= .97
+    r = np.random.default_rng(3)
+    for _ in range(26): x, y = r.integers(0, 128), r.integers(0, 78); blob(t, x, y, r.uniform(4, 13), r.uniform(3, 8), "#58735a" if r.uniform() < .6 else "#223c2a", r.uniform(0, 3), .16)      # sun, and rain
+    t.rect(0, 81, 128, 47, B); [blob(t, r.integers(0, 128), r.integers(84, 128), r.uniform(5, 14), r.uniform(3, 8), c, r.uniform(0, 3), .22) for c in ("#5c341a", "#9a6440", "#5c341a", "#a87450") * 6]
+    t.rect(0, 80, 128, 1, "#3a2212"); stitch(t, [(0, 83), (127, 83)], "#d8b47a", 3, 2); t.scratches(16, ["#a87850", "#53301a"], 6)
+    blob(t, 48, 39, 15, 9, "#1c2a20", mix=.5); t.rect(33, 29, 30, 18, "#5c341a"); t.rect(34, 30, 28, 16, "#8a5630"); stitch(t, [(35, 31), (60, 31), (60, 44), (35, 44), (35, 31)], "#d8b47a", 2, 2)      # leather patch, whatever it said is worn off
+    t.rect(39, 35, 14, 1, "#5c341a"); t.rect(39, 38, 18, 1, "#5c341a"); t.rect(39, 41, 9, 1, "#5c341a")
+    pin(t, 26, 70, 5, "#ffd21e"); pin(t, 37, 72, 4, "#e8442c"); t.shade_v(1.06, .92); t.save(os.path.join(ROOT, "textures", "bag_pack.png"))
+
+def fur():
+    """White dog. The second sheet is loose curls with air between them, worn over the first."""
+    r = np.random.default_rng(11); t = Tex(64, 64, "#f2eee6", seed=421)
+    for _ in range(150): x, y, k = r.uniform(0, 64), r.uniform(0, 64), r.uniform(2, 4.5); c = ("#dcd4c6", "#ffffff", "#e8e0d2")[r.integers(3)]; [t.circle((x + k * np.cos(a)) % 64, (y + k * np.sin(a)) % 64, .9, c) for a in np.linspace(0, r.uniform(2.5, 5), 12)]
+    t.noise(3); t.save(os.path.join(ROOT, "textures", "dogfur.png"))
+    t = Tex(64, 64, "#fbf8f2", alpha=0, seed=422)
+    for _ in range(170):
+        x, y, k, a0 = r.uniform(0, 64), r.uniform(0, 64), r.uniform(1.5, 4), r.uniform(0, 6); c = ("#e6dfd2", "#ffffff", "#f4efe6", "#ffffff")[r.integers(4)]
+        for a in np.linspace(a0, a0 + r.uniform(2.5, 5), 16):
+            i, j = int(x + k * np.cos(a)) % 64, int(y + k * np.sin(a)) % 64; t.a[j, i, :3] = rgb(c); t.a[j, i, 3] = 255
+    m = t.a[..., 3] > 0; print("cut_dogfuzz: %.0f%% covered" % (m.mean() * 100)); t.save(os.path.join(ROOT, "textures", "cut_dogfuzz.png"))
+
+
 def build():
-    for fn in (grape, pigeon, house, primary, filthy, office, royal, pixels, thanks): fn()
+    for fn in (school, fur, grape, pigeon, house, primary, filthy, office, royal, pixels, thanks): fn()

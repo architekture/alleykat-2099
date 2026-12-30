@@ -839,6 +839,6 @@ func _finish_in(city: String, id: String, metres: float, clock: float) -> void:
 ## Another outfit altogether, hat to shoes.
 func _change(n: int) -> void:
 	var fit := {}
-	for k in ["HEADWEAR", "TOP", "BOTTOM", "SHOES", "BAG"]: fit[k] = randi() % Game.PARTS[k].size()
+	for k in Menu.CATS[Menu.FITS]: fit[k] = randi() % Game.PARTS[k].size()
 	_stand([[["mina", "vik", "sol", "gus", "odarka", "walker"][n / 3 % 6], 0, 0]], 26.0, fit)
 	Game.sfx("blip", -14.0, 0.8 + 0.05 * (n % 8))

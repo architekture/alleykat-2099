@@ -42,13 +42,13 @@ def printed(t, draw, keep=.88, worn=.07):
     k = np.where(fine < worn * 2 * big, .22, keep - .22 * big); k = np.where(new, k, 0)[..., None]
     t.a = before * (1 - k) + t.a * k; return t
 
-def tee(name, color, seed, front=None, rear=None, neck=None, arms=None, hem=None, **wear):
-    """arms: colour of the sleeves, if another one."""
+def tee(name, color, seed, front=None, rear=None, neck=None, arms=None, hem=None, last=lambda t: None, **wear):
+    """arms: colour of the sleeves, if another one. last: what happens to the shirt and to the sleeves after everything else."""
     t = folds(cloth(color, seed)); neck = neck or dark(color, .82)
     if front: printed(t, front, **wear)
     if rear: spine(t, lambda s: printed(s, rear, **wear))
-    t.rect(0, 0, 256, 5, neck).rect(0, 5, 256, 1, dark(neck, .7)); t.rect(0, 123, 256, 1, hem or dark(color, .8)); t.shade_v(1.05, .84); out(t, name)
-    a = cloth(arms or color, seed + 500, 64, 48); a.rect(0, 43, 64, 1, dark(arms or color, .75)); a.shade_v(1.08, .86); out(a, name + "_arm")
+    t.rect(0, 0, 256, 5, neck).rect(0, 5, 256, 1, dark(neck, .7)); t.rect(0, 123, 256, 1, hem or dark(color, .8)); last(t); t.shade_v(1.05, .84); out(t, name)
+    a = cloth(arms or color, seed + 500, 64, 48); a.rect(0, 43, 64, 1, dark(arms or color, .75)); last(a); a.shade_v(1.08, .86); out(a, name + "_arm")
 
 
 # ------------------------------------------------------------ bands
@@ -221,16 +221,78 @@ def stripes():
     striped("shirt_couch", 313, (("#e2cfa2", 7), ("#b8562c", 8), ("#e2cfa2", 3), ("#d89a34", 8), ("#6c4430", 5), ("#3f7f7c", 7)), "#6c4430")
     striped("shirt_popsicle", 314, (("#f2ece0", 6), ("#ec5a7c", 6), ("#f2ece0", 6), ("#f4bc4c", 6), ("#f2ece0", 6), ("#4cb4c4", 6), ("#f2ece0", 6), ("#8c78c8", 6)), "#ec5a7c")
 
+def heather(t, amount=.13):
+    """Yarn of two shades, spun together: short streaks along the weave, over everything, print included."""
+    n = np.repeat(t.r.uniform(-1, 1, (t.h, t.w // 3 + 1)), 3, 1)[:, :t.w]; t.a[..., :3] *= (1 + amount * n * np.abs(n))[..., None]; return t
+
+def kids(name, color, seed, front, rear, trim, arms=None, mix=False, band=None):
+    """A team shirt, size youth large, on a grown-up. mix: heathered. band: a stripe round the sleeve."""
+    def last(t):
+        if band and t.h == 48: t.rect(0, 34, 64, 6, band)
+        if mix: heather(t)
+    tee(name, color, seed, front, rear, neck=trim, arms=arms, last=last, worn=.03, keep=.96)
+
+def smile(t, x, y, k=1.0, c=INK):
+    """Two eyes and a mouth. Everything on a tee-ball shirt has them."""
+    for s in (-1, 1): blob(t, x + s * 7 * k, y, 2.6 * k, 3.6 * k, c); blob(t, x + s * 7 * k + .8 * k, y - 1.4 * k, 1 * k, 1.2 * k, "#ffffff"); blob(t, x + s * 12 * k, y + 5 * k, 2.4 * k, 1.6 * k, "#ff7a8a", mix=.6)
+    for a in np.linspace(.35, 2.79, 14): t.circle(x + np.cos(a) * 5.5 * k, y + 3 * k + np.sin(a) * 5 * k, 1.0 * k, c)
+
+def bat(t, x0, y0, x1, y1):
+    for k in np.linspace(0, 1, 40): t.circle(x0 + (x1 - x0) * k, y0 + (y1 - y0) * k, 1.6 + 2.6 * max(0, k - .25), "#8a5a2c")
+    for k in np.linspace(0, 1, 40): t.circle(x0 + (x1 - x0) * k, y0 + (y1 - y0) * k, .7 + 2.4 * max(0, k - .25), "#e0b070")
+
+def ball(t, x, y, r=5):
+    t.circle(x, y, r + 1, "#8a8478"); t.circle(x, y, r, "#fbfaf4"); [t.circle(x + s, y + a, .7, "#d8302a") for s in (-3, 4) for a in range(-r + 2, r - 1, 2)]
+
 def league():
-    """From the thrift store. Somebody's kid sat on a bench in these."""
-    N = "#28408c"
-    def lug(t):
-        say(t, "LUG", 128, 22, N, 2, 2, bold=True); say(t, "NUTS", 128, 40, N, 2, 2, bold=True); poly(t, [(100, 60), (160, 55), (164, 59), (104, 64)], N)                          # tail under the name
-        m = [(128 + np.cos(a) * 12, 80 + np.sin(a) * 12) for a in np.arange(0, 6.2, np.pi / 3)]; poly(t, m, N); t.circle(128, 80, 6, "#cfc8b4")
-    tee("shirt_lug", "#cfc8b4", 315, lug, lambda t: say(t, "B. WARMER", 128, 22, N, 1, 2, bold=True) and say(t, "99", 128, 46, N, 5, 6, edge="#f4f0e4"), neck=N, arms=N, worn=.11)
-    G = "#2c6440"
-    def sal(t): say(t, "SAL'S", 128, 24, G, 2, 2, bold=True, arch=3); say(t, "SEPTIC", 128, 44, G, 2, 2, bold=True); t.rect(92, 64, 73, 2, G); say(t, "#1 IN #2", 128, 72, G, 1, 2)
-    tee("shirt_sal", "#dcb04c", 316, sal, lambda t: say(t, "WHIFF", 128, 22, G, 1, 2, bold=True) and say(t, "OO", 128, 46, G, 5, 6, edge="#f4ecd0"), neck=G, arms=G, worn=.11)
+    """Tee-ball. Ages four to six. Nobody keeps score and everybody knows it."""
+    def number(n, c, edge, who): return lambda t: (say(t, who, 128, 20, c, 1, 2), say(t, n, 128, 42, c, 6 if len(n) == 1 else 4, 6, edge=edge))
+    # one bee, one bat
+    Y, W = "#f6c81c", "#ffffff"
+    def bee(t):
+        say(t, "BUMBLE", 128, 16, INK, 2, 2, bold=True, arch=5); say(t, "BEES", 128, 99, INK, 2, 2, bold=True)
+        for dx, dy, turn in ((-12, 48, -.7), (4, 45, .5)): blob(t, 128 + dx, dy, 9, 14, INK, turn); blob(t, 128 + dx, dy, 7.4, 12.4, "#e4f4fa", turn)
+        blob(t, 124, 70, 25, 18, INK); m = blob(t, 124, 70, 23, 16, "#ffdf4a")
+        for x in (106, 118): r = np.zeros_like(m); r[:, x:x + 6] = True; t.a[m & r, :3] = rgb(INK)
+        blob(t, 146, 67, 15, 15, INK); blob(t, 146, 67, 13, 13, "#ffdf4a"); smile(t, 147, 65, .95); poly(t, [(101, 66), (92, 71), (101, 75)], INK)
+        for x, y in ((140, 45), (152, 44)): t.line(x + 2, 55, x, y, INK, 2); t.circle(x + .5, y, 3, INK)
+        bat(t, 160, 84, 172, 56)
+    kids("shirt_bees", Y, 315, bee, number("4", INK, W, "HONEY B."), INK, band=INK)
+    # a school of them
+    N, B = "#1c3c78", "#a8cbe4"
+    def fish(t):
+        say(t, "GUPPIES", 128, 18, N, 2, 2, bold=True, arch=-4)
+        def one(x, y, k, c, face):
+            poly(t, [(x - 17 * k, y), (x - 33 * k, y - 13 * k), (x - 28 * k, y), (x - 33 * k, y + 13 * k)], N); poly(t, [(x - 16 * k, y), (x - 30 * k, y - 9 * k), (x - 25 * k, y), (x - 30 * k, y + 9 * k)], c)
+            poly(t, [(x - 8 * k, y - 11 * k), (x + 2 * k, y - 21 * k), (x + 9 * k, y - 11 * k)], N); blob(t, x, y, 23 * k, 15 * k, N); blob(t, x, y, 21 * k, 13 * k, c); blob(t, x - 2 * k, y + 6 * k, 14 * k, 5 * k, "#ffffff", mix=.35)
+            if face: smile(t, x + 6 * k, y - 2 * k, .9 * k); t.circle(x - 9 * k, y - 1 * k, 1.5, "#ffffff"); t.circle(x - 13 * k, y + 3 * k, 1.5, "#ffffff")
+            else: t.circle(x + 10 * k, y - 2 * k, 2, N)
+        one(134, 66, 1.25, "#ff8a3c", True); one(104, 92, .5, "#ffd23c", False); one(134, 98, .5, "#ff6a8a", False); one(162, 93, .5, "#5ac88a", False)
+        for x, y, r in ((170, 50, 3), (174, 42, 2), (166, 40, 1.6)): t.circle(x, y, r, "#ffffff"); t.circle(x, y, r - 1, B)
+    kids("shirt_guppies", B, 316, fish, number("7", N, W, "SPLASH"), N, arms=N, mix=True)
+    # what everybody actually came for
+    O = "#ee7a1e"
+    def slices(t):
+        say(t, "ORANGE", 128, 16, "#ffffff", 2, 2, bold=True, arch=4); say(t, "SLICES", 128, 99, "#ffffff", 2, 2, bold=True)
+        yy, xx = np.mgrid[0:t.h, 0:t.w]; d = np.hypot(xx - 128, yy - 50); half = yy >= 50; a = np.arctan2(yy - 50, xx - 128)
+        for r, c in ((43, "#c85a10"), (41, "#ffa63c"), (37, "#fff2d8")): t.a[half & (d <= r), :3] = rgb(c)
+        for k in range(5): m = half & (d < 35) & (d > 5) & (a > k * np.pi / 5 + .05) & (a < (k + 1) * np.pi / 5 - .05) & (yy > 51); t.a[m, :3] = rgb("#ff9626" if k % 2 else "#ffb03c")
+        smile(t, 128, 65, 1.35)
+        for s in (-1, 1): t.line(128 + s * 40, 62, 128 + s * 50, 54 if s > 0 else 70, "#fff2d8", 3); t.circle(129 + s * 51, 54 if s > 0 else 71, 3.4, "#ffffff")
+    kids("shirt_slices", O, 317, slices, number("1/2", "#ffffff", "#b84a08", "HALFTIME"), "#ffffff", arms="#f4efe2", band=O)
+    # small, loud, and holding the bat by the wrong end
+    G, D = "#c4c6c4", "#2c7a44"
+    def dino(t):
+        L, K = "#5cb85a", "#1c4a2c"; say(t, "DINO", 128, 14, D, 3, 2, bold=True); say(t, "MITES", 128, 102, D, 2, 2, bold=True)
+        def body(c, g):
+            poly(t, [(112, 88), (92, 84), (80 - g, 70 - g), (98, 76 - g), (112, 66 - g)], c); blob(t, 122, 76, 17 + g, 17 + g, c); blob(t, 134, 52, 19 + g, 13 + g, c, .05); blob(t, 144, 57, 14 + g, 9 + g, c); poly(t, [(114 - g, 52), (142, 58), (136 + g, 78), (110 - g, 74)], c)
+            for x in (114, 129): t.rect(x - g, 88, 8 + 2 * g, 9 + g, c)
+            t.line(134, 74, 146, 72, c, 4 + 2 * g)
+        for x, y in ((116, 42), (108, 54), (105, 66), (100, 76), (90, 72)): poly(t, [(x - 1, y - 9), (x - 9, y + 1), (x + 5, y + 6)], K); poly(t, [(x - 1, y - 6), (x - 6, y + 1), (x + 3, y + 4)], "#f0a030")
+        body(K, 2); body(L, 0); blob(t, 126, 80, 9, 11, "#c8ec9a")
+        blob(t, 136, 47, 4, 5, "#ffffff"); blob(t, 137, 48, 2, 3, INK); t.circle(154, 53, 1.1, K); t.line(140, 62, 155, 60, K, 1); [poly(t, [(x, 61), (x + 4, 61), (x + 2, 65)], "#ffffff") for x in (141, 146, 151)]; blob(t, 130, 57, 3, 2, "#ff8a8a", mix=.6)
+        bat(t, 146, 76, 172, 60); ball(t, 172, 40)
+    kids("shirt_dinos", G, 318, dino, number("3", D, "#f4f4ec", "T. REXY"), D, arms=D, mix=True)
 
 
 # ------------------------------------------------------------ tank tops. Alpha 0 = skin
@@ -334,9 +396,20 @@ def shell(name, color, seed, paint=None, arm=None, zip="#17171c", trim=None, tap
 
 def shells():
     shell("wind_hilite", "#d8f03c", 340, trim="#3a3f46"); shell("wind_grey", "#8e959c", 341, zip="#e8641c"); shell("wind_night", "#262a34", 342, zip="#5a6474")
-    def chute(t): t.rect(0, 0, 256, 128, "#7a34b8"); [t.line(x, 56 + 10 * abs(((x / 32) % 2) - 1), x, 128, "#18b0a8") for x in range(256)]; [t.rect(x, 50 + 10 * abs(((x / 32) % 2) - 1), 1, 6, "#ffd23c") for x in range(256)]; t.rect(0, 0, 256, 20, "#ff3a8c")
-    def chute_arm(a): a.rect(0, 0, 64, 144, "#ff3a8c"); a.rect(0, 50, 64, 6, "#ffd23c"); a.rect(0, 56, 64, 88, "#7a34b8"); a.rect(0, 110, 64, 34, "#18b0a8")
-    shell("wind_chute", "#ff3a8c", 343, chute, chute_arm, zip="#ffd23c", trim="#17b0a8", tape=None)
+    # what a team car hands out of the window at the top of a mountain: celeste, a white band, the sponsor on everything you can see
+    C, V, R = "#7fd0c0", "#16243f", "#e8442c"
+    def band(t, y, word):
+        t.rect(0, y - 4, t.w, 3, V); t.rect(0, y, t.w, 24, "#f4f3ec"); t.rect(0, y + 25, t.w, 3, R); t.rect(0, y + 28, t.w, 2, V)
+        if word: say(t, word, 129, y + 5, V, 3, 2, bold=True); spine(t, lambda s: say(s, word, 129, y + 5, V, 3, 2, bold=True))
+    def chute(t):
+        for x in (64, 192): t.rect(x - 13, 24, 26, 104, V); t.rect(x - 14, 24, 1, 104, "#f4f3ec"); t.rect(x + 13, 24, 1, 104, "#f4f3ec")      # stretch down the sides
+        t.rect(0, 0, 256, 11, V); band(t, 46, "DRAG")
+        def rear(s):
+            for x in (92, 116, 140): s.rect(x, 84, 23, 26, dark(C, .92)); s.rect(x, 84, 23, 2, V)      # three pockets
+            s.rect(92, 112, 71, 5, "#dfe6ea")
+        spine(t, rear); say(t, "DRAG", 154, 82, V, 1, 1); t.rect(142, 91, 23, 2, R)
+    def chute_arm(a): a.rect(0, 0, 14, 144, V); a.rect(50, 0, 14, 144, V); a.rect(0, 34, 64, 3, V); a.rect(0, 38, 64, 14, "#f4f3ec"); a.rect(0, 53, 64, 3, R); [say(a, ch, 32, 92 + k * 9, V, 2, 1) for k, ch in enumerate("DRAG")]
+    shell("wind_chute", C, 343, chute, chute_arm, zip="#f4f3ec", trim=V, tape=None)
     def moquette(t):                                                              # what every bus seat in the world is covered in
         r = np.random.default_rng(12); t.rect(0, 0, t.w, t.h, "#24346c")
         for y in range(0, t.h, 16):
@@ -347,9 +420,13 @@ def shells():
                 elif k == 2: t.circle(ox + 5, oy + 5, 4, c[r.integers(4)], 2)
                 else: t.line(ox, oy, ox + 9, oy + 7, c[r.integers(4)], 2)
     shell("wind_bus", "#24346c", 344, moquette, moquette, zip="#f0b43c", trim="#17204a", tape=None)
-    def zebra(t):
-        yy, xx = np.mgrid[0:t.h, 0:t.w]; p = xx / 256 * 2 * np.pi; v = np.sin(yy * .42 + 2.4 * np.sin(p * 3 + yy * .035) + 1.1 * np.sin(p * 7 - yy * .05)); t.a[v > .05, :3] = rgb("#1c1c22")
-    shell("wind_zebra", "#e8e6e0", 345, zebra, zebra, zip="#ff3a8c", trim="#1c1c22", tape=None)
+    def terrazzo(t):                                                             # what every station floor in the world is made of
+        r = np.random.default_rng(21); t.rect(0, 0, t.w, t.h, "#b4aea2")
+        for big, n in ((5.5, 34), (3.6, 80), (1.9, 190)):
+            for _ in range(n * t.w * t.h // (256 * 128)):
+                x, y, a = r.uniform(0, t.w), r.uniform(0, t.h), r.uniform(0, 6.28); c = ("#4c4a4a", "#e8e2d4", "#8a5a48", "#7c8a7c", "#d4b48a", "#6c7484")[r.integers(6)]
+                p = [(x + np.cos(a + q) * big * r.uniform(.55, 1), y + np.sin(a + q) * big * r.uniform(.45, .85)) for q in np.linspace(0, 5.1, 5)]; poly(t, p, c)
+    shell("wind_floor", "#b4aea2", 345, terrazzo, terrazzo, zip="#8a5a48", trim="#4c4a4a", tape=None)
 
 
 # ------------------------------------------------------------ zip hoodies. y: 26 armpit, 118 ribbing. The hood is cut from the upper arm, its lining from the cuff

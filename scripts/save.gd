@@ -50,12 +50,19 @@ static func read(n: int) -> Dictionary:
 	return {"broken": true} if files.any(FileAccess.file_exists) else {}
 
 
+## What used to be something else: whoever had the one has the other.
+const SWAPPED := {"league/shirt_lug": "league/shirt_bees", "league/shirt_sal": "league/shirt_guppies", "wind/wind_zebra": "wind/wind_floor"}
+
 static func _parse(file: String) -> Dictionary:
 	var json := JSON.new()
 	if json.parse(FileAccess.get_file_as_string(file)) != OK or not json.data is Dictionary: return {}
 	for k in ["loadout", "owned"]: if not json.data.get(k) is Dictionary: return {}
 	var d: Dictionary = json.data.merged(fresh())
 	for k in ["money", "races", "wins"]: d[k] = int(d[k])      # JSON only knows fractions
+	for cat in d.loadout: d.loadout[cat] = SWAPPED.get(d.loadout[cat], d.loadout[cat])
+	for cat in d.owned: if d.owned[cat] is Array: d.owned[cat] = d.owned[cat].map(func(key: Variant) -> Variant: return SWAPPED.get(key, key))
+	var first: Dictionary = fresh().owned
+	for cat in first: if not cat in d.owned: d.owned[cat] = first[cat]      # from before there was such a thing: everybody gets the first pair
 	if not json.data.has("trophies"):                          # from before there were any: they were earned all the same
 		for l in d.log: if l.has("place"): _shelve(d, l.city, int(l.place))
 	for c in d.trophies: d.trophies[c] = int(d.trophies[c])

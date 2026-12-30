@@ -16,7 +16,7 @@ const BUY := ["BUY IT", "NOT NOW"]
 const USUAL := 1                              # the difficulty somebody new is offered first, as a place in Game.DIFFICULTY
 const AFRESH := ["KEEP GOING", "START OVER"]
 const CHEATS := "res://tests/stock.gd"        # not there in a shared build
-const CATS := {BIKE: ["FRAME", "BARS", "RIMS", "CRANKS", "CHAIN", "TIRES"], FITS: ["HEADWEAR", "TOP", "BOTTOM", "SHOES", "BAG"]}
+const CATS := {BIKE: ["FRAME", "BARS", "RIMS", "CRANKS", "CHAIN", "TIRES"], FITS: ["HEADWEAR", "TOP", "GLOVES", "BOTTOM", "SOCKS", "SHOES", "BAG"]}
 const DESK := Vector3(-4.6, 0, -2.55)
 const GLOBE := Vector3(-4.22, 1.225, -2.50)
 const STAND := Vector3(0, 0, -1.3)
@@ -37,7 +37,8 @@ const GLOBE_R := 0.28
 # camera per row: look-at point relative to the station, yaw around it, height above it, distance
 const SIDE_ON := [Vector3(0.0, 0.92, 0), 0.0, 0.0, 2.2]       # the bike gets one fixed camera, square to the frame
 const SHOTS := {"WHO": [Vector3(0, 0.90, 0), 0.0, 0.12, 2.35], "RESET": [Vector3(0, 0.90, 0), 0.0, 0.12, 2.35], "HEADWEAR": [Vector3(0, 1.62, 0), 0.15, 0.0, 1.25], "TOP": [Vector3(0, 1.24, 0), -0.1, 0.10, 1.75], "BOTTOM": [Vector3(0, 0.88, 0), 0.1, 0.20, 2.1],
-	"SHOES": [Vector3(0, 0.80, 0), -0.15, 0.35, 2.25], "BAG": [Vector3(0, 1.22, 0), 0.1, 0.15, 1.95]}
+	"SHOES": [Vector3(0, 0.80, 0), -0.15, 0.35, 2.25], "BAG": [Vector3(0, 1.22, 0), 0.1, 0.15, 1.95],
+	"GLOVES": [Vector3(0, 1.27, 0), -0.05, 0.16, 1.20], "SOCKS": [Vector3(0, 0.55, 0), 0.25, 0.20, 1.75]}
 const INSPECT := 2.8        # seconds the rider spends checking out a piece of gear
 
 var page := "title"         # title, slots (who is riding), garage (the five stations) or controls (on the laptop)
@@ -421,6 +422,9 @@ class Panel_ extends PixelUI:
 			return
 		if tex.get_size() == Vector2(64, 128):                               # a low shoe: its side, toe up
 			draw_texture_rect_region(tex, r, Rect2(9, 8, 40, 54))
+			return
+		if cat in ["GLOVES", "SOCKS"]:                                       # the back of the hand and the fingers, or from the cuff down
+			draw_texture_rect_region(tex, r, Rect2(1, 14, 38, 27) if cat == "GLOVES" else Rect2(0, 0, 64, 43))
 			return
 		var show := Vector2(tex.get_size()) * (Vector2(0.72, 0.72) if cat == "BAG" else Vector2(0.45, 0.9))      # the middle: not the lid and hem of a bag, nor the back of a shirt
 		draw_rect(r, Color(0.05, 0.02, 0.10))
@@ -1539,6 +1543,7 @@ func _race() -> void:
 
 
 func _pan(d: int) -> void:
+	open_t = 0.0                                             # a rack still folding up belongs to the row it came from
 	_put_back()
 	if folder != "": _shut()
 	_rows[section] = row

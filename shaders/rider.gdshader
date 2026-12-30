@@ -3,5 +3,5 @@ shader_type spatial;
 #define WELDED
 #define DYED
 #define SHINY
-#define BONES 108
+#define BONES 120
 #include "psx.gdshaderinc"

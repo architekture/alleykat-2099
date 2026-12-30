@@ -7,8 +7,9 @@ LOW SHOES AND SLIP-ONS (one 64 x 128 sheet each, for gear_models.py):
 HIGH-TOPS (64 x 32): rows 0-24 the cloth, 25-31 the rubber."""
 import os
 import numpy as np
-from texlib import Tex, rgb
+from texlib import Tex, rgb, text_mask
 from tops_tex import dark
+from bags_tex import blob
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets")
 def out(t, name): t.save(os.path.join(ROOT, "textures", name + ".png"))
@@ -129,4 +130,69 @@ def highs():
     tongue("hi_red_laces", "#c4221e", W); tongue("hi_blue_laces", "#2250b8", W); tongue("hi_tiger_laces", W, K)
 
 
-def build(): lows(); slips(); highs()
+# for clipping in. The painting is only the skin of it: dials, straps and knobs are real, see gear_models.py
+def clicks():
+    def pearl(y, h):                                                              # blue at the toe, purple at the heel, and the coat on top of it never makes up its mind
+        if inside(y, h): return "#20203a"
+        k = min(1, max(0, (y + .088) / .25 + .25 * (h - .5))); c = "#%02x%02x%02x" % tuple(int(a + (b - a) * k) for a, b in zip((118, 62, 196), (58, 112, 226)))
+        if y < -.064 and h < .74: return "#2a2a4c"
+        if .10 < y < .15 and h > .55 and int(y * 300) % 3 == 0 and int(h * 40) % 3 == 0: return dark(c, .5)      # holes over the toes
+        return dark(c, 1.22) if abs(h - (.40 + 1.6 * abs(y - .02))) < .025 else c
+    shoe("pearl_road", 840, pearl, lambda y, h: "#26263a" if h < .62 else "#7a78b4", "#7a5ad0", W, "#20203a", noise=2)
+    def mud(y, h):
+        if inside(y, h, .80, .030): return "#1e1e20"
+        if y > .134 or y < -.070 or (y > .108 and h < .58) or h < .20: return "#26272a"      # rubber where rocks are
+        if .020 < y < .036 and h > .5: return "#4a4c36"
+        if abs(h - .50 - .9 * (y - .02)) < .030 and -.066 < y < .10: return "#e8a83c"
+        r = np.random.default_rng(int((y + 1) * 5000) * 97 + int(h * 100)); return "#5c4a34" if h < .42 and r.uniform() < (.42 - h) * 1.6 else "#777a56"
+    shoe("road_mud", 841, mud, lambda y, h: "#26272a" if h > .3 else "#151517", "#777a56", "#e8a83c", "#4a4c36")
+    def lace(y, h):                                                               # black leather, white at the heel, punched like a cheese grater
+        if inside(y, h, .80, .030): return "#4a3a2c"
+        if y < -.060: return "#ece8dc"
+        if .034 < y < .128 and .66 < h < .80: return "#2e2e34"
+        if .038 < y < .140 and .30 < h < .64 and int(y * 230) % 2 == 0 and int(h * 31) % 2 == 0: return "#5a5a64"
+        if abs(y + .034 - .05 * (h - .5)) < .004 or abs(y - .142) < .003 and h > .4: return "#3a3a42"
+        return "#1d1d21"
+    shoe("road_lace", 842, lace, lambda y, h: "#b8854a" if h > .4 else "#8a6234", "#1d1d21", "#ece8dc", "#1d1d21")
+
+
+# ------------------------------------------------------------ socks. 64 x 64, the cuff at the top, the shoe at the bottom, x = 32 the shin, 16 and 48 the sides
+def knit(name, color, seed, paint=None, cuff=None, ribs=True):
+    t = Tex(64, 64, color, seed=seed)
+    if cuff: t.rect(0, 0, 64, 7, cuff)
+    if paint: paint(t)
+    if ribs: t.a[:, ::4, :3] *= .92; t.a[:, 1::4, :3] *= 1.03
+    t.noise(4); out(t, name)
+
+def socks():
+    R = "#c2271f"
+    knit("sock_gym", "#e9e6dc", 850, lambda t: (t.rect(0, 14, 64, 7, R), t.rect(0, 26, 64, 7, R)))
+    knit("sock_black", "#1e1e22", 851, cuff="#2c2c32"); knit("sock_grey", "#8c9096", 852, lambda t: (t.rect(0, 12, 64, 3, "#3c6a4a"), t.rect(0, 18, 64, 3, "#3c6a4a")), cuff="#9ca0a6")
+    knit("sock_low", "#1c1c20", 853, cuff="#34343c"); knit("sock_low_white", "#eceae2", 854, lambda t: t.rect(0, 44, 64, 20, "#c4c4c0"), cuff="#ffffff"); knit("sock_low_mint", "#8ed8b4", 855, lambda t: t.rect(0, 40, 64, 24, "#f0705a"), cuff="#f0705a")
+    # and now the ones people wave at. 64 across is about 32 cm at the top and 25 at the ankle, 64 down is 27
+    def eggs(t):
+        for x, y, k in ((8, 14, 1), (30, 19, 1.1), (52, 12, .95), (18, 36, 1), (42, 39, 1.05), (60, 33, .9), (6, 56, .95), (29, 57, 1), (52, 58, 1)):
+            for dx in (-64, 0, 64): blob(t, x + dx, y, 8.4 * k, 7 * k, "#ffffff", k * 3); blob(t, x + 4 * k + dx, y + 2, 5.5 * k, 6 * k, "#ffffff"); t.circle(x + dx, y, 3.7 * k, "#ffb81c"); t.circle(x + dx - 1, y - 1, 1.1, "#ffe89a")
+    knit("sock_eggs", "#2a8a9a", 856, eggs, cuff="#ffb81c")
+    def sprinkles(t):
+        r = np.random.default_rng(5); c = ("#ffffff", "#ffe03c", "#3cc8e8", "#7a4ad8", "#5ad86a", "#e82a4a")
+        for k in range(56): x, y = k % 8 * 8 + (k // 8) % 2 * 4 + r.integers(-1, 3), 10 + k // 8 * 8 + r.integers(-2, 3); a = r.uniform(0, 3.14); t.line(x, y, x + 5 * np.cos(a), y + 5 * np.sin(a), c[r.integers(6)], 2)
+    knit("sock_sprinkles", "#ff86b4", 857, sprinkles, cuff="#6c4028")
+    def quake(t):
+        c = ("#ff5a2a", "#ffc21c", "#f4f0e4", "#18a890", "#4a2a8a")
+        for x in range(64):
+            for y in range(7, 64): t.rect(x, y, 1, 1, c[int((y + abs((x % 16) - 8) * 1.3) // 7) % 5])
+    knit("sock_quake", "#4a2a8a", 858, quake, cuff="#4a2a8a")
+    def bugs(t):
+        for x, y in ((8, 16), (40, 16), (24, 30), (56, 30), (8, 44), (40, 44), (24, 58), (56, 58)):
+            blob(t, x, y, 5.5, 6, "#17171c"); blob(t, x, y + .5, 4.6, 5, "#e8302a"); t.rect(x, y - 4, 1, 9, "#17171c"); t.circle(x, y - 5, 2.4, "#17171c"); [t.circle(x + a, y + b, 1.1, "#17171c") for a, b in ((-2.4, 0), (2.8, 0), (-1.8, 3.4), (2.4, 3.4))]
+    knit("sock_bugs", "#a8dc5a", 859, bugs, cuff="#2c7a3c")
+    knit("sock_odd", "#ffd21e", 860, lambda t: [t.circle(x + (y // 13) % 2 * 8, y, 3.6, "#2a5ad8") for y in range(14, 64, 13) for x in range(0, 65, 16)], cuff="#2a5ad8")      # left
+    knit("sock_odd_r", "#2a5ad8", 861, lambda t: [t.rect(0, y, 64, 5, "#ff6ab0") for y in range(12, 64, 11)], cuff="#ffd21e")                                              # and right
+    def aero(t):
+        for x in (16, 48): [t.mask(text_mask(ch).repeat(2, 1), x - 5, 12 + k * 9, "#17171c") for k, ch in enumerate("WATTS")]
+        for x in range(0, 64, 2): t.rect(x, 0, 1, 64, "#d4d8dc", mix=.5)
+    knit("sock_aero", "#f4f4f2", 862, aero, cuff="#17171c", ribs=False); knit("sock_tall", "#1b1b20", 863, lambda t: t.rect(0, 9, 64, 2, "#e8e4d8"), cuff="#1b1b20")
+
+
+def build(): lows(); slips(); highs(); clicks(); socks()

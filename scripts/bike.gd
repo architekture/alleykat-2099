@@ -843,6 +843,7 @@ func _ground() -> float:
 
 func _animate(dt: float) -> void:
 	_pose(dt)
+	if rig.pup: rig.pup.sit(_anim + 3.7 * race.bikes.find(self), clampf(speed() / 14.0, 0.0, 1.0) if state == S.RIDE else 0.0)
 	for w in _welds: if is_instance_valid(w): w.move(_moved)
 	if _moved: reset_physics_interpolation()
 	_moved = false

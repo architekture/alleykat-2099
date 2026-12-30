@@ -65,11 +65,11 @@ class Person:
         self.add(who, "Torso_" + top, S); self.add(who, "Pelvis_" + pants, Quaternion().slerp(S.to_quaternion(), .8).to_matrix().to_4x4()); self.wrist, self.ankle = [], []
         for i, s in enumerate("LR"):
             k = i * 2 - 1; hip = Vector((k * b["hip"], 0, -.03)); out = Vector((k * .12, 1, .35)); knee, foot, f = self.limb(hip, legs[i], [n * b["leg"] for n in LEG], out, 1)
-            self.add(who, "Thigh%s_%s" % (s, pants), hang(hip, knee - hip, f)); self.add(who, "Shin%s" % s + ("_work" if pants == "work" else ""), hang(knee, foot - knee, f))
+            self.add(who, "Thigh%s_%s" % (s, pants), hang(hip, knee - hip, f)); self.add(who, "Shin%s" % s + ("_work" if pants == "work" else ""), hang(knee, foot - knee, f)); self.add(who, "ShinSock%s_crew" % s, hang(knee, foot - knee, f))
             sole = legs[i][2] if len(legs[i]) > 2 else (0, 1, 0); y = Vector(sole).normalized(); x = y.cross(Vector((0, 0, 1)) if abs(y.z) < .9 else foot - knee).normalized() * (1 if abs(y.z) < .9 else -1); T = Matrix.Translation(foot) @ Matrix((x, y, x.cross(y))).transposed().to_4x4()
             self.add(who, "Foot%s_%s" % (s, shoes), T); self.ankle.append(T)
             a = S @ Vector(move("Torso_tee", (k * (.205 if who == "gus" else .194), 0, .435 if who == "gus" else .426), "")); elbow, hand, f = self.limb(a, arms[i], [n * b["arm"] for n in ARM], Vector((k * .6, -.6, -.6)), -1)
-            sleeve = top if top in ("wind", "hoodie") else ""; self.add(who, "UpperArm%s_%s" % (s, top), hang(a, elbow - a, f)); W = hang(elbow, hand - elbow, f); self.add(who, "Forearm" + s + ("_" + sleeve if sleeve else ""), W); T = Matrix.Translation(hand) @ W.to_3x3().to_4x4(); self.wrist.append(T)
+            sleeve = top if top in ("wind", "hoodie") else ""; self.add(who, "UpperArm%s_%s" % (s, top), hang(a, elbow - a, f)); W = hang(elbow, hand - elbow, f); self.add(who, "Forearm" + s + ("_" + sleeve if sleeve else ""), W); self.add(who, "ForearmHand%s_mitt_band" % s, W); T = Matrix.Translation(hand) @ W.to_3x3().to_4x4(); self.wrist.append(T)
             if hands[i]: self.add(who, "Sign_%s%s" % (hands[i], s), T @ Matrix.Diagonal((b["hand"], b["hand"], b["arm"], 1)))
         neck = Vector(move("Torso_tee", (0, 0, .545), "")) + Vector((0, .015, 0)); H = S @ Matrix.Translation(neck) @ Matrix.Rotation(look[1], 4, "Z") @ Matrix.Rotation(-look[0], 4, "X") @ Matrix.Scale(b["head"], 4); self.skull = H
         for n in ["Head"] + (["Hat_" + hat, "Hair_hat"] if hat else ["Hair"]):

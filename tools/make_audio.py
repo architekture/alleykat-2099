@@ -29,6 +29,14 @@ t = t_(.8); save("horn", (np.sign(np.sin(2 * np.pi * 392 * t)) + np.sign(np.sin(
 t = t_(.07); save("blip", np.sign(np.sin(2 * np.pi * 880 * t)) * np.exp(-t * 30), .35)
 t = t_(.22); save("select", np.sign(np.sin(2 * np.pi * np.where(t < .07, 660, 1320) * t)) * np.exp(-t * 12), .4)
 t = t_(.25); save("beep", np.sin(2 * np.pi * 660 * t) * np.minimum(1, (.25 - t) * 30), .5)
+_dog = np.random.default_rng(8)                   # her own noise, so that everything after this stays as it was
+def yap(f, d=.17):                                # one bark of a very small dog: a squeak with a growl in front, through a mouth that opens and shuts
+    t = t_(d); k = t / d; pitch = f * (.72 + .55 * np.sin(np.pi * np.minimum(1, k * 1.25)) ** 1.3); p = 2 * np.pi * np.cumsum(pitch) / SR
+    x = sum(np.sin(p * n + n) / n ** .9 for n in range(1, 9)) * (1 + .5 * np.sin(p / 2)) + _dog.uniform(-1, 1, len(t)) * (.55 * np.exp(-k * 9) + .16)
+    return np.tanh((bp(x, 700, 1700) * 1.5 + bp(x, 2300, 4200) * .8 + .15 * x) * 1.3) * np.minimum(1, k * 22) * np.minimum(1, (1 - k) * 4) ** 1.2
+woof = np.zeros(int(SR * .62))
+for at, f, g in ((.02, 640, .85), (.29, 700, 1.)): y = yap(f) * g; i = int(at * SR); woof[i:i + len(y)] += y; j = i + int(.045 * SR); woof[j:j + len(y)] += y[:len(woof) - j] * .13      # and off the wall across the street
+save("bark", woof, .7)
 t = t_(.7); save("go", np.sin(2 * np.pi * 1320 * t) * np.minimum(1, (.7 - t) * 8), .5)
 t = t_(.5); save("checkpoint", sum(np.sign(np.sin(2 * np.pi * f * t)) * ((t > i * .09) * np.exp(-np.maximum(0, t - i * .09) * 9)) for i, f in enumerate((523, 659, 784, 1046))), .4)
 

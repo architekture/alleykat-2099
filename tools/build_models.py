@@ -100,6 +100,8 @@ def rider(also=True):
         z = .382 if Mesh.bend else .335; belt(m, [(-.118, .139, z), (0, .15, z), (.118, .139, z)], .009, .009 if Mesh.bend else .019)      # above the chest, where there is one
         m.build("Bag_rolltop" + look)
 
+    gear_models.backpack(belt)
+
     m = Mesh()                                                                  # head + cap with brim flipped up
     H = [(-.01, .040, .045, 0, .02), (.03, .062, .078, 0, .022), (.075, .074, .092, 0, .014), (.13, .083, .102, 0, .006), (.19, .084, .106), (.24, .070, .088), (.265, .035, .045)]
     m.loft(H, "face", 12, power=.9)
@@ -164,10 +166,8 @@ def rider(also=True):
     over = [(cos(pi * i / 8) * .104, -.004, .176 + sin(pi * i / 8) * .122) for i in range(9)]; [m.tube(a, b, .009, "leather", n=5) for a, b in zip(over, over[1:])]
     for s in (-1, 1): m.path([(s * .102, .020, .172), (s * .088, .050, .06), (s * .030, .072, -.012)], .0045, "leather", 4)
     m.box((0, .076, -.016), (.05, .016, .014), "leather"); m.build("Hat_helmet_hairnet")
-    if also: gear_models.helmets()
+    if also: gear_models.helmets(); gear_models.dog()
 
-    def hand(m, s):                                                              # glove, thumb, knuckles
-        m.box((0, .004, -.30), (.044, .062, .075), "noise#26262a", taper=(.9, .9)); m.box((-s * .03, .028, -.285), (.022, .026, .05), "skin"); m.box((0, .040, -.315), (.042, .022, .045), "skin")
     for S, s in (("L", -1), ("R", 1)):                                          # fingers to stick on a fist, from the middle of it: the palm is on the inside, x = -s
         m = Mesh(); [m.tube((-s * .012, y, -.025), (-s * .012, y * 3.3, -.142), .0145, "skin", .0125, 6, caps=True) for y in (-.014, .014)]; m.box((-s * .018, 0, -.012), (.020, .056, .050), "skin"); m.build("Sign_peace" + S)
         m = Mesh(); m.box((-s * .004, 0, -.075), (.018, .064, .085), "skin", taper=(1, 1.05)); m.tube((-s * .010, .022, -.015), (-s * .018, .058, -.052), .011, "skin", .009, 5, caps=True); m.build("Sign_open" + S)
@@ -181,13 +181,12 @@ def rider(also=True):
         m = Mesh(); m.loft([(.022, .028, .034), (0, .052, .056)] + naked[2:], ink, 8, (0, 1, 1, .1)); m.loft([(.052, .018, .022), (.040, .040, .045), (.005, .064, .068), (-.09, .064, .066), (-.19, .062, .064)], "jersey_arm", 8, (0, .985, 1, 0), caps=(True, False)); m.build("UpperArm" + S + "_jersey")
         for look, tex, f in (("wind", "wind_grey_arm", 0), ("hoodie", "hoodie_grey_arm", .005)):                    # long sleeves: the texture runs on from upper arm to forearm
             m = Mesh(); m.loft([(.056, .016, .020), (.045, .036, .042), (.008, .068 + f, .072 + f), (-.09, .067 + f, .069 + f), (-.20, .059 + f, .061 + f), (-.325, .050 + f, .052 + f)], tex, 8, (0, .985, 1, .424)); m.build("UpperArm" + S + "_" + look)
-            m = Mesh(); m.loft([(.036, .036, .038), (.012, .050 + f, .052 + f), (-.07, .050 + f, .051 + f), (-.17, .043 + f, .044 + f), (-.232, .040 + f, .042 + f), (-.240, .032 + f / 2, .035 + f / 2), (-.268, .031 + f / 2, .034 + f / 2)], tex, 8, (0, .424, 1, 0)); hand(m, s); m.build("Forearm" + S + "_" + look)
+            m = Mesh(); m.loft([(.036, .036, .038), (.012, .050 + f, .052 + f), (-.07, .050 + f, .051 + f), (-.17, .043 + f, .044 + f), (-.232, .040 + f, .042 + f), (-.240, .032 + f / 2, .035 + f / 2), (-.268, .031 + f / 2, .034 + f / 2)], tex, 8, (0, .424, 1, 0)); m.build("Forearm" + S + "_" + look)
         m = Mesh(); m.loft([(.056, .016, .020), (.045, .036, .042), (.008, .070, .074), (-.09, .070, .072), (-.20, .064, .066), (-.262, .060, .062)], "surplus_olive_arm", 8, (0, .985, 1, .17), caps=(True, False)); m.loft([(-.17, .044, .046), (-.24, .042, .044), (-.32, .036, .038)], ink, 8, (0, .8, 1, .1))
         m.loft([(-.228, .062, .064), (-.234, .072, .074), (-.300, .068, .070), (-.304, .052, .054)], "surplus_olive_arm", 8, (0, .165, 1, 0)); m.build("UpperArm" + S + "_surplus")                               # rolled to the elbow, lining out
         m = Mesh()
         m.loft([(.015, .036, .037), (-.07, .041, .043), (-.17, .033, .034), (-.265, .024, .027)], "arm", 8, (0, 1, 1, 0))
-        m.loft([(-.225, .029, .032), (-.262, .029, .033)], "noise#e8641c" if s > 0 else "noise#26262a", 8, caps=(False, False))   # sweatband / glove cuff
-        hand(m, s); m.build("Forearm" + S)
+        m.build("Forearm" + S); gear_models.gloves(S, s)
         side = (0, .5) if s > 0 else (.5, 1); LEG = lambda a, b: (side[0], ROW(a), side[1], ROW(b))                                      # rows of the sheet from top to bottom
         knee = [(-.24, .062, .068), (-.34, .053, .060, 0, .002), (-.435, .046, .050, 0, .004)]; bare = [(-.02, .080, .086), (-.14, .072, .078)] + knee      # skin all the way up, where cloth has holes
         def leg(look, rings, tex, end, skin): m = Mesh(); m.loft(rings, tex, 8, LEG(48.5, end), caps=(True, False)); m.loft(skin, "skin", 8, caps=(False, True)); return m
@@ -199,11 +198,12 @@ def rider(also=True):
         m = Mesh(); m.loft([(.05, .076, .086), (-.02, .096, .103), (-.18, .086, .092), (-.36, .070, .076), (-.44, .064, .068, 0, .004)], "work_tan", 8, LEG(48.5, 157)); m.build("Thigh" + S + "_work")
         m = Mesh()
         m.loft([(.02, .048, .052, 0, .004), (-.10, .054, .062, 0, -.014), (-.20, .046, .052, 0, -.012), (-.33, .034, .038)], "arm" if s < 0 else "skin", 8, (0, 1, 1, 0))
-        m.loft([(-.24, .044, .049, 0, -.006), (-.38, .038, .042)], "sock", 8, (0, 1, 1, 0), caps=(False, False)); m.build("Shin" + S)
-        if s < 0: m = Mesh(); m.loft([(.03, .062, .066, 0, .004), (-.10, .062, .070, 0, -.010), (-.25, .058, .064, 0, -.006), (-.372, .060, .068, 0, .004)], "work_tan", 8, LEG(157, 245.5), caps=(True, False)); m.loft([(-.30, .040, .045), (-.40, .037, .041)], "sock", 8, (0, 1, 1, 0), caps=(False, False)); m.build("Shin" + S + "_work")
+        m.loft([(-.322, .0345, .0385), (-.425, .032, .036)], "skin", 8, (0, .2, 1, 0)); m.build("Shin" + S); gear_models.socks(S)
+        if s < 0: m = Mesh(); m.loft([(.03, .062, .066, 0, .004), (-.10, .062, .070, 0, -.010), (-.25, .058, .064, 0, -.006), (-.372, .060, .068, 0, .004)], "work_tan", 8, LEG(157, 245.5), caps=(True, False)); m.loft([(-.28, .037, .043, 0, -.004), (-.33, .034, .038), (-.425, .032, .036)], "skin", 8, (0, .3, 1, 0)); m.build("Shin" + S + "_work")
         else:                                                                   # chain-side leg rolled up, as is right and proper
             m = Mesh(); m.loft([(.03, .062, .066, 0, .004), (-.06, .063, .070, 0, -.006)], "work_tan", 8, LEG(157, 177), caps=(True, False)); m.loft([(-.045, .068, .076, 0, -.008), (-.105, .067, .075, 0, -.012)], "work_tan", 8, LEG(246.5, 255.5), caps=(False, False))
-            m.loft([(-.06, .052, .060, 0, -.010), (-.20, .046, .052, 0, -.012), (-.33, .034, .038)], "skin", 8, (0, 1, 1, 0)); m.loft([(-.24, .044, .049, 0, -.006), (-.38, .038, .042)], "sock", 8, (0, 1, 1, 0), caps=(False, False)); m.build("Shin" + S + "_work")
+            m.loft([(-.06, .052, .060, 0, -.010), (-.20, .046, .052, 0, -.012), (-.33, .034, .038)], "skin", 8, (0, 1, 1, 0)); m.loft([(-.322, .0345, .0385), (-.425, .032, .036)], "skin", 8, (0, .2, 1, 0)); m.build("Shin" + S + "_work")
+        inside = lambda m, z, x, y: m.loft([(z - .01, x, y), (z, x, y)], "noise#2a2628", 8, caps=(False, True))      # what you see of a shoe with nobody in it
         m = Mesh()                                                              # canvas high-tops: white sole, toe cap, star patch
         m.loft([(.075, .047, .052, 0, -.004), (.03, .044, .050, 0, -.004), (-.03, .042, .060, 0, .004)], "canvas", 8, (0, 1, 1, .4), caps=(False, False))
         m.loft([(-.075, .036, .034, 0, -.045), (-.02, .043, .044, 0, -.038), (.06, .046, .034, 0, -.050), (.125, .045, .024, 0, -.062)], "canvas", 8, (0, .3, 1, .9), axis="y", power=.8, start=-pi / 2)
@@ -214,9 +214,8 @@ def rider(also=True):
         for q in (1, -1):
             pts = [(q * .0475, -.028, .008), (q * .0475, .030, .008), (q * .0475, .030, .064), (q * .0475, -.028, .064)]
             m.quad(*(pts if q > 0 else pts[::-1]), "patch")
-        m.build("Foot" + S + "_hitop")
-        ankle = lambda m: m.loft([(.095, .037, .041, 0, -.004), (.01, .038, .044, 0, -.002)], "sock", 8, (0, .4, 1, .6), caps=(False, False))
-        m = Mesh(); ankle(m)                                                     # leather low-tops: shell toe, slashes on the side, gum sole
+        inside(m, .045, .043, .048); m.build("Foot" + S + "_hitop")
+        m = Mesh(); inside(m, .008, .044, .054)                                                  # leather low-tops: shell toe, slashes on the side, gum sole
         m.loft([(.022, .046, .056, 0, -.002), (-.012, .046, .060, 0, .002), (-.05, .043, .062, 0, .004)], "lowtop", 8, (0, 1, 1, .3), caps=(False, False))
         m.loft([(-.078, .034, .034, 0, -.045), (-.02, .043, .040, 0, -.044), (.06, .046, .033, 0, -.052), (.120, .046, .025, 0, -.062)], "lowtop", 8, (0, .3, 1, .7), axis="y", power=.8, start=-pi / 2)
         m.loft([(.105, .048, .031, 0, -.060), (.150, .043, .028, 0, -.062), (.180, .022, .016, 0, -.068)], "rubber", 8, axis="y", power=.7)
@@ -224,7 +223,7 @@ def rider(also=True):
         m.quad((.024, .108, -.032), (-.024, .108, -.032), (-.024, .050, -.004), (.024, .050, -.004), "lowlaces", double=True); m.box((0, .046, .012), (.044, .012, .046), "noise#f1efe8")
         for q in (1, -1): pts = [(q * .0495, -.030, -.070), (q * .0495, .058, -.070), (q * .0475, .044, -.018), (q * .0475, -.024, -.018)]; m.quad(*(pts if q > 0 else pts[::-1]), "stripes", double=True)
         m.build("Foot" + S + "_lowtop")
-        m = Mesh(); ankle(m)                                                     # road shoes: slim, stiff, ratchet dial, cleat that clacks
+        m = Mesh(); inside(m, .000, .040, .050)                                                # road shoes: slim, stiff, ratchet dial, cleat that clacks
         m.loft([(.012, .042, .050, 0, -.004), (-.05, .040, .058, 0, .002)], "roadshoe", 8, (0, 1, 1, .4), caps=(False, False))
         m.loft([(-.076, .030, .032, 0, -.046), (-.02, .040, .040, 0, -.044), (.06, .043, .031, 0, -.054), (.125, .041, .023, 0, -.064), (.178, .018, .012, 0, -.072)], "roadshoe", 8, (0, .1, 1, .8), axis="y", power=.85, start=-pi / 2)
         m.loft([(-.092, .040, .126, 0, .048), (-.080, .042, .129, 0, .048)], "noise#17171c", 10, power=.8); m.box((0, .082, -.100), (.036, .050, .014), "noise#d8241c")
@@ -590,7 +589,7 @@ def bedroom():
         can(m, (x, y, .030 + max(lie(x + u * cos(a) - v * sin(a), y + u * sin(a) + v * cos(a)) for u in (-.06, -.03, 0, .03, .06) for v in (-.02, 0, .02))), a, -.85, tex)
     c = Vector(at(.32, .38, .03)); m.box(c, (.09, .05, .028), "noise#8a8a94", rot=R(.5)); [m.tube(c + R(.5) @ Vector((s * .055, -.015, 0)), c + R(.5) @ Vector((s * .070, -.06, -.006)), .022, "noise#8a8a94", .015, 6, caps=True) for s in (-1, 1)]; [m.box(c + R(.5) @ Vector((x, .004, .016)), (.012, .012, .008), "noise#" + k, rot=R(.5)) for x, k in ((.040, "c2271f"), (.056, "ffd21e"), (-.050, "2a2a32"))]; m.path([c + Vector((0, .03, 0)), at(.26, .47, .02), at(.10, .50, .03), at(-.2, .44, .02)], .005, K, 4)      # gamepad
     m.path([at(-.62, .30, .02), at(-.54, .36, .025), at(-.50, .46, .02)], .034, "sock", 6); m.path([at(.74, -.16, .02), at(.66, -.24, .02), at(.68, -.36, .02)], .034, "noise#e8e4d4", 6)
-    c = Vector(at(-.62, .08, .03)); m.loft([(0, .16, .12), (.03, .15, .13, .01, .01), (.055, .09, .06, -.03, .02), (.07, .03, .03, -.05, .02)], "shirt_lug", 9, (.25, 0, 1.25, 1)); n = 9 * 3 * 4 + 18; m.v[-n:] = [(p[0] + c.x, p[1] + c.y, p[2] + c.z - .015) for p in m.v[-n:]]      # yesterday's shirt
+    c = Vector(at(-.62, .08, .03)); m.loft([(0, .16, .12), (.03, .15, .13, .01, .01), (.055, .09, .06, -.03, .02), (.07, .03, .03, -.05, .02)], "shirt_dinos", 9, (.25, 0, 1.25, 1)); n = 9 * 3 * 4 + 18; m.v[-n:] = [(p[0] + c.x, p[1] + c.y, p[2] + c.z - .015) for p in m.v[-n:]]      # yesterday's shirt
     m.path([(.20, lap[1] + .02, T + .05), at(.32, .02, .015), at(.50, -.06, .015), at(.66, -.02, .015), at(.80, .06, .02), (.95, .10, .30), (1.02, .20, .02)], .006, K, 4)                                   # charger
     m.build("BedMess")
     m = Mesh(); m.box((0, 0, .011), (.44, .30, .022), K, mats={"+z": None}); m.quad((-.22, -.15, .022), (.22, -.15, .022), (.22, .15, .022), (-.22, .15, .022), "laptop")
