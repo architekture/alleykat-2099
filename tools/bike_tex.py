@@ -19,7 +19,7 @@ def word(t, s, x, color, scale=2, top=0):
     t.mask(m, x - w // 2, top + 48 - h // 2, color); t.mask(m[::-1, ::-1], x - w // 2, top + 16 - h // 2, color)
 
 def small():
-    """The three frames everybody starts with, and those that share their models: 64 x 64, the same paint round every tube."""
+    """The simple ones: 64 x 64, the same paint round every tube."""
     t = Tex(64, 64, "#6f8f86", seed=11).noise(10).noise(10, 4)                    # chips, rust, tape, stickers
     t.scratches(26, ["#b9bdb8", "#7a3c1c", "#5a2c14", "#3a4844"], 6)
     for _ in range(12): t.rect(t.r.integers(0, 60), t.r.integers(0, 60), t.r.integers(2, 6), t.r.integers(1, 5), "#8a4520")
@@ -30,11 +30,6 @@ def small():
         a, b = 8 + 5 * np.sin(x * .21) + t.r.integers(0, 4), 52 + 5 * np.sin(x * .16 + 2) - t.r.integers(0, 4); t.rect(x, a, 1, b - a, "#8c9094")
     for x, l in ((9, 7), (22, 11), (37, 5), (51, 9)): t.rect(x, 50, 2, l, "#8c9094")
     t.noise(9, 2).scratches(10, ["#6a2a1e", "#b0b4b8"], 5); t.rect(20, 13, 25, 9, "#f0d020").text("SOLD", 21, 14, INK); t.rect(3, 34, 28, 9, "#f4f4f0").text("HELLO", 3, 35, "#c02020"); out(t, "frame_beater_primer")
-    t = Tex(64, 64, "#b3202c", seed=12).noise(6).shade_v(1.25, .75)
-    t.rect(0, 26, 64, 12, "#f0e6cc").text("KEIRIN", 14, 28, "#b3202c"); t.scratches(5, ["#e2a0a0"], 4); out(t, "frame_keirin")
-    t = Tex(64, 64, "#eceae4", seed=15).noise(4)                                  # a finish line round every tube
-    [t.rect(i * 4, 26 + 4 * (i % 2), 4, 4, INK) for i in range(16)]
-    t.rect(0, 24, 64, 2, INK).rect(0, 34, 64, 2, INK); [t.rect(x, 0, 10, 64, INK) for x in (0, 54)]; t.text("PHOTO", 17, 45, "#d02028"); t.mask(text_mask("PHOTO")[::-1, ::-1], 17, 12, "#d02028"); out(t, "frame_keirin_photo")
     t = Tex(64, 64, "#24262e", seed=13).noise(5)
     for i in range(0, 128, 8): t.line(i, 0, i - 64, 64, "#2f323c")
     t.rect(0, 28, 64, 2, "#28e0d0"); t.rect(0, 36, 64, 1, "#e83aa8"); t.text("LOPRO", 16, 46, "#28e0d0"); out(t, "frame_lopro")
@@ -55,27 +50,57 @@ def lugs():
     for top in (0, 64): t.rect(0, top + 31, 256, 2, "#d8c070")
     word(t, "TSUKEMONO", 128, "#f0ead8"); out(t, "frame_keirin_lugs")
 
+def dusk():
+    """The sky over a velodrome, on a frame that has been to a few: amber at the back, ember red at the front. Under a coat with a little pearl in it, see Psx.COATS."""
+    C = np.array([rgb(c) for c in ("#d89a48", "#cc6e34", "#b8482e", "#942c30")]); t = sheet("#b8482e", 531, 3)
+    for y in range(128):                                                          # the lower half is the whole bike from back to front, the upper one the stretch of it that the down tube covers
+        x = np.arange(256) + 5 * np.sin(y * .2); x = np.clip((x if y >= 64 else 107 + x * .45) / 255 * 3, 0, 2.999); i = x.astype(int); t.a[y, :, :3] = C[i] * (1 - x % 1)[:, None] + C[np.minimum(i + 1, 3)] * (x % 1)[:, None]
+    word(t, "YUYAKE", 128, "#f6ecd0"); r = t.r
+    for _ in range(70): x, y = r.integers(0, 250), r.integers(0, 126); w, h = r.integers(2, 6), r.integers(2, 5); t.rect(x, y, w, h, "#54261f"); t.rect(x + 1, y + 1, w - 2, h - 2, "#b4aca0")      # chips, down to the steel
+    for top in (0, 64): [blot(t, x, top + 32, w, 9, "#f0d0a0", .55) for x, w in ((58, 30), (150, 18), (206, 24))]; [t.rect(x, top, 2, 64, "#6a2c24", mix=.55) for x in (22, 236)]      # rubbed pale where a knee and a lock have been; tape used to be there
+    t.scratches(44, ["#e8c090", "#6a2a22", "#b0a89c"], 9).noise(4).noise(3, 3); out(t, "dusk_yuyake")
+
+def blot(t, x, y, w, h, color, k):
+    yy, xx = np.mgrid[0:t.h, 0:t.w]; m = (k * np.clip(1 - ((xx - x) / w) ** 2 - ((yy - y) / h) ** 2, 0, 1))[..., None]; t.a[..., :3] = t.a[..., :3] * (1 - m) + rgb(color) * m
+
+def sulk():
+    """TANTRUM, the morning after: black with glitter in it, and hardly a word."""
+    t = sheet("#1a1a21", 532, 2)
+    for top in (0, 64): [t.rect(x, top, 4, 64, "#34343e") for x in (40, 212)]
+    word(t, "SULK", 128, "#8c8c9c"); out(t, "flake_sulk")
+
+def perm():
+    R, C = "#a84a62", "#f4e6d8"; t = sheet(R, 533, 3)
+    for top in (0, 64): [t.rect(x, top, w, 64, c) for x, w, c in ((52, 7, C), (62, 2, C), (192, 2, C), (197, 7, C))]
+    word(t, "COIFFURE", 128, C); out(t, "satin_perm")
+
 def bend():
     t = sheet("#6a2ab0", 505, 3); a, b = rgb("#7a28c0"), rgb("#18b8b0"); x = np.linspace(0, 1, 256)[None, :, None]; t.a[..., :3] = a * (1 - x) + b * x; t.noise(4)
     for top in (0, 64): [t.rect(x0, top, 4, 64, "#f4f0ff") for x0 in (40, 212)]
     word(t, "TANTRUM", 128, "#f4f0ff"); out(t, "frame_keirin_bend")
 
+def bold(s, sx=3, sy=6): m = text_mask(s).repeat(sy, 0).repeat(sx, 1); m = np.pad(m, ((0, 0), (0, 1))); return m | np.roll(m, 1, 1)
+def flash(t, y, side, slant, *bands):
+    """Bands across both sides of a blade(), further along the deeper they go. bands: (color, from, to)."""
+    for c, a, b in bands: shard(t, y, side, c, (a, 0), (b, 0), (b + slant if b < t.w else b, side), (a + slant, side))
+
 def wind():
-    """Matt black, bare weave, one orange flash: the national-team look."""
-    O = "#ff6a14"; t = sheet("#17181c", 506, 3)
-    for k in range(-128, 256, 4): t.line(k, 0, k + 127, 127, "#1e2026")
-    for y in range(64):
-        x = 176 + abs(y - 32) * .9; t.rect(x, y, 14, 1, O); t.rect(x + 18, y, 4, 1, "#f0f0ee"); t.rect(x + 25, y, 256, 1, O)
-        t.rect(204, 64 + y, 30, 1, O); t.rect(238, 64 + y, 3, 1, "#f0f0ee")
-    word(t, "KOGARASHI", 98, "#f0f0ee"); out(t, "frame_lopro_wind")
+    """256 x 640, laid out for blade() like fudge(). Matt black, bare weave, one orange flash: the national-team look."""
+    O, W = "#ff6a14", "#f0f0ee"; t = Tex(256, 640, "#17181c", seed=506).noise(3)
+    for k in range(-640, 256, 4): t.line(k, 0, k + 639, 639, "#1e2026")
+    flash(t, 64, 64, 22, (W, 212, 216), (O, 219, 256)); sign(t, bold("KOGARASHI"), 50, 64, 64, 1, 1, 0, W)
+    flash(t, 576, 64, 14, (O, 0, 96), (W, 101, 106)); shard(t, 576, 64, O, (0, 0), (20, 0), (20, 64), (0, 64))
+    flash(t, 192, 64, -10, (O, 206, 236), (W, 240, 244)); flash(t, 448, 64, 14, (O, 176, 206), (W, 210, 214))
+    flash(t, 288, 32, 6, (O, 62, 76), (W, 79, 81), (O, 176, 192), (W, 195, 197)); flash(t, 352, 32, 6, (O, 34, 54), (W, 58, 61)); out(t, "frame_lopro_wind")
 
 def lime():
     """White first, frog green at the ends, a blue line wherever they meet."""
-    G, B, W = "#7fd01c", "#1c4cb4", "#f6f8f4"; t = sheet(W, 507, 3); yy, xx = np.mgrid[0:64, 0:256]; side = np.abs(np.abs(yy - 31.5) - 16)      # 0 on the middle of either side
-    def cut(top, green, line): t.a[top:top + 64][green, :3] = rgb(G); t.a[top:top + 64][line, :3] = rgb(B)
-    back, front = 34 - side * 1.1, 172 + side * 1.6; cut(0, (xx < back) | (xx > front + 9), ((xx > back + 4) & (xx < back + 8)) | ((xx > front) & (xx < front + 5)))
-    front = 158 + side * 1.4; cut(64, xx > front + 12, (xx > front) & (xx < front + 7))
-    word(t, "LIQUIDATO", 106, B); t.noise(2); out(t, "frame_lopro_lime")
+    G, B, W = "#7fd01c", "#1c4cb4", "#f6f8f4"; t = Tex(256, 640, W, seed=507)
+    flash(t, 64, 64, 22, (B, 211, 216), (G, 219, 256)); sign(t, bold("LIQUIDATO"), 50, 64, 64, 1, 1, 0, B)
+    t.rect(0, 512, 256, 128, G); shard(t, 576, 64, W, (176, 0), (256, 0), (256, 64), (150, 64)); shard(t, 576, 64, B, (166, 0), (173, 0), (147, 64), (140, 64))
+    flash(t, 192, 64, -12, (B, 196, 202)); shard(t, 192, 64, G, (206, 0), (256, 0), (256, 64), (194, 64)); flash(t, 448, 64, 30, (B, 148, 155), (G, 159, 256))
+    flash(t, 288, 32, 6, (B, 180, 183)); shard(t, 288, 32, G, (185, 0), (228, 0), (228, 32), (191, 32))
+    shard(t, 352, 32, G, (0, 0), (84, 0), (72, 32), (0, 32)); shard(t, 352, 32, B, (87, 0), (92, 0), (80, 32), (75, 32)); t.noise(3); out(t, "frame_lopro_lime")
 
 FAT = {"F": "######## ######## ###..... ######.. ######.. ###..... ###.....", "U": "###..### ###..### ###..### ###..### ###..### ######## .######.", "D": "######.. ###.###. ###..### ###..### ###..### ###.###. ######..",
     "G": ".####### ######## ###..... ###.#### ###..### ######## .#######", "E": "######## ######## ###..... ######.. ###..... ######## ########"}
@@ -193,7 +218,40 @@ def covers():
     t = Tex(16, 48, "#17181d", seed=527).noise(4); [t.rect(0, y, 16, h, c) for y, h, c in ((12, 1, "#e8e8ec"), (16, 8, "#c8ced6"), (32, 8, "#c8ced6"), (43, 1, "#e8e8ec"))]; out(t, "rim_pair")      # eight rows to each face of the rim: inside, left, left brake track, tire, right brake track, right
 
 
+def stickers():
+    """512 x 192, twice round the wheel, 32 rows to each face of lettered(): right, right brake track, tire, left brake track, left, inside. The right one goes on upside down."""
+    def put(t, x, art):                                                           # art: 32 rows of a sticker, transparent where it is not
+        h, w = art.a.shape[:2]
+        for a, top in ((art.a[::-1, ::-1], (32 - h) // 2), (art.a, 128 + (32 - h) // 2)):
+            at = 512 - x - w if top < 100 else x; q = a[..., 3] > 0; t.a[top:top + h, at:at + w][q, :3] = a[q][:, :3]
+    def tag(s, paper, ink, scale=2, pad=5):
+        m = text_mask(s, scale); a = Tex(m.shape[1] + 2 * pad, 26, paper); a.rect(1, 1, a.w - 2, 1, ink).rect(1, 24, a.w - 2, 1, ink); a.mask(m, pad, 13 - m.shape[0] // 2, ink); [a.rect(x, y, 1, 1, paper, 0) for x in (0, a.w - 1) for y in (0, 25)]; return a
+    def bare(s, ink, scale=3): m = text_mask(s, scale); a = Tex(m.shape[1] + 1, m.shape[0], ink, 0); a.mask(m, 0, 0, ink, 255); a.mask(m, 1, 0, ink, 255); return a
+    def dot(color, draw): a = Tex(28, 28, color, 0); a.circle(14, 14, 13.5, INK, alpha=255).circle(14, 14, 12, color); draw(a); return a
+    def bolt(a): [a.rect(12 - k * .5 + (4 if k < 9 else 9) - 3, 4 + k, 6 if k < 9 else 4, 1, INK) for k in range(20)]; a.rect(9, 12, 10, 2, INK)
+    def cherry(a): a.circle(10, 18, 4.5, "#e0202c").circle(18, 17, 4.5, "#e0202c"); a.line(10, 14, 16, 6, "#1c6a2a", 1); a.line(18, 13, 16, 6, "#1c6a2a", 1)
+    def sad(a): a.rect(9, 9, 3, 4, INK).rect(16, 9, 3, 4, INK); [a.rect(14 + x, 18 + round(x * x * .10), 1, 2, INK) for x in range(-6, 7)]
+    def eight(a): a.circle(14, 14, 7, "#f4f4f0"); a.text("8", 12, 11, INK)
+    t = Tex(512, 192, "#86e018", seed=528).noise(3); [t.rect(0, y, 512, 1, "#5aa40c") for y in (1, 30, 129, 158)]
+    for x, a in ((14, bare("LIME & PUNISHMENT", INK, 2)), (232, dot("#ffe21c", bolt)), (272, tag("NO BRAKES", "#f6f4ec", "#d0202c")), (398, dot("#f4f4f0", cherry)), (436, tag("SKID", INK, "#ffe21c"))): put(t, x, a)
+    out(t, "rim_lime")
+    t = Tex(512, 192, "#1484ff", seed=529).noise(3); [t.rect(0, y, 512, 1, "#0a58c0") for y in (1, 30, 129, 158)]
+    for x, a in ((12, bare("FATAL ERROR", "#f4f8ff", 3)), (222, dot("#ffd21c", sad)), (264, tag("404 RIDER", "#ff5a1c", INK)), (394, dot(INK, eight)), (430, tag("ESC", "#f4f8ff", "#1030a0"))): put(t, x, a)
+    out(t, "rim_blue")
+
+
 # ---------------------------------------------------------------- cranks and chain
+def fine():
+    """Carbon, as a cloth, and titanium by how hot it got: silver at the top of the picture, then straw, plum and blue."""
+    t = Tex(32, 32, "#26272d", seed=534)
+    for y in range(32):
+        for x in range(32): t.a[y, x, :3] = rgb("#3a3c45") if ((x // 4) + (y // 4)) % 4 < 2 else rgb("#202127")
+    for y in range(0, 32, 4): t.rect(0, y, 32, 1, "#17181d", mix=.5)
+    t.noise(4); out(t, "satin_carbon")
+    C = np.array([rgb(c) for c in ("#d8d4c8", "#e0b860", "#c87838", "#a04890", "#5a40c8", "#2878e8", "#58c0e8", "#b8c4cc")]); t = Tex(16, 64, "#ffffff", seed=535)
+    for y in range(64): k = y / 63 * 6.999; i = int(k); t.a[y, :, :3] = C[i] * (1 - k % 1) + C[i + 1] * (k % 1)
+    t.noise(5); out(t, "shine_ti")
+
 def ring(key, color, edge="#202020", size=64, seed=1, draw=None):
     k = size / 64; t = Tex(size, size, color, 0, seed); c = size / 2
     t.circle(c, c, 31 * k, color, alpha=255); t.a[..., :3] += t.r.uniform(-14, 14, (size, size))[..., None]
@@ -219,11 +277,6 @@ def rings():
     out(ring("alloy", "#dfe4ea", draw=holes(5, 17, 7)), "ring_alloy")
     out(ring("alloy_black", "#26282e", "#c8ced6", seed=5, draw=holes(5, 17, 7)), "ring_alloy_black")
     t = ring("disc", "#30343e"); t.circle(32, 32, 20, "#28e0d0", 18, 255); out(t, "ring_disc")
-    def record(t, c, k):
-        for r in np.arange(13, 27, 1.5): t.circle(c, c, r * k, "#33333c", (r - .5) * k)
-        yy, xx = np.mgrid[0:t.h, 0:t.w] + .5 - c; a = np.arctan2(yy, xx); m = (np.abs(np.sin(a - .7)) < .16) & (np.hypot(xx, yy) > 13 * k); t.a[m, :3] += 34          # light on the grooves
-        t.circle(c, c, 11.5 * k, "#f2c81c").circle(c, c, 11.5 * k, "#c02a20", 10.5 * k); t.text("SIDE", c, c - 17, INK, center=True).text("B", c, c + 9, INK, center=True)
-    out(ring("disc_vinyl", "#17171c", "#0c0c10", 128, 7, record), "ring_disc_vinyl")
     def slots(t, c, k):
         for a in np.arange(6) * np.pi / 3:
             for f in np.linspace(0, 1, 40): t.circle(c + np.cos(a + f * .8) * (13 + 12 * f) * k, c + np.sin(a + f * .8) * (13 + 12 * f) * k, 1.3 * k, "#000000", alpha=0)
@@ -234,6 +287,7 @@ def tires():
     """One stretch in six of the way round. The lettering is painted backward: that is how it goes on."""
     t = Tex(16, 8, "#d8d8d8", seed=540).noise(10); out(t, "sidewall")
     t = Tex(128, 9, "#202022", seed=541).noise(4); m = text_mask("SKID ROW"); t.mask(m[:, ::-1], 12, 1, "#f0ece0"); m = text_mask("28C"); t.mask(m[:, ::-1], 92, 1, "#ffc81e"); out(t, "sidewall_letters")
+    t = Tex(128, 9, "#232326", seed=543).noise(3); t.mask(text_mask("SOFT AS SIN")[:, ::-1], 30, 1, "#8a8a94"); out(t, "sidewall_soft")
     t = Tex(128, 32, "#ffffff", seed=542); yy, xx = np.mgrid[0:32, 0:128]; k = xx / 128 + .09 * np.sin(yy / 32 * 2 * np.pi) + .03 * np.sin(yy * .8 + xx * 2 * np.pi * 3 / 128)
     C = np.array([rgb(c) for c in ("#ff3a9a", "#ff9a1c", "#ffe63a", "#38e08c", "#38c8ff", "#9a4cf0")]); t.a[..., :3] = C[(np.floor(k * 12) % 6).astype(int)]; t.noise(8); out(t, "tread_dye")
 
@@ -251,19 +305,22 @@ def icons():
         if lug: [t.rect(*[v - 1 for v in at(*p)], 4, 4, lug) for p in ((-.235, .80), (.345, .82), (-.075, .33))]
         out(t, "icon_" + key)
     S, H, B, A, F = (-.235, .80), (.36, .80), (-.075, .31), (-.485, .34), (.505, .34); plain = [(B, H), (S, H), (S, B), (S, A), (B, A), (H, F)]
-    for key, main, accent in (("beater", "#6f8f86", "#8a4520"), ("beater_primer", "#8c9094", "#8a3a2c"), ("keirin", "#b3202c", "#f0e6cc"), ("keirin_photo", "#eceae4", "#5a5a64"), ("lopro", "#3c404c", "#28e0d0")): bike(key, plain, main, accent)
+    for key, main, accent in (("beater", "#6f8f86", "#8a4520"), ("beater_primer", "#8c9094", "#8a3a2c"), ("keirin_dusk", "#c86a38", "#942c30"), ("lopro", "#3c404c", "#28e0d0")): bike(key, plain, main, accent)
     bike("keirin_lugs", plain, "#1c4fa0", "#1c4fa0", "#e8eef4"); bike("beater_mixte", [(B, H), ((.35, .82), A), (S, B), (S, A), (B, A), (H, F)], "#8fc8ae", "#f4ecd4")
     bike("beater_klunk", [((-.18, .62), (.38, .72)), (B, (.2, .5)), ((.2, .5), H), (S, (.05, .86)), ((.05, .86), H), (S, B), ((-.18, .62), A), (B, A), (H, F)], "#c22a20", "#f2e6c8")
-    bike("keirin_bend", [(B, H), (S, H), (B, (-.07, .55)), ((-.07, .55), S), (S, A), (B, A), (H, F)], "#7a28c0", "#18b8b0")
-    slab = [(B, H), ((-.03, .33), (.34, .72)), (S, H), (S, B), ((-.16, .58), A), (B, A), (H, F)]; bike("lopro_wind", slab, "#4a4c56", "#ff6a14"); bike("lopro_lime", slab, "#f6f8f4", "#7fd01c")
+    bike("keirin_bend", [(B, H), (S, H), (B, (-.07, .55)), ((-.07, .55), S), (S, A), (B, A), (H, F)], "#7a28c0", "#18b8b0"); bike("keirin_bend_black", [(B, H), (S, H), (B, (-.07, .55)), ((-.07, .55), S), (S, A), (B, A), (H, F)], "#5a5a68", "#8a8a98")
+    slab = [(B, H), ((-.03, .33), (.34, .72)), (S, H), ((S[0], S[1] - .02), (H[0], H[1] - .02)), (B, (-.12, .55)), ((-.12, .55), (-.19, .74)), (S, A), ((-.20, .74), (-.44, .34)), (B, A), ((-.08, .27), A), (H, F), ((.33, .72), (.45, .34))]; bike("lopro_wind", slab, "#4a4c56", "#ff6a14"); bike("lopro_lime", slab, "#f6f8f4", "#7fd01c")
     bike("lopro_fudge", [(B, H), (S, H), (S, B), ((-.16, .62), A), (B, A), (H, F)], "#2484a4", "#ffc0a8"); bike("lopro_fudge_viz", [(B, H), (S, H), (S, B), ((-.16, .62), A), (B, A), (H, F)], "#dcf400", "#6a6a74")
     curved = [(B, (.10, .42)), ((.10, .42), H), ((-.03, .33), (.30, .72)), (S, H), (S, B), ((-.16, .54), A), (B, A), (H, F)]; bike("lopro_gas", curved, "#7a50d8", "#58e0c0"); bike("lopro_gas_pearl", curved, "#f4f0fa", "#f0b8dc")
-    bike("keirin_speckle", plain, "#f4efe4", "#ff3a7a", "#18b8b0"); bike("keirin_curl", plain[:3] + [(S, (-.27, .62)), ((-.27, .62), (-.38, .52)), ((-.38, .52), A), (B, A), (H, F)], "#1c6a48", "#f0e4c4", "#d8b050"); bike("beater_milk", plain + [((-.68, .74), (-.42, .74)), ((-.68, .80), (-.42, .80)), ((-.68, .86), (-.42, .86))], "#d87a1c", "#f0dcb0")
+    bike("keirin_speckle", plain, "#f4efe4", "#ff3a7a", "#18b8b0"); bike("keirin_curl", plain[:3] + [(S, (-.27, .62)), ((-.27, .62), (-.38, .52)), ((-.38, .52), A), (B, A), (H, F)], "#1c6a48", "#f0e4c4", "#d8b050"); bike("keirin_curl_perm", plain[:3] + [(S, (-.27, .62)), ((-.27, .62), (-.38, .52)), ((-.38, .52), A), (B, A), (H, F)], "#c05a74", "#f4e6d8", "#e8eef4"); bike("beater_milk", plain + [((-.68, .74), (-.42, .74)), ((-.68, .80), (-.42, .80)), ((-.68, .86), (-.42, .86))], "#d87a1c", "#f0dcb0")
     bike("lopro_mono", [(B, H), ((-.05, .36), H), (S, (-.06, .5)), (B, (-.06, .5)), (B, A), (H, F)], "#f2f2f0", "#ff2f7a")
-    for key, c in (("alloy_spider", "#8a2ce0"), ("alloy_gold", "#f0b830")):      # every other crank shows the picture of its ring
+    for key, c in (("alloy_spider", "#8a2ce0"), ("alloy_gold", "#f0b830"), ("alloy_blue", "#2c68f8"), ("alloy_red", "#e82430"), ("alloy_green", "#18b044")):      # every other crank shows the picture of its ring
         t = Tex(64, 64, "#ffffff", 0); t.circle(32, 32, 31, c, 21, 255); [t.line(32, 32, 32 + np.cos(a) * 26, 32 + np.sin(a) * 26, "#dfe4ea", 4, 255) for a in np.arange(5) * 2 * np.pi / 5 - np.pi / 2]; out(t, "ring_" + key)
+    t = Tex(64, 64, "#ffffff", 0); t.circle(32, 32, 31, "#2a2c34", alpha=255).circle(32, 32, 26, "#f0b830", 23.5).circle(32, 32, 23.5, "#3a3d48").circle(32, 32, 5, "#f0b830"); [t.line(32 + d, 10, 32 + d - 14, 54, "#4c505e", 1) for d in range(-8, 24, 5)]; out(t, "ring_disc_carbon")
+    t = Tex(64, 64, "#ffffff", 0); t.circle(32, 32, 31, "#3a3d48", 26, 255).circle(32, 32, 27, "#e4eaf2", 21, 255).circle(32, 32, 7, "#e4eaf2", alpha=255); [t.line(32, 32, 32 + np.cos(a + w) * 24, 32 + np.sin(a + w) * 24, "#e4eaf2", 3, 255) for a in np.arange(4) * np.pi / 2 + np.pi / 4 for w in (-.28, .28)]; out(t, "ring_disc_mill")
+    t = Tex(64, 64, "#ffffff", 0); [t.circle(32, 32, r1, c, r0, 255) for r1, r0, c in ((31, 27, "#58c0e8"), (27, 23, "#2878e8"), (23, 20, "#5a40c8"), (12, 7, "#c87838"), (7, 0, "#e0b860"))]; [t.line(32 + np.cos(a) * 11, 32 + np.sin(a) * 11, 32 + np.cos(a + .5) * 21, 32 + np.sin(a + .5) * 21, "#a04890", 3, 255) for a in np.arange(7) * 2 * np.pi / 7]; out(t, "ring_disc_ti")
     M, D = "#9aa2aa", "#4a4e58"
-    for key, a, b, wide, spoke in (("box", M, M, 1.6, M), ("box_polish", "#eef2f6", "#eef2f6", 1.6, D), ("box_snow", "#f0f0ee", "#f0f0ee", 1.6, "#d8283c"), ("box_polo", M, M, 1.6, M), ("deep", "#c43a8a", "#c43a8a", 4, D), ("deep_gold", "#f0b830", "#f0b830", 4, M), ("deep_odd", "#b0122e", "#e0a010", 4, M), ("deep_pair", "#3a3c46", "#3a3c46", 5, M),
+    for key, a, b, wide, spoke in (("box", M, M, 1.6, M), ("box_polish", "#eef2f6", "#eef2f6", 1.6, D), ("box_snow", "#f0f0ee", "#f0f0ee", 1.6, "#d8283c"), ("box_polo", M, M, 1.6, M), ("deep", "#c43a8a", "#c43a8a", 4, D), ("deep_gold", "#f0b830", "#f0b830", 4, M), ("deep_odd", "#b0122e", "#e0a010", 4, M), ("deep_pair", "#3a3c46", "#3a3c46", 5, M), ("deep_white", "#f4f3ee", "#f4f3ee", 4, D), ("deep_lime", "#86e018", "#86e018", 4, D), ("deep_blue", "#1484ff", "#1484ff", 4, M),
                                    ("tri", "#d8dce2", "#d8dce2", 2.5, ""), ("tri_night", "#3a3e4c", "#3a3e4c", 2.5, ""), ("tri_five", "#f0b41c", "#f0b41c", 2.5, ""), ("tri_disc", "#d8dce2", "#d8dce2", 2.5, "")):
         t = Tex(48, 32, "#0d0518")
         for cx, c in ((12, a), (36, b)):                                         # the back one, the front one
@@ -271,24 +328,28 @@ def icons():
             for w in np.arange(5 if key == "tri_five" else 3 if spoke == "" else 8) * 2 * np.pi / (5 if key == "tri_five" else 3 if spoke == "" else 8): t.line(cx - 1, 15, cx - 1 + np.cos(w) * 9, 15 + np.sin(w) * 9, spoke or c, 1 if spoke else 3)
             t.circle(cx, 16, 10, c, 10 - wide)
         if key == "box_polo": t.circle(36, 16, 9, "#f2d41c").rect(30, 14, 12, 3, "#c41c1c")
+        if key in ("deep_lime", "deep_blue"): [t.rect(cx + np.cos(w) * 8 - 1, 16 + np.sin(w) * 8 - 1, 3, 3, c) for cx in (12, 36) for w, c in ((.6, INK), (2.2, "#f4f4f0"), (3.9, "#ff5a1c" if key == "deep_blue" else "#d0202c"), (5.3, "#ffe21c"))]
         if key == "deep_pair": [t.circle(cx, 16, 10, "#e8ecf0", 9) for cx in (12, 36)]
         if key == "tri_disc": [t.circle(12, 16, r, c) for r, c in ((10, INK), (8, "#f4f2ee"), (6, INK), (4, "#f4f2ee"), (2, "#ff2f8a"))]
         out(t, "icon_" + key)
 
 
-    for key, pts in (("chop", [(9, 15), (24, 18), (39, 15)]), ("bull", [(8, 8), (12, 17), (24, 19), (36, 17), (40, 8)]), ("drop", [(16, 27), (9, 25), (9, 14), (24, 11), (39, 14), (39, 25), (32, 27)])):      # seen from the front
-        t = Tex(48, 32, "#0d0518"); [t.line(*a, *b, "#c4ccd8", 3) for a, b in zip(pts, pts[1:])]; [t.line(*a, *b, "#e0402c", 4) for a, b in (pts[:2], pts[-2:])] if key != "chop" else [t.line(x, 15, x + 7, 16 if x < 20 else 15, "#e0402c", 4) for x in (8, 33)]
-        t.rect(22, pts[len(pts) // 2][1] - 2, 5, 8, "#8a929a"); out(t, "icon_" + key)
+    C, R, K2, G2, S2 = [(9, 15), (24, 18), (39, 15)], "#e0402c", "#5c5c6a", "#f0b830", "#3a3a44"
+    horn, hook = [(8, 8), (12, 17), (24, 19), (36, 17), (40, 8)], [(16, 27), (9, 25), (9, 14), (24, 11), (39, 14), (39, 25), (32, 27)]
+    for key, pts, tube, grip in (("chop", C, "#c4ccd8", R), ("chop_rise", [(7, 11), (15, 12), (19, 18), (29, 18), (33, 12), (41, 11)], "#dce4ee", "#c88848"), ("chop_black", C, K2, S2), ("chop_gold", C, G2, S2), ("bull", horn, "#c4ccd8", R), ("bull_black", horn, K2, S2), ("bull_gold", horn, G2, S2),
+                                 ("drop", hook, "#c4ccd8", R), ("drop_black", hook, K2, S2), ("drop_gold", hook, G2, S2), ("drop_aero", hook, "#70748a", S2)):      # seen from the front
+        t = Tex(48, 32, "#0d0518"); [t.line(*a, *b, tube, 5 if key == "drop_aero" and a[1] < 15 and b[1] < 15 else 3) for a, b in zip(pts, pts[1:])]; [t.line(*a, *b, grip, 4) for a, b in (pts[:2], pts[-2:])] if len(pts) != 3 else [t.line(x, 15, x + 7, 16 if x < 20 else 15, grip, 4) for x in (8, 33)]
+        t.rect(22, pts[len(pts) // 2][1] - 2, 5, 8, "#8a929a" if tube == "#c4ccd8" else tube); out(t, "icon_" + key)
     Bk, T = "#3a3a42", "#c89858"
     for key, back, front in (("slick", (Bk, Bk), 0), ("slick_white", (Bk, "#e8e4d8"), 0), ("slick_letters", (Bk, "#a8a49c"), 0), ("gum", ("#a87840", "#a87840"), 0), ("gum_skin", (Bk, T), 0), ("gum_red", ("#b8282c", T), 0), ("gum_blue", ("#2c5cc0", T), 0),
-                             ("pink", ("#e83aa8", "#e83aa8"), 0), ("pink_logo", ("#38e8ff", "#38e8ff"), ("#ff3a9a", "#ff3a9a")), ("pink_lime", ("#c8f020", "#c8f020"), 0), ("pink_dye", ("#ff9a1c", "#38c8ff"), ("#ff3a9a", "#ffe63a"))):
+                             ("pink", ("#e83aa8", "#e83aa8"), 0), ("pink_logo", ("#38e8ff", "#38e8ff"), ("#ff3a9a", "#ff3a9a")), ("pink_lime", ("#c8f020", "#c8f020"), 0), ("pink_black", (Bk, "#5a5a66"), 0), ("pink_white", ("#e8e6de", "#e8e6de"), 0), ("pink_dye", ("#ff9a1c", "#38c8ff"), ("#ff3a9a", "#ffe63a"))):
         t = Tex(48, 32, "#0d0518")
         for cx, (tread, wall) in ((12, back), (36, front or back)): t.circle(cx, 16, 12, tread, 9.5).circle(cx, 16, 9.5, wall, 7).circle(cx, 16, 7, "#7a828a", 6)
         out(t, "icon_" + key)
 
 
 def build():
-    for fn in (small, mixte, klunk, lugs, bend, wind, lime, fudge, gas, speckle, curl, milk, mono, cards, covers, rings, tires, icons): fn()
+    for fn in (small, mixte, klunk, lugs, dusk, bend, sulk, wind, lime, fudge, gas, speckle, curl, perm, milk, mono, cards, covers, stickers, fine, rings, tires, icons): fn()
     spokes("spokes", [(16, "#d4dae0", 0)], 128, width=2); spokes("spokes_dark", [(10, "#4a4e58", 0)], 128, width=2)
     spokes("spokes_snow", [(9, "#d8283c", 0)], 128, "#d8283c", .30, .45); spokes("spokes_pair", [(8, "#d4dae0", 0), (8, "#d4dae0", .17)], 128, twist=.0)
     links("chain", 8, "#b0b0b0", "#606060"); links("shine_chain", 3, "#e0e0e0", "#909090"); [out(Tex(16, 16, "#ffffff", seed=531).noise(5), name) for name in ("shine", "satin")]

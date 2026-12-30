@@ -8,15 +8,17 @@ const STEER := Vector3(0, 0.78, -0.36)
 const STEER_AXIS := Vector3(0, 0.970, 0.243)
 const CRANK := 0.165
 const GEAR := 2.8
-const GRIPS := {"chop": Vector3(0.155, 0.925, -0.405), "bull": Vector3(0.20, 0.945, -0.53), "drop": Vector3(0.20, 0.80, -0.55)}
+const GRIPS := {"chop": Vector3(0.155, 0.925, -0.405), "chop_rise": Vector3(0.155, 0.960, -0.405), "bull": Vector3(0.20, 0.945, -0.53), "drop": Vector3(0.20, 0.80, -0.55)}
 const LEAN := {"chop": 0.70, "bull": 0.84, "drop": 1.0}
 
 ## Tread and sidewall of each of the TIRES; four of them where the back one is another.
 const TIRES := {"slick": ["tread#202022", "sidewall#202022"], "slick_white": ["tread#202022", "sidewall#f0ece0"], "slick_letters": ["tread#202022", "sidewall_letters"],
 	"gum": ["tread#a87840", "sidewall#a87840"], "gum_skin": ["tread#202022", "sidewall#d8a058"], "gum_red": ["tread#b02a2c", "sidewall#d8a058"], "gum_blue": ["tread#2c5cc0", "sidewall#d8a058"],
-	"pink": ["tread#e83aa8", "sidewall#e83aa8"], "pink_logo": ["tread#ff3a9a", "sidewall#ff3a9a", "tread#38e8ff", "sidewall#38e8ff"], "pink_lime": ["tread#c8f020", "sidewall#c8f020"], "pink_dye": ["tread_dye", "tread_dye"]}
+	"pink": ["tread#e83aa8", "sidewall#e83aa8"], "pink_logo": ["tread#ff3a9a", "sidewall#ff3a9a", "tread#38e8ff", "sidewall#38e8ff"], "pink_lime": ["tread#c8f020", "sidewall#c8f020"], "pink_dye": ["tread_dye", "tread_dye"],
+	"pink_black": ["tread#202022", "sidewall_soft"], "pink_white": ["tread#e6e4dc", "sidewall#e6e4dc"]}
 
-var bars := "chop"
+var bars := "chop"              # which type
+var hold: Vector3 = GRIPS.chop  # where the right hand goes
 var frame: Node3D
 var fork: Node3D
 var steer_node: Node3D
@@ -36,14 +38,16 @@ func setup(build: Dictionary) -> void:
 	pedals.clear()
 	steer_node = Node3D.new()
 	var key: String = Game.option("FRAME", build)[1]
-	bars = Game.option("BARS", build)[1]
+	var bar: String = Game.option("BARS", build)[1]
+	bars = Game.kind("BARS", build.get("BARS", 0))
+	hold = GRIPS.get(bar, GRIPS[bars])
 	frame = Psx.part("bike", "Frame_" + key)
 	add_child(frame)
 	steer_node.position = STEER
 	add_child(steer_node)
 	fork = Psx.part("bike", "Fork_" + key)
 	steer_node.add_child(fork)
-	handlebar = Psx.part("bike", "Bars_" + bars)
+	handlebar = Psx.part("bike", "Bars_" + bar)
 	steer_node.add_child(handlebar)
 	var rims: String = "Wheel_" + Game.option("RIMS", build)[1]
 	var tire: Array = TIRES[Game.option("TIRES", build)[1]]
@@ -92,5 +96,4 @@ func pedal(i: int) -> Vector3:
 
 
 func grip(i: int) -> Vector3:
-	var g: Vector3 = GRIPS[bars]
-	return steer_node.transform * (Vector3(g.x * (1 if i else -1), g.y, g.z) - STEER)
+	return steer_node.transform * (Vector3(hold.x * (1 if i else -1), hold.y, hold.z) - STEER)

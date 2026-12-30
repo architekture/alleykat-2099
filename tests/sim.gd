@@ -501,7 +501,7 @@ func garage() -> void:
 		m._swap(1)
 		m._wear("TOP", Game.variants("TOP", Game.kind("TOP", Game.loadout.TOP))[-1])      # any variant goes by the name of its type
 		names.append(Game.on_row("TOP"))
-	for cat in Menu.CATS[Menu.FITS] + ["FRAME", "RIMS", "CRANKS", "TIRES"]: check(Game.kinds(cat).all(func(k: String) -> bool: return Game.ON_ROW.has(k) and Game.KINDS.has(k)), cat + " goes by the name of its type")
+	for cat in Menu.CATS[Menu.FITS] + ["FRAME", "BARS", "RIMS", "CRANKS", "TIRES"]: check(Game.kinds(cat).all(func(k: String) -> bool: return Game.ON_ROW.has(k) and Game.KINDS.has(k)), cat + " goes by the name of its type")
 	check(Game.kinds("BOTTOM") == ["cutoffs", "cargo", "work", "runner", "lycra"], "bottoms come round in order")
 	check(names == ["JUST A TEE", "GRAPHIC TEE", "LITTLE LEAGUE TEE", "TANK TOP", "ZIP-UP HOODIE", "SURPLUS JACKET", "CYCLING JERSEY", "CYCLING WINDBREAKER"], "tops come round by type: " + ", ".join(names))
 	m.row = Menu.CATS[Menu.FITS].find("BAG")
@@ -901,7 +901,7 @@ func mouse() -> void:
 	await click(tab(Menu.BIKE))
 	await click(Vector2(60, 37 + 14))
 	await click(Vector2(60, 37 + 14))
-	check(m.row == 1 and m.pick == 0 and m.rack.size() == 3 and Game.loadout.BARS == 0, "BIKE: a click picks BARS, another opens the rack of them")
+	check(m.row == 1 and m.pick == 0 and m.rack.size() == 4 and Game.loadout.BARS == 0, "BIKE: a click picks BARS, another opens the rack of them")
 	await key("back")
 	await click(tab(Menu.WHO))
 	await click(Vector2(60, 37 + 14 * 2))
@@ -1203,7 +1203,7 @@ func shop() -> void:
 	check([Shop.cash(5), Shop.cash(1240), Shop.cash(28445), Shop.cash(1000000)] == ["$5", "$1,240", "$28,445", "$1,000,000"], "money is written with commas")
 	check(range(11).map(Shop.purse) == [0, 100, 50, 25, 0, 0, 0, 0, 0, 0, 0], "$100, $50, $25, and nothing for the rest or a totaled bike")
 	Save.open(1)
-	Save.mine.money = 29770
+	Save.mine.money = 33235
 	var bought := 0
 	for cat in Game.PARTS:
 		for i in Game.PARTS[cat].size():
@@ -1212,7 +1212,7 @@ func shop() -> void:
 			var money: int = Save.mine.money
 			check(cost > 0 and Save.buy(cat, i) and Save.mine.money == money - cost and not Save.buy(cat, i), "%s %s: $%d, once" % [cat, Game.PARTS[cat][i][0], cost])
 			bought += 1
-	check(bought == 251 and Save.mine.money == 0 and Save.count(Save.read(1)) == Save.total(), "all %d of them come to $29,770 (%d left)" % [bought, Save.mine.money])
+	check(bought == 270 and Save.mine.money == 0 and Save.count(Save.read(1)) == Save.total(), "all %d of them come to $33,235 (%d left)" % [bought, Save.mine.money])
 	Save.erase(1)
 	Save.open(1)
 	var cranks := Shop.price("CRANKS", Game.variants("CRANKS", "alloy")[0])
@@ -1242,7 +1242,7 @@ func shop() -> void:
 	await key("opt_next")
 	await key("accept")
 	await ticks(30)
-	check(m.pick == 0 and m.rack.size() == 6 and m.trial.size() == 1, "Enter opens the keirin rack on it")
+	check(m.pick == 0 and m.rack.size() == 7 and m.trial.size() == 1, "Enter opens the keirin rack on it")
 	await key("accept")
 	check(m.buying < 0 and m.short > 0.0 and Save.mine.money == Save.CASH and m.pick == 0, "$500 with $45 in your pocket: no")
 	await key("spin")
@@ -1266,7 +1266,7 @@ func shop() -> void:
 	_silence()
 	await key("accept")
 	var frame: int = Game.loadout.FRAME
-	check(Save.mine.money == 400 and Game.PARTS.FRAME[frame][0] == "PHOTO FINISH" and m.pick < 0 and m.trial.is_empty() and Save.read(1).money == 400, "BUY IT: $500 gone, on the bike, on file")
+	check(Save.mine.money == 400 and Game.PARTS.FRAME[frame][0] == "SILENT TREATMENT" and m.pick < 0 and m.trial.is_empty() and Save.read(1).money == 400, "BUY IT: $500 gone, on the bike, on file")
 	check(m.spent[0] == 500 and _playing("spend") and m.wallet > 400.0, "  you hear it, and the money box runs down to it")
 	await ticks(120)
 	check(m.wallet == 400.0, "  all the way")
@@ -1279,7 +1279,7 @@ func shop() -> void:
 		m._move(Menu.CATS[Menu.BIKE].find(cat) - m.row)
 		await key("accept")
 		await ticks(10)
-		check(m.rack.size() == Game.PARTS[cat].size(), "%s have a rack of their own" % cat)
+		check(m.rack == Game.rack(cat, Game.loadout[cat]) and m.rack.size() == {"BARS": 4, "CHAIN": 8}[cat], "%s have a rack of their own" % cat)
 		await key("back")
 	await key("opt_next")
 	m._race()
@@ -1297,7 +1297,7 @@ func saves() -> void:
 	old.save(Game.save_path)
 	Game.load_settings()
 	check(Game.PARTS.TOP[Game.loadout.TOP][0] == "JUST A SHIRT" and Save.starters().values().count(0) == 12, "everybody starts from nothing, in a white shirt")
-	check(Save.total() == 264 and Save.count(Save.fresh()) == 13, "264 things to own, 13 of them free")
+	check(Save.total() == 283 and Save.count(Save.fresh()) == 13, "283 things to own, 13 of them free")
 	for cat in Game.PARTS:
 		var keys: Array = Game.PARTS[cat].map(func(o: Array) -> String: return o[1])
 		check(keys.all(func(k: String) -> bool: return keys.count(k) == 1), "%s: every item is saved under a name of its own" % cat)
@@ -1413,12 +1413,16 @@ func saves() -> void:
 		worn.loadout.erase(cat)
 	worn.owned.TOP += ["league/shirt_lug", "wind/wind_zebra"]
 	worn.loadout.TOP = "wind/wind_zebra"
+	worn.owned.FRAME += ["keirin", "keirin_photo"]
+	worn.owned.CRANKS.append("disc_vinyl")
+	worn.loadout.merge({"FRAME": "keirin_photo", "CRANKS": "disc_vinyl"}, true)
 	var attic := FileAccess.open(Save.path(2), FileAccess.WRITE)
 	attic.store_string(JSON.stringify(worn))
 	attic.close()
 	var now := Save.read(2)
-	check(now.owned.SOCKS == ["crew/sock_gym"] and now.owned.GLOVES == ["mitt_band/glove"] and Save.count(now) == 15, "an old save gets the first socks and gloves, and keeps everything it paid for")
+	check(now.owned.SOCKS == ["crew/sock_gym"] and now.owned.GLOVES == ["mitt_band/glove"] and Save.count(now) == 18, "an old save gets the first socks and gloves, and keeps everything it paid for")
 	check(Game.PARTS.TOP[Save.outfit(now).TOP][0] == "STATION FLOOR" and "league/shirt_bees" in now.owned.TOP, "  what is gone became what took its place, and is still on")
+	check(Game.PARTS.FRAME[Save.outfit(now).FRAME][0] == "SILENT TREATMENT" and Game.PARTS.CRANKS[Save.outfit(now).CRANKS][0] == "CARBON DATING" and "keirin_dusk" in now.owned.FRAME, "  the bike too")
 	DirAccess.remove_absolute(Save.path(2))
 	# files that got hurt
 	Save.mine.money = 777

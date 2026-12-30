@@ -1870,7 +1870,7 @@ func wardrobe() -> void:                                    # or `wardrobe bag` 
 	var wanted: String = "" if Game.args.size() < 3 or Game.args[2].begins_with("--") else Game.args[2]
 	var only: String = "" if Game.args.size() < 4 or Game.args[3].begins_with("--") else Game.args[3]
 	const VIEWS := {"HEADWEAR": [1.73, 0.92, 0.5], "TOP": [1.20, 1.15, 0.0], "BOTTOM": [0.62, 1.45, 0.4], "SHOES": [0.10, 0.62, 0.9], "BAG": [1.22, 1.15, 0.0], "GLOVES": [0.86, 0.95, 0.35], "SOCKS": [0.22, 0.72, 0.6],
-		"FRAME": [0.47, 1.30, 1.5 * PI + 0.12], "RIMS": [0.47, 1.30, 1.5 * PI + 0.12], "CRANKS": [0.30, 0.50, 1.5 * PI + 0.25], "TIRES": [0.47, 1.30, 1.5 * PI + 0.12], "CHAIN": [0.42, 0.80, 1.5 * PI + 0.12]}      # height, how much fits in, turn
+		"FRAME": [0.47, 1.30, 1.5 * PI + 0.12], "RIMS": [0.47, 1.30, 1.5 * PI + 0.12], "CRANKS": [0.30, 0.50, 1.5 * PI + 0.25], "TIRES": [0.47, 1.30, 1.5 * PI + 0.12], "CHAIN": [0.42, 0.80, 1.5 * PI + 0.12], "BARS": [0.86, 0.66, 0.6]}      # height, how much fits in, turn
 	get_viewport().scaling_3d_scale = 1.0
 	var root := Node3D.new()
 	add_child(root)
@@ -1920,7 +1920,7 @@ func wardrobe() -> void:                                    # or `wardrobe bag` 
 				r.lock_bag.visible = false
 			for back in 2:
 				var a: float = VIEWS[cat][2] + PI * back
-				var at := Vector3(0, VIEWS[cat][0], 0)
+				var at := Vector3(0, VIEWS[cat][0], -0.45 if cat == "BARS" else 0.0)
 				cam.position = at + Vector3(sin(a), 0.12, -cos(a)) * VIEWS[cat][1] / 2.0 / tan(deg_to_rad(10.0))
 				cam.look_at(at)
 				sun.rotation = cam.rotation + Vector3(-0.5, 0.5, 0)
@@ -2125,7 +2125,7 @@ func parts() -> void:
 	var m := _menu(Menu.BIKE)
 	await frames(60)
 	await snap("parts-menu")
-	for cat in ["FRAME", "RIMS", "CRANKS", "TIRES"]:
+	for cat in ["FRAME", "BARS", "RIMS", "CRANKS", "TIRES"]:
 		m.row = Menu.CATS[Menu.BIKE].find(cat)
 		for k in Game.kinds(cat):
 			var some := Game.variants(cat, k)
@@ -2612,17 +2612,24 @@ func pup() -> void:
 		get_tree().paused = false
 
 
-## One rack, open: `rack gloves 1` is the second type of gloves, with the third of them picked.
+## One rack, open: `rack gloves 1` is the second type of gloves, with the third of them picked. By name it is that very thing, as many as you like: `rack bars drop_aero chop_rise`.
 func rack() -> void:
 	var cat: String = Game.args[2].to_upper()
-	var m := _menu(Menu.FITS)
-	m.row = Menu.CATS[Menu.FITS].find(cat)
-	m._wear(cat, Game.variants(cat, Game.kinds(cat)[int(Game.args[3])])[0])
-	await frames(30)
-	m._open_rack()
-	for i in 2: m._browse(1)
-	await frames(150)
-	await snap("rack_%s_%s" % [Game.args[2], Game.args[3]])
+	var tab := Menu.BIKE if cat in Menu.CATS[Menu.BIKE] else Menu.FITS
+	var m := _menu(tab)
+	m.row = Menu.CATS[tab].find(cat)
+	for what in Game.args.slice(3):
+		if what.begins_with("--"): continue
+		var one := Save.place(cat, what)
+		m._wear(cat, one if one >= 0 else Game.variants(cat, Game.kinds(cat)[int(what)])[0])
+		await frames(30)
+		m._open_rack()
+		if one < 0:
+			for i in 2: m._browse(1)
+		await frames(90)
+		await snap("rack_%s_%s" % [Game.args[2], what.get_file()])
+		m.pick = -1
+		await frames(20)
 
 
 ## Every dog and its bag from close up, all round: `dogs`. Where the fur meets the bag is what to look at.

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://jlnvwhhwbkem"
-path="res://.godot/imported/frame_keirin.png-ce0ff98acd632588ae98915fb94e34e8.ctex"
+uid="uid://cyfaryp82pfbp"
+path="res://.godot/imported/sidewall_soft.png-6cea26a3eb8bc2a25f455ddae02cb36f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/frame_keirin.png"
-dest_files=["res://.godot/imported/frame_keirin.png-ce0ff98acd632588ae98915fb94e34e8.ctex"]
+source_file="res://assets/textures/sidewall_soft.png"
+dest_files=["res://.godot/imported/sidewall_soft.png-6cea26a3eb8bc2a25f455ddae02cb36f.ctex"]
 
 [params]
 

@@ -51,7 +51,8 @@ static func read(n: int) -> Dictionary:
 
 
 ## What used to be something else: whoever had the one has the other.
-const SWAPPED := {"league/shirt_lug": "league/shirt_bees", "league/shirt_sal": "league/shirt_guppies", "wind/wind_zebra": "wind/wind_floor"}
+const SWAPPED := {"league/shirt_lug": "league/shirt_bees", "league/shirt_sal": "league/shirt_guppies", "wind/wind_zebra": "wind/wind_floor",
+	"keirin": "keirin_dusk", "keirin_photo": "keirin_bend_black", "disc_vinyl": "disc_carbon"}
 
 static func _parse(file: String) -> Dictionary:
 	var json := JSON.new()

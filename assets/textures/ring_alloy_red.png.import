@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://3jx5p8x8u6s1"
-path="res://.godot/imported/icon_keirin.png-9edd770329de9f25e8f0101dc133f652.ctex"
+uid="uid://cvolp41fs5wa4"
+path="res://.godot/imported/ring_alloy_red.png-5090196bd01a472ff8c4fe1bb411b651.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/icon_keirin.png"
-dest_files=["res://.godot/imported/icon_keirin.png-9edd770329de9f25e8f0101dc133f652.ctex"]
+source_file="res://assets/textures/ring_alloy_red.png"
+dest_files=["res://.godot/imported/ring_alloy_red.png-5090196bd01a472ff8c4fe1bb411b651.ctex"]
 
 [params]
 

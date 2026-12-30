@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dabtsyvcx1t2x"
-path="res://.godot/imported/ring_disc_vinyl.png-5ff2c4896284cd0d6483ae7508fc674e.ctex"
+uid="uid://cmp63a3kprk3y"
+path="res://.godot/imported/icon_chop_rise.png-516dc1596a19cf4592e4b7916287ce0a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/ring_disc_vinyl.png"
-dest_files=["res://.godot/imported/ring_disc_vinyl.png-5ff2c4896284cd0d6483ae7508fc674e.ctex"]
+source_file="res://assets/textures/icon_chop_rise.png"
+dest_files=["res://.godot/imported/icon_chop_rise.png-516dc1596a19cf4592e4b7916287ce0a.ctex"]
 
 [params]
 

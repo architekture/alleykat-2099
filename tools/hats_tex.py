@@ -67,9 +67,9 @@ def caps():
     N, W, R = "#1e2238", "#f4ecd8", "#c4662c"
     def molto(t): ribbon(t, N, 14, "#e8dcc4"); sides(t, lambda x: say(t, "MOLTO", x, 39, W, 1, 2))
     cap("molto", R, 701, molto, N, N, word("MOLTO", W))
-    def champ(t): [t.rect(0, 26 + k * 5, 128, 5, c) for k, c in enumerate(UCI)]
+    def champ(t): [t.rect(x + s * (k * 5 - 12) - (2 if s > 0 else 3), 0, 5, 56, c) for x, s in ((64, 1), (0, -1), (128, -1)) for k, c in enumerate(UCI)]      # over the top, from the forehead to the neck
     def worn(t): dirt(t, t.w // 3, 5); smear(t, [(t.w * .3, t.h * .8, 14, 7), (t.w * .9, t.h * .5, 9, 9)], "#8a7650", .2)
-    cap("rainbow", "#eceae4", 702, champ, "#eceae4", "#eceae4", lambda u: [u.rect(0, 8 + k * 3, 64, 3, c) for k, c in enumerate(UCI)], after=worn)
+    cap("rainbow", "#eceae4", 702, champ, "#eceae4", "#eceae4", after=worn)
     B, E, S = "#22356e", "#cc2c38", "#eef0f4"
     def post(t):
         t.rect(44, 0, 40, 56, S)
