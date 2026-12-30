@@ -463,9 +463,9 @@ func can_continue() -> bool:
 	return cup != "" and over and player.place != 1 and Cup.continues(cup) > 0
 
 
-## Would leaving now cost you something?
+## Would leaving now cost you something? From the grid on, countdown included: the cranks you brought are the cranks you ride.
 func at_stake() -> bool:
-	return cup != "" and age > 0.0 and not over
+	return cup != "" and fly == null and not over
 
 
 ## Before the end. In a cup that has its price.

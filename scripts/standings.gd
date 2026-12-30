@@ -43,8 +43,9 @@ class Board extends PixelUI:
 		var n := on.done
 		big(Cup.ALL[on.cup].NAME, Vector2(LEFT + 4, 21), minf(3.4, 3.4 * 300.0 / big_width(Cup.ALL[on.cup].NAME, 3.4, "loud")), Color(c[0]), 0, "loud")
 		txt("FINAL STANDINGS" if n == Cup.RACES else "AFTER RACE %d OF %d" % [n, Cup.RACES], LEFT + 4, 38, PixelUI.INK)
+		txt("%d, %d AND %d FOR THE PODIUM. WINS BREAK A TIE." % Cup.POINTS, LEFT + 324, 38, PixelUI.DIM, 1, 2)
 		for k in Cup.RACES: txt(CODES[Cup.ALL[on.cup].CITIES[k]], _col(k), 50, PixelUI.YEL if k == n - 1 else PixelUI.DIM, 1, 1)
-		txt("WINS", LEFT + 306, 50, PixelUI.CYAN, 1, 1)
+		txt("POINTS", LEFT + 306, 50, PixelUI.CYAN, 1, 1)
 		var moved := smoothstep(0.0, 0.45, on.t - Standings.SHUFFLE)
 		for i in on.rows.size():
 			var row: Array = on.rows[i]
@@ -57,8 +58,8 @@ class Board extends PixelUI:
 			for k in n:
 				var at: int = row[2][k]
 				if at in [1, 2, 3]: draw_circle(Vector2(_col(k), y + 7.5), 6.2, Trophy.METAL[at])
-				txt(str(at), _col(k), y + 4, Color("1c1226") if at in [1, 2, 3] else Color(PixelUI.INK, 0.65), 1, 1)
-			big(str(row[1][0]), Vector2(LEFT + 306, y + 8), 1.7, PixelUI.CYAN if row[1][0] > 0 else PixelUI.DIM, 1, "loud")
+				big(str(at), Vector2(_col(k), y + 7.5), 1.0, Color("1c1226") if at in [1, 2, 3] else Color(PixelUI.INK, 0.65), 1, "small", 0.0, at > 3)
+			big(str(row[3]), Vector2(LEFT + 306, y + 8), 1.7, PixelUI.CYAN if row[3] > 0 else PixelUI.DIM, 1, "loud")
 		var glass := Rect2(340, 8, 132, 218)
 		panel(glass, Color(0.13, 0.08, 0.22, 0.92), PixelUI.HOT if on.foe[0] else PixelUI.DIM)
 		var wide := 132.0

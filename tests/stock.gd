@@ -11,7 +11,7 @@ static func key(m: Menu, k: Key) -> void:
 		Save.mine.money += 1000
 		Save.write()
 		Game.sfx("count", -6.0)
-	if m.page != "slots" or m.card == Save.SLOTS or not m.saves[m.card].is_empty() or not k in [KEY_T, KEY_Y]: return
+	if m.page != "slots" or m.card == Save.SLOTS or not m.saves[m.card].is_empty() or m.hard >= 0 or not k in [KEY_T, KEY_Y]: return
 	Save.open(m.card + 1)
 	if k == KEY_T: few()
 	else: lots()

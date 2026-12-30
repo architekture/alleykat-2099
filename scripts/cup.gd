@@ -1,6 +1,6 @@
 class_name Cup
 ## CAREER: four cups of six races, one after the other. A medal in one opens the next, and its cities with it.
-## Most wins take a cup, then most second places, and so on down. How far you are is in your save, under "career":
+## The first three of every race score, and most points take a cup. Level on points: most wins, then most second places, and so on down. How far you are is in your save, under "career":
 ##   cup      the one you are riding, or "" for one-off races
 ##   medals   {cup: the best you have done}
 ##   kept     cities raced before there were cups: those stay open
@@ -8,6 +8,7 @@ class_name Cup
 
 const RACES := 6
 const CONTINUES := 3
+const POINTS := [5, 3, 1]                     # for the first three of a race, nobody else
 const PURSE := [200, 100, 50]                 # on top of what the races paid
 const BEEF := 4                               # hits that make a nemesis: two knock somebody down
 const YOU := "you"
@@ -137,7 +138,18 @@ static func walk_out(id: String, order: Array) -> void:
 	record(id, order + [YOU])
 
 
-## Everybody, best first, as it was after `upto` races: [who, how often they were first, second, ... last, their place in each race].
+## Your points so far.
+static func points(id: String) -> int:
+	var sum := 0
+	for k in done(id): sum += _worth(place(id, k))
+	return sum
+
+
+static func _worth(at: int) -> int:
+	return POINTS[at - 1] if at >= 1 and at <= POINTS.size() else 0
+
+
+## Everybody, best first, as it was after `upto` races: [who, how often they were first, second, ... last, their place in each race, their points].
 static func table(id: String, upto := RACES) -> Array:
 	var results: Array = _run(id).get("results", []).slice(0, upto)
 	var all := []
@@ -146,9 +158,13 @@ static func table(id: String, upto := RACES) -> Array:
 		counts.resize(Rival.FIELD)
 		counts.fill(0)
 		var places := results.map(func(order: Array) -> int: return order.find(who) + 1)
-		for at in places: counts[at - 1] += 1
-		all.append([who, counts, places])
+		var sum := 0
+		for at in places:
+			counts[at - 1] += 1
+			sum += _worth(at)
+		all.append([who, counts, places, sum])
 	all.sort_custom(func(a: Array, b: Array) -> bool:
+		if a[3] != b[3]: return a[3] > b[3]
 		for k in Rival.FIELD: if a[1][k] != b[1][k]: return a[1][k] > b[1][k]
 		return not a[2].is_empty() and a[2][-1] < b[2][-1])                 # level all the way down: whoever won the last round
 	return all

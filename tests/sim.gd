@@ -572,6 +572,12 @@ func key(action: String) -> void:
 		Input.parse_input_event(e)
 		await ticks(2)
 
+## Enter on an empty slot asks how hard, and this takes what it offers.
+func _sign_up() -> void:
+	await key("accept")
+	await ticks(20)
+	await key("accept")
+
 ## The game as it starts, but past the credits.
 func _switch_on() -> Node:
 	var main: Node = load("res://scenes/main.tscn").instantiate()
@@ -673,7 +679,10 @@ func flow() -> void:
 	await key("accept")
 	check(main.screen.page == "slots" and Game.tune == "slots", "another asks who is riding")
 	await key("accept")
-	check(main.screen.page == "garage" and Game.tune == "menu", "and one more opens the garage")
+	check(main.screen.page == "slots" and main.screen.hard == 1, "one more asks somebody new how hard, with NORMAL picked")
+	await ticks(20)
+	await key("accept")
+	check(main.screen.page == "garage" and Game.tune == "menu", "and the next opens the garage")
 	check(main.screen.section == Menu.WHO, "somebody new starts by picking a rider")
 	await key("menu_left")
 	await key("menu_left")
@@ -843,7 +852,10 @@ func mouse() -> void:
 	check(m.page == "slots" and m.card == 1, "a card: only looking")
 	await click(Vector2(100, 77))
 	await click(Vector2(100, 77))
-	check(m.page == "garage" and Save.slot == 1, "the first, and again: ride")
+	check(m.page == "slots" and m.hard == 1, "the first, and again: how hard?")
+	await ticks(20)
+	await click(Vector2(240, 180))
+	check(m.page == "garage" and Save.slot == 1 and Game.difficulty == 2, "  HARD, and ride")
 	_rich()
 	await click(tab(Menu.RACES))
 	check(m.section == Menu.RACES and Game.level == 0, "on to the races")
@@ -1093,7 +1105,9 @@ func binds() -> void:
 	await press(KEY_ENTER)
 	await ticks(20)                                          # a new menu is deaf for a moment
 	await press(KEY_ENTER)
-	await press(KEY_ENTER)                                   # slot 1: somebody new, at the height chart
+	await press(KEY_ENTER)                                   # slot 1: somebody new. How hard?
+	await ticks(20)
+	await press(KEY_ENTER)                                   # NORMAL, and on to the height chart
 	for i in 3: await press(KEY_Q)
 	await press(KEY_UP)
 	await press(KEY_ENTER)
@@ -1318,6 +1332,18 @@ func saves() -> void:
 	await key("menu_up")
 	check(m.card == 2, "  and then the third slot")
 	await key("accept")
+	check(m.page == "slots" and m.hard == 1, "Enter on an empty one asks how hard, with NORMAL picked")
+	await ticks(20)
+	await key("menu_down")
+	await key("back")
+	check(m.page == "slots" and m.hard < 0 and m.card == 2 and Save.slot == 0 and Save.read(3).is_empty(), "  Esc: never mind, and nobody has been saved")
+	await key("accept")
+	await ticks(20)
+	await key("menu_down")
+	await key("menu_down")
+	check(m.hard == 0, "  down goes round to EASY")
+	await key("accept")
+	check(Game.difficulty == 0 and Save.read(3).difficulty == "EASY", "  Enter: on EASY, and on file")
 	Cup.pick("")                                               # one-off races, in a city they have been to
 	Save.mine.career.kept = ["jakarta"]
 	m._rows[Menu.RACES] = Menu.courses().find(11)
@@ -1368,7 +1394,7 @@ func saves() -> void:
 	await ticks(5)
 	await key("accept")
 	check(m.page == "slots" and m.saves[2].rider == "sol" and m.saves[0].is_empty(), "by way of the title: they are in slot 3")
-	await key("accept")
+	await _sign_up()
 	check(Save.slot == 1 and Game.rider == "gus" and Game.level == 0 and Game.difficulty == 1 and Game.loadout == Save.starters(), "somebody new in slot 1 has none of that")
 	check(m.bike.get_child_count() > 0 and m.rig.who == "gus" and m.row == 0, "  and it is them in the garage")
 	Game.save_settings()
@@ -1488,7 +1514,7 @@ func attract() -> void:
 	check(range(1, Save.SLOTS + 1).all(func(n: int) -> bool: return Save.read(n).is_empty()), "no slot was touched")
 	await ticks(60 * 35)
 	check(main.screen is Menu and main.screen.page == "slots", "no demo starts while you make up your mind")
-	await key("accept")
+	await _sign_up()
 	await ticks(60 * 35)
 	check(main.screen is Menu and main.screen.page == "garage", "or while you are in the garage")
 	get_tree().node_added.disconnect(built)
@@ -1580,7 +1606,9 @@ func options() -> void:
 	await press(KEY_ENTER)
 	await ticks(20)                                          # a new menu is deaf for a moment
 	await press(KEY_ENTER)
-	await press(KEY_ENTER)                                   # slot 1: somebody new, at the height chart
+	await press(KEY_ENTER)                                   # slot 1: somebody new. How hard?
+	await ticks(20)
+	await press(KEY_ENTER)                                   # NORMAL, and on to the height chart
 	for i in 3: await press(KEY_Q)
 	var m: Menu = main.screen
 	check(m.section == Menu.OPTIONS, "options are one step left of the races")
@@ -3944,8 +3972,20 @@ func cup() -> void:
 	check(t[0][0] == foe and t[1][0] == Cup.YOU and t[0][1] == t[1][1], "a win each and a second each: whoever won last")
 	Cup.record("flat", at.call(4, [they[1], foe]))
 	t = Cup.table("flat")
-	check(t[0][0] == foe and t[1][0] == Cup.YOU and t[2][0] == they[1], "three with one win: two seconds beat one, and one beats none")
+	check(t[0][0] == foe and t[1][0] == Cup.YOU and t[2][0] == they[1], "three with one win each: whoever has more behind it")
+	check(t[0][3] == 11 and t[1][3] == 8 and t[2][3] == 7 and Cup.points("flat") == 8, "  11, 8 and 7 points: 5 for a win, 3 for second, 1 for third and nothing for fourth")
 	check(Cup.done("flat") == 3 and Cup.city("flat") == "nyc" and Cup.place("flat", 2) == 4 and Cup.place("flat", 3) == 0, "three down, NYC is next")
+	var run: Dictionary = Save.mine.career.runs.flat
+	var real: Array = run.results
+	var rest := they.slice(2)
+	run.results = [[Cup.YOU, they[1], they[0]] + rest, rest + [they[0], they[1], Cup.YOU], [they[1], they[0], rest[0], Cup.YOU] + rest.slice(1), rest.slice(1) + [they[0], rest[0], they[1], Cup.YOU]]
+	t = Cup.table("flat", 3)
+	check(t[0][0] == they[1] and t[0][3] == 8 and Cup.points("flat") == 5, "points come before wins")
+	run.results = [[they[0], they[1], Cup.YOU] + rest, [rest[0], Cup.YOU, they[1], they[0]] + rest.slice(1), [rest[0], rest[1], they[1], Cup.YOU, they[0]] + rest.slice(2)]
+	t = Cup.table("flat")
+	var tied := t.filter(func(row: Array) -> bool: return row[3] == 5).map(func(row: Array) -> String: return row[0])
+	check(tied == [they[0], they[1]] and t[0][0] == rest[0] and t[0][3] == 10, "level on points, the one with the win is ahead")
+	run.results = real
 	Cup.again("flat")
 	check(Cup.done("flat") == 2 and Cup.continues("flat") == 2, "a continue takes the last race back")
 	Cup.walk_out("flat", at.call(3, []))
@@ -4000,7 +4040,7 @@ func career() -> void:
 	await key("accept")
 	await ticks(20)
 	await key("accept")
-	await key("accept")
+	await _sign_up()
 	var m: Menu = main.screen
 	check(m.page == "garage" and m.section == Menu.WHO and Save.slot == 1, "somebody new, who first decides who they are")
 	m._pan(-2)
@@ -4020,13 +4060,28 @@ func career() -> void:
 	m._race()
 	await until(racing)
 	var q: Race = main.screen
+	check(not q.at_stake(), "nothing is at stake on the way in")
 	q.land()
 	check(q.cup == "flat" and CityMap.city == "austin" and q.bikes.size() == 10, "the first race, in Austin")
+	check(q.age == 0.0 and q.at_stake() and q.hud.choices() == Hud.PAUSE, "on the grid it is, before the lights as much as after")
+	main._pause(true)
+	main._on_pause_menu(q.hud.choices().find("GARAGE"))
+	await ticks(20)
+	check(main.screen is Menu and Cup.continues("flat") == 2 and Cup.done("flat") == 0, "  so back to the garage for other cranks takes a continue")
+	main.screen._race()
+	await until(racing)
+	main.screen.land()
+	for left in [1, 0]:
+		main._pause(true)
+		main._on_pause_menu(main.screen.hud.choices().find("RESTART"))
+		await until(func() -> bool: return racing.call() and main.screen.age == 0.0 and main.screen.cup == "flat")
+		check(Cup.continues("flat") == left and Save.read(1).career.runs.flat.continues == left, "  and so does RESTART: %d left" % left)
+	check(main.screen.age == 0.0 and not "RESTART" in main.screen.hud.choices(), "  and with none left it is not on the menu")
+	Save.mine.career.runs.flat.continues = 3
+	q = main.screen
 	var names := q.bikes.slice(1).map(func(b: Bike) -> String: return b.racer)
 	names.sort()
-	check(not q.at_stake() and q.hud.choices() == Hud.PAUSE, "before the lights nothing is at stake")
 	await until(func() -> bool: return q.age > 0.2)
-	check(q.at_stake(), "after them it is")
 	var was := q.get_instance_id()
 	main._pause(true)
 	main._on_pause_menu(q.hud.choices().find("RESTART"))

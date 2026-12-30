@@ -13,6 +13,7 @@ const SETTINGS := {"": ["SOUND", "GAME", "CONTROLS"], "SOUND": ["ANNOUNCER", "OP
 const LEAVE := {"garage": ["STAY", "TITLE SCREEN", "EXIT GAME"], "title": ["STAY", "EXIT GAME"]}      # what Esc asks, by page
 const WIPE := ["NO, KEEP IT", "YES, ERASE IT"]
 const BUY := ["BUY IT", "NOT NOW"]
+const USUAL := 1                              # the difficulty somebody new is offered first, as a place in Game.DIFFICULTY
 const AFRESH := ["KEEP GOING", "START OVER"]
 const CHEATS := "res://tests/stock.gd"        # not there in a shared build
 const CATS := {BIKE: ["FRAME", "BARS", "RIMS", "CRANKS", "CHAIN", "TIRES"], FITS: ["HEADWEAR", "TOP", "BOTTOM", "SHOES", "BAG"]}
@@ -96,6 +97,7 @@ var turntable := GearView.new(GearView.WIDE)
 var saves := []             # what is in each slot, see Save.read
 var card := 0               # the slot you are looking at. After the last one comes ARCADE
 var wipe := -1             # selected row of WIPE, or -1: nobody is asking
+var hard := -1             # selected row of the difficulties, or -1: only somebody new is asked
 var trial := {}             # what you are trying on but do not own: {category: place}. Off again when you leave its row
 var afresh := -1           # selected row of AFRESH, or -1
 var buying := -1           # selected row of BUY, or -1
@@ -245,6 +247,11 @@ class Panel_ extends PixelUI:
 			var what := "NOBODY CAN READ IT ANY MORE." if it.has("broken") else "%s, %s AND %s. GONE FOR GOOD." % [Shop.cash(it.money), _some(Save.count(it), "ITEM"), _some(int(it.wins), "WIN")]
 			ask("ERASE %s?" % _rider(it), Menu.WIPE, menu.wipe, menu._wiped, "{B} KEEP IT" if pad else "[ESC] KEEP IT")
 			txt(what, W / 2, 107, PixelUI.INK, 1, 1)
+			return
+		if menu.hard >= 0:
+			ask("HOW HARD?", Game.DIFFICULTY.map(func(o: Array) -> String: return o[0]), menu.hard, menu._begin, "{B} BACK" if pad else "[ESC] BACK")
+			txt(Game.DIFFICULTY[menu.hard][2], W / 2, 107, PixelUI.INK, 1, 1)
+			txt("NOT A PROMISE. CHANGE IT ANY TIME IN THE GARAGE: OPTIONS, THEN GAME.", W / 2, 246, PixelUI.YEL, 1, 1)
 			return
 		txt("WHO'S RIDING?", W / 2, 6, PixelUI.YEL, 4, 1)
 		txt("CAREER", 10, 38, PixelUI.CYAN, 1, 0)
@@ -522,11 +529,11 @@ class Panel_ extends PixelUI:
 	func _heading(id: String, bar: Rect2) -> void:
 		var can := Cup.is_open(id)
 		var c := Color(Cup.ALL[id].COLORS[0])
-		if id != menu.cup(): draw_rect(Rect2(bar.position + Vector2(1, 0), bar.size - Vector2(2, 1)), Color(c, 0.20 if can else 0.08))
-		big(Cup.ALL[id].NAME, Vector2(bar.position.x + 4, bar.get_center().y + 0.5), minf(0.9, 64.0 / big_width(Cup.ALL[id].NAME, 1.0, "loud")), c if can else Color(PixelUI.DIM, 0.8), 0, "loud")
+		if id != menu.cup(): draw_rect(Rect2(bar.position + Vector2(1, 0), bar.size - Vector2(2, 1)), Color(c, 0.30 if can else 0.10))
+		big(Cup.ALL[id].NAME, Vector2(bar.position.x + 3, bar.get_center().y), minf(0.9, 75.0 / big_width(Cup.ALL[id].NAME, 1.0, "small")), PixelUI.INK.lerp(c, 0.25) if can else PixelUI.DIM, 0, "small")
 		var at := Vector2(bar.end.x - 9, bar.get_center().y)
 		if not can: _padlock(at)
-		elif Cup.started(id): txt("%d/%d" % [Cup.done(id), Cup.RACES], bar.end.x - 3, at.y - 4, PixelUI.INK, 1, 2)
+		elif Cup.started(id): big("%d/%d" % [Cup.done(id), Cup.RACES], at + Vector2(6, 0), 0.75, PixelUI.INK, 2, "small")
 		elif Cup.medal(id) > 0:
 			draw_circle(at, 3.4, Trophy.METAL[Cup.medal(id)])
 			draw_circle(at, 1.6, Trophy.METAL[Cup.medal(id)].darkened(0.35))
@@ -546,7 +553,7 @@ class Panel_ extends PixelUI:
 		if Cup.medal(id) > 0: txt(["", "GOLD", "SILVER", "BRONZE"][Cup.medal(id)], 178, top + 3, Trophy.METAL[Cup.medal(id)], 1, 2)
 		if not Cup.started(id):
 			txt("SIX RACES, THE SAME NINE RIVALS.", 14, top + 15)
-			txt("MOST WINS TAKES THE CUP.", 14, top + 25)
+			txt("THE TOP THREE SCORE %d, %d AND %d." % Cup.POINTS, 14, top + 25)
 			if can: txt("PAYS %s / %s / %s ON TOP." % Cup.PURSE.map(Shop.cash), 14, top + 35, PixelUI.YEL)
 		else:
 			var n := Cup.done(id)
@@ -555,9 +562,10 @@ class Panel_ extends PixelUI:
 				var at := Cup.place(id, k)
 				draw_rect(box, Color(Trophy.METAL[at] if at in [1, 2, 3] else PixelUI.DIM, 0.85 if at in [1, 2, 3] else 0.30 if at > 0 else 0.12))
 				if k == n: draw_rect(box, PixelUI.YEL, false, 1.0)
-				if at > 0: txt(Cup.TH[at], box.get_center().x, box.position.y + 3, Color("1c1226") if at in [1, 2, 3] else PixelUI.INK, 1, 1)
+				if at > 0: big(Cup.TH[at], box.get_center(), 1.0, Color("1c1226") if at in [1, 2, 3] else PixelUI.INK, 1, "small", 0.0, at > 3)
 			txt("NEXT: %s" % CityMap.info(CityMap.LEVELS.find(Cup.city(id))).NAME if n < Cup.RACES else "ALL SIX RACED. TIME FOR THE MEDALS.", 14, top + 33)
 			txt("%d CONTINUE%s LEFT" % [Cup.continues(id), "" if Cup.continues(id) == 1 else "S"], 14, top + 45, PixelUI.YEL if Cup.continues(id) > 0 else PixelUI.HOT)
+			if n > 0: txt("%d POINT%s" % [Cup.points(id), "" if Cup.points(id) == 1 else "S"], 178, top + 45, PixelUI.CYAN, 1, 2)
 		if not can: _locked(id, top + 45)
 
 	const GROUND := {"FLAT": PixelUI.CYAN, "ROLLING": PixelUI.YEL, "HILLY": PixelUI.HOT}
@@ -1162,6 +1170,12 @@ func _navigate() -> void:
 				Game.sfx("blip", -8.0)
 			elif on.call("back"): _wiped(-1)
 			elif on.call("accept"): _wiped(wipe)
+		elif hard >= 0:
+			if d != 0:
+				hard = posmod(hard + d, Game.DIFFICULTY.size())
+				Game.sfx("blip", -8.0)
+			elif on.call("back"): _begin(-1)
+			elif on.call("accept"): _begin(hard)
 		elif d != 0: _deal(posmod(card + d, Save.SLOTS + 1))
 		elif on.call("accept"): _ride()
 		elif on.call("erase"): _ask_wipe()
@@ -1339,7 +1353,7 @@ func _click(button: int) -> void:
 		_scroll = 0.08
 		var d := -1 if button == MOUSE_BUTTON_WHEEL_UP else 1
 		if page == "slots":
-			if wipe < 0: _deal(posmod(card + d, Save.SLOTS + 1))
+			if wipe < 0 and hard < 0: _deal(posmod(card + d, Save.SLOTS + 1))
 		elif pick >= 0: _browse(d)
 		elif page == "controls": crow = posmod(crow + d, Game.ACTIONS.size() + 2)
 		else: _move(d)
@@ -1614,14 +1628,29 @@ func _deal(i: int) -> void:
 
 
 func _ride() -> void:
-	var new: bool = card < Save.SLOTS and saves[card].is_empty()
+	if card < Save.SLOTS and saves[card].is_empty():      # somebody new says how hard they want it first
+		hard = USUAL
+		hold = 0.25
+		Game.sfx("blip", -8.0)
+		return
 	if card == Save.SLOTS: Save.open_arcade()
 	elif not Save.open(card + 1):
 		_ask_wipe()
 		return
 	Game.sfx("select", -6.0)
 	Game.music("menu")
-	settle(WHO if new else RACES)                            # somebody new decides who they are first
+	settle()
+
+
+## Somebody new, on this difficulty. Nothing is saved before they say so.
+func _begin(i: int) -> void:
+	hard = -1
+	Game.sfx("blip" if i < 0 else "select", -8.0 if i < 0 else -6.0)
+	if i < 0 or not Save.open(card + 1): return
+	Game.difficulty = i
+	Save.write()
+	Game.music("menu")
+	settle(WHO)                                              # then who they are
 
 
 ## Into the garage, with everything in it as it is in the slot.
