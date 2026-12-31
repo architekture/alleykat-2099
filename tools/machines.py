@@ -1,12 +1,10 @@
 """The electronic half of the band (used by make_songs.py): detuned saws, plucks, an acid line, a drum loop to cut up, a kick that pushes the others
-aside, and two ways to put real words on a tune, sung or through a vocoder. The words come from tools/make_words.py. See Machine.run."""
-import json, os, re, wave
+aside, and a choir of robots. Whoever sings here has no words either, see Band.voice. How a song is put together: Machine.run."""
+import os, re, wave
 import numpy as np
 from band import Band, BEATS, fade, smooth
 from dsp import SR, OUT, t_, env, hz, lp, hp, bp
 
-WORDS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "words"); HOP, FFT = 110, 1024
-VOWELS, GLIDES = "AIOQWYaeiouæɐɑɒɔəɚɛɜɪʊʌᵊᵻ", "AIOQWY"      # the sounds a note can sit on, and the ones that end somewhere else than they start
 TONES = (0, 2, 4, 7, 9, 11, 14)                                # what the digits of a pluck mean: root, third, fifth, and so on up
 
 
@@ -30,66 +28,11 @@ def line(points, n, per):
     at = [p * per for p, _ in points]; return np.exp(np.interp(np.arange(n), at, [np.log(v) for _, v in points]))
 
 
-# ---- words
-def heard(name, cache={}):
-    """What the mouth does in a recording, 200 times a second: how loud every frequency is, and whether the voice is on."""
-    if name in cache: return cache[name]
-    book = json.load(open(os.path.join(WORDS, "words.json"), encoding="utf-8"))[name]
-    with wave.open(os.path.join(WORDS, name + ".wav")) as w: x = np.frombuffer(w.readframes(w.getnframes()), "<i2") / 32768
-    pitch = np.array(book["pitch"], float); mid = np.median(pitch[pitch > 0]); x = np.pad(x, FFT); spec = []; f = np.arange(FFT // 2 + 1) * SR / FFT; q = np.arange(FFT); q = np.minimum(q, FFT - q) / SR
-    for i, p in enumerate(pitch):
-        f0 = p or mid; half = int(1.5 * SR / f0); at = i * HOP + FFT; w = np.hanning(2 * half + 1); seg = x[at - half:at + half + 1] * w
-        power = np.abs(np.fft.rfft(seg, FFT)) ** 2 / (w ** 2).sum() + 1e-9; total = np.concatenate([[0], np.cumsum(power)]); edge = np.arange(FFT // 2 + 2) - .5; W = f0 / 3 / (SR / FFT)      # smeared over two thirds of a harmonic, then the rest of the ripple taken out
-        flat = (np.interp(np.arange(FFT // 2 + 1) + W, edge, total) - np.interp(np.arange(FFT // 2 + 1) - W, edge, total)) / (2 * W); flat[:2] = flat[2]
-        c = np.fft.irfft(np.log(np.maximum(flat, 1e-9)), FFT) * np.sinc(f0 * q) * (1.3 - .3 * np.cos(2 * np.pi * q * f0)); spec.append(np.fft.rfft(c, FFT).real / 2)
-    cache[name] = (book["sounds"], np.array(spec), pitch > 0); return cache[name]
-
-
-def syllables(sounds):
-    """[from, vowel from, vowel to, to, kind] each. Consonants go with the vowel after them, unless there is a pause to share them out at."""
-    at = [i for i, s in enumerate(sounds) if s[0] in VOWELS]; cuts = [0]
-    for a, b in zip(at, at[1:]):
-        gaps = [(sounds[k + 1][1] - sounds[k][2], k + 1) for k in range(a, b)]; wide, k = max(gaps); cuts.append(k if wide > .08 else a + 1)
-    return [(sounds[c][1], sounds[v][1], sounds[v][2], sounds[e - 1][2], sounds[v][0]) for c, v, e in zip(cuts, at, cuts[1:] + [len(sounds)])]
-
-
-def sing(name, notes, cents=0.0, seed=0, breath=1.0, robot=False, size=1.0):
-    """notes: per syllable, [(from, to, [(from, note), ...])] in seconds. Every vowel starts on its note and lasts as long as the note does; consonants keep their own time, just before.
-    Gives the sound and how many seconds of it come before the first note. robot: dead on the note, through twenty bands. size: a smaller head sounds younger."""
-    sounds, spec, on = heard(name); syl = syllables(sounds); assert len(syl) == len(notes), (name, len(syl), "syllables,", len(notes), "notes"); r = np.random.default_rng(seed + 1); lead_in = min(.35, syl[0][1] - syl[0][0] + .02); pts = [(-lead_in, syl[0][1] - lead_in)]
-    for k, ((a, v0, v1, z, kind), (t0, t1, _)) in enumerate(zip(syl, notes)):
-        after = z - v1; nxt = syl[k + 1][1] - syl[k + 1][0] if k + 1 < len(syl) else 0; room = (notes[k + 1][0] if k + 1 < len(syl) else t1 + .6) - t0; legato = k + 1 < len(syl) and notes[k + 1][0] - t1 < .02
-        end = min(t1 - (after + nxt if legato else 0), t0 + room - after - nxt); end = max(end, t0 + .45 * room); d = end - t0; hold = v0 + (v1 - v0) * (.34 if kind in GLIDES else .5); out = min(v1 - hold, .4 * d)
-        pts += [(t0, v0), (t0 + min(hold - v0, .4 * d), hold), (end - out, hold + .004), (end, v1), (end + min(after, room * .3), z)]
-        if k + 1 < len(syl): b = notes[k + 1][0] - min(nxt, room * .3); pts.append((max(b, pts[-1][0] + .001), syl[k + 1][0]))
-    last = pts[-1][0] + .08; pts.append((last, pts[-1][1] + .08)); N = int((last + lead_in) * SR); t = np.arange(N) / SR - lead_in; T, S = zip(*pts)
-    F = N // HOP + 2; tf = np.arange(F) * HOP / SR - lead_in; src = np.interp(tf, T, S) * SR / HOP; i = np.clip(src.astype(int), 0, len(spec) - 2); w = np.clip(src - i, 0, 1)[:, None]; mouth = spec[i] * (1 - w) + spec[i + 1] * w; bins = np.arange(FFT // 2 + 1)
-    if size != 1: mouth = np.array([np.interp(bins / size, bins, m) for m in mouth])
-    if robot: edges = np.geomspace(5, FFT // 2, 21); mid = np.sqrt(edges[1:] * edges[:-1]); mouth = np.array([np.interp(bins, mid, [m[int(a):int(b) + 1].mean() for a, b in zip(edges, edges[1:])]) for m in mouth])
-    voiced = on[np.clip(np.round(src).astype(int), 0, len(on) - 1)].astype(float)
-    for (a, v0, v1, z, _), (t0, _, _) in zip(syl, notes): s = src * HOP / SR; voiced[(s >= v0) & (s <= v1)] = 1
-    voiced = smooth(voiced, 3 / SR); said = np.clip((tf + lead_in) * 60, 0, 1) * np.clip((last - tf) * 14, 0, 1)
-    steps = [(at, n) for _, _, m in notes for at, n in m]; idx = np.searchsorted([a for a, _ in steps], t + (0 if robot else .03), side="right") - 1; pitch = np.array([float(n) for _, n in steps])[np.maximum(idx, 0)]
-    if not robot:
-        held = t - np.array([a for a, _ in steps])[np.maximum(idx, 0)]; drift = smooth(r.normal(0, 1, N), .12); pitch = smooth(pitch, .07) + cents / 100 + drift * .5 + .24 * np.sin(2 * np.pi * (5.3 + .2 * seed) * t + seed) * np.clip((held - .28) * 3, 0, 1) - .5 * np.exp(-np.maximum(t, 0) * 14)
-    f0 = hz(pitch); ang = 2 * np.pi * np.cumsum(f0) / SR; x = np.zeros(N); pos = np.arange(N) / HOP; fi = pos.astype(int); fw = pos - fi
-    c = np.fft.irfft(mouth, FFT); c[:, 1:FFT // 2] *= 2; c[:, FFT // 2 + 1:] = 0; full = np.exp(np.fft.rfft(c, FFT)); air = np.clip((np.arange(FFT // 2 + 1) * SR / FFT - 3800) / 4500, 0, .8) * breath + .03 * breath      # the smallest delay a mouth that shape can have
-    tone = full * (1 - air ** 2).clip(.1) ** .5 * voiced[:, None]
-    for h in range(1, 90):
-        fq = h * f0
-        if fq.min() > SR * .47: break
-        b = fq * FFT / SR; j = np.minimum(b.astype(int), FFT // 2 - 1); u = b - j; z = (tone[fi, j] * (1 - u) + tone[fi, j + 1] * u) * (1 - fw) + (tone[fi + 1, j] * (1 - u) + tone[fi + 1, j + 1] * u) * fw
-        x += 2 * np.sqrt(f0 / SR) * (z.real * np.sin(h * ang) + z.imag * np.cos(h * ang)) * (fq < SR * .47)
-    hiss = np.abs(full) * np.sqrt(np.clip(1 - voiced, 0, 1)[:, None] + voiced[:, None] * air ** 2 * .5); noise = r.normal(0, 1, N + FFT); win = np.hanning(2 * HOP + 1)[:-1]; y = np.zeros(N + 2 * FFT)
-    for k in range(F): seg = noise[k * HOP:k * HOP + 2 * HOP]; y[k * HOP:k * HOP + FFT] += np.fft.irfft(np.fft.rfft(seg * win[:len(seg)], FFT) * hiss[k], FFT)
-    x = (x + y[HOP:HOP + N]) * np.interp(np.arange(N), np.arange(F) * HOP, said); e = smooth(np.abs(x), .06); return hp(x / (e + .25 * e.max()) ** .55, 150), lead_in
-
-
 class Machine(Band):
     def __init__(self, name, bpm, bars, tonic, mode="minor", seed=1, low=45, levels=None, kit=None, hall=(1.1, .2), sends={}, echo={}, pump={}, sweeps={}, dirt={}, swing=0.0, bass=(170, 1100, 9, 2.2)):
         """hall: seconds, how much. sends: channel -> its share of the hall. echo: channel -> (how loud, sixteenths apart, how much comes round again). pump: channel -> how far a kick pushes it down, 0 to 1.
         sweeps: channel -> ([(bar, Hz), ...], resonance), a filter over the whole song. dirt: channel -> overdrive. bass: closed Hz, how far it opens, how fast it shuts, drive."""
-        super().__init__(name, bpm, bars, tonic, mode, seed, low, dict(dict(kick=2, drums=-5, bass=-1, pad=-9, pluck=-7, lead=-5, vox=-2, said=-2, robot=-3, acid=-5, loop=-1, fx=-9, seq=-7), **(levels or {})), kit, swing=swing, dirt=dirt)
+        super().__init__(name, bpm, bars, tonic, mode, seed, low, dict(dict(kick=2, drums=-5, bass=-1, pad=-9, pluck=-7, lead=-5, vox=-2, robot=-3, acid=-5, loop=-1, fx=-9, seq=-7), **(levels or {})), kit, swing=swing, dirt=dirt)
         self.hall, self.sends, self.echo, self.pump, self.sweeps, self.bassy = hall, sends, echo, pump, sweeps, bass; self.kicks, self.steps = [], []; self.thump()
 
     # ---- drums
@@ -199,41 +142,10 @@ class Machine(Band):
             m = min(n - a, int(.45 * SR)); u = np.arange(m) / SR; bite[a:a + m] = np.maximum(np.exp(-u * (11 if hard else 17)) * (1.9 if hard else 1.0), 0); last = (slide, note, z)
         f = hz(np.where(pitch > 0, pitch, 40)); x = saw(f) if not square else .6 * (saw(f) - saw(f, .5)); x = ladder(x * smooth(gate, .004), line(points, n, per) * 2 ** (bite * 2.3), res); return x
 
-    # ---- somebody says something
-    def words_(self, name, tune, up=0, harm=0):
-        """tune: like the others, all its bars at once, a note a syllable. ~5 is the same syllable moving on to 5."""
-        out = []; at = 0.0
-        for b, one in enumerate(tune.split("|")):
-            toks = one.split()
-            for k, w in enumerate(toks):
-                t0, t1 = (b + k / len(toks)) * self.b, (b + (k + 1) / len(toks)) * self.b; m = re.fullmatch(r"(~?)(-?\d+)([b#]?)", w)
-                if m:
-                    d = int(m[2]); note = self.deg(d, {"b": -1, "#": 1}.get(m[3], 0)) + up + (self.deg(d + harm) - self.deg(d) if harm else 0)
-                    if m[1]: out[-1][1] = t1; out[-1][2].append((t0, note))
-                    else: out.append([t0, t1, [(t0, note)]])
-                elif w == "-" and out and abs(out[-1][1] - t0) < 1e-6: out[-1][1] = t1
-        return out
-
-    def vox(self, bar, i, name, tune, up=0, gain=1.0, harm=0, double=True, size=1.0, ch="vox", breath=1.0, late=0.0):
-        """Sung, once, from the first bar on: herself in the middle, herself again on both sides. harm: a second voice so many steps of the scale away."""
-        if i: return
-        parts = [(0, 0, 1.0, 0, 0.0), (-9, 1, .34, -.8, .016), (8, 2, .34, .8, .023)][:3 if double else 1]
-        for h, g in [(0, 1.0)] + ([(harm, .42)] if harm else []):
-            for cents, seed, loud, side, lag in parts:
-                x, early = sing(name, self.words_(name, tune, up, h), cents, seed + (5 if h else 0), breath, size=size); at = bar + (lag + late - early) / self.b; self.put(ch, x, at, 0, gain * g * loud, side)
-
-    def robot(self, bar, i, name, tune, up=0, gain=1.0, chord=(0, 2, 4), ch="robot"):
-        """Through a vocoder: the words of a person, the notes of a machine."""
-        if i: return
-        for k, h in enumerate(chord): x, early = sing(name, self.words_(name, tune, up, h), 0, k, .5, robot=True); self.put(ch, x, bar - early / self.b, 0, gain, (k / max(1, len(chord) - 1) - .5) * .8)
-
-    def sample(self, bar, i, name, beats, speed=1.0, gain=1.0, pan=0.0, ch="said"):
-        """Off a record: a recording as it was spoken, faster and higher with speed. beats: where in the bar, 0 to 1, its first vowel lands, once for each."""
-        if i: return
-        with wave.open(os.path.join(WORDS, name + ".wav")) as w: x = np.frombuffer(w.readframes(w.getnframes()), "<i2") / 32768
-        sounds = heard(name)[0]; a, z = max(0, int((sounds[0][1] - .03) * SR)), int((sounds[-1][2] + .06) * SR); x = x[a:z]; x = np.interp(np.arange(0, len(x) - 1, speed), np.arange(len(x)), x); e = smooth(np.abs(x), .05); x = hp(x / (e + .2 * e.max()) ** .6, 160)
-        first = next(v for v in sounds if v[0] in VOWELS)[1] - a / SR
-        for at in beats: self.put(ch, fade(x, .002, .02), bar - first / speed / self.b, at, gain, pan)
+    # ---- robots: no words, only vowels, like everybody else in the band
+    def robot(self, bar, i, tune, chord=(0, 2, 4), gain=1.0):
+        """The talkbox of Band.voice, a whole chord of them, every note dead on."""
+        for h in chord: self.voice(bar, i, tune, vowels="o", people=1, harm=h, box=True, grit=3, ch="robot", gain=gain)
 
     # ---- getting from one part to the next
     def rise(self, bar, i, bars=4, gain=1.0):
@@ -259,7 +171,6 @@ class Machine(Band):
                 if not a <= i < z: continue
                 f = getattr(self, which)
                 if which in ("pad", "pluck"): f(b, i - a, c, pick(what, i - a), **o)
-                elif which in ("vox", "robot", "sample"): f(b, i - a, *what, **o)
                 elif which in ("rise", "fall"): f(b, i - a, what, **o)
                 elif which == "rhythm": f(b, c, pick(what, i - a), **o)
                 elif which == "keys": f(b, c, pick(what, i - a), **o)

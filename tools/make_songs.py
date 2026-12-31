@@ -1,4 +1,4 @@
-"""Writes race_9 to race_38: pop punk, emo, screamo, dance punk, garage rock, slow synth-bass hip-hop and indie pop, played by band.py, and robots, trance and techno, played by machines.py. Every tune, riff, beat and word is our own.
+"""Writes race_9 to race_38: pop punk, emo, screamo, dance punk, garage rock, slow synth-bass hip-hop and indie pop, played by band.py, and robots, trance and techno, played by machines.py. Every tune, riff and beat is our own.
 Name songs to render only those: make_songs.py race_11 race_20"""
 import multiprocessing as mp, sys
 import numpy as np
@@ -279,14 +279,14 @@ def westside():        # COASTER BRAKE: a piano hit like a door through an ampli
 
 
 # ---- machines
-def kilometer():       # KETTENWERK: a sequence that never gets tired, somebody breathing in time, long cool chords, and four robots who know the parts of a bicycle
+def kilometer():       # KETTENWERK: a sequence that never gets tired, somebody breathing in time, long cool chords, and robots who hum along in chords
     s = Machine("race_29", 140, 36, 48, "dorian", 941, low=45, levels=dict(kick=1, drums=-6, bass=-1, seq=-7, pad=-9, robot=-1, lead=-7, fx=-13), kit=dict(kick=58, snare=260, ring=34, dead=True), hall=(1.4, .14), sends=dict(pad=.8, robot=.35, lead=.7, seq=.25), echo=dict(seq=(.28, 3, .4), lead=(.3, 3, .45)),
                 pump=dict(pad=.35, seq=.15), sweeps=dict(seq=([(0, 700), (8, 2600), (20, 1400), (28, 5000), (36, 700)], 1.4)), bass=(210, 1700, 15, 1.8)); s.thump(54, 3.2, 45, 13, 1.7, .7, .3)
     step = "1 8 5 8 3 8 5 10 1 8 5 8 7 5 3 5 | 1 8 5 8 3 8 5 10 1 8 12 8 10 8 7 5"; low = ["x..x..o.x..x.3.5", "x..x..o.x..x7.5."]; motor = [dict(k="x...x...x...x...", s="....x.......x...", h="..x...x...x...x."), dict(k="x...x...x...x..x", s="....x.......x..g", h="..x...x...x.x.x.")]
     air = lambda b: [s.put("fx", bp(s.noise(d), lo, hi) * np.hanning(int(SR * d)) * g, b, p, 1.0, side) for p, d, lo, hi, g, side in ((.0, .30, 900, 3200, .8, -.35), (.5, .36, 500, 2000, 1.0, .35))]      # in, out
     tune = "12 - - - 10 - 9 - | 10 - - - 8 - - - | 12 - - - 14 - 12 - | 13 - - - 11 - 9 - | 12 - - - 10 - 9 - | 10 - - - 8 - - - | 9 - 11 - 14 - 13 - | 11 - - - 9 - - -"
-    parts, who, load, zero = (("robot_parts", "1 - r - 1 - r - | 3 - r - 1 - r -"), {}), (("robot_who", "3 3 1 - - - r - | 1 3 - - r - - -"), {}), (("robot_load", "1 1 1 - r - - - | 4 4 3 - r - - -"), {}), (("robot_zero", "1 1 3 1 - - r - | 4 - 3 - r - - -"), {})
-    says = lambda what, a, **k: ("robot", what[0], dict(bars=(a, a + 2), **k))
+    parts, who, load, zero = "1 - r - 1 - r - | 3 - r - 1 - r -", "3 - 1 - - - r - | 1 3 - - - - r -", "1 - - - r - - - | 4 - 3 - - - r -", "1 - 3 1 - - r - | 4 - 3 - - - r -"
+    says = lambda what, a, **k: ("robot", what, dict(bars=(a, a + 2), **k))
     s.run("1 1 1 1 1 1 1 1", ["none", "none"] + motor * 3, low, layers=[("beep", step), says(parts, 2), says(who, 6)])
     s.run("1 1 3 4 1 1 7 4", motor, low, layers=[("beep", step), ("pad", "", dict(which=(0, 2, 4, 6), attack=.3)), ("beep", tune, dict(ch="lead", up=12, width=.5, ring=.7, slide=.05))])
     s.run("6 6 7 7 1 1 1 1", [dict(h="x.x.x.x.x.x.x.x.")] * 4 + motor, ["x---........x---"] * 4 + low, layers=[("beep", step, dict(bars=(4, 8))), ("pad", "", dict(which=(0, 2, 4, 6), attack=.4)), says(load, 0), says(zero, 2), says(parts, 4), says(who, 6)])
@@ -295,78 +295,79 @@ def kilometer():       # KETTENWERK: a sequence that never gets tired, somebody 
     s.write(rms=-13.4)
 
 
-# four from the same tent: the kick on every beat, the bass between them, and a woman who sings about somebody who is not coming back while the drums are away
+# four from the same tent: the kick on every beat, the bass between them, and a woman who sings with no words at all while the drums are away
+SHE = dict(people=3, vowels="aoua", grit=1.1, ch="vox")
 TRANCE = dict(k="x...x...x...x...", p="....x.......x...", h="x.oxx.oxx.oxx.ox"); LIGHT = dict(k="x...x...x...x...", h="..o...o...o...o."); BUILD = [dict(k="x...x...x...x...", roll="1...1...1...1..."), dict(k="x...x...x...x...", roll="2.2.2.2.2.2.2.2."), dict(k="x.x.x.x.x.x.x.x.", roll="3.3.4.4.5.5.5.5."), dict(roll="4455566677788899")]
 
 
 def greenlight():      # OVER & UNDERPASS: the big one. A pluck that opens like a door, dotted chords, hands up
-    s = Machine("race_30", 138, 40, 54, "minor", 942, levels=dict(drums=-7.5, kick=2, bass=-2, pad=-10, pluck=-7, lead=-3, vox=2.5, fx=-11), hall=(2.6, .3), sends=dict(pad=.5, pluck=.5, lead=.4, vox=.8, drums=.06), echo=dict(pluck=(.42, 3, .5), lead=(.3, 3, .45), vox=(.24, 6, .4)),
+    s = Machine("race_30", 138, 40, 54, "minor", 942, levels=dict(drums=-7.5, kick=2, bass=-2, pad=-10, pluck=-7, lead=-3, vox=0, fx=-11), hall=(2.6, .3), sends=dict(pad=.5, pluck=.5, lead=.4, vox=.8, drums=.06), echo=dict(pluck=(.42, 3, .5), lead=(.3, 3, .45), vox=(.24, 6, .4)),
                 pump=dict(bass=.6, pad=.8, pluck=.45, lead=.4, fx=.4), sweeps=dict(pluck=([(0, 600), (8, 3500), (16, 1500), (24, 900), (28, 7500), (40, 7500)], .8)), bass=(260, 1500, 13, 2.0))
     roll, pick = "..xx..xx..xx..xx", ["0.23.2430.23.245", "0.23.2430.23.543"]; hands = "8 - - 10 - - 9 - | 8 - - 6 - - 5 - | 7 - - 10 - - 9 - | 9 - - 11 - - 12 - | 12 - - 10 - - 9 8 | 10 - - 8 - - 6 - | 10 - - 12 - - 14 - | 11 - - 9 - - 7 -"
     s.run("1 6 3 7 " * 2, [LIGHT] * 4 + [TRANCE] * 4, roll, layers=[("pluck", pick), ("rise", 2, dict(bars=(6, 8), gain=.7))])
     s.run("1 6 3 7 " * 2, TRANCE, roll, layers=[("pluck", pick), ("pad", "x.xx.xx.x.xx.xx.", dict(gain=.9)), ("fall", 2)])
     s.run("1 6 3 7 " * 3, ["none"] * 8 + BUILD, layers=[("fall", 3, dict(gain=.6)), ("pad", "", dict(which=(0, 2, 4, 8), attack=.4, gain=.65)), ("pluck", pick, dict(bars=(4, 8), gain=.45)), ("pluck", pick, dict(bars=(8, 12), gain=.8)), ("rise", 4, dict(bars=(8, 12))),
-        ("vox", ("green_1", "r 5 5 8 - 7 8 - | 10 - 9 - ~8 - - -"), dict(bars=(0, 2))), ("vox", ("green_2", "r 5 7 - 7 10 - 9 | 9 - - - ~7 - - -"), dict(bars=(2, 4))),
-        ("vox", ("green_3", "r 5 5 8 - 8 10 - | 12 - 10 - - - - -"), dict(bars=(4, 6), harm=-2)), ("vox", ("green_4", "r 8 10 - 10 9 - 7 | 9 - - - ~7 - - -"), dict(bars=(6, 8), harm=-2))])
-    s.run("1 6 3 7 " * 3, TRANCE, roll, layers=[("fall", 2), ("anthem", hands), ("pluck", pick, dict(gain=.8)), ("pad", "x.xx.xx.x.xx.xx."), ("vox", ("green_3", "r 5 5 8 - 8 10 - | 12 - 10 - - - - -"), dict(bars=(8, 10), gain=.8)), ("vox", ("green_4", "r 8 10 - 10 9 - 7 | 9 - - - ~7 - - -"), dict(bars=(10, 12), gain=.8))])
+        ("voice", "r 5 - 8 - 7 8 - | 10 - 9 - 8 - - -", dict(SHE, bars=(0, 2))), ("voice", "r 5 7 - - 10 - 9 | 9 - - - 7 - - -", dict(SHE, bars=(2, 4))),
+        ("voice", "r 5 - 8 - - 10 - | 12 - 10 - - - - -", dict(SHE, bars=(4, 6))), ("voice", "r 5 - 8 - - 10 - | 12 - 10 - - - - -", dict(SHE, bars=(4, 6), harm=-2, gain=.45)), ("voice", "r 8 10 - - 9 - 7 | 9 - - - 7 - - -", dict(SHE, bars=(6, 8))), ("voice", "r 8 10 - - 9 - 7 | 9 - - - 7 - - -", dict(SHE, bars=(6, 8), harm=-2, gain=.45))])
+    s.run("1 6 3 7 " * 3, TRANCE, roll, layers=[("fall", 2), ("anthem", hands), ("pluck", pick, dict(gain=.8)), ("pad", "x.xx.xx.x.xx.xx."), ("voice", "r 5 - 8 - - 10 - | 12 - 10 - - - - -", dict(SHE, bars=(8, 10), gain=.8)), ("voice", "r 8 10 - - 9 - 7 | 9 - - - 7 - - -", dict(SHE, bars=(10, 12), gain=.8))])
     s.write()
 
 
-def doors():           # PUDDLE LAB: slower and warmer. A piano, a bass that leans back, a letter nobody opened
-    s = Machine("race_31", 130, 36, 50, "minor", 943, levels=dict(drums=-7.5, kick=2, bass=0, pad=-9, pluck=-9, keys=-5, lead=-7, vox=2.5, fx=-12), hall=(2.8, .3), sends=dict(pad=.5, pluck=.8, keys=.35, lead=.6, vox=.8), echo=dict(pluck=(.5, 3, .55), vox=(.24, 6, .4), lead=(.35, 6, .4)), pump=dict(bass=.45, pad=.75, pluck=.3, keys=.35),
+def doors():           # PUDDLE LAB: slower and warmer. A piano, a bass that leans back, a voice from the next room
+    s = Machine("race_31", 130, 36, 50, "minor", 943, levels=dict(drums=-7.5, kick=2, bass=0, pad=-9, pluck=-9, keys=-5, lead=-7, vox=0, fx=-12), hall=(2.8, .3), sends=dict(pad=.5, pluck=.8, keys=.35, lead=.6, vox=.8), echo=dict(pluck=(.5, 3, .55), vox=(.24, 6, .4), lead=(.35, 6, .4)), pump=dict(bass=.45, pad=.75, pluck=.3, keys=.35),
                 sweeps=dict(pad=([(0, 900), (8, 2500), (18, 1500), (20, 6000), (36, 1200)], .4)), bass=(200, 900, 7, 1.9)); s.thump(49, 4.2, 38, 8, 1.9, .35)
     lean, bells = ["..x-..x-..o-..x-", "..x-..x-..x-..5-"], ["..0..3..2..4..3.", "..0..3..2..5..4."]; house = ["X--X--X---X--X--", "X--X--X---X-X---"]; soft = dict(k="x...x...x...x...", p="....x.......x...", h="..o...o...o...o.", j="x.x.x.x.x.x.x.x."); full = dict(soft, h="x.oxx.oxx.oxx.ox")
     high = "12 - - - 10 - 9 - | 8 - - - - - 9 - | 10 - - - 12 - 10 - | 9 - - - 7 - - - | 13 - - - 12 - 10 - | 12 - - - 8 - - - | 10 - 9 - 10 - 12 - | 11 - - - 9 - - -"
     s.run("6 1 3 7 " * 2, [LIGHT] * 2 + [soft] * 6, lean, layers=[("pluck", bells), ("pad", ""), ("keys", house, dict(tone="piano", up=12, bars=(4, 8)))])
     s.run("6 1 3 7 " * 3, [dict(j="x.x.x.x.x.x.x.x.")] * 8 + BUILD, layers=[("fall", 3, dict(gain=.7)), ("pad", "", dict(which=(0, 2, 4, 6), attack=.4)), ("keys", "X-------X-------", dict(tone="piano", up=12, gain=.7)), ("pluck", bells, dict(bars=(4, 12), gain=.8)), ("rise", 4, dict(bars=(8, 12), gain=.8)),
-        ("vox", ("door_1", "r 5 8 8 9 - 8 8 | 7 8 - - ~5 - - -"), dict(bars=(0, 2))), ("vox", ("door_2", "r 5 8 8 10 - 9 8 | 7 9 - - ~7 - - -"), dict(bars=(2, 4))),
-        ("vox", ("door_3", "r 8 10 10 12 - 11 10 | 9 10 - - ~8 - - -"), dict(bars=(4, 6), harm=-2)), ("vox", ("door_4", "r 8 10 10 10 - 9 8 | 8 9 - - ~7 - - -"), dict(bars=(6, 8), harm=-2))])
+        ("voice", "r 5 8 - 9 - 8 - | 7 8 - - 5 - - -", dict(SHE, bars=(0, 2))), ("voice", "r 5 8 - 10 - 9 8 | 7 9 - - 7 - - -", dict(SHE, bars=(2, 4))),
+        ("voice", "r 8 10 - 12 - 11 10 | 9 10 - - 8 - - -", dict(SHE, bars=(4, 6))), ("voice", "r 8 10 - 12 - 11 10 | 9 10 - - 8 - - -", dict(SHE, bars=(4, 6), harm=-2, gain=.45)), ("voice", "r 8 10 - - - 9 8 | 8 9 - - 7 - - -", dict(SHE, bars=(6, 8))), ("voice", "r 8 10 - - - 9 8 | 8 9 - - 7 - - -", dict(SHE, bars=(6, 8), harm=-2, gain=.45))])
     s.run("6 1 3 7 " * 4, full, lean, layers=[("fall", 2, dict(gain=.8)), ("pad", "x.xxx.xxx.xxx.xx", dict(which=(0, 2, 4, 6))), ("keys", house, dict(tone="piano", up=12)), ("pluck", bells), ("anthem", high, dict(up=12, spread=.08, low=.25, bars=(0, 8))),
-        ("vox", ("door_3", "r 8 10 10 12 - 11 10 | 9 10 - - ~8 - - -"), dict(bars=(12, 14), gain=.85)), ("vox", ("door_4", "r 8 10 10 10 - 9 8 | 8 9 - - ~7 - - -"), dict(bars=(14, 16), gain=.85))])
+        ("voice", "r 8 10 - 12 - 11 10 | 9 10 - - 8 - - -", dict(SHE, bars=(12, 14), gain=.85)), ("voice", "r 8 10 - - - 9 8 | 8 9 - - 7 - - -", dict(SHE, bars=(14, 16), gain=.85))])
     s.write(rms=-13.2)
 
 
-def taillights():      # SUPER 8 & TUBE: the one for the tunnel. One note in the bass, an acid line that wakes up, two words at a time
-    s = Machine("race_32", 134, 38, 52, "minor", 944, levels=dict(drums=-7.5, kick=3, bass=0, pad=-10, pluck=-10, acid=-5, lead=-6, vox=2.5, fx=-11), hall=(2.4, .28), sends=dict(pad=.5, pluck=.6, acid=.2, vox=.9, lead=.4), echo=dict(acid=(.25, 3, .4), pluck=(.4, 3, .5), vox=(.34, 3, .5), lead=(.3, 3, .4)), pump=dict(bass=.7, pad=.85, acid=.35, lead=.4),
+def taillights():      # SUPER 8 & TUBE: the one for the tunnel. One note in the bass, an acid line that wakes up, two long notes at a time
+    s = Machine("race_32", 134, 38, 52, "minor", 944, levels=dict(drums=-7.5, kick=3, bass=0, pad=-10, pluck=-10, acid=-5, lead=-6, vox=0, fx=-11), hall=(2.4, .28), sends=dict(pad=.5, pluck=.6, acid=.2, vox=.9, lead=.4), echo=dict(acid=(.25, 3, .4), pluck=(.4, 3, .5), vox=(.34, 3, .5), lead=(.3, 3, .4)), pump=dict(bass=.7, pad=.85, acid=.35, lead=.4),
                 sweeps=dict(acid=([(0, 180), (8, 420), (16, 900), (18, 260), (25.5, 1900), (34, 1500), (38, 180)], 3.3)), bass=(150, 1900, 17, 3.0)); s.thump(48, 5.5, 36, 8, 2.8, .6)
     drive = [".xxx.xxx.xxx.xxx", ".xxx.xxx.xxx.xox"]; line = "1 1 8! 1 . 3~ 1 8 1! . 7 8~ 10! 8 7 . | 1 1 8! 1 . 3~ 1 8 12!~ 10 8 7~ 8! . 5 7"; gate = "x.x.xx.x.x.xx.xx"; punch = dict(TRANCE, h="xxoxxxoxxxoxxxox")
     stab = "8 8 r 8 r r 10 r | 8 8 r 8 r r 7 r | 10 10 r 10 r r 8 r | 9 9 r 9 r r 11 r"
     s.run("1 1 6 7 " * 2, [LIGHT] * 4 + [punch] * 4, drive, layers=[("acid", line), ("rise", 2, dict(bars=(6, 8), gain=.6))])
     s.run("1 1 6 7 " * 2, punch, drive, layers=[("fall", 2, dict(gain=.8)), ("acid", line), ("pad", gate, dict(which=(0, 4, 7)))])
     s.run("1 1 6 7 1 1 6 7 6 7", ["none"] * 6 + BUILD, layers=[("fall", 3), ("pad", "", dict(which=(0, 2, 4, 6), attack=.5)), ("pluck", "0..3..2..4..3..2", dict(bars=(2, 10))), ("acid", line, dict(bars=(6, 10))), ("rise", 4, dict(bars=(6, 10))),
-        ("vox", ("tail_1", "8 - - - - - 10 - | - - ~9 - ~8 - - -"), dict(bars=(0, 2))), ("vox", ("tail_2", "r 5 8 8 10 - - 9 | 9 - - - ~7 - - -"), dict(bars=(2, 4))),
-        ("vox", ("tail_3", "12 - - - - - 10 - | - - ~9 - ~8 - - -"), dict(bars=(4, 6), harm=-2)), ("vox", ("tail_4", "r 8 8 10 - - 9 - | 11 - - - ~9 - - -"), dict(bars=(6, 8), harm=-2))])
-    s.run("1 1 6 7 " * 3, punch, drive, layers=[("fall", 2), ("acid", line), ("pad", gate, dict(which=(0, 2, 4))), ("anthem", stab, dict(bars=(4, 12), up=12, low=.7)), ("vox", ("tail_1", "8 - - - - - 10 - | - - ~9 - ~8 - - -"), dict(bars=(0, 2), gain=.8)), ("vox", ("tail_3", "12 - - - - - 10 - | - - ~9 - ~8 - - -"), dict(bars=(8, 10), gain=.8))])
+        ("voice", "8 - - - - - 10 - | 10 - 9 - 8 - - -", dict(SHE, bars=(0, 2))), ("voice", "r 5 8 - 10 - - 9 | 9 - - - 7 - - -", dict(SHE, bars=(2, 4))),
+        ("voice", "12 - - - - - 10 - | 10 - 9 - 8 - - -", dict(SHE, bars=(4, 6))), ("voice", "12 - - - - - 10 - | 10 - 9 - 8 - - -", dict(SHE, bars=(4, 6), harm=-2, gain=.45)), ("voice", "r 8 - 10 - - 9 - | 11 - - - 9 - - -", dict(SHE, bars=(6, 8))), ("voice", "r 8 - 10 - - 9 - | 11 - - - 9 - - -", dict(SHE, bars=(6, 8), harm=-2, gain=.45))])
+    s.run("1 1 6 7 " * 3, punch, drive, layers=[("fall", 2), ("acid", line), ("pad", gate, dict(which=(0, 2, 4))), ("anthem", stab, dict(bars=(4, 12), up=12, low=.7)), ("voice", "8 - - - - - 10 - | 10 - 9 - 8 - - -", dict(SHE, bars=(0, 2), gain=.8)), ("voice", "12 - - - - - 10 - | 10 - 9 - 8 - - -", dict(SHE, bars=(8, 10), gain=.8))])
     s.write()
 
 
 def signhere():        # DJ NIGHT SHIFT: the fast, sad one. Starts with a music box and ends with two of everything
-    s = Machine("race_33", 140, 40, 59, "minor", 945, levels=dict(drums=-7.5, kick=2, bass=-1, pad=-9, pluck=-8, seq=-9, lead=-3, vox=2.5, fx=-11), hall=(3.0, .32), sends=dict(pad=.5, pluck=.7, seq=.5, lead=.45, vox=.85), echo=dict(pluck=(.4, 3, .5), seq=(.35, 3, .5), lead=(.32, 3, .45), vox=(.24, 6, .4)), pump=dict(bass=.55, pad=.8, pluck=.4, seq=.3, lead=.4),
+    s = Machine("race_33", 140, 40, 59, "minor", 945, levels=dict(drums=-7.5, kick=2, bass=-1, pad=-9, pluck=-8, seq=-9, lead=-3, vox=0, fx=-11), hall=(3.0, .32), sends=dict(pad=.5, pluck=.7, seq=.5, lead=.45, vox=.85), echo=dict(pluck=(.4, 3, .5), seq=(.35, 3, .5), lead=(.32, 3, .45), vox=(.24, 6, .4)), pump=dict(bass=.55, pad=.8, pluck=.4, seq=.3, lead=.4),
                 sweeps=dict(seq=([(0, 900), (8, 5000), (40, 5000)], .6)), bass=(240, 1700, 14, 2.3))
     gallop, box = [".xxx.xxx.xxx.xxx", ".xxx.xxx.xxx.o5x"], "8 r 10 r 12 r 10 8 r 10 r 12 14 r 12 r | 7 r 9 r 11 r 9 7 r 9 r 11 14 r 11 r | 8 r 10 r 12 r 10 8 r 10 r 12 15 r 12 r | 7 r 10 r 12 r 10 7 r 10 r 12 14 r 12 r"
     hands = "5 - - 8 - - 7 - | 6 - 5 - 4 - 2 - | 3 - - 5 - - 8 - | 7 - 5 - 4 - 3 - | 10 - - 8 - - 7 - | 9 - - 7 - - 6 - | 8 - 7 - 5 - 3 - | 5 - - 7 - - 4 -"; ride = dict(TRANCE, h="x.oxr.oxx.oxr.ox")
     s.run("6 7 1 3 " * 2, [LIGHT] * 2 + [TRANCE] * 6, gallop, layers=[("beep", box, dict(ring=12, up=0)), ("pad", "x..x..x...x..x..", dict(bars=(4, 8), gain=.8))])
     s.run("6 7 1 3 " * 3, ["none"] * 8 + BUILD, layers=[("fall", 3, dict(gain=.35)), ("pad", "", dict(which=(0, 2, 4, 6), attack=.5, gain=.65)), ("pluck", "0...2...3...2...", dict(bars=(0, 8), up=0, gain=.6)), ("beep", box, dict(ring=12, up=0, bars=(8, 12))), ("rise", 4, dict(bars=(8, 12))),
-        ("vox", ("sign_1", "r 5 3 3 5 - 3 - | 2 - - - - - r -"), dict(bars=(0, 2), gain=1.2)), ("vox", ("sign_2", "r 1 3 3 4 - 3 - | 5 - - - ~4 - ~3 -"), dict(bars=(2, 4))),
-        ("vox", ("sign_3", "r 3 5 5 6 - - - | r 4 5 5 7 - - -"), dict(bars=(4, 6), harm=-2)), ("vox", ("sign_4", "r 7 8 - 7 5 - 4 | 5 - - - ~3 - - -"), dict(bars=(6, 8), harm=-2))])
+        ("voice", "r 5 3 - 5 - 3 - | 2 - - - - - r -", dict(SHE, bars=(0, 2))), ("voice", "r 1 3 - 4 - 3 - | 5 - - - 4 - 3 -", dict(SHE, bars=(2, 4))),
+        ("voice", "r 3 5 - 6 - - - | r 4 5 - 7 - - -", dict(SHE, bars=(4, 6))), ("voice", "r 3 5 - 6 - - - | r 4 5 - 7 - - -", dict(SHE, bars=(4, 6), harm=-2, gain=.45)), ("voice", "r 7 8 - 7 5 - 4 | 5 - - - 3 - - -", dict(SHE, bars=(6, 8))), ("voice", "r 7 8 - 7 5 - 4 | 5 - - - 3 - - -", dict(SHE, bars=(6, 8), harm=-2, gain=.45))])
     s.run("6 7 1 3 " * 4, [TRANCE] * 8 + [ride] * 8, gallop, layers=[("fall", 2), ("anthem", hands, dict(up=12, bars=(0, 8))), ("anthem", hands, dict(up=12, harm=2, bars=(8, 16))), ("pad", "x.xx.xx.x.xx.xx."), ("pluck", "0.23.2430.23.245", dict(up=0, bars=(8, 16))),
-        ("vox", ("sign_3", "r 3 5 5 6 - - - | r 4 5 5 7 - - -"), dict(bars=(12, 14), gain=.8)), ("vox", ("sign_4", "r 7 8 - 7 5 - 4 | 5 - - - ~3 - - -"), dict(bars=(14, 16), gain=.8))])
+        ("voice", "r 3 5 - 6 - - - | r 4 5 - 7 - - -", dict(SHE, bars=(12, 14), gain=.8)), ("voice", "r 7 8 - 7 5 - 4 | 5 - - - 3 - - -", dict(SHE, bars=(14, 16), gain=.8))])
     s.run("6 7 1 3", [TRANCE] * 3 + [dict(k="x...x...x...x...", roll="2.2.3.3.44556677")], gallop, layers=[("beep", box, dict(ring=12, up=0)), ("pad", "x..x..x...x..x..", dict(gain=.8))])
     s.write()
 
 
 # three that bite
-def nobrakes():        # THE PROBATION: a drum loop with its shirt off, a bass with a nail in it, a siren, and one piece of advice
-    s = Machine("race_34", 140, 34, 52, "phrygian", 946, low=40, levels=dict(loop=1, kick=0, drums=-8, bass=0, gtr=-5, lead=-5, said=3, fx=-10, acid=-7), hall=(.9, .12), sends=dict(lead=.5, said=.4, loop=.1), echo=dict(said=(.35, 3, .45), lead=(.3, 3, .4)), pump=dict(bass=.3, gtr=.25), dirt=dict(bass=5, said=6, lead=4, loop=1.6),
+def nobrakes():        # THE PROBATION: a drum loop with its shirt off, a bass with a nail in it, a siren, and a chord that goes off like a horn
+    s = Machine("race_34", 140, 34, 52, "phrygian", 946, low=40, levels=dict(loop=1, kick=0, drums=-8, bass=0, gtr=-5, lead=-5, keys=-1, fx=-10, acid=-7), hall=(.9, .12), sends=dict(lead=.5, keys=.4, loop=.1), echo=dict(keys=(.35, 3, .45), lead=(.3, 3, .4)), pump=dict(bass=.3, gtr=.25), dirt=dict(bass=5, keys=4, lead=4, loop=1.6),
                 sweeps=dict(bass=([(0, 5000), (7.9, 5000), (8, 5000), (16, 5000), (16.1, 260), (22, 5000), (34, 5000)], 1.6), acid=([(0, 700), (16, 700), (22, 2400), (34, 1200)], 3.4)), bass=(500, 3500, 6, 5.0)); s.thump(52, 4, 40, 11, 3.2, .7, .32)
     s.loop_("X.x...x...X..x..", "....X..g.g..X..g", "x.x.x.o.x.x.x.x.", drive=3.6)
     breaks = "0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 | 0 1 2 3 4 5 2 7 0 9 10 4 12 13 4*2 15 | 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 | 0 1 4 3 4 5 0 1 10 4 0 4*2 12 12 12*2 12*3"; room = "0 1 2 3 4 5 6 7 0 . . . . . . . | 0 1 2 3 4 5 2 7 0 9 10 4 12 13 4*2 15 | 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 | 0 1 4 3 4 5 0 1 . . . . . . 4*2 4*3"; under = dict(k="x.....x...x.....", p="....x.......x...")
     nail = ["x-xx..o-x-..2-x-", "x-xx..o-x-..3-2-", "x-xx..o-x-..2-x-", "x-x-x-5-..5-4-2-"]; siren = "8 - - 9 - - 8 - | r - - - r - - - | 8 - - 9 - - 12 - | 13 - 12 - 9 - 8 -"; wall = ("rhythm", ["X--.X--.X-X-..X-", "X--.X--.XXX-X-X-"], dict(shape="5", tone="fuzz"))
-    shout = lambda a, *at, **k: ("sample", ("brakes", at or (.5,)), dict(bars=(a, a + 1), speed=.94, **k))
-    s.run("1 1 1 1 1 1 1 1", ["none"] * 4 + [under] * 4, ["................"] * 4 + nail, layers=[("chop", room, dict(bars=(0, 4))), ("chop", breaks, dict(bars=(4, 8))), shout(0), shout(3), ("anthem", siren, dict(bars=(4, 8), spread=.3, low=.8))])
-    s.run("1 1 1 2 1 1 1 2", under, nail, layers=[("chop", breaks), wall, ("anthem", siren, dict(bars=(4, 8), spread=.3, low=.8)), shout(3)])
-    s.run("1 1 1 1 1 1", ["none"] * 4 + [dict(k="x...x...x...x..."), dict(roll="3.3.3.3.55667789")], nail, layers=[("chop", "0 . . . 4 . . . . . . . 4 . . . | 0 . . . 4 . . . . . 0 . 4 . 4*2 4*3", dict(gain=.7)), ("acid", "1 . 1! 8~ 1 . 2 1 . 1! . 9~ 8! . 2 1"), ("rise", 4, dict(bars=(2, 6))), shout(1, .375), shout(5, .25, .75)])
-    s.run("1 1 1 2 " * 3, under, nail, layers=[("fall", 1), ("chop", breaks), wall, ("acid", "1 . 1! 8~ 1 . 2 1 . 1! . 9~ 8! . 2 1", dict(bars=(4, 12))), ("anthem", siren, dict(bars=(4, 12), spread=.3, low=.8)), shout(3), shout(7), shout(11)])
+    blast = lambda a, pat="........X-------": ("keys", pat, dict(tone="stab", up=12, bars=(a, a + 1), pan=0))
+    s.run("1 1 1 1 1 1 1 1", ["none"] * 4 + [under] * 4, ["................"] * 4 + nail, layers=[("chop", room, dict(bars=(0, 4))), ("chop", breaks, dict(bars=(4, 8))), blast(0), blast(3), ("anthem", siren, dict(bars=(4, 8), spread=.3, low=.8))])
+    s.run("1 1 1 2 1 1 1 2", under, nail, layers=[("chop", breaks), wall, ("anthem", siren, dict(bars=(4, 8), spread=.3, low=.8)), blast(3)])
+    s.run("1 1 1 1 1 1", ["none"] * 4 + [dict(k="x...x...x...x..."), dict(roll="3.3.3.3.55667789")], nail, layers=[("chop", "0 . . . 4 . . . . . . . 4 . . . | 0 . . . 4 . . . . . 0 . 4 . 4*2 4*3", dict(gain=.7)), ("acid", "1 . 1! 8~ 1 . 2 1 . 1! . 9~ 8! . 2 1"), ("rise", 4, dict(bars=(2, 6))), blast(1, "......X---------"), blast(5, "....X---....X---")])
+    s.run("1 1 1 2 " * 3, under, nail, layers=[("fall", 1), ("chop", breaks), wall, ("acid", "1 . 1! 8~ 1 . 2 1 . 1! . 9~ 8! . 2 1", dict(bars=(4, 12))), ("anthem", siren, dict(bars=(4, 12), spread=.3, low=.8)), blast(3), blast(7), blast(11)])
     s.write(rms=-12.4)
 
 
