@@ -373,7 +373,10 @@ const SONGS := [["race_1", "RED LIGHT ROMANCE", "DEAD SPOKES"], ["race_2", "NO R
 	["race_9", "HALF A TANK TO NEW HAVEN", "THE PARTS BIN"], ["race_10", "CHAIN GREASE SUMMER", "LATE FOR PRACTICE"], ["race_11", "LAST RITES, RED LIGHT", "THE PALLBEARINGS"],
 	["race_12", "HEADWIND FOR AUGUST", "MESA AVENUE"], ["race_13", "TIRE PATCH KISSES", "MILWAUKEE MITTENS"], ["race_14", "PAVEMENT AND PENNIES", "PRETTY STITCHES"], ["race_15", "YOU WIN, I CRASH", "GENTLY USED"],
 	["race_16", "DISPATCH THE AVALANCHE", "TWICE REMOVED"], ["race_17", "FIVE FLIGHTS UP", "WEDNESDAY VIGIL"],
-	["race_18", "LOADING DOCK, LOADING DOCK", "FIBBERS"], ["race_19", "MEET ME AT THE VELODROME", "THE ARCHDUKES"], ["race_20", "ELEVATOR ETIQUETTE", "WARM WARM WEATHER"]]
+	["race_18", "LOADING DOCK, LOADING DOCK", "FIBBERS"], ["race_19", "MEET ME AT THE VELODROME", "THE ARCHDUKES"], ["race_20", "ELEVATOR ETIQUETTE", "WARM WARM WEATHER"],
+	["race_21", "SPARE KEY, SPARE TUBE", "MISSES THE BUS"], ["race_22", "OUR CURB", "THE (REGIONAL) NOISE COMPLAINT"], ["race_23", "LEAVE THE DYNAMO ON", "EXTRADITION"],
+	["race_24", "GLITTER ON MY GEARS", "THE SURE SURE SURES"], ["race_25", "LEATHER JACKET IN JULY", "THE PEDALSTROKES"], ["race_26", "SLOW ROLL, LOUD HUB", "DR. DRIVETRAIN"],
+	["race_27", "NOBODY DOORED ME TODAY", "COLD SET"], ["race_28", "WEST SIDE OF THE ROAD", "COASTER BRAKE"]]
 
 var level := 0
 var song := -1
@@ -397,6 +400,7 @@ var _music: AudioStreamPlayer
 
 func _enter_tree() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	get_tree().auto_accept_quit = false                     # see leave
 	loadout = Save.starters()
 	for a in ACTIONS:
 		InputMap.add_action(a, 0.12)
@@ -425,7 +429,16 @@ func _enter_tree() -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_CLOSE_REQUEST: save_settings()      # the window was closed on you
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:                  # the window was closed on you
+		save_settings()
+		leave()
+
+
+## Quiet first, then out: the sound card holds on to whatever is still playing for a moment.
+func leave() -> void:
+	for p: AudioStreamPlayer in get_tree().root.find_children("*", "AudioStreamPlayer", true, false): p.stop()
+	await get_tree().create_timer(0.1).timeout
+	get_tree().quit()
 
 
 func _exit_tree() -> void:                                  # drop static caches so shutdown is clean
@@ -505,9 +518,11 @@ func toggle_fullscreen() -> void:
 	save_settings()
 
 
-func _fill(on: bool) -> void:                               # exclusive: the other kind leaves a line of pixels round the edge on Windows
-	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN if on else DisplayServer.WINDOW_MODE_WINDOWED)
-	
+## Not the exclusive kind: there Windows hands the screen over to the game a moment after it opens, and depending on the driver that is one black picture.
+## This kind used to leave a line of pixels round the edge. Since Godot 4.5 the window is two pixels larger than the screen instead, and nobody sees those.
+func _fill(on: bool) -> void:
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if on else DisplayServer.WINDOW_MODE_WINDOWED)
+
 
 # ---------------------------------------------------------------- controls
 # A binding is a short string: "k:<physical keycode>", "b:<pad button>" or "a:<pad axis>:<sign>".

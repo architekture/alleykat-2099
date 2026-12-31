@@ -7,6 +7,7 @@ signal finished
 const BAR := 240.0 / 176.0           # seconds; INTRO_BPM in tools/make_audio.py
 const LOGO := 31.0                   # the last hit
 const END := 34.0
+const LAZY := 30                     # milliseconds of building between two pictures: a card stands still, but a button has to work
 
 ## The cards hide the cities loading, so each one stays up for a bar.
 const CARDS := [[0.0, "24 CITIES"], [1.0, "ONE GEAR"], [7.0, "NO BRAKES"], [12.0, "NO PERMITS"], [18.0, "NO INSURANCE"], [24.0, "NO REFUNDS"]]
@@ -40,6 +41,8 @@ var _from := 0.0                     # when the shot started, and how long it is
 var _long := 1.0
 var _on_card := 0                    # frames the card has been up: it has to be on the screen before a city loads
 var _loaded := -1
+var _building := false
+var _rested := 0                     # when the last picture went out, while building
 var _named := -9.0                   # when the name went up
 var _cast := []                      # over the line, in order
 
@@ -146,7 +149,7 @@ func _process(dt: float) -> void:
 		card = up if up != "" else card
 		if card == "": card = CARDS.filter(func(c: Array) -> bool: return c[0] == SCENES[scene][0])[0][1]
 		_on_card += 1
-		if _on_card > 2: _load(scene)
+		if _on_card > 2 and not _building: _load(scene)
 		return
 	card = up
 	_on_card = 0
@@ -163,14 +166,37 @@ func _process(dt: float) -> void:
 	_shoot(maxf((t - _from) / _long, 0.0))
 
 
+func _breathe() -> void:
+	if Time.get_ticks_msec() - _rested < LAZY: return
+	await get_tree().process_frame
+	if is_queued_for_deletion(): await get_tree().process_frame      # skipped: the map belongs to somebody else by now, and by the next picture we are gone
+	_rested = Time.get_ticks_msec()
+
+
 func _load(scene: int) -> void:
-	_loaded = scene
+	_building = true
 	shot = ""
 	_cast = []
 	if race: race.free()                                    # before the map changes under it
+	race = null
 	var kind: String = SCENES[scene][1]
 	var city: String = picks[scene][0]
+	CityMap.load_level(CityMap.LEVELS.find(city))
+	Weld.forget()
+	var streets := City.new()
+	var site := Node3D.new()                                 # with the sky and the sun it will have: without them it is drawn by other shaders than in the race
+	for n in [Psx.environment(CityMap.level.MOOD), Psx.sun(CityMap.level.MOOD), streets]: site.add_child(n)
+	add_child(site)
+	if OS.has_feature("movie"): streets.build()             # a recording has no clock to keep up with
+	else:
+		_rested = Time.get_ticks_msec()
+		await streets.build(_breathe)
+		await streets.rehearse()                                # drawn once before the riders come, so that is not all one wait
+	if is_queued_for_deletion(): return
+	site.remove_child(streets)
+	site.free()
 	race = Race.new(true)
+	race.city = streets
 	race.mode = Race.FILM
 	race.level = CityMap.LEVELS.find(city)
 	race.star = local(city)
@@ -193,6 +219,12 @@ func _load(scene: int) -> void:
 	race.player.ai.upright = true                            # sits up, so you can see who it is
 	for i in race.bikes.size(): race.bikes[i].top = fast + ([0.0, 0.3, 0.1, 0.4, 0.2][i % 5] if kind != "finish" else -0.3 * i)
 	_named = SCENES[scene][2][0][0] + (1.0 if scene == 0 else 0.1)
+	if not OS.has_feature("movie"):                          # riders and cars are drawn for the first time in a picture of their own, with a button in between
+		race.hide()
+		await get_tree().process_frame
+		race.show()
+	_loaded = scene
+	_building = false
 
 
 ## Everything that happens the moment we cut to a shot.

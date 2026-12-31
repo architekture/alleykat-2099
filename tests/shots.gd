@@ -167,6 +167,14 @@ func menu() -> void:
 	add_child(m)
 	await frames(30)
 	await snap("menu_title")
+	for k in ["arcade", "exit"]:
+		m._pick_first(1)
+		await frames(20)
+		await snap("menu_title_" + k)
+	m.ask_exit()
+	await frames(10)
+	await snap("menu_title_leaving")
+	m.leave = -1
 	m.page = "garage"
 	await frames(90)
 	await snap("menu_races")
@@ -2422,6 +2430,21 @@ func _bust(root: Node3D, fit: Dictionary, row: int, col: int, called: String) ->
 
 
 ## The loading screen of every city, or of those named.
+## The first gold in each cup, when there is news under the money.
+func news() -> void:
+	post()
+	Save.open(1)
+	Save.mine.career.medals = {}
+	for id in Cup.IDS:
+		_cup(id, [1, 1, 1, 1, 1, 1])
+		var s := Standings.new(id)
+		add_child(s)
+		s.go()
+		s.t = 4.0
+		await frames(6)
+		await snap("news_" + id)
+		s.free()
+
 func loading() -> void:
 	for level in CityMap.LEVELS.size():
 		if Game.args.size() > 2 and not Game.args[2].begins_with("--") and not CityMap.LEVELS[level] in Game.args[2].split(","): continue
@@ -2488,9 +2511,6 @@ func career() -> void:
 	m.enter()
 	await frames(30)
 	await snap("slots")
-	m._deal(3)
-	await frames(30)
-	await snap("slots_arcade")
 	m._deal(1)
 	m._deal(1)
 	await frames(30)
@@ -2774,3 +2794,69 @@ func cupcard() -> void:
 		c.queue_redraw()
 		await frames(3)
 		await snap("card-%s-%03d" % [c.cup, at * 100])
+
+
+## The house in the ending, one picture of every scene, and close ones of what people do. house_<scene> <seconds> ... for one of them.
+func house() -> void:
+	post()
+	var p := Party.new()
+	add_child(p)
+	var looks := {}
+	seed(7)
+	for id in Riders.ids(): looks[id] = Party.look(id)
+	await p.build(looks, Party.crowd())
+	var cam := Camera3D.new()
+	cam.near = 0.1
+	add_child(cam)
+	cam.make_current()
+	for v in [["hall", 0.5, Vector3(-8.3, 1.5, 1.25), Vector3(-4, 1.2, 0.9), 70], ["hall", 0.6, Vector3(-3.4, 1.7, 2.7), Vector3(0.5, 1.0, -2.0), 65], ["hall", 0.7, Vector3(0.0, 1.9, 2.9), Vector3(0.2, 0.9, -2.0), 70], ["steer", 0.6, Vector3(-0.5, 1.45, -2.2), Vector3(-1.2, 1.0, 0.2), 60],
+			["steer", 2.4, Vector3(-0.5, 1.45, -2.2), Vector3(-1.2, 1.2, 0.2), 60], ["bus", 2.0, Vector3(-0.3, 1.45, -2.0), Vector3(-1.15, 1.2, 0.05), 60], ["toss", 0.4, Vector3(2.4, 1.3, -1.9), Vector3(1.0, 1.3, 0.0), 55], ["toss", 1.0, Vector3(2.4, 1.3, -1.9), Vector3(1.0, 1.5, 0.0), 55], ["toss", 2.4, Vector3(1.3, 1.5, -1.1), Vector3(0.28, 1.45, -2.7), 50],
+			["toss", 2.9, Vector3(2.4, 1.3, -1.9), Vector3(1.0, 1.4, 0.0), 55], ["band", 1.5, Vector3(0.9, 1.3, -0.6), Vector3(3.1, 0.9, -0.3), 60], ["wrestle", 0.5, Vector3(2.7, 1.25, 2.95), Vector3(2.7, 0.9, 1.0), 60], ["wrestle", 1.6, Vector3(2.7, 1.25, 2.95), Vector3(2.7, 0.9, 1.0), 60],
+			["howl", 0.5, Vector3(-1.2, 1.1, 0.0), Vector3(-1.4, 0.8, -2.4), 50], ["dance", 1.0, Vector3(1.5, 1.5, 2.9), Vector3(1.5, 1.0, -1.0), 60], ["group", 1.0, Vector3(1.2, 1.35, 2.9), Vector3(1.2, 1.05, -1.0), 55], ["hall", 1.0, Vector3(1.6, 1.6, -3.0), Vector3(2.4, 1.0, -5.5), 75]]:
+		p.set_scene(v[0])
+		p.play(v[1])
+		cam.fov = v[4]
+		cam.look_at_from_position(v[2], v[3])
+		await frames(2)
+		await snap("house_%s_%d_%d" % [v[0], int(v[1] * 10), int(absf(v[2].x) * 10)])
+
+
+## The ending as it plays. ending [seed]: a picture of every cut, and of everybody in the credits. All the photographs first.
+func ending() -> void:
+	post()
+	seed(int(Game.args[2]) if Game.args.size() > 2 and Game.args[2].is_valid_int() else 3)
+	var e := Ending.new()
+	e.sync = false
+	add_child(e)
+	var from := Time.get_ticks_msec()
+	await e.build()
+	print("BUILT in %d ms" % (Time.get_ticks_msec() - from))
+	for k in e.prints: e.prints[k].get_texture().get_image().save_png("%s/print_%s.png" % [out, str(k).replace(" ", "_")])
+	var want := []
+	for i in Ending.CUTS.size():
+		var next: float = Ending.CUTS[i + 1].at if i + 1 < Ending.CUTS.size() else Ending.CREDITS
+		for k in ([0.5] if "snap" in Ending.CUTS[i] else ([0.05, 0.35, 0.65, 0.95] if i == 0 else [0.15, 0.85])): want.append([lerpf(Ending.CUTS[i].at, next, k), "%02d_%s" % [i, Ending.CUTS[i].get("do", "snap")]])
+	for i in 7: want.append([Ending.CREDITS + i * Ending.EACH + 1.7, "credits_%d" % i])
+	want.append([Ending.LAST + 2.2, "last"])
+	e.roll()
+	var n := 0
+	for w in want:
+		while e.t < w[0]: await get_tree().process_frame
+		await snap("e_%02d_%s" % [n, w[1]])
+		n += 1
+
+
+## The laptop with the ending on it, the medal that leads there, and the card before it.
+func finale() -> void:
+	Save.open(1)
+	for o in Cup.IDS: Save.mine.career.medals[o] = 1
+	var m := _menu(Menu.OPTIONS)
+	await frames(110)
+	m._touch(4)
+	await frames(10)
+	m._glass.get_texture().get_image().save_png(out + "/finale_glass.png")
+	m.queue_free()
+	var l := Loading.new(0, false, "", true)
+	add_child(l)
+	await frames(30)
+	await snap("finale_loading")

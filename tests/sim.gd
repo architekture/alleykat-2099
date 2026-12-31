@@ -675,9 +675,9 @@ func flow() -> void:
 	check(main.screen is Film and Game.fullscreen != -1, "F11 is fullscreen, and does not skip it")
 	await key("accept")
 	check(main.screen is Menu and main.screen.page == "title", "a button skips it to the title screen, and no further")
-	await ticks(20)
+	await ticks(40)
 	await key("accept")
-	check(main.screen.page == "slots" and Game.tune == "slots", "another asks who is riding")
+	check(main.screen.page == "slots" and Game.tune == "slots", "Enter on CAREER asks who is riding")
 	await key("accept")
 	check(main.screen.page == "slots" and main.screen.hard == 1, "one more asks somebody new how hard, with NORMAL picked")
 	await ticks(20)
@@ -787,8 +787,8 @@ func flow() -> void:
 	check(main.screen is Menu and main.screen.page == "garage" and not get_tree().paused, "and so does the quit key")
 	var m: Menu = main.screen
 	var gone := [0]
-	check(m.exit.is_connected(get_tree().quit), "EXIT GAME quits")
-	m.exit.disconnect(get_tree().quit)                         # but not today
+	check(m.exit.is_connected(Game.leave), "EXIT GAME quits")
+	m.exit.disconnect(Game.leave)                         # but not today
 	m.exit.connect(func() -> void: gone[0] += 1)
 	await ticks(20)
 	for section in Menu.TABS.size():
@@ -839,16 +839,18 @@ func mouse() -> void:
 	var main := _switch_on()
 	await ticks(20)
 	await click(Vector2(240, 135))
-	await ticks(20)
+	await ticks(40)
 	check(main.screen is Menu and main.screen.page == "title", "a click ends the film")
-	await click(main.screen.ui.size - Vector2(30, 13))
+	await click(Vector2(100, 194))
 	check(main.screen.page == "title" and main.screen.leave == 0, "EXIT GAME on the title asks first")
 	await click(Vector2(240, 132))
 	check(main.screen.page == "title" and main.screen.leave < 0, "  STAY")
-	await click(Vector2(240, 135))
+	await click(Vector2(400, 150))
+	check(main.screen.page == "title" and main.screen.leave < 0, "beside the rows: nothing")
+	await click(Vector2(100, 104))
 	var m: Menu = main.screen
-	check(m.page == "slots" and m.card == 0, "a click asks who is riding, and that is all it does")
-	await click(Vector2(100, 116))
+	check(m.page == "slots" and m.card == 0, "CAREER asks who is riding, and that is all it does")
+	await click(Vector2(100, 137))
 	check(m.page == "slots" and m.card == 1, "a card: only looking")
 	await click(Vector2(100, 77))
 	await click(Vector2(100, 77))
@@ -1103,7 +1105,7 @@ func binds() -> void:
 	var main := _switch_on()
 	await ticks(20)
 	await press(KEY_ENTER)
-	await ticks(20)                                          # a new menu is deaf for a moment
+	await ticks(40)                                          # after a skip the title waits for the hammering to stop
 	await press(KEY_ENTER)
 	await press(KEY_ENTER)                                   # slot 1: somebody new. How hard?
 	await ticks(20)
@@ -1304,7 +1306,7 @@ func saves() -> void:
 	var main := _switch_on()
 	await ticks(20)
 	await key("accept")
-	await ticks(20)
+	await ticks(40)
 	await key("accept")
 	var m: Menu = main.screen
 	check(m.page == "slots" and m.saves == [{}, {}, {}], "three empty slots")
@@ -1312,7 +1314,7 @@ func saves() -> void:
 	check(m.wipe < 0, "nothing to erase")
 	await key("back")
 	check(m.page == "title" and Game.tune == "menu", "Esc: back to the title")
-	m.exit.disconnect(get_tree().quit)
+	m.exit.disconnect(Game.leave)
 	var gone := [0]
 	m.exit.connect(func() -> void: gone[0] += 1)
 	await key("back")
@@ -1328,9 +1330,7 @@ func saves() -> void:
 	check(m.page == "title" and gone[0] == 1, "  EXIT GAME exits, with no save opened")
 	await key("accept")
 	await key("menu_up")
-	check(m.card == Save.SLOTS, "up from the first is ARCADE")
-	await key("menu_up")
-	check(m.card == 2, "  and then the third slot")
+	check(m.card == 2, "up from the first slot is the third")
 	await key("accept")
 	check(m.page == "slots" and m.hard == 1, "Enter on an empty one asks how hard, with NORMAL picked")
 	await ticks(20)
@@ -1503,8 +1503,48 @@ func attract() -> void:
 		await ticks(60)
 	check(seen[0] != seen[1], "a different city each time")
 	check(main.screen is Film, "and round to the film")
+	main.show = 0
+	main.attract()                                            # from the top
+	var film_: Film = main.screen
+	await until(func() -> bool: return film_._building)
+	await ticks(1)
+	check(film_._building and film_.race == null and film_.card == "24 CITIES", "24 CITIES is up, and the first one is still being built")
 	await press(KEY_SPACE)
-	check(main.screen is Menu and main.screen.page == "title", "any key: title")
+	check(main.screen is Menu and main.screen.page == "title", "any key, even then: title")
+	await ticks(10)
+	await press(KEY_DOWN)
+	check(main.screen.first == 1, "  where up and down work at once")
+	for i in 8:                                              # one press every eighth of a second
+		await press(KEY_SPACE if i % 2 else KEY_ESCAPE)
+		await ticks(4)
+	check(main.screen.page == "title" and main.screen.leave < 0 and main.screen.first == 1, "  still hammering the button: still the title")
+	await ticks(24)
+	await press(KEY_UP)
+	await press(KEY_SPACE)
+	check(main.screen.page == "slots", "  a rest, and then it counts")
+	main.show = 0
+	main.attract()
+	await ticks(4)
+	await press(KEY_SPACE)
+	var hits := 0
+	while main.screen.page == "title" and hits < 40:
+		await press(KEY_SPACE)
+		await ticks(4)
+		hits += 1
+	check(main.screen.page == "slots" and hits > 9 and hits < 18, "  and nobody hammers longer than a second and a half (%d presses)" % hits)
+	main.show = 0
+	var late := []
+	var skip := func() -> void:                              # a real button comes before the film's next step, not after it like ours
+		var up: Array = main.screen.find_children("*", "MeshInstance3D", true, false) if main.screen is Film and main.screen._building else []
+		if up.is_empty(): return
+		up[0].get_parent().child_entered_tree.connect(late.append)
+		main._curtain(main.PATIENCE)
+	get_tree().process_frame.connect(skip)
+	main.attract()
+	await until(func() -> bool: return main.screen is Menu)
+	await ticks(5)
+	get_tree().process_frame.disconnect(skip)
+	check(main.screen is Menu and late.is_empty(), "  and not one piece more of a city that is off the map (%d)" % late.size())
 	main.idle = main.patience
 	await ticks(20)
 	await until(func() -> bool: return not main._busy)
@@ -1522,12 +1562,15 @@ func attract() -> void:
 	check(main.screen is Menu and main.screen.page == "title", "a shove of the stick: title, and no further")
 	main.screen._shout.stop()
 	check(str([Game.level, Game.difficulty, Game.loadout, Game.binds, Game.volumes]) == mine, "your city, difficulty, bike and settings are as you left them")
+	await ticks(40)
 	await press(KEY_ESCAPE)
 	await ticks(60 * 35)
 	check(main.screen is Menu and main.screen.page == "title" and main.screen.leave == 0, "Esc asks if you are leaving, and no demo starts while it does")
 	await press(KEY_ESCAPE)
 	await press(KEY_K)
-	check(main.screen.page == "slots", "any other key: who is riding")
+	check(main.screen.page == "title" and main.screen.leave < 0 and main.idle < 0.5, "a key that does nothing here only starts the wait over")
+	await key("accept")
+	check(main.screen.page == "slots", "Enter: who is riding")
 	check(not main.screen._shout.playing, "no announcer on the way in")
 	check(range(1, Save.SLOTS + 1).all(func(n: int) -> bool: return Save.read(n).is_empty()), "no slot was touched")
 	await ticks(60 * 35)
@@ -1622,7 +1665,7 @@ func options() -> void:
 	var main := _switch_on()
 	await ticks(20)
 	await press(KEY_ENTER)
-	await ticks(20)                                          # a new menu is deaf for a moment
+	await ticks(40)                                          # after a skip the title waits for the hammering to stop
 	await press(KEY_ENTER)
 	await press(KEY_ENTER)                                   # slot 1: somebody new. How hard?
 	await ticks(20)
@@ -2211,12 +2254,33 @@ func levels() -> void:                                     # all of them, or the
 		heard[s] = true
 	check(heard.size() == Game.SONGS.size() and not repeat, "all %d songs come up, never twice in a row" % heard.size())
 
+## Who is up against your bike in this step, and from which side: {"HILL REPEATER behind": steps}. Is anybody pushing from behind?
+func _leaning(l: Dictionary) -> bool:
+	var f := p.forward()
+	var pushed := false
+	for o in r.bikes:
+		var d := o.pos - p.pos
+		if o != p and o.state == Bike.S.RIDE and Vector2(d.cross(f) / 0.9, d.dot(f) / Bike.LENGTH).length() < 1.05:
+			var k := "%s %s" % [o.racer, "behind" if d.dot(f) < -0.6 else ("ahead" if d.dot(f) > 0.6 else "beside")]
+			l[k] = l.get(k, 0) + 1
+			pushed = pushed or k.ends_with("behind")
+	for c: Traffic.Car in r.traffic.near(p.pos, 0.0):
+		var q := c.to_local2(p.pos)
+		if absf(q.x) < c.hw + 0.5 and absf(q.y) < c.hl + 1.0:
+			var k := "a %s %s" % [c.kind, "behind" if (c.pos - p.pos).dot(f) < 0.0 else "ahead"]
+			l[k] = l.get(k, 0) + 1
+			pushed = pushed or k.ends_with("behind")
+	return pushed
+
 func race() -> void:
 	boot(false, true)
 	if "novice" in Game.args: p.ai = Novice.new(0.95, 0.0, 0.0)
 	var fastest := 0.0
 	var over := 0
 	var longest := 0
+	var shove := 0
+	var shoved := 0
+	var leaning := {}
 	var why := []
 	var said := {"ann": 0, "street": 0}
 	var takedowns := [0]
@@ -2234,10 +2298,19 @@ func race() -> void:
 		fastest = maxf(fastest, p.speed())
 		var gain := maxf(p.fuel_top if p.fuel > 0.0 else 0.0, maxf(r.rules.pull * p.draft, 0.06 if p.boost > 0.0 else 0.0))
 		var limit := p.top * (1.0 + gain) * (1.0 + Bike.AERO_TOP * p.tuck) * (1.0 + clampf(-p._slope * 0.6, 0.0, 0.14)) * p.gearing(p._slope)
-		over = over + 1 if p.state == Bike.S.RIDE and p.vel.dot(p.forward()) > limit + 0.3 else 0      # a boost running out may exceed it for a moment
+		var pushed := false
+		if p.state == Bike.S.RIDE and p.vel.dot(p.forward()) > limit + 0.3:      # a boost running out may exceed it for a moment
+			pushed = _leaning(leaning)                       # a shove from the pack is racing: that time does not count, but it is told
+			if pushed: shove += 1
+			else: over += 1
+		else:
+			over = 0
+			shove = 0
+			leaning.clear()
 		longest = maxi(longest, over)
-		if over in [30, 60, 90]:                               # what is going on when it does
-			print("  OVER %.1f s: %.1f m/s, limit %.1f, at %s leg %d, slope %.2f, fuel %.1f, draft %.2f, tuck %.2f, side %.1f, cars %s" % [over / 60.0, p.vel.dot(p.forward()), limit, p.pos.round(), p.gate, p._slope, p.fuel, p.draft, p.tuck, p.vel.cross(p.forward()), r.traffic.near(p.pos, 5.0).map(func(c: Traffic.Car) -> String: return "%s %.1f" % [c.kind, c.spd])])
+		shoved = maxi(shoved, shove)
+		if not pushed and over in [30, 60, 90]:                               # what is going on when it does
+			print("  OVER %.1f s: %.1f m/s, limit %.1f, at %s leg %d, slope %.2f, fuel %.1f, draft %.2f, tuck %.2f, side %.1f, cars %s, touching you %s" % [over / 60.0, p.vel.dot(p.forward()), limit, p.pos.round(), p.gate, p._slope, p.fuel, p.draft, p.tuck, p.vel.cross(p.forward()), r.traffic.near(p.pos, 5.0).map(func(c: Traffic.Car) -> String: return "%s %.1f" % [c.kind, c.spd]), leaning])
 		if t % 60 == 0 and p.racing():                       # cars on our own street, within 120 m
 			var d := CityMap.leg_dir(p.gate)
 			for c in r.traffic.near(p.pos, 120.0): met += int(c.rail or absf((c.pos - p.pos).cross(d)) < 14.0)
@@ -2256,7 +2329,7 @@ func race() -> void:
 	var best: float = r.standings()[0].finish_time
 	var mean: float = CityMap.gate_s[CityMap.FINISH] / best      # routes differ in length: three minutes for 2.9 km is the quickest a win should be
 	check(mean < 16.1 and best < 330, "winning time %s, %.1f m/s on average" % [PixelUI.clock(best), mean])
-	check(longest < 90, "never stays above what the boosts allow (%.1f s at most; peak %d mph on a %d mph bike)" % [longest / 60.0, int(fastest * 2.237), int(p.top * 2.237)])
+	check(longest < 90, "never stays above what the boosts allow (%.1f s at most, %.1f s more with somebody pushing; peak %d mph on a %d mph bike)" % [longest / 60.0, shoved / 60.0, int(fastest * 2.237), int(p.top * 2.237)])
 	check((1.0 + Bike.FUEL_TOP) * (1.0 + Bike.AERO_TOP) < 1.5, "full boost on the flat is under half again the bike's top speed")
 	if "novice" in Game.args: check(p.place > 0, "a clumsy rider still finishes on this difficulty")
 
@@ -4189,7 +4262,7 @@ func career() -> void:
 	var main := _switch_on()
 	await ticks(20)
 	await key("accept")
-	await ticks(20)
+	await ticks(40)
 	await key("accept")
 	await _sign_up()
 	var m: Menu = main.screen
@@ -4415,12 +4488,10 @@ func arcade() -> void:
 	var main := _switch_on()
 	await ticks(20)
 	await key("accept")
-	await ticks(20)
-	await key("accept")
+	await ticks(40)
 	var m: Menu = main.screen
-	await key("menu_up")
-	await key("erase")
-	check(m.card == Save.SLOTS and m.wipe < 0, "the card under the slots. Nothing to erase there")
+	check(m.page == "title" and m.first == 0, "the title starts on CAREER")
+	await key("menu_down")
 	await key("accept")
 	check(m.page == "garage" and Save.arcade and Save.slot == 0 and m.section == Menu.RACES, "ARCADE goes straight to the races")
 	check(Menu.courses().size() == 24 and Menu.courses().all(Menu.can_ride) and Cup.now() == "", "all 24 cities, no cups")
@@ -4449,3 +4520,109 @@ func arcade() -> void:
 	check(Save.mine.races == 0 and Save.mine.stats.is_empty(), "  with nothing in its stats")
 	Save.open_arcade()
 	check(Game.rider == "walker" and Game.loadout.FRAME == Game.PARTS.FRAME.size() - 1 and Game.level == 5, "ARCADE remembers what you had on")
+
+
+## Gold in the last cup: the party, the credits, and home again. Then once more from the laptop, skipped. `ending`
+func ending() -> void:
+	var told := Party.told()
+	check(told.RIDERS.keys() == Riders.ids() and told.RIDERS.values().all(func(o: Dictionary) -> bool: return o.NOW.size() in [1, 2]), "assets/ending.json knows all seven of them")
+	var names := ["FRAME", "TOP", "HEADWEAR", "SHOES"]
+	var picked := {}
+	for cat: String in names: picked[cat] = Game.PARTS[cat][-1][0]
+	var had: Variant = told.RIDERS.vik.LOOKS
+	told.RIDERS.vik.LOOKS = picked
+	Game.rider = "gus"
+	Game.loadout.TOP = 3
+	var fit := Party.look("vik")
+	check(names.all(func(cat: String) -> bool: return fit[cat] == Game.PARTS[cat].size() - 1) and fit.size() == Game.PARTS.size() + 1, "clothes and parts may be told by name, and the rest is up to chance")
+	told.RIDERS.vik.LOOKS = had
+	check(Party.look("gus") == Game.outfit(), "you come as you are")
+	told.YOU = ""
+	check(Party.look("gus") != Game.outfit(), "  unless the file says otherwise")
+	told.YOU = "yours"
+	var inside := Party.indoors({"WHO": "vik", "BAG": 0, "HEADWEAR": Save.place("HEADWEAR", "helmet/helmet")})
+	check(Game.option("BAG", inside)[1] == "none" and Game.option("HEADWEAR", inside)[1] == "none", "bags and helmets stay in the hall")
+	for id: String in Riders.ids():
+		for line: String in told.RIDERS[id].NOW: if PixelUI.big_width(line, 1.25, "small") > 240.0: check(false, "too long for the credits: " + line)
+	var wide := Ending.ROLL.filter(func(l: Array) -> bool: return l[0] in ["head", "line", "note"] and PixelUI.big_width(l[1], 1.4 if l[0] == "line" else 1.0, "small") > 212.0)
+	check(wide.is_empty(), "every line of the credits fits %s" % [wide])
+
+	var main := _switch_on()
+	Save.open(1)
+	Game.loadout.TOP = 3
+	for o: String in Cup.IDS.slice(0, -1): Save.mine.career.medals[o] = 1
+	check(not "ENDING" in Menu.desktop(), "nothing on the laptop gives it away")
+	var last: String = Cup.IDS[-1]
+	Cup.pick(last)
+	Cup.enter(last)
+	for k in Cup.RACES: Cup.record(last, [Cup.YOU] + Cup._run(last).field)
+	main.standings()
+	await ticks(30)
+	await key("accept")
+	await ticks(30)
+	check(main.screen is Standings and main.screen.finale(), "gold in THE GRIME TRIALS")
+	await key("accept")
+	await until(func() -> bool: return main.screen is Ending and not main._busy, 6000)
+	var e: Ending = main.screen
+	check(e is Ending and e.is_processing(), "leads to the party")
+	check(Riders.ids().all(func(id: String) -> bool: return "party " + id in e.prints and "race " + id in e.prints) and "enzo" in e.prints, "two photographs of everybody, and one of the dog, before the first shot")
+	check(e.party.guests.size() == 7 + int(told.CROWD) and e.reels.size() == Ending.REELS.size(), "the whole crew, and %d rivals" % int(told.CROWD))
+	check(e.order.size() == 7 and e.order[-1] == Game.rider, "in the credits you go last")
+	check(e.looks[Game.rider] == Game.outfit(), "  in what you have on")
+	var rush := {}                                        # degrees a second the picture turns, shot by shot
+	var before := Basis()
+	var was := -1
+	var clock_ := 0.0
+	var seen := {}
+	var lens := []                                        # who stands in front of the camera
+	var walls := []
+	while main.screen == e and e.t < Ending.CREDITS:
+		var cam := get_viewport().get_camera_3d()
+		var now := cam.global_basis.orthonormalized()
+		var c: Dictionary = Ending.CUTS[e.at]
+		if e.at == was and e.t > clock_ + 0.0001 and not e._still:
+			var d := rad_to_deg((before.inverse() * now).get_rotation_quaternion().get_angle()) / ((e.t - clock_) * Ending.MEASURE)
+			if c.in is String: rush[e.at] = maxf(rush.get(e.at, 0.0), d)
+		if not e._still and c.in is String:
+			for id: String in e.party.guests:
+				var g: Party.Guest = e.party.guests[id]
+				if (g.rig.global_transform * g.rig.parts.Torso.transform * g.rig.parts.Head.transform).origin.distance_to(cam.global_position) < 0.45: lens.append([c.do, id])
+			var p := cam.global_position
+			if p.y < 0.2 or p.y > 2.7 or absf(p.z) > 2.98 and p.z > 0.0 or p.x < -8.5 or p.x > 3.95: walls.append(c.do)
+		before = now
+		was = e.at
+		clock_ = e.t
+		seen[e.at] = true
+		if not c.has("snap") and not c.in is String and e.t > c.at + 0.05 and e.who.state != Bike.S.RIDE: lens.append(["down", e.who.racer])
+		await get_tree().process_frame
+	check(seen.size() == Ending.CUTS.size(), "all %d cuts of the film" % Ending.CUTS.size())
+	check(rush.values().max() < 26.0, "and nobody gets dizzy at the house: degrees a second %s" % [rush.values().map(func(d: float) -> int: return roundi(d))])
+	check(lens.is_empty(), "nobody in front of the lens, and nobody on the ground %s" % [lens.slice(0, 5)])
+	check(walls.is_empty(), "the camera stays inside the house %s" % [walls.slice(0, 5)])
+	check(Ending.CUTS.size() - 1 in e.prints, "the group photograph is taken")
+	var shown := {}
+	while main.screen == e and e.t < Ending.LAST:
+		shown[mini(int((e.t - Ending.CREDITS) / Ending.EACH), 6)] = true
+		await get_tree().process_frame
+	check(shown.size() == 7 and e.party.scene == "dance" and e.race == null, "seven updates, while the party goes on")
+	await until(func() -> bool: return main.screen is Menu, 2000)
+	check(main.screen is Menu and main.screen.page == "garage", "and home to the garage")
+	var m: Menu = main.screen
+	check(Menu.desktop()[-1] == "ENDING", "where it is on the laptop from now on")
+	m._pan(posmod(Menu.OPTIONS - m.section, 5))
+	await ticks(30)
+	m.row = 4
+	await key("accept")
+	await until(func() -> bool: return main.screen is Ending and not main._busy, 6000)
+	e = main.screen
+	check(e is Ending, "Enter: once more")
+	await ticks(30)
+	await key("accept")
+	await ticks(3)
+	check(main.screen == e and e.t >= Ending.CREDITS and e.t < Ending.CREDITS + 1.0 and Ending.CUTS.size() - 1 in e.prints, "any button: straight to the credits, group photograph and all")
+	await ticks(60)
+	await key("accept")
+	await until(func() -> bool: return main.screen is Menu, 200)
+	check(main.screen is Menu, "and another one: home")
+	Save.erase(1)
+	Save.slot = 0

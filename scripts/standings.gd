@@ -94,7 +94,9 @@ class Board extends PixelUI:
 			var knock := exp(-pay * 14.0)
 			big("+" + Shop.cash(on.prize.won), Vector2(350, 142), 4.0 + 2.0 * knock, PixelUI.YEL.lerp(Color.WHITE, knock), 1, "loud", -0.03)
 			txt("YOU HAVE " + Shop.cash(Save.mine.money), 350, 166, PixelUI.CYAN, 1, 1)
-		if on.prize.opened: txt("%s IS OPEN." % Cup.ALL[on.prize.opened].FULL, 350, 190, PixelUI.INK, 2, 1, "loud")
+		if on.prize.opened:
+			var news := "%s IS OPEN." % Cup.ALL[on.prize.opened].FULL
+			big(news, Vector2(350, 195), minf(2.0, 2.0 * 236.0 / big_width(news, 2.0, "loud")), PixelUI.INK, 1, "loud")
 		_out()
 
 	func _nothing() -> void:
@@ -104,7 +106,8 @@ class Board extends PixelUI:
 		_out()
 
 	func _out() -> void:
-		prompts([["{A} GARAGE" if Game.has_pad() else "[ENTER] GARAGE", on.go]], 240, PixelUI.CYAN, 350.0 if on.prize.won > 0 else size.x / 2)
+		var to := "THE PARTY" if on.finale() else "GARAGE"
+		prompts([["{A} " + to if Game.has_pad() else "[ENTER] " + to, on.go]], 240, PixelUI.CYAN, 350.0 if on.prize.won > 0 else size.x / 2)
 
 
 func _init(p_cup: String) -> void:
@@ -129,6 +132,11 @@ func _input(e: InputEvent) -> void:
 	if not e is InputEventMouse: return
 	PixelUI.watch(e)
 	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT and t > 0.3: ui.click()
+
+
+## Gold in the last cup: there is a party.
+func finale() -> bool:
+	return prize and prize.place == 1 and cup == Cup.IDS[-1]
 
 
 func go() -> void:

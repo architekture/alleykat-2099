@@ -44,6 +44,11 @@ r = np.random.default_rng(5); munch = np.zeros(int(SR * .75))   # tearing a wrap
 for d, k, a, b, g in [(.0, 26, 2500, 9000, .8), (.07, 30, 2500, 9000, .6), (.26, 24, 500, 4200, 1.0), (.30, 40, 900, 6000, .7), (.50, 24, 450, 3800, .9), (.55, 40, 900, 6000, .6)]:
     i = int(d * SR); x = env(bp(r.uniform(-1, 1, int(SR * .2)), a, b), k); munch[i:i + len(x)] += x * g
 save("munch", munch, .7)
+r = np.random.default_rng(6); shutter = np.zeros(int(SR * .62))                 # an instant camera: click, clack, and the motor pushing the picture out
+for d, k, a, b, g in [(.0, 90, 1800, 8000, 1.0), (.055, 70, 900, 5000, .9), (.10, 60, 400, 3000, .35)]:
+    i = int(d * SR); x = env(bp(r.uniform(-1, 1, int(SR * .15)), a, b), k); shutter[i:i + len(x)] += x * g
+t = t_(.42); i = int(.13 * SR); x = (np.sign(np.sin(2 * np.pi * (118 + 26 * t) * t)) * .10 + bp(r.uniform(-1, 1, len(t)), 700, 2600) * .10) * np.minimum(1, t * 40) * np.minimum(1, (.42 - t) * 25); shutter[i:i + len(x)] += x[:len(shutter) - i]
+save("shutter", shutter, .7)
 
 # ---- music: a small pop-punk band. Major key, I-V-vi-IV, palm-muted verses, open choruses, octave lead, gang vocals.
 _cache = {}

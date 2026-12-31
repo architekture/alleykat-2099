@@ -32,6 +32,9 @@ var hands: Array[MeshInstance3D] = []      # left and right, gloves and all
 var socks: Array[MeshInstance3D] = []
 var _signs := {}                 # what a hand can do besides being a fist, by hand and sign
 var _plain: Material             # their everyday face
+var _dyed := false               # that face is borrowed: this skin, this hair
+var _tone := Color.WHITE
+var _dye := Color.WHITE
 
 
 ## Dress the rider from a loadout. Call again to change clothes. SKIN and HAIR in it are colors for somebody who only borrows this body; cap tints the hat.
@@ -79,7 +82,10 @@ func setup(build := {}, cap := Color.WHITE) -> void:
 		pup = Pup.new(bag[1])
 		pup.position += Riders.lift(body)
 		parts.Bag.add_child(pup)
-	if "HAIR" in build:
+	_dyed = "HAIR" in build
+	if _dyed:
+		_tone = skin
+		_dye = Color(build.HAIR)
 		var head: MeshInstance3D = parts.Head
 		var dye := Color(build.HAIR)
 		for i in head.mesh.get_surface_count():
@@ -421,6 +427,55 @@ func idle(t: float, w: Dictionary) -> void:
 		_gesture(i, does[4] if does and pose > 0.5 else "")
 	_show_lock(false)
 	if pup: pup.sit(t)
+
+
+## Anything else a person does on foot or on a couch: see Acts for what is in `a`. Everything is said anew each time, nothing carries over.
+func act(a: Dictionary) -> void:
+	var sit: float = a.get("sit", -1.0)
+	_body(Vector3(0, _tall(0.948) if sit < 0.0 else sit + 0.115, 0) + a.get("hip", Vector3.ZERO), Basis(Vector3.UP, a.get("twist", 0.0)) * Basis(Vector3.BACK, a.get("roll", 0.0)) * Basis(Vector3.RIGHT, -a.get("lean", 0.0)), a.get("nod", 0.0), a.get("look", 0.0), a.get("tilt", 0.0))
+	_wear_face(a.get("face", ""))
+	var hip: Vector3 = parts.Pelvis.position
+	var torso: Transform3D = parts.Torso.transform
+	var head: Transform3D = torso * parts.Head.transform
+	for i in 2:
+		var s := 1.0 if i else -1.0
+		var ankle: Vector3 = a.feet[i] if "feet" in a else (Vector3(s * body.stance.feet, 0.10, s * 0.03) if sit < 0.0 else Vector3(s * 0.15, 0.10, -0.48))
+		var e := _limb("ThighR" if i else "ThighL", "ShinR" if i else "ShinL", hip + parts.Pelvis.basis * Vector3(s * body.hip, -0.03, 0.0), ankle, Vector3(s * 0.22, 0.0 if sit < 0.0 else 0.9, -1.0), THIGH * body.leg, SHIN * body.leg, false)
+		_foot(i, e.origin, a.toes[i] if "toes" in a else 0.0, -s * 0.22)
+		var does: Array = a.hands[i]
+		var shoulder := _shoulder(i)
+		var goal: Vector3
+		match does[0]:
+			"chest": goal = torso * _on(does[1])
+			"shoulder": goal = shoulder + does[1] * Vector3(1, body.arm, 1)
+			"head": goal = head * does[1]
+			"knee": goal = parts["ShinR" if i else "ShinL"].position + does[1]
+			"rig": goal = does[1]
+		var easy: float = (UPPER + FORE) * body.arm * 0.97
+		if shoulder.distance_to(goal) > easy: goal = shoulder + (goal - shoulder).normalized() * easy
+		_limb("UpperArmR" if i else "UpperArmL", "ForearmR" if i else "ForearmL", shoulder, goal, does[2], UPPER * body.arm, FORE * body.arm, true)
+		if does[3] != Vector3.ZERO:                                   # as in idle: turn the wrist until the palm faces the right way
+			var arm: MeshInstance3D = parts["ForearmR" if i else "ForearmL"]
+			var inside: Vector3 = -s * (does[3] - arm.basis.y * arm.basis.y.dot(does[3])).normalized()
+			arm.basis = Basis(inside, arm.basis.y, inside.cross(arm.basis.y))
+		_gesture(i, does[4])
+	_show_lock(false)
+	lock_bag.visible = false                                          # nobody brings one into the house
+
+
+## Where a hand is, for what is in it: the middle of the fist, turned as the arm is.
+func fist(i: int) -> Transform3D:
+	var arm: MeshInstance3D = parts["ForearmR" if i else "ForearmL"]
+	return Transform3D(arm.basis, arm.transform * Vector3(0, -0.30 * body.arm, 0))
+
+
+## "wink", "doubt", "laugh", or "" for the everyday one. Not everybody has all of them.
+func _wear_face(mood: String) -> void:
+	var m := _plain
+	if mood != "" and ResourceLoader.exists("res://assets/textures/face_%s_%s.png" % [who, mood]):
+		var key := "face_%s_%s" % [who, mood]
+		m = Psx.face(key, "mask_" + who, _tone, _dye) if _dyed else Psx.mat(key)
+	parts.Head.set_surface_override_material(_face(), m)
 
 
 ## Airborne / sliding: limbs trail and flail. Origin is the hips.

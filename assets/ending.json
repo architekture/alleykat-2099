@@ -1,0 +1,26 @@
+{
+	"READ ME": [
+		"The ending: who wears what, and what became of them. Change it, start the game, and it's there. The film is scripts/ending.gd, the house scripts/party.gd.",
+		"LOOKS is one of three things:",
+		"  \"random\"   something else every time",
+		"  \"yours\"    what you have on and ride yourself",
+		"  {\"TOP\": \"BUMBLEBEES\", \"FRAME\": \"CURLY FRIES\"}   by the names in the shop. Whatever you leave out is random.",
+		"  The categories: FRAME BARS GRIPS RIMS TIRES CRANKS CHAIN HEADWEAR TOP BOTTOM GLOVES SOCKS SHOES BAG",
+		"YOU is for whoever you finished the game as, and wins over their own LOOKS. \"\" switches that off.",
+		"Bags, and anything made to survive a crash, stay in the hall: at the party nobody wears a bag or a helmet, in the races they do.",
+		"NOW is one line or two under their name in the credits, about 30 letters each.",
+		"CROWD is how many rivals turn up (0 to 9), GUESTS who is certainly among them, by the city they're from."
+	],
+	"YOU": "yours",
+	"CROWD": 9,
+	"GUESTS": [],
+	"RIDERS": {
+		"gus": {"LOOKS": "random", "NOW": ["PAID EVERYBODY BACK.", "OWES VIK FOR THE STAMPS."]},
+		"vik": {"LOOKS": "random", "NOW": ["THE NEW BAND TOURS BY BIKE.", "GUS CARRIES THE AMP."]},
+		"sol": {"LOOKS": "random", "NOW": ["OPENED A FRAME SHOP.", "DENTED TAXIS FIXED FOR FREE."]},
+		"mina": {"LOOKS": "random", "NOW": ["WROTE OFF ALL 24 CITIES.", "THE AUDITOR RIDES FIXED NOW."]},
+		"odarka": {"LOOKS": "random", "NOW": ["BACK ON THE TRACK.", "THE SCOREBOARD IS HERS NOW, TOO."]},
+		"walker": {"LOOKS": "random", "NOW": ["FINISHED HIS BREAK.", "NEEDED A BREAK AFTER THAT."]},
+		"dave": {"LOOKS": "random", "NOW": ["CAUGHT ONE BEHIND HIS BACK.", "NOBODY WAS LOOKING."]}
+	}
+}

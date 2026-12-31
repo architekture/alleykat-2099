@@ -53,7 +53,8 @@ func menu(page: String) -> void:
 	var m := Menu.new()
 	m.page = page
 	m.start.connect(race.bind(false, true))
-	m.exit.connect(get_tree().quit)
+	m.exit.connect(Game.leave)
+	m.finale.connect(ending)
 	idle = 0.0
 	_swap(m)
 	Game.music("menu")
@@ -99,6 +100,22 @@ func _open_cup(cup: String) -> void:
 	card.queue_free()
 	i.finished.connect(_first_race.bind(cup))
 	i.roll()
+	_busy = false
+
+
+## The last gold is yours: the party, and the credits. And home.
+func ending() -> void:
+	_busy = true
+	var card := Loading.new(Game.level, false, "", true)
+	add_child(card)
+	for k in 2: await get_tree().process_frame
+	var e := Ending.new()
+	_swap(e)
+	await e.build(card.breathe)
+	while card.showing(): await get_tree().process_frame
+	card.queue_free()
+	e.finished.connect(menu.bind("garage"))
+	e.roll()
 	_busy = false
 
 
@@ -159,7 +176,7 @@ func _curtain(wait: float) -> void:
 
 
 func _attracting() -> bool:
-	return screen is Film and not screen is CupIntro or screen is Race and screen.mode == Race.DEMO
+	return screen is Film and not screen is CupIntro and not screen is Ending or screen is Race and screen.mode == Race.DEMO
 
 
 func _input(e: InputEvent) -> void:
@@ -174,17 +191,16 @@ func _input(e: InputEvent) -> void:
 		return
 	if e is InputEventJoypadMotion and _calm > 0.0 or not Game.any_press(e): return
 	var title: bool = screen is Menu and screen.page == "title" and screen.leave < 0
-	var showing: bool = screen is Credits or screen is CupIntro or screen is Race and screen.fly != null      # skipped a piece at a time
-	if _busy or not (title or showing or _attracting()): return
+	var showing: bool = screen is Credits or screen is CupIntro or screen is Ending or screen is Race and screen.fly != null      # skipped a piece at a time
+	if title: idle = 0.0                                    # what it does there is up to the menu
+	if _busy or not (showing or _attracting()): return
 	if e is InputEventJoypadMotion: _calm = 0.6
 	get_viewport().set_input_as_handled()
-	if title:
-		idle = 0.0
-		if e.is_action("back"): screen.ask_exit()
-		elif not (e is InputEventMouseButton and screen.ui.click()): screen.enter()
-	elif screen is Credits: screen.skip()
+	if screen is Credits: screen.skip()
 	elif showing: screen.land()
-	else: _curtain(PATIENCE)
+	else:
+		_curtain(PATIENCE)
+		screen.mash = Menu.MASH
 
 
 func _on_race(action: String) -> void:
@@ -205,7 +221,9 @@ func _on_race(action: String) -> void:
 func standings() -> void:
 	var s := Standings.new(Cup.now())
 	s.onward.connect(race.bind(false, true))
-	s.leave.connect(menu.bind("garage"))
+	s.leave.connect(func() -> void:
+		if s.finale(): ending()
+		else: menu("garage"))
 	_swap(s)
 	Game.music("slots")
 
