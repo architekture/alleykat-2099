@@ -1503,8 +1503,14 @@ func attract() -> void:
 		await ticks(60)
 	check(seen[0] != seen[1], "a different city each time")
 	check(main.screen is Film, "and round to the film")
+	main.show = 0
+	main.attract()                                            # from the top
+	var film_: Film = main.screen
+	await until(func() -> bool: return film_._building)
+	await ticks(1)
+	check(film_._building and film_.race == null and film_.card == "24 CITIES", "24 CITIES is up, and the first one is still being built")
 	await press(KEY_SPACE)
-	check(main.screen is Menu and main.screen.page == "title", "any key: title")
+	check(main.screen is Menu and main.screen.page == "title", "any key, even then: title")
 	main.idle = main.patience
 	await ticks(20)
 	await until(func() -> bool: return not main._busy)
