@@ -2211,17 +2211,23 @@ func levels() -> void:                                     # all of them, or the
 		heard[s] = true
 	check(heard.size() == Game.SONGS.size() and not repeat, "all %d songs come up, never twice in a row" % heard.size())
 
-## Who is up against your bike in this step, and from which side: {"HILL REPEATER behind": steps}.
-func _leaning(l: Dictionary) -> void:
+## Who is up against your bike in this step, and from which side: {"HILL REPEATER behind": steps}. Is anybody pushing from behind?
+func _leaning(l: Dictionary) -> bool:
 	var f := p.forward()
+	var pushed := false
 	for o in r.bikes:
 		var d := o.pos - p.pos
 		if o != p and o.state == Bike.S.RIDE and Vector2(d.cross(f) / 0.9, d.dot(f) / Bike.LENGTH).length() < 1.05:
 			var k := "%s %s" % [o.racer, "behind" if d.dot(f) < -0.6 else ("ahead" if d.dot(f) > 0.6 else "beside")]
 			l[k] = l.get(k, 0) + 1
+			pushed = pushed or k.ends_with("behind")
 	for c: Traffic.Car in r.traffic.near(p.pos, 0.0):
 		var q := c.to_local2(p.pos)
-		if absf(q.x) < c.hw + 0.5 and absf(q.y) < c.hl + 1.0: l["a " + c.kind] = l.get("a " + c.kind, 0) + 1
+		if absf(q.x) < c.hw + 0.5 and absf(q.y) < c.hl + 1.0:
+			var k := "a %s %s" % [c.kind, "behind" if (c.pos - p.pos).dot(f) < 0.0 else "ahead"]
+			l[k] = l.get(k, 0) + 1
+			pushed = pushed or k.ends_with("behind")
+	return pushed
 
 func race() -> void:
 	boot(false, true)
@@ -2229,6 +2235,8 @@ func race() -> void:
 	var fastest := 0.0
 	var over := 0
 	var longest := 0
+	var shove := 0
+	var shoved := 0
 	var leaning := {}
 	var why := []
 	var said := {"ann": 0, "street": 0}
@@ -2247,11 +2255,18 @@ func race() -> void:
 		fastest = maxf(fastest, p.speed())
 		var gain := maxf(p.fuel_top if p.fuel > 0.0 else 0.0, maxf(r.rules.pull * p.draft, 0.06 if p.boost > 0.0 else 0.0))
 		var limit := p.top * (1.0 + gain) * (1.0 + Bike.AERO_TOP * p.tuck) * (1.0 + clampf(-p._slope * 0.6, 0.0, 0.14)) * p.gearing(p._slope)
-		over = over + 1 if p.state == Bike.S.RIDE and p.vel.dot(p.forward()) > limit + 0.3 else 0      # a boost running out may exceed it for a moment
+		var pushed := false
+		if p.state == Bike.S.RIDE and p.vel.dot(p.forward()) > limit + 0.3:      # a boost running out may exceed it for a moment
+			pushed = _leaning(leaning)                       # a shove from the pack is racing: that time does not count, but it is told
+			if pushed: shove += 1
+			else: over += 1
+		else:
+			over = 0
+			shove = 0
+			leaning.clear()
 		longest = maxi(longest, over)
-		if over <= 1: leaning.clear()
-		if over: _leaning(leaning)
-		if over in [30, 60, 90]:                               # what is going on when it does
+		shoved = maxi(shoved, shove)
+		if not pushed and over in [30, 60, 90]:                               # what is going on when it does
 			print("  OVER %.1f s: %.1f m/s, limit %.1f, at %s leg %d, slope %.2f, fuel %.1f, draft %.2f, tuck %.2f, side %.1f, cars %s, touching you %s" % [over / 60.0, p.vel.dot(p.forward()), limit, p.pos.round(), p.gate, p._slope, p.fuel, p.draft, p.tuck, p.vel.cross(p.forward()), r.traffic.near(p.pos, 5.0).map(func(c: Traffic.Car) -> String: return "%s %.1f" % [c.kind, c.spd]), leaning])
 		if t % 60 == 0 and p.racing():                       # cars on our own street, within 120 m
 			var d := CityMap.leg_dir(p.gate)
@@ -2271,7 +2286,7 @@ func race() -> void:
 	var best: float = r.standings()[0].finish_time
 	var mean: float = CityMap.gate_s[CityMap.FINISH] / best      # routes differ in length: three minutes for 2.9 km is the quickest a win should be
 	check(mean < 16.1 and best < 330, "winning time %s, %.1f m/s on average" % [PixelUI.clock(best), mean])
-	check(longest < 90, "never stays above what the boosts allow (%.1f s at most; peak %d mph on a %d mph bike)" % [longest / 60.0, int(fastest * 2.237), int(p.top * 2.237)])
+	check(longest < 90, "never stays above what the boosts allow (%.1f s at most, %.1f s more with somebody pushing; peak %d mph on a %d mph bike)" % [longest / 60.0, shoved / 60.0, int(fastest * 2.237), int(p.top * 2.237)])
 	check((1.0 + Bike.FUEL_TOP) * (1.0 + Bike.AERO_TOP) < 1.5, "full boost on the flat is under half again the bike's top speed")
 	if "novice" in Game.args: check(p.place > 0, "a clumsy rider still finishes on this difficulty")
 
