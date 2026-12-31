@@ -505,9 +505,11 @@ func toggle_fullscreen() -> void:
 	save_settings()
 
 
-func _fill(on: bool) -> void:                               # exclusive: the other kind leaves a line of pixels round the edge on Windows
-	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN if on else DisplayServer.WINDOW_MODE_WINDOWED)
-	
+## Not the exclusive kind: there Windows hands the screen over to the game a moment after it opens, and depending on the driver that is one black picture.
+## This kind used to leave a line of pixels round the edge. Since Godot 4.5 the window is two pixels larger than the screen instead, and nobody sees those.
+func _fill(on: bool) -> void:
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if on else DisplayServer.WINDOW_MODE_WINDOWED)
+
 
 # ---------------------------------------------------------------- controls
 # A binding is a short string: "k:<physical keycode>", "b:<pad button>" or "a:<pad axis>:<sign>".

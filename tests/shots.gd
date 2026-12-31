@@ -2422,6 +2422,21 @@ func _bust(root: Node3D, fit: Dictionary, row: int, col: int, called: String) ->
 
 
 ## The loading screen of every city, or of those named.
+## The first gold in each cup, when there is news under the money.
+func news() -> void:
+	post()
+	Save.open(1)
+	Save.mine.career.medals = {}
+	for id in Cup.IDS:
+		_cup(id, [1, 1, 1, 1, 1, 1])
+		var s := Standings.new(id)
+		add_child(s)
+		s.go()
+		s.t = 4.0
+		await frames(6)
+		await snap("news_" + id)
+		s.free()
+
 func loading() -> void:
 	for level in CityMap.LEVELS.size():
 		if Game.args.size() > 2 and not Game.args[2].begins_with("--") and not CityMap.LEVELS[level] in Game.args[2].split(","): continue
