@@ -1,6 +1,7 @@
 extends Node
 ## Plays the game to Godot's movie writer and says when it is done. Run it with tools/record.sh, which makes the MP4.
 ## film (with the credits) | demo <city> | attract (credits, film, title, demo, title, demo, title, film, title)
+## ending (the party and the credits, from the loading card on)
 ## flyovers (the way into every city, one after another)
 const TITLE := 4                              # seconds of the last title screen in attract
 const LANDED := 24                            # frames of the grid after each flyover
@@ -26,6 +27,7 @@ func _ready() -> void:
 	add_child(main)
 	main.set_process_input(false)             # a stray key must not skip anything
 	if what == "flyovers": _next_city()
+	if what == "ending": main.ending()
 
 
 func _next_city() -> void:
@@ -45,7 +47,7 @@ func _process(_dt: float) -> void:
 		print("REC %6.2f  %s" % [frame / 60.0, "credits" if s is Credits else "film" if s is Film else "title" if s is Menu else ("flyover " if city >= 0 else "demo ") + CityMap.city])
 		if s is Menu and what != "attract": stop = frame
 		elif s is Menu and films == 2: stop = frame + 60 * TITLE
-	if s is Film and s.shot != shot:
+	if s is Film and not s is Ending and s.shot != shot:
 		shot = s.shot
 		if s.card == "" and shot != "":
 			cuts += 1

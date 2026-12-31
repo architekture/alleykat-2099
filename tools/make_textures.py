@@ -5,7 +5,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 from texlib import Tex, text_mask, glyph
 from walls_tex import shop, weather, win
-import bags_tex, bike_tex, cities_tex, cities2_tex, cities3_tex, cities4_tex, tops_tex, bottoms_tex, hats_tex, shoes_tex, gloves_tex, people_tex, pads_tex, street_art_tex, cars_tex, walls_tex, crowd_tex, nature_tex, trophy_tex, medal_tex, den_tex, gate_tex, icon_tex
+import bags_tex, bike_tex, cities_tex, cities2_tex, cities3_tex, cities4_tex, tops_tex, bottoms_tex, hats_tex, shoes_tex, gloves_tex, people_tex, pads_tex, street_art_tex, cars_tex, walls_tex, crowd_tex, nature_tex, trophy_tex, medal_tex, den_tex, house_tex, gate_tex, icon_tex
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets")
 GLOW = 40
@@ -71,6 +71,9 @@ def rider():
         t.rect(x, 27, 7, 1, "#6b4632")
     t.rect(30, 30, 4, 9, "#b87d5b"); t.rect(29, 38, 6, 2, "#8f5b41")
     t.rect(27, 45, 10, 2, "#7d3a32"); t.rect(28, 47, 8, 1, "#d39a7c"); out(t, "face"); people_tex.gilt(t, "gus")
+    laugh = Tex(64, 64, "#c98f6b", seed=9); laugh.a = t.a.copy()                       # the same, having a very good time
+    for x in (23, 34): laugh.rect(x, 24, 7, 8, "#c98f6b"); laugh.rect(x, 22, 7, 2, "#24160e"); laugh.rect(x + 1, 28, 5, 1, "#6b4632"); laugh.rect(x, 29, 1, 1, "#6b4632"); laugh.rect(x + 6, 29, 1, 1, "#6b4632")
+    laugh.rect(25, 42, 14, 8, "#7d3a32").rect(26, 43, 12, 6, "#3a1014").rect(26, 43, 12, 2, "#f4eee0").rect(29, 47, 6, 2, "#c8545a"); out(laugh, "face_gus_laugh")
     people_tex.neck("neck", "#c98f6b", t.a[57:62, :, :3].mean(0), 10)
     grown = np.zeros((64, 64)); grown[:46, :17] = grown[:46, 47:] = grown[:18] = grown[34:46, 17:20] = grown[34:46, 44:47] = 1; people_tex.mask("gus", grown, [(23, 28, 7, 4), (34, 28, 7, 4)])
     t = Tex(64, 32, "#d8d2c0", seed=4).noise(8)
@@ -464,7 +467,7 @@ def garage():
     t = Tex(32, 32, "#2a66b8", seed=166).noise(5).shade_v(1.15, .85).scratches(5, ["#7aa8e0", "#1a3a6a"], 5); out(t, "standblue")
 
 PARTS = (fonts, rider, bike, ground, facades, signs, props, tucson, sanfran, fits, garage, crowd_tex.build, bags_tex.build, tops_tex.build, bottoms_tex.build, hats_tex.build, shoes_tex.build, gloves_tex.build, people_tex.build,
-         cities_tex.build, cities2_tex.build, cities3_tex.build, cities4_tex.build, walls_tex.build, nature_tex.build, street_art_tex.build, cars_tex.build, trophy_tex.build, medal_tex.build, den_tex.build, gate_tex.build, icon_tex.build)      # no two of them write the same file
+         cities_tex.build, cities2_tex.build, cities3_tex.build, cities4_tex.build, walls_tex.build, nature_tex.build, street_art_tex.build, cars_tex.build, trophy_tex.build, medal_tex.build, den_tex.build, house_tex.build, gate_tex.build, icon_tex.build)      # no two of them write the same file
 if __name__ == "__main__":
     with multiprocessing.get_context("fork").Pool(4) as pool:
         for job in [pool.apply_async(fn) for fn in PARTS]: job.get()

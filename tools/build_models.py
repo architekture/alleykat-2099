@@ -11,6 +11,7 @@ import cities_models, cities2_models, cities3_models, cities4_models, people_mod
 from trophy_models import trophies
 from medal_models import medals
 from den_models import den, can, pizza, noodles
+import house_models
 from crowd_models import pedestrians
 
 
@@ -608,6 +609,9 @@ def bedroom():
     for i, q in enumerate(p[::1]): m.tube((q[0], -.012, q[2] - .010), (q[0], -.012, q[2] - .042), .014, "headlight#" + ("ff5ab0", "ffd86a", "6ae8ff")[i % 3], .006, 5, caps=True)
     m.build("Lights")
 
+def house():
+    reset(); house_models.build(); export('house')
+
 only = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []              # e.g. `-- milan tokyo` rebuilds just those
-for f in (rider, riders, bike, vehicles, landmarks, tucson, sanfran, garage, trophies, medals, pedestrians) + cities_models.CITIES + cities2_models.CITIES + cities3_models.CITIES + cities4_models.CITIES:
+for f in (rider, riders, bike, vehicles, landmarks, tucson, sanfran, garage, house, trophies, medals, pedestrians) + cities_models.CITIES + cities2_models.CITIES + cities3_models.CITIES + cities4_models.CITIES:
     if not only or f.__name__ in only: f()

@@ -16,6 +16,7 @@ var t := 0.0
 var level: int
 var demo: bool
 var cup: String                    # all of its cities at once, see CupIntro
+var party := false                 # or none of them: see Ending
 var rider := GearView.new(GearView.WIDE)
 var _ui := Picture.new()
 var _since := 0
@@ -47,9 +48,10 @@ class Picture extends PixelUI:
 			draw_rect(Rect2(k * 90.0 - fmod(show.t * 110.0, 90.0), ROAD + 12, 44, 3), low)
 		draw_texture_rect(show.rider.get_texture(), Rect2(SUN.x - 118, ROAD + 21 - 138, 236, 137.4), false)
 		var place: String = CityMap.info(show.level).NAME if show.cup == "" else Cup.ALL[show.cup].REGION
+		if show.party: place = "MY PLACE"
 		var tall := minf(5.2, 5.2 * 290.0 / big_width(place, 5.2, "name"))
 		big(place, Vector2(20, 62), tall, INK, 0, "name", -0.045)
-		var said: PackedStringArray = (Loading.REMARKS[id] if show.cup == "" else Loading.TRIPS[show.cup]).replace(". ", ".\n").split("\n")
+		var said: PackedStringArray = ("BRING CUPS. BRING EVERYBODY." if show.party else Loading.REMARKS[id] if show.cup == "" else Loading.TRIPS[show.cup]).replace(". ", ".\n").split("\n")
 		for k in said.size(): big(said[k], Vector2(24, 100 + k * 21), minf(2.2, 2.2 * 250.0 / big_width(said[k], 2.2, "name")), low.lightened(0.45), 0, "name", -0.045)
 		var at := fmod(show.t * 0.55, LAMPS.size())
 		var lamp: Color = LAMPS[int(at)].lerp(LAMPS[(int(at) + 1) % LAMPS.size()], smoothstep(0.3, 1.0, fmod(at, 1.0)))
@@ -72,7 +74,8 @@ class Picture extends PixelUI:
 		draw_circle(at, 2.0, c)
 
 
-func _init(p_level: int, p_demo := false, p_cup := "") -> void:
+func _init(p_level: int, p_demo := false, p_cup := "", p_party := false) -> void:
+	party = p_party
 	level = p_level
 	cup = p_cup
 	demo = p_demo

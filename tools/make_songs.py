@@ -176,7 +176,28 @@ def slots():           # the shop before anybody else is up: a guitar that will 
     s.write(drive=1.2, rms=-17.5)
 
 
-SONGS = {"slots": slots, "race_9": tank, "race_10": grease, "race_11": rites, "race_12": headwind, "race_13": kisses, "race_14": pennies, "race_15": crash_, "race_16": avalanche, "race_17": flights, "race_18": dock, "race_19": velodrome, "race_20": elevator}
+# ---- not a race either: the ending. scripts/ending.gd cuts to these 44 bars of 1.4 seconds: 18 of party, 21 of credits with a new face every 3, 4 for the last card, one to let it ring out
+def lastcall():        # everybody still up at four in the morning, and somebody plugs in: two guitars, a bass, drums in a hurry, and never more than one tune at a time
+    s = Band("ending", 240 / 1.4, 44, 51, "major", 930, low=39, room=.07, levels=dict(gtr=0, bass=-3, drums=2, lead=-2), kit=dict(kick=62, snare=224, ring=25))
+    skate, gallop = "X-X-XXX-X-X-XXX-", "m-mmX-m-m-mmX-X-"
+    run = dict(k="x...x.x...x.x...", s="....x.......x...", h="x.x.x.x.x.x.x.x."); lift = dict(k="x...x.x...x.x...", s="....x.......x...", h="o...o...o...o..."); race = dict(k="x...x...x...x...", s="..x...x...x...x.", h="c...o...o...o...")
+    stop = dict(k="x...x...x.......", s="..x...x.........", h="x.x.x.x.c.......")
+    call = "10 - 12 - 13 12 - 10 | 9 - 10 - 7 - - - | 8 - 11 - 13 11 - 8 | 9 - - - - - - - | 10 - 12 - 13 12 - 14 | 15 - 14 - 12 - - - | 13 - 12 - 11 - 10 - | 9 - 10 - 11 - 9 -"
+    shout = "13 - 13 12 - 11 - 10 | 12 - - 10 - 8 - - | 11 - 11 12 - 11 - 9 | 10 - - - 8 - 7 - | 13 - 13 12 - 13 - 15 | 14 - - 12 - 11 - 9 | 11 - 12 - 14 - 16 - | 15 - - - - - - -"
+    chase = "8m 8 10 8m 12 8m 10 8 | 7m 7 9 7m 10 7m 9 7 | 8m 8 11 8m 13 8m 11 8 | 9 11 12 14 12 11 9 7"
+    s.part("1 1", gtr=["m-m-m-m-m-m-m-m-", "m-m-m-m-X-X-X-X-"], gpan=-.7, beat=["none", dict(s="........x.x.xxxx", k="........x...x...")], crash=0, fill=False)
+    s.part("1 3 4 5 1 6 4 5", gtr=[skate, skate, "X-X-X-X-X-------", skate], bass=["x-x-x-x-x-x-5-3-", "x-x-x-x-x-x-3-2-", "x-x-x-x-x-------", "x-x-x-x-5-5-3-2-"], beat=[run, run, stop, run, run, run, run, run], tunes=[(call, dict(echo=.06))])
+    s.part("4 1 5 6 4 5 5", gtr=["X-X-X-X-X-X-X-X-", skate], bass="x-x-x-x-x-x-x-5-", beat=[lift, lift, lift, lift, race, race, race], crash=2, tunes=[(shout, dict(echo=.06))])
+    s.part("1", gtr="X---------------", bass="x---------------", beat=dict(k="x...............", h="c..............."), crash=1, fill=False, tunes=[("15 - - - - - - -", dict(echo=.06))])
+    s.part("6 4 1 5", bass=["o-o-5-5-x-x-3-5-", "o-o-5-5-x-x-3-5-", "o-o-5-5-3-3-2-3-", "x-x-x-x-5-5-o-o-"], gtr=["................", "X-------........", "X-------........", gallop], beat=["stomp", "stomp", "stomp", dict(k="x...x...x...x...", s="x.x.x.x.xxxxxxxx")], crash=0, fill=False)
+    s.part("1 5 4 5 1 3 4 5", gtr=[gallop, gallop, gallop, "X-X-X-X-X-X-X-X-"], bass="x-xxx-xxx-xxx-5-", beat=run, tunes=[(chase, dict(tone="riff", bars=(0, 4), echo=0)), (call, dict(bars=(4, 8), echo=.06))])
+    s.part("4 1 5 6 4 5 5 6 5", gtr=["X-X-X-X-X-X-X-X-", skate], bass="x-x-x-x-x-x-5-3-", beat=[lift, lift, lift, lift, race, race, race, race, dict(k="x...x...x...x...", s="x...x...x.x.xxxx", h="c...c...c...c...")], crash=2, fill=False, tunes=[(shout, dict(bars=(0, 7), echo=.06)), ("13 - 12 - 10 - 12 - | 14 - - - - - - -", dict(bars=(7, 9), echo=.06))])
+    s.part("1 6 4 1", gtr=[skate, skate, "X-X-X-X-X---X---", "X---------------"], bass=["x-x-x-x-x-x-5-3-", "x-x-x-x-x-x-3-2-", "x-x-x-x-x---5---", "x---------------"], beat=[race, race, dict(k="x...x...x...x...", s="..x...x.x...x...", h="c...c...c...c..."), dict(k="x...............", h="c...............")], crash=2, fill=False, tunes=[("10 - 12 - 13 12 - 14 | 15 - 14 - 12 - - - | 13 - 12 - 11 - 9 - | 8 - - - - - - -", dict(harm=2, echo=.06))])
+    s.part("1", crash=0, fill=False)
+    s.write(rms=-12.9)
+
+
+SONGS = {"slots": slots, "ending": lastcall, "race_9": tank, "race_10": grease, "race_11": rites, "race_12": headwind, "race_13": kisses, "race_14": pennies, "race_15": crash_, "race_16": avalanche, "race_17": flights, "race_18": dock, "race_19": velodrome, "race_20": elevator}
 if __name__ == "__main__":
     jobs = [mp.get_context("fork").Process(target=SONGS[n]) for n in sys.argv[1:] or SONGS]      # each song renders on its own core
     for j in jobs: j.start()

@@ -106,7 +106,8 @@ class Board extends PixelUI:
 		_out()
 
 	func _out() -> void:
-		prompts([["{A} GARAGE" if Game.has_pad() else "[ENTER] GARAGE", on.go]], 240, PixelUI.CYAN, 350.0 if on.prize.won > 0 else size.x / 2)
+		var to := "THE PARTY" if on.finale() else "GARAGE"
+		prompts([["{A} " + to if Game.has_pad() else "[ENTER] " + to, on.go]], 240, PixelUI.CYAN, 350.0 if on.prize.won > 0 else size.x / 2)
 
 
 func _init(p_cup: String) -> void:
@@ -131,6 +132,11 @@ func _input(e: InputEvent) -> void:
 	if not e is InputEventMouse: return
 	PixelUI.watch(e)
 	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT and t > 0.3: ui.click()
+
+
+## Gold in the last cup: there is a party.
+func finale() -> bool:
+	return prize and prize.place == 1 and cup == Cup.IDS[-1]
 
 
 func go() -> void:

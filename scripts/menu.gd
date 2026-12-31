@@ -5,6 +5,7 @@ class_name Menu extends Node3D
 
 signal start
 signal exit
+signal finale                   # the ending once more
 
 enum {RACES, BIKE, WHO, FITS, OPTIONS}
 const TABS := ["RACES", "BIKE", "RIDER", "FITS", "OPTIONS"]
@@ -668,12 +669,13 @@ class Laptop_ extends PixelUI:
 	const LABELS := {"ANNOUNCER": "ANNOUNCER VOICE", "OPPONENTS": "OPPONENT VOICES", "DRIVERS": "DRIVER VOICES", "AMBIENT": "AMBIENT SOUNDS", "SUBTITLES": "SUBTITLES", "BLOOD": "BLOOD", "AERO": "AERO TUCK", "MUSIC": "MUSIC", "DIFFICULTY": "DIFFICULTY", "SOUND TEST": "SOUND TEST", "BACK": "BACK TO OPTIONS"}
 	const NOTES := {"ANNOUNCER": "THE GUY WHO THINKS THIS IS AN ARCADE.", "OPPONENTS": "NINE PEOPLE WITH OPINIONS ABOUT YOU.", "DRIVERS": "DRIVERS, AND ANYONE ON THE SIDEWALK.",
 		"AMBIENT": "TRAFFIC, TIRES, WIND, U-LOCKS, BEEPS.", "MUSIC": "TWENTY SONGS. NO REFUNDS.", "SUBTITLES": "WHAT EVERYBODY JUST YELLED, IN WRITING.", "BLOOD": "A FEW DROPS WHEN SOMEBODY EATS IT.", "AERO": "HOLD THE BUTTON, OR PRESS IT ON AND OFF.", "BACK": "THAT WILL DO.",
-		"SOUND": "TURN IT UP. TURN THEM DOWN.", "GAME": "HOW MUCH DO YOU WANT THIS TO HURT?", "CONTROLS": "YOUR HANDS, YOUR RULES.", "STATS": "SOMEBODY HAS BEEN KEEPING COUNT."}
-	const INSIDE := {"SOUND": "VOLUMES, SUBTITLES, SOUND TEST", "GAME": "DIFFICULTY, AERO TUCK, BLOOD", "CONTROLS": "KEYBOARD AND CONTROLLER", "STATS": "EVERY MILE AND EVERY BUS"}      # what each window has in it
+		"SOUND": "TURN IT UP. TURN THEM DOWN.", "GAME": "HOW MUCH DO YOU WANT THIS TO HURT?", "CONTROLS": "YOUR HANDS, YOUR RULES.", "STATS": "SOMEBODY HAS BEEN KEEPING COUNT.", "ENDING": "THE NEIGHBORS REMEMBER IT DIFFERENTLY."}
+	const INSIDE := {"SOUND": "VOLUMES, SUBTITLES, SOUND TEST", "GAME": "DIFFICULTY, AERO TUCK, BLOOD", "CONTROLS": "KEYBOARD AND CONTROLLER", "STATS": "EVERY MILE AND EVERY BUS", "ENDING": "THE PARTY, AND WHO MADE THIS"}      # what each window has in it
 	const ICONS := {"SOUND": ["     X      ", "    XX   X  ", "   XXX    X ", "XXXXXX  X X ", "XXXXXX  X  X", "XXXXXX  X  X", "XXXXXX  X  X", "XXXXXX  X X ", "   XXX    X ", "    XX   X  ", "     X      "],
 		"GAME": ["            ", "  XX    XX  ", " XXXXXXXXXX ", " XX XXXX XX ", "XX   XX XX X", "XXX XXXX XXX", "XXXXXXXXXXXX", "XXXX    XXXX", "XXX      XXX", "XX        XX", "            "],
 		"CONTROLS": ["XXXXXXXXXXXX", "X          X", "X XX XX XX X", "X XX XX XX X", "X          X", "X XX XX XX X", "X XX XX XX X", "X          X", "X  XXXXXX  X", "X          X", "XXXXXXXXXXXX"],
-		"STATS": ["         XX ", "         XX ", "         XX ", "     XX  XX ", "     XX  XX ", "     XX  XX ", " XX  XX  XX ", " XX  XX  XX ", " XX  XX  XX ", "            ", "XXXXXXXXXXXX"]}
+		"STATS": ["         XX ", "         XX ", "         XX ", "     XX  XX ", "     XX  XX ", "     XX  XX ", " XX  XX  XX ", " XX  XX  XX ", " XX  XX  XX ", "            ", "XXXXXXXXXXXX"],
+		"ENDING": ["XXXXXXXXXXXX", "X          X", "X  XX  XX  X", "X  XX  XX  X", "X          X", "X XX    XX X", "X  XXXXXX  X", "X          X", "XXXXXXXXXXXX", "X          X", "XXXXXXXXXXXX"]}
 	const SLIDER := 142                                       # where the bars begin
 	var menu: Menu
 	var _down := 0.0                                          # how far STATS is scrolled
@@ -726,19 +728,20 @@ class Laptop_ extends PixelUI:
 	## What the laptop opens on: an icon for every window.
 	func _desktop(W: float, H: float, pad: bool) -> void:
 		var row: int = menu.row if menu.section == Menu.OPTIONS else menu._rows[Menu.OPTIONS]
-		var all: Array = Menu.SETTINGS[""]
+		var all: Array = menu.settings() if menu.section == Menu.OPTIONS else Menu.desktop()
+		var high := 34 if all.size() < 5 else 27                  # a fifth one, and they move up
 		for i in all.size():
 			var on: bool = i == row
-			var y := 16 + i * 34
-			if on: draw_rect(Rect2(6, y, W - 44, 33), Color(1.0, 0.23, 0.6, 0.45))
-			spot(Rect2(6, y, W - 44, 33), menu._touch.bind(i))
+			var y := 16 + i * high
+			if on: draw_rect(Rect2(6, y, W - 44, high - 1), Color(1.0, 0.23, 0.6, 0.45))
+			spot(Rect2(6, y, W - 44, high - 1), menu._touch.bind(i))
 			var c := PixelUI.YEL if on else PixelUI.CYAN
 			for pass_ in 2:
 				for r in 11:
 					for x in 12:
-						if ICONS[all[i]][r][x] == "X": draw_rect(Rect2(16 + x * 2 + (1 - pass_), y + 5 + r * 2 + (1 - pass_), 2, 2), Color("0a0412") if pass_ == 0 else c)
-			txt(all[i], 54, y + 3, PixelUI.YEL if on else PixelUI.INK, 2)
-			txt(INSIDE[all[i]], 54, y + 21, PixelUI.INK if on else PixelUI.DIM)
+						if ICONS[all[i]][r][x] == "X": draw_rect(Rect2(16 + x * 2 + (1 - pass_), y + (5 if high > 30 else 2) + r * 2 + (1 - pass_), 2, 2), Color("0a0412") if pass_ == 0 else c)
+			txt(all[i], 54, y + (3 if high > 30 else 1), PixelUI.YEL if on else PixelUI.INK, 2)
+			txt(INSIDE[all[i]], 54, y + (21 if high > 30 else 17), PixelUI.INK if on else PixelUI.DIM)
 		_foot(W, H, NOTES[all[row]], PixelUI.INK, "{A} OPENS IT" if pad else "[ENTER] OPENS IT")
 
 	## One window of settings.
@@ -1300,6 +1303,9 @@ func _accept() -> void:
 				Game.sfx("select", -6.0)
 			"SOUND", "GAME", "STATS": _open(settings()[row])
 			"SOUND TEST": _play()
+			"ENDING":
+				Game.sfx("select", -6.0)
+				finale.emit()
 			"BACK": _close()
 			_: _swap(1)
 	elif section in [BIKE, FITS] and cat() == "RESET": _reset()
@@ -1324,7 +1330,12 @@ func _accept_key() -> void:
 ## The rows on the laptop right now.
 func settings() -> Array:
 	if folder == "STATS": return facts.map(func(f: Array) -> String: return f[0]) + ["BACK"]
-	return SETTINGS[folder]
+	return desktop() if folder == "" else SETTINGS[folder]
+
+
+## What is on the laptop's desktop. The last one is for whoever has been to the party.
+static func desktop() -> Array:
+	return SETTINGS[""] + (["ENDING"] if not Save.arcade and Cup.medal(Cup.IDS[-1]) == 1 else [])
 
 
 ## A window on the laptop.
@@ -1425,7 +1436,7 @@ func on_glass(px: Vector2) -> Vector2:
 func _touch(i: int) -> void:
 	var again := i == row
 	if not again: _move(i - row)
-	if settings()[i] in SETTINGS[""] + ["BACK"] if section == OPTIONS else again: _accept()
+	if settings()[i] in desktop() + ["BACK"] if section == OPTIONS else again: _accept()
 
 
 func _key_row(i: int) -> void:
