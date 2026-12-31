@@ -221,9 +221,21 @@ class Band:
             if echo: self.put("lead", lp(x, 2600), bar, ph[0][0] + 3 / 16, gain * echo, -pan * 4)
 
     # ---- voices. No words, only vowels: harmonics of a gliding note, each as loud as the mouth lets it be
-    def voice(self, bar, i, tune, vowels="aoea", people=2, up=0, gain=1.0, harm=0, scream=False, ch=None, box=False, grit=1.3):
-        """box: through a tube and a synthesizer. Every note dead on, every vowel twice as wide. grit: how hard the singer leans on it."""
-        for ph in self.phrases(tune, i, harm):
+    def breaths(self, tune, harm=0):
+        """The same for a whole tune at once, so a note can be held over a bar line."""
+        out = []
+        for b, one in enumerate(tune.split("|")):
+            early = len(one) - len(one.lstrip(" -")); held = one[:early].count("-") / len(one.split())
+            if held and out: p, w, n = out[-1][-1]; out[-1][-1] = (p, w + held, n)
+            for k, ph in enumerate(self.phrases(one, 0, harm)):
+                ph = [(p + b, w, n) for p, w, n in ph]; tied = k == 0 and out and abs(out[-1][-1][0] + out[-1][-1][1] - ph[0][0]) < 1e-6
+                if tied: out[-1] += ph
+                else: out.append(ph)
+        return out
+
+    def voice(self, bar, i, tune, vowels="aoea", people=2, up=0, gain=1.0, harm=0, scream=False, ch=None, box=False, grit=1.3, over=False):
+        """over: notes may be held over a bar line. box: through a tube and a synthesizer. Every note dead on, every vowel twice as wide. grit: how hard the singer leans on it."""
+        for ph in ([] if i else self.breaths(tune, harm)) if over else self.phrases(tune, i, harm):
             ph = [(p, w, n + up) for p, w, n in ph]
             L = [max(1, int(w * self.b * SR)) for _, w, _ in ph]; N = sum(L); v = [vowels[(self.words + k) % len(vowels)] for k in range(len(ph))]; self.words += len(ph); t = np.arange(N) / SR
             at = np.concatenate([[0], np.cumsum(L)[:-1]]); held = np.concatenate([np.arange(l) for l in L]) / SR; f_ = [np.repeat([float(VOWELS[c][k]) * (1.12 if scream else 1.0) for c in v], L) for k in range(3)]

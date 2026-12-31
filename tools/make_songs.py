@@ -357,7 +357,7 @@ def signhere():        # DJ NIGHT SHIFT: the fast, sad one. Starts with a music 
 
 
 # three that bite
-def nobrakes():        # THE PROBATION: a drum loop with its shirt off, a bass with a nail in it, a siren, and a chord that goes off like a horn
+def nobrakes():        # DAS WUNDERKIND: a drum loop with its shirt off, a bass with a nail in it, a siren, and a chord that goes off like a horn
     s = Machine("race_34", 140, 34, 52, "phrygian", 946, low=40, levels=dict(loop=1, kick=0, drums=-8, bass=0, gtr=-5, lead=-5, keys=-1, fx=-10, acid=-7), hall=(.9, .12), sends=dict(lead=.5, keys=.4, loop=.1), echo=dict(keys=(.35, 3, .45), lead=(.3, 3, .4)), pump=dict(bass=.3, gtr=.25), dirt=dict(bass=5, keys=4, lead=4, loop=1.6),
                 sweeps=dict(bass=([(0, 5000), (7.9, 5000), (8, 5000), (16, 5000), (16.1, 260), (22, 5000), (34, 5000)], 1.6), acid=([(0, 700), (16, 700), (22, 2400), (34, 1200)], 3.4)), bass=(500, 3500, 6, 5.0)); s.thump(52, 4, 40, 11, 3.2, .7, .32)
     s.loop_("X.x...x...X..x..", "....X..g.g..X..g", "x.x.x.o.x.x.x.x.", drive=3.6)
@@ -371,20 +371,21 @@ def nobrakes():        # THE PROBATION: a drum loop with its shirt off, a bass w
     s.write(rms=-12.4)
 
 
-def sprokkitt():       # DROPOUT TWIN: a lullaby, and somebody in the next room feeding a drum kit into a wheel truing stand
-    s = Machine("race_35", 162, 40, 55, "minor", 947, levels=dict(loop=0, bass=-2, pad=-8, pluck=-6, acid=-6, lead=-6, fx=-12, kick=-2), hall=(2.6, .24), sends=dict(pad=.7, pluck=.6, lead=.8, loop=.07), echo=dict(pluck=(.4, 3, .5), lead=(.35, 6, .5), acid=(.2, 3, .35)), dirt=dict(loop=2.4),
-                sweeps=dict(acid=([(0, 300), (8, 300), (16, 1600), (24, 500), (32, 2400), (40, 300)], 3.6), loop=([(0, 700), (4, 7500), (22, 7500), (24, 1000), (27, 1000), (28, 7500), (40, 7500)], .3)), bass=(130, 500, 5, 1.7))
-    s.loop_("X..x......Xx....", "....X..g.X.gX..g", "x.x.o.x.x.x.o.xx", pitch=1.16, drive=4.2, room=.12)
-    drill = "0 1 2 3 4 5 6 7 8*2 9 10 11 12*4 13 14 4*6 | 0 0 2 3 4*3 5 6 9 9_3 9_6 10 11 12 7*2 12+5*4 12+9*6 | 10 11 2 3 4 4< 6 7 0 9 0*8 - 4 13 4+3*2 4+7*3 | 0 4*2 0 4*3 0 4*4 0 4*6 12< - 4*8 - 4_5*12 - 0*16 -"
-    wild = "0 1 4*4 3 4 7*3 0 9 12*8 - 10 4 0*3 4+7*6 12 4_7*4 | 4*12 - 0 1 9+2 9+4 9+7 9+12 0 4 0 4*5 12*16 - 4< - | 0 9 2 9*2 4 5 0*6 7 12 13 4*3 12+3*4 12+5*5 12+7*6 12+9*7 12+12*8 | 0 1 2 4 0 1 2 4 4*2 4*3 4*4 4*6 0_5*8 - 4_12*24 -"
+def sprokkitt():       # DROPOUT TWIN: a lullaby, and a drum kit in a wheel truing stand. The snare is always on two and four; everything between is up for grabs, and every fourth bar rolls right up to the next one
+    s = Machine("race_35", 162, 40, 55, "minor", 947, levels=dict(loop=0, bass=-2, pad=-8, pluck=-6, acid=-7, lead=-6, fx=-12, kick=-2, drums=-10), hall=(2.6, .24), sends=dict(pad=.7, pluck=.6, lead=.8, loop=.07), echo=dict(pluck=(.4, 3, .5), lead=(.35, 6, .5), acid=(.2, 3, .35)), dirt=dict(loop=2.4), pump=dict(bass=.35, pad=.3),
+                sweeps=dict(acid=([(0, 300), (8, 300), (16, 1600), (20, 500), (32, 700), (40, 2400)], 3.6), loop=([(0, 1300), (4, 8000), (20, 8000), (20.02, 1600), (24, 1600), (28, 8000), (40, 8000)], .3)), bass=(130, 500, 5, 1.7))
+    s.loop_("X.x.......X..x..", "....X..g.g..X..g", "x.xxx.xxx.xxx.xo", pitch=1.16, drive=4.2, room=.12)
+    walk = "0 . 2 . 4 . . 7 . 9 10 . 12 . . 15 | 0 . 2 . 4 . . 7 . 9 10 . 12 . 9*2 7*3 | 0 . 2 . 4 . . 7 . 9 10 . 12 . . 15 | 0 . 2 . 4 . 10 7 10 . 10*2 . 12 12*2 12*3 12*4"
+    drill = "0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 | 0 1 2 3 4 5 2 7*2 10 9 10 11 12 13 14*2 7*3 | 0 1 0 3 4 7 6*2 7 10 9 2 10 12 9+3 9+5 9+7 | 0 1 2 7 4 5 10 9*2 10 2*2 10 7*3 12 12*2 12*3 12*4"
+    wild = "0 1 2 9*3 4 5 2 7 10*2 9 10 7*4 12 13 9+4*2 15 | 0 2 10 7*2 4 7*3 6 9 10 2 10*3 11 12 9*4 14 4_5*2 | 0 1 2 3 4 9*6 2 7 10 7+7*4 10 2 12 7*2 4+5*3 9 | 0 10 2 7*2 4 10*2 9 7*3 10 4+2*2 10 4+4*2 12 12+3*3 12+6*4 12+9*6"
     song = "5 - 8 - 7 - 5 3 | 4 - - 3 - - 1 - | 3 - 5 - 8 - 10 - | 9 - - 7 - - 5 - | 12 - 10 - 8 - 7 8 | 6 - - 8 - - 5 - | 4 - 3 - 1 - 3 - | 2 - - - 5 - - -"; box = "0..2..4..3..2..1"; worm = "1 . 8! 1~ 3 . 1 13~ 12! . 1 1~ 6 5 . 8! | 1 1 . 10!~ 8 . 7~ 5 . 1 8! . 2~ 3 . 1"
-    sway = ["x-------..5---o-", "x-----x---3---5-"]; nap = "1 6 3 7 4 6 4 5 "
+    under = dict(k="x.x.......x.....", p="....x.......x...", h="x.x.x.x.x.x.x.xo"); sway = ["x-x---....x--x--", "x-x---..o-x-5-3-"]; nap = "1 6 3 7 4 6 4 5"; soft = ("pad", "", dict(which=(0, 2, 4, 8), attack=.4, spread=.2))
     tune = lambda **k: ("lead", song, dict(tone="bell", up=12, ch="lead", echo=0, **k))
-    s.run(nap, bass=["................"] * 4 + sway * 2, layers=[("pad", "", dict(which=(0, 2, 4, 8), attack=.4, spread=.2)), ("pluck", box), ("chop", drill, dict(gain=.9)), tune(bars=(4, 8))])
-    s.run(nap, bass=sway, layers=[("pad", "", dict(which=(0, 2, 4, 8), attack=.4, spread=.2)), tune(), ("chop", drill), ("acid", worm)])
-    s.run(nap, bass=sway, layers=[("pluck", box), ("chop", wild, dict(bars=(0, 6))), ("acid", worm, dict(bars=(0, 6))), ("chop", "0*3 . . . 4 . . . . . . . . . . .", dict(bars=(6, 8))), ("pad", "", dict(which=(0, 2, 4, 8), attack=.4, spread=.2, bars=(4, 8)))])
-    s.run(nap[:8] * 2, bass=sway, layers=[("pad", "", dict(which=(0, 2, 4, 8), attack=.4, spread=.2)), tune(), ("pluck", box), ("chop", "0 . . . 4 . . . 8 . . . 12 . . 4*4", dict(bars=(0, 4))), ("chop", drill, dict(bars=(4, 8)))])
-    s.run(nap, bass=sway, layers=[("pad", "", dict(which=(0, 2, 4, 8), attack=.4, spread=.2)), tune(), ("chop", wild), ("acid", worm), ("pluck", box, dict(gain=.7))])
+    s.run("1 6 3 7 1 6 3 7", under, ["................"] * 4 + sway * 2, layers=[soft, ("pluck", box), ("chop", walk, dict(bars=(0, 4))), ("chop", drill, dict(bars=(4, 8))), tune(bars=(4, 8))])
+    s.run(nap, under, sway, layers=[soft, tune(), ("chop", drill), ("acid", worm)])
+    s.run(nap, [under] * 4 + [dict(h=under["h"])] * 4, sway, layers=[("pluck", box), ("chop", wild, dict(bars=(0, 4))), ("acid", worm, dict(bars=(0, 4))), ("chop", walk, dict(bars=(4, 8))), ("pad", "", dict(soft[2], bars=(4, 8)))])
+    s.run("1 6 3 7 1 6 3 7", under, sway, layers=[soft, tune(), ("pluck", box), ("chop", walk, dict(bars=(0, 4))), ("chop", drill, dict(bars=(4, 8)))])
+    s.run(nap, under, sway, layers=[soft, tune(), ("chop", drill, dict(bars=(0, 4))), ("chop", wild, dict(bars=(4, 8))), ("acid", worm), ("pluck", box, dict(gain=.7))])
     s.write(rms=-13.0)
 
 
@@ -412,10 +413,10 @@ def buzzer():          # THE GLASS JAWS: clean guitars with good manners, chords
     s = Band("race_37", 122, 27, 57, "major", 949, low=45, levels=dict(gtr=-1, arp=-3, bass=0, drums=0, keys=-10, lead=-2, sing=-2), kit=dict(kick=60, snare=214, ring=27, dead=True), room=.07)
     jangle, reply = "0.3.2.5.3.2.5.3.", ("..x...x..x..x...", dict(shape="9", tone="clean", pan=.75, gain=.9)); step = ["x--x..5-x-6-5-3-", "x--x..5-6-5-3->-", "x--x..3-5-6-o---", "x--xx-5-3-2-x->-"]; crisp = dict(k="x..x....x.x.....", s="....x..g....x..g", h="x.x.x.x.x.x.x.xo"); lift = dict(k="x...x...x...x...", s="....x.......x...", h="..o...o...o...o.", j="x.xxx.xxx.xxx.xx")
     strum = ["X--xX--x..X-x-X-", "X--xX--x..X-xxX-"]; hook = "12 - 11 9 - 8 9 - | 12 - 10 - 9 - 7 - | 10 - 9 8 - 6 8 - | 9 - - 12 - - 11 -"
-    verse = "r 8 9 10 - 9 8 - | 6 - 8 - r - - - | r 8 9 10 - 12 10 - | 9 - - 7 - - r - | r 8 9 10 - 9 8 - | 6 - 8 - - - 9 - | 11 - 10 - 9 - 8 - | 9 - - - r - - -"
+    verse = "r r r r r r 5 - - 10 - - - - 9 - | - - 8 - - - - - r r 8 - 7 - 6 - | - - - - - - r r r r r r 6 - 11 - | - - - 9 - - - - 7 - - - r r r r | r r 12 - - - - - 10 - - 9 - - 8 - | - - - - 10 - - - - - r r r r 13 - | - - - - 11 - - 9 - - - - 13 - - - | 12 - - - 11 - - - 9 - - - - - r r"
     chorus = "13 - - 12 - 10 - - | 11 - - 9 - - r - | 12 - - 10 - 9 - - | 10 - - - 8 - r - | 13 - - 12 - 13 - - | 14 - - 12 - - 11 - | 10 - - - - - r -"
     s.part("4 3 2 5", gtr=strum, shape="7", tone="clean", gpan=-.65, bass=["................", "................"] + step[2:], beat=["tick", "tick", crisp, crisp], crash=0, tunes=[(hook, dict(tone="twang", pan=.35, echo=.12))])
-    s.part("1 6 4 5 1 6 2 5", arp=jangle, gtr2=reply, bass=step, beat=crisp, crash=0, tunes=[(verse, V(vowels="oueoa", people=1))])
+    s.part("1 6 4 5 1 6 2 5", arp=jangle, gtr2=reply, bass=step, beat=crisp, crash=0, tunes=[(verse, V(vowels="oueoa", people=1, over=True))])
     s.part("4 5 3 6 4 5 1", gtr=strum, shape="7", tone="clean", gpan=-.65, gtr2=("X-X-X-X-X-X-X-X-", dict(shape="top", tone="clean", pan=.65, gain=.6)), bass=["x-x-5-x-6-5-3-5-", "x-x-3-5-6-5-3->-"], beat=lift, crash=4, tunes=[(chorus, V(vowels="aoueo", people=2)), (chorus, V(vowels="aoueo", people=1, harm=-2, gain=.45))])
     s.part("4 3 2 5 4 3 2 5", gtr=strum, shape="7", tone="clean", gpan=-.65, arp=[jangle], again=.7, bass=step, beat=[crisp, crisp, crisp, crisp, lift, lift, lift, lift], keys="..x...x...x...x.", ktone="rhodes", tunes=[(hook, dict(tone="twang", pan=.35, echo=.12)), ("r - - - r - - - | r - - - r - - - | 13 - - 12 - 10 - - | 11 - - 9 - - - -", V(vowels="uo", people=3, gain=.7, bars=(4, 8)))])
     s.write(drive=1.3, rms=-14.0)

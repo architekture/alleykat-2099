@@ -49,15 +49,15 @@ class Machine(Band):
         if lanes: super().drums(bar, lanes)
 
     def loop_(self, k, s, h, pitch=1.0, drive=3.0, room=.25):
-        """A bar of drums off a record that nobody has: played with ghosts and mistakes, pressed too loud. chop() cuts it up. k, s, h: X loud, x, g barely."""
+        """A bar of drums off a record that nobody has: played with ghosts and mistakes, pressed too loud. chop() cuts it up. k, s, h: X loud, x, g barely. pitch: how much higher every hit is, where it is stays the same."""
         n = int(self.b * SR); x = np.zeros(n + SR); r = np.random.default_rng(77); how = {"X": 1.0, "x": .8, "g": .26, "o": .8}
         t = t_(.3); kick = np.tanh(2 * np.sin(2 * np.pi * (62 * t + 1.6 * (1 - np.exp(-t * 45)))) * np.exp(-t * 15)) + .3 * env(bp(r.uniform(-1, 1, len(t)), 900, 4000), 120); sn = env(bp(r.uniform(-1, 1, len(t)), 500, 8500), 17) * 1.5 + np.sin(2 * np.pi * 235 * t) * np.exp(-t * 28) + .5 * np.sin(2 * np.pi * 398 * t) * np.exp(-t * 34)
         for lane, sound, g in ((k, kick, 1.1), (s, sn, 1.0), (h, None, .36)):
             for i, c in enumerate(lane):
                 if c == ".": continue
-                y = sound if sound is not None else self.ride if c == "o" else self.hat; at = int((i / len(lane) + r.uniform(-.002, .004)) * n); at = max(0, at); x[at:at + len(y)] += y[:len(x) - at] * g * how[c] * r.uniform(.88, 1.08)
-        tail = r.normal(0, 1, int(.3 * SR)) * np.exp(-t_(.3) * 16); wet = np.fft.irfft(np.fft.rfft(x, len(x) + len(tail)) * np.fft.rfft(tail, len(x) + len(tail)))[:len(x)]; x = x + wet / np.abs(wet).max() * np.abs(x).max() * room; x[:SR] += x[n:n + SR]; x = np.tanh(drive * x[:n]); x = np.interp(np.arange(0, n - 1, pitch), np.arange(n), x) if pitch != 1 else x
-        self.loop = x / np.abs(x).max(); self.tight = pitch
+                y = sound if sound is not None else self.ride if c == "o" else self.hat; y = np.interp(np.arange(0, len(y) - 1, pitch), np.arange(len(y)), y) if pitch != 1 else y; at = int((i / len(lane) + r.uniform(-.002, .004)) * n); at = max(0, at); x[at:at + len(y)] += y[:len(x) - at] * g * how[c] * r.uniform(.88, 1.08)
+        tail = r.normal(0, 1, int(.3 * SR)) * np.exp(-t_(.3) * 16); wet = np.fft.irfft(np.fft.rfft(x, len(x) + len(tail)) * np.fft.rfft(tail, len(x) + len(tail)))[:len(x)]; x = x + wet / np.abs(wet).max() * np.abs(x).max() * room; x[:SR] += x[n:n + SR]; x = np.tanh(drive * x[:n])
+        self.loop = x / np.abs(x).max()
 
     def chop(self, bar, i, pat, gain=1.0, ch="loop", grain=0):
         """One step per word: a number is the sixteenth of the loop it plays, . silence, - let the last one run on. After the number: *3 so many times over in one step, +5 or _5 pitched up or down, < backwards."""
@@ -69,7 +69,7 @@ class Machine(Band):
             if m:
                 times = int(m[5] or 1); speed = 2 ** ((int(m[4]) if m[3] == "+" else -int(m[4])) / 12) if m[3] else 1.0; want = int((k - j) / n * self.b * SR / times)
                 for q in range(times):
-                    at = int(m[1]) * one + np.arange(want) * speed * (1 + .03 * q * (times > 3)); y = np.interp(at % (len(self.loop) - 1), np.arange(len(self.loop)), self.loop); y = y[::-1] if m[2] else y
+                    at = int(m[1]) * one + np.arange(want) * speed * (1 + .03 * q * (times > 3)); y = np.interp(at % (len(self.loop) - 1), np.arange(len(self.loop)), self.loop) * (at < (int(m[1]) + k - j) * one); y = y[::-1] if m[2] else y
                     self.put(ch, fade(y, .0008, .004), bar, (j + q * (k - j) / times) / n, gain * (1 - .35 * q / times if times > 1 else 1), .25 * (-1) ** q if times > 2 else 0)
             j = k
 
