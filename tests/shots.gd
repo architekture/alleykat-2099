@@ -2836,7 +2836,7 @@ func ending() -> void:
 	for i in Ending.CUTS.size():
 		var next: float = Ending.CUTS[i + 1].at if i + 1 < Ending.CUTS.size() else Ending.CREDITS
 		for k in ([0.5] if "snap" in Ending.CUTS[i] else ([0.05, 0.35, 0.65, 0.95] if i == 0 else [0.15, 0.85])): want.append([lerpf(Ending.CUTS[i].at, next, k), "%02d_%s" % [i, Ending.CUTS[i].get("do", "snap")]])
-	for i in 7: want.append([Ending.CREDITS + i * Ending.EACH + 1.7, "credits_%d" % i])
+	for i in e.order.size(): want.append([Ending.CREDITS + i * Ending.EACH + 1.7, "credits_%d" % i])
 	want.append([Ending.LAST + 2.2, "last"])
 	e.roll()
 	var n := 0

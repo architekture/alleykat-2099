@@ -67,7 +67,14 @@ wreck hard
 ulock hard
 blood
 garage
-smooth
+smooth gus
+smooth vik
+smooth sol
+smooth mina
+smooth odarka
+smooth walker
+smooth dave
+smooth saba
 flow
 saves
 stats
@@ -155,6 +162,7 @@ clip mina
 clip odarka
 clip walker
 clip dave
+clip saba
 aero
 unboost
 impacts

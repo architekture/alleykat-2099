@@ -73,7 +73,7 @@ static func field(cities: Array, but := -1) -> Array:
 	return all
 
 
-## At least five of the seven bodies, two of them women's, three of the four skin tone bands, and between three and six riders with brown skin or darker.
+## At least five different bodies, two of them women's, three of the four skin tone bands, and between three and six riders with brown skin or darker.
 static func mixed(field: Array) -> bool:
 	var bodies := {}
 	var tones := {}
@@ -83,7 +83,7 @@ static func mixed(field: Array) -> bool:
 		bodies[ROSTER[k][1].WHO] = true
 		tones[tone] = true
 		dark += int(tone < 2)
-	return bodies.size() >= 5 and ["sol", "mina", "odarka"].filter(func(w: String) -> bool: return w in bodies).size() >= 2 and tones.size() >= 3 and dark >= 3 and dark <= 6
+	return bodies.size() >= 5 and ["sol", "mina", "odarka", "saba"].filter(func(w: String) -> bool: return w in bodies).size() >= 2 and tones.size() >= 3 and dark >= 3 and dark <= 6
 
 
 const CHASE_FROM := 6.0        # metres behind you where a rival starts to find extra speed, and where it tops out

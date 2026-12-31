@@ -11,9 +11,9 @@ const CURTAIN := 43.0
 
 ## The streets: [city, leg, how far along, who rides there, where: metres ahead and right of the line], the first one is who the race thinks it is about.
 const REELS := [
-	["nyc", 4, 0.15, ["gus", "mina", "dave"], [[0.0, 2.7], [-7.0, 3.6], [-9.5, 1.6]], 13.5],
+	["nyc", 4, 0.15, ["gus", "mina", "dave", "saba"], [[0.0, 2.7], [-7.0, 3.6], [-9.5, 1.6], [-13.0, 3.0]], 13.5],
 	["tokyo", 1, 0.25, ["sol", "odarka", "vik"], [[0.0, 2.6], [-4.5, 3.9], [4.5, 1.5]], 14.0],
-	["sf", 11, 0.04, ["dave", "walker", "mina", "gus", "vik", "odarka", "sol"], [[0.0, 2.4], [-2.4, 3.9], [2.6, 3.6], [-4.4, 1.5], [4.8, 1.8], [-6.8, 3.2], [7.0, 3.0]], 13.0]]
+	["sf", 11, 0.04, ["dave", "walker", "mina", "gus", "vik", "odarka", "sol", "saba"], [[0.0, 2.4], [-2.4, 3.9], [2.6, 3.6], [-4.4, 1.5], [4.8, 1.8], [-6.8, 3.2], [7.0, 3.0], [-9.2, 2.0]], 13.0]]
 
 ## in: "house" or a number in REELS. do: the scene or the shot. For the house: from (seconds into the scene), and the first and the last picture [from where, at what, lens].
 ## For the streets: who, side, and act (swing, hop, eat). snap: the picture stands still and is a photograph.
@@ -47,14 +47,15 @@ const PORTRAITS := {
 	"mina": ["band", 1.5, Vector3(1.75, 1.10, -1.25), Vector3(3.05, 0.80, -0.95), 52],
 	"odarka": ["wrestle", 1.75, Vector3(3.02, 1.45, 2.25), Vector3(2.28, 1.02, 1.05), 44],
 	"walker": ["toss", 2.95, Vector3(0.80, 1.52, -1.45), Vector3(0.24, 1.45, -2.7), 44],
-	"dave": ["toss", 0.92, Vector3(2.05, 1.05, -1.55), Vector3(1.08, 1.75, -0.1), 56]}
+	"dave": ["toss", 0.92, Vector3(2.05, 1.05, -1.55), Vector3(1.08, 1.75, -0.1), 56],
+	"saba": ["hall", 2.6, Vector3(-3.62, 1.52, -0.45), Vector3(-3.24, 1.42, -1.90), 50]}
 ## And in the streets: [in which reel, how, which side the camera is on, how far ahead, how high, how far to the side, lens, how the bike is laid over].
 const ACTION := {
 	"gus": [0, "eat", 1.0, 1.9, 0.75, 1.5, 50, 0.10], "mina": [0, "skid", -1.0, 1.7, 0.45, 1.7, 52, 0.42], "sol": [1, "swing", 1.0, 1.8, 0.70, 1.6, 54, -0.12], "odarka": [1, "tuck", -1.0, 1.8, 0.55, 1.5, 48, -0.28],
-	"vik": [1, "hop", 1.0, 1.7, 0.45, 1.35, 52, 0.12], "walker": [2, "late", -1.0, 1.9, 0.85, 1.4, 48, 0.05], "dave": [2, "hop", 1.0, 1.9, 0.25, 1.6, 54, -0.15]}
+	"vik": [1, "hop", 1.0, 1.7, 0.45, 1.35, 52, 0.12], "walker": [2, "late", -1.0, 1.9, 0.85, 1.4, 48, 0.05], "dave": [2, "hop", 1.0, 1.9, 0.25, 1.6, 54, -0.15], "saba": [0, "tuck", 1.0, 1.9, 0.60, 1.5, 48, 0.24]}
 
-const EACH := 3.0                    # bars for everybody
-const YOURS := 3.0                   # and for you, at the end
+const EACH := 2.5                    # bars for everybody
+const YOURS := 3.5                   # and for you, at the end: with eight of us that is up to LAST
 
 ## [how it is set, what it says]. "" alone is an empty line.
 const ROLL := [
@@ -70,10 +71,10 @@ const STEP := {"logo": 30.0, "logo2": 20.0, "head": 14.0, "name": 19.0, "line": 
 
 var party: Party
 var reels: Array[Race] = []
-var looks := {}                      # what each of the seven has on
+var looks := {}                      # what each of us has on
 var at := -1                         # which of CUTS
 var prints := {}                     # photographs: "party gus", "race gus", "enzo", and the numbers of the CUTS that took one
-var order := []                      # the seven as they come in the credits. You are last
+var order := []                      # all of us as they come in the credits. You are last
 var _buses: Array[Node3D] = []
 var _heard := {}
 var _sum := 0.0                      # how long the roll is

@@ -8,11 +8,11 @@ class_name Poses
 ##   hands    left and right: [what it is measured from, where, which way the elbow points, which way the palm faces, what the fingers do]
 ##            measured from "chest" (on Gus's torso, from the hips up; everybody's own skin is put under it), "shoulder" or "head"
 
-const LENGTH := {"gus": 1.9, "vik": 1.9, "sol": 1.9, "mina": 1.7, "odarka": 1.9, "walker": 1.9, "dave": 2.1}
+const LENGTH := {"gus": 1.9, "vik": 1.9, "sol": 1.9, "mina": 1.7, "odarka": 1.9, "walker": 1.9, "dave": 2.1, "saba": 2.1}
 
 
 static func at(who: String, t: float) -> Dictionary:
-	var act: Dictionary = {"gus": _broke, "vik": _bass, "sol": _knuckles, "mina": _peace, "odarka": _doubt, "walker": _late, "dave": _toss}[who].call(t)
+	var act: Dictionary = {"gus": _broke, "vik": _bass, "sol": _knuckles, "mina": _peace, "odarka": _doubt, "walker": _late, "dave": _toss, "saba": _mix}[who].call(t)
 	act.k = smoothstep(0.0, 0.32, t) * (1.0 - smoothstep(LENGTH[who] - 0.5, LENGTH[who], t))
 	return act
 
@@ -101,3 +101,14 @@ static func _toss(t: float) -> Dictionary:
 		"feet": [Vector3(-0.17, 0.10, -0.04), Vector3(0.17, 0.10, 0.03)], "hands": hands}
 	if t > 1.25: act.face = "doubt"
 	return act
+
+
+## One ear on the next record, one hand on this one. Wait for it. There.
+static func _mix(t: float) -> Dictionary:
+	var beat := sin(t * 13.0)
+	var drop := _in(t, 0.98, 1.40)
+	var hush := _in(t, 0.66, 0.94) * (1.0 - drop)
+	return {"hip": Vector3(0.015, -0.020 + 0.008 * beat - 0.030 * hush, 0), "lean": lerpf(0.10, -0.06, drop), "twist": -0.10 + 0.08 * drop, "roll": 0.04, "nod": lerpf(-0.24 - 0.06 * beat * (1.0 - hush), 0.10, drop), "tilt": lerpf(-0.20, -0.06, drop), "look": 0.14 * (1.0 - drop),
+		"feet": [Vector3(-0.16, 0.10, -0.05), Vector3(0.13, 0.10, 0.04)],
+		"hands": [_hand(["chest", Vector3(-0.15 + 0.045 * sin(t * 19.0) * (1.0 - hush), 0.16, -0.36), Vector3(-1, -0.5, 0.3), Vector3(0, -1, 0), "open"], ["chest", Vector3(-0.34, 0.68, -0.26), Vector3(-1, -0.7, 0.2), Vector3(0, 0, -1), "open"], drop),
+			["head", Vector3(0.176, 0.000, -0.075), Vector3(0.1, -1, 0.05), Vector3(-1, 0, 0), "open"]]}

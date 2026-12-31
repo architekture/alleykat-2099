@@ -24,9 +24,9 @@ def hair(name, color, light, seed, tips=None):
     if tips: [t.rect(x, 46 + r.integers(0, 10), 1, 20, tips, mix=.8) for x in range(64)]
     t.noise(5); out(t, name)
 
-def face(who, skin, seed, scalp, hue, brow, eyes, lips, lid="#3a241a", lash=0, brow_w=3, arch=1, shade=.80, extra=None, mouth=91, bones=False, mood="", apart=11):
+def face(who, skin, seed, scalp, hue, brow, eyes, lips, lid="#3a241a", lash=0, brow_w=3, arch=1, shade=.80, extra=None, mouth=91, bones=False, mood="", apart=11, smile=0):
     """scalp(t): what grows on it, in the color hue. lash: how much make-up. bones: light on the chin and cheekbones, shadow under them, for a head with a jaw of its own.
-    mood: a second face for the poses (scripts/poses.gd, party.gd): "wink", "doubt" or "laugh". Goes in face_<id>_<mood>. apart: how far the eyes are from the middle."""
+    mood: a second face for the poses (scripts/poses.gd, party.gd): "wink", "doubt" or "laugh". Goes in face_<id>_<mood>. apart: how far the eyes are from the middle. smile: how far the corners of the mouth go up when nothing is going on."""
     t = Tex(128, 128, skin, seed=seed); D, L = dark(skin, shade), dark(skin, 1.12); t.noise(3).noise(3, 2)
     if bones:
         for s in (-1, 1): [soft(t, 64 + s * (12 + 3 * k), 121 - 3.2 * k, 7, 6, D, .30) for k in range(8)]; soft(t, 64 + s * 20, 76, 9, 5, L, .40)      # along the jaw, up to the ear
@@ -46,7 +46,7 @@ def face(who, skin, seed, scalp, hue, brow, eyes, lips, lid="#3a241a", lash=0, b
         for k in range(-8, 8): y = 48.5 - arch * (1 - ((k * s - 2) / 8) ** 2) * 1.6 + .10 * abs(k) + lift; t.rect(cx + k, round(y), 1, max(1, brow_w - (1 if k * s > 4 else 0)), brow)
     t.rect(59, 62, 1, 12, D, mix=.35); t.rect(68, 62, 1, 12, D, mix=.35); n = 86 if bones else 78; t.rect(59, n, 10, 2, D); t.rect(60, n, 2, 2, dark(skin, .5)); t.rect(66, n, 2, 2, dark(skin, .5))
     w = 9; top, low = lips
-    curl = {"wink": lambda k: -round(4.5 * (k / w) ** 2), "doubt": lambda k: round(-4 * k / w)}.get(mood, lambda k: 0)      # a grin, or a mouth to one side
+    curl = {"wink": lambda k: -round(4.5 * (k / w) ** 2), "doubt": lambda k: round(-4 * k / w)}.get(mood, lambda k: -round(smile * (k / w) ** 2))      # a grin, or a mouth to one side
     if mood == "laugh":                                                                                # wide open: teeth on top, a tongue at the bottom
         for k in range(-12, 13): c = 1 - (k / 12.6) ** 2; y = round(mouth - 4 + 3 * (1 - c)); h = max(1, round(12 * c ** .6)); t.rect(64 + k, y - 1, 1, h + 3, top); t.rect(64 + k, y, 1, h, "#3a1014"); t.rect(64 + k, y, 1, min(h, 3), "#f4eee0"); t.rect(64 + k, y + h - 3, 1, 3 if h > 8 else 0, "#c8545a")
     else:
@@ -204,4 +204,31 @@ def dave():
     out(t, "lens")
 
 
-def build(): vik(); sol(); mina(); odarka(); walker(); dave(); hair("hair_pale", "#c8c8c8", "#ffffff", 850)
+# ------------------------------------------------------------ Saba
+def saba():
+    S, H = "#7a4a30", "#1a1210"
+    def scalp(t):
+        r = t.r; part = (rgb(S) * .42 + rgb(H) * .58)                            # between the braids: skin, with the start of hair in it
+        for x in range(128):
+            edge = np.interp(abs(x - 64), (0, 12, 18, 23, 28, 34, 40, 46, 52, 64), (26, 27, 32, 40, 47, 54, 60, 70, 77, 80))
+            for y in range(int(edge)): t.a[y, x, :3] = part * (.86 + .22 * r.random())
+            t.rect(x, int(edge), 1, r.integers(1, 4), H, mix=.35)                 # and the short ones along the edge
+    def skin(t):
+        for s in (-1, 1): soft(t, 64 + s * 19, 74, 10, 5, "#a8683f", .45); soft(t, 64 + s * 17, 78, 9, 6, "#a84a38", .16)
+        soft(t, 64, 40, 18, 7, "#96603e", .35); soft(t, 64, 72, 3, 11, "#9a6240", .45)      # light on the cheekbones, the forehead and down the nose
+    for mood in ("", "laugh"): face("saba", S, 870, scalp, H, "#17100d", "#5c3820", ("#743433", "#9c5450"), lid="#140c0a", lash=2, brow_w=2, arch=1.6, shade=.76, extra=skin, mouth=97, bones=True, mood=mood, apart=12, smile=2.4)
+    def ink(t):
+        I = "#1f1310"; t.rect(0, 26, 64, 2, I); [t.rect(x, 6, 3, 25, I) for x in (15, 46)]      # a bridge
+        for x in range(64): d = min(abs(x - 16), abs(x - 47)); y = 7 + (d / 15.5) ** 1.6 * 15; t.rect(x, round(y), 1, 2, I); x % 4 == 0 and t.rect(x, round(y), 1, 26 - round(y), I, mix=.45)
+        for k, h in enumerate((3, 6, 10, 7, 12, 5, 9, 14, 8, 11, 4, 7, 12, 6, 9, 3)): t.rect(k * 4, 46 - h // 2, 2, h, I)      # and what plays under it
+    arm("saba", S, 871, ink)
+    t = Tex(64, 64, H, seed=872); r = t.r                                          # braids: two strands crossing over a third, all the way down
+    for y in range(64):
+        for x in range(64): k = abs((x % 32) - 15.5) / 15.5; fold = ((y + k * 9) % 16) / 16; t.a[y, x, :3] = rgb(H) * (.70 + .8 * np.sin(fold * np.pi)) + rgb("#5a4238") * (.34 * max(0, np.sin(fold * np.pi)) ** 4 * (1 - .5 * k))
+    t.noise(6); out(t, "hair_saba")
+    t = Tex(64, 32, "#ffffff", 0, seed=873)                                       # Dave's lenses, in one piece
+    for x0 in (0, 32): [t.rect(x0 + 25 + k - y // 2, 4 + y, w, 1, "#dcecf4", 255) for k, w in ((0, 2), (4, 1)) for y in range(0, 8)]
+    out(t, "lens_clean")
+
+
+def build(): vik(); sol(); mina(); odarka(); walker(); dave(); saba(); hair("hair_pale", "#c8c8c8", "#ffffff", 850)
