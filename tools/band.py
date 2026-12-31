@@ -34,9 +34,9 @@ def flange(x, turns, phase=0.0):
 
 
 class Band:
-    def __init__(self, name, bpm, bars, tonic, mode="major", seed=1, low=40, levels=None, kit=None, room=.12, swing=0.0, tin=(), dirt=(), swirl=()):
+    def __init__(self, name, bpm, bars, tonic, mode="major", seed=1, low=40, levels=None, kit=None, room=.12, swing=0.0, tin=(), dirt={}, swirl=()):
         """low: the lowest note of the guitars, 40 = E, 38 = drop D. levels: decibels per channel, on top of LEVELS. swing: how late every other sixteenth is, as a share of one.
-        tin, dirt, swirl: channels that come through a small speaker, an overdrive, a flanger."""
+        tin, swirl: channels that come through a small speaker, a flanger. dirt: channel -> how far its overdrive is turned up."""
         self.name, self.bpm, self.bars, self.tonic, self.mode, self.low, self.room, self.swing, self.tin, self.dirt, self.swirl = name, bpm, bars, tonic, MODES[mode], low, room, swing, tin, dirt, swirl
         self.r = np.random.default_rng(seed); self.b = 60 / bpm * 4; self.n = int(round(SR * self.b * bars)); self.ch = {}; self.bar = 0; self.cache = {}
         self.levels = dict(gtr=0, bass=-5, drums=1, lead=-5, arp=-6, keys=-6, sing=-6, scream=-6, scratch=-8, crowd=-6); self.levels.update(levels or {}); self._kit(**(kit or {})); self.words = 0
@@ -307,7 +307,7 @@ class Band:
         for c, x in self.ch.items():
             if c == "drums": x = np.tanh(x * 1.1)
             if c in self.tin: x = np.stack([bp(np.tanh(2.5 * k / (np.abs(k).max() + 1e-9)), 420, 2600) for k in x.T], 1)
-            if c in self.dirt: x = np.stack([bp(np.tanh(7 * k / (np.abs(k).max() + 1e-9)), 160, 4800) for k in x.T], 1)
+            if c in self.dirt: x = np.stack([bp(np.tanh(self.dirt[c] * k / (np.abs(k).max() + 1e-9)), 160, 4800) for k in x.T], 1)
             if c in self.swirl: x = np.stack([flange(k, max(1, round(self.n / SR * .28)) * len(x) / self.n, side * .12) for side, k in enumerate(x.T)], 1)
             g = 10 ** (self.levels[c] / 20) / self.loud(x); mix += x * g; wet += x * g * {"bass": 0, "drums": .7, "gtr": .5, "arp": 1.6, "sing": 1.5, "scream": 1.3, "lead": 1.2}.get(c, 1.0)
         n = int(SR * 1.1); t = np.arange(n) / SR; m = len(mix) + n; ir = [hp(lp(self.r.normal(0, 1, n), 5200), 250) * np.exp(-t * 6.5) for _ in range(2)]
