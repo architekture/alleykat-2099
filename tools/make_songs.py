@@ -1,4 +1,4 @@
-"""Writes race_9 to race_20: pop punk, emo, screamo and dance punk, played by band.py. Every tune, riff and beat is our own.
+"""Writes race_9 to race_28: pop punk, emo, screamo, dance punk, garage rock and slow synth-bass hip-hop, played by band.py. Every tune, riff and beat is our own.
 Name songs to render only those: make_songs.py race_11 race_20"""
 import multiprocessing as mp, sys
 from band import Band
@@ -164,6 +164,113 @@ def elevator():        # WARM WARM WEATHER: a cheap organ in a hurry, a beat tha
     s.write()
 
 
+# ---- eight more, each with a sound the others do not have, and one tune at a time
+def sparekey():        # MISSES THE BUS: jangling guitars, a bass that wanders off, one singer who means it
+    s = Band("race_21", 130, 28, 57, "major", 931, levels=dict(gtr=-2, bass=-2, lead=-4, sing=-2), kit=dict(kick=58, snare=190, ring=18), room=.12)
+    jangle = ["X--X--X-X-X-X---", "X--X--X-X---X-X-"]; roam = ["x---5-3-x---2-3-", "x---5---3-5-3-2-", "x---3-5-6---5-3-", "x---5-6-5---3-2-"]
+    verse = "r 8 8 10 - 9 8 - | 10 - - 9 - 7 5 - | r 6 6 8 - 10 8 - | 6 - - - - r - - | r 8 8 10 - 9 10 - | 12 - - 10 - 9 7 - | r 9 9 11 - 10 9 - | 9 - - - 7 - 5 -"
+    hook = "13 - 11 - 13 12 - 11 | 12 - - 9 - - 7 9 | 10 - 8 - 10 11 - 10 | 8 - - - - r 6 8 | 11 - 9 - 11 12 - 11 | 9 - 12 - 14 - 12 -"
+    s.part("1 4 1 4", gtr=jangle, shape="full", tone="edge", gpan=-.5, bass=roam, beat=["none", "none", "rock", "rock"], crash=0, tunes=[("10 12 - 10 8 - 9 10 | 11 - 10 8 - 6 8 - | 10 12 - 10 15 - 12 10 | 11 - 13 11 - 10 8 -", dict(tone="twang", pan=.5, echo=.1))])
+    s.part("1 3 4 4 1 3 2 5", gtr=jangle, shape="full", tone="edge", gpan=-.5, bass=roam, beat="rock", crash=8, tunes=[(verse, V(up=-12, vowels="aeoiea", people=1))])
+    s.part("4 5 1 6 2 5", gtr="X-X-X-X-X-X-X-X-", shape="full", tone="crunch", bass="x-x-x-x-5-5-3-2-", beat="big", tunes=[(hook, V(up=-12, vowels="aoeia", people=2))])
+    s.part("6 5 4 5", gtr="X-------X---X---", shape="add9", tone="edge", gpan=-.5, bass=roam, beat="half", tunes=[("13 - - - 12 - 10 - | 9 - - - 12 - - - | 11 - - - 10 - 8 - | 9 - 11 - 12 - 14 -", dict(tone="twang", pan=.4, echo=.15))])
+    s.part("4 5 1 6 2 5", gtr="X-X-X-X-X-X-X-X-", shape="full", tone="crunch", bass=["x-x-5-5-o-o-5-3-", "x-x-5-5-3-3-2-3-"], beat="big", crash=2, tunes=[(hook, V(up=-12, vowels="aoeia", people=2)), (hook, V(up=-12, harm=2, vowels="aoeia", people=1, gain=.5))])
+    s.write()
+
+
+def complaint():       # THE (REGIONAL) NOISE COMPLAINT: a riff everybody plays at once, a church organ in the wrong building, a crowd that shouts back
+    s = Band("race_22", 152, 32, 52, "dorian", 932, levels=dict(gtr=-4, bass=-1, keys=-3, lead=-1, sing=-2, scream=-6), kit=dict(kick=60, snare=212, ring=22), room=.14)
+    riff = "1 - 3 1 4 - 3 1 | r 1 3 4 5 4 3 -"; low = ["x---3-x-4---3-x-", "..x-3-4-5-4-3---"]
+    soul = dict(k="x.....x.x.......", s="....x.......x...", h="x.x.x.x.x.x.x.x.", j="x.x.x.x.x.x.x.x."); march = dict(k="x...x...x...x...", s="x...x...x...x...", j="..x...x...x...x.")
+    call = "8 8 - 8 7 - 8 - | 10 - 8 - r - - - | 8 8 - 8 7 - 5 - | r - - - r - - - | 11 11 - 11 10 - 8 - | 11 - 10 - r - - - | 8 8 - 7 5 - 7 - | 8 - - - r - - -"; back = "r - - - r - - - | r - - - 8 - 8 - | r - - - r - - - | 8 - 8 - 8 - - -"
+    hook = "10 - 10 - 10 8 10 - | 11 - - 10 - 8 - - | 8 - - - - - r - | r - 8 - 7 - 8 - | 10 - 10 - 10 8 10 - | 11 - - 10 - 11 - - | 9 - 9 - 11 - 9 - | 12 - - - - - - -"
+    s.part("1 1 1 1", bass=["................", "................"] + low, beat=["none", "none", soul, soul], crash=0, tunes=[(riff, dict(tone="riff", echo=0, pan=0))])
+    s.part("1 1 1 1 4 4 1 1", bass=["x---x---x---3-x-", "x---x---5---3---"], keys="..x...x...x...x.", beat=soul, tunes=[(call, V(vowels="aeoa", people=1)), (back, dict(scream=True, people=4, vowels="e"))])
+    s.part("3 4 1 1 3 4 5 5", gtr="X-X-X-X-X-X-X-X-", tone="crunch", bass="x-x-x-x-x-x-5-3-", keys="X---------------", kgain=.8, beat=march, crash=2, tunes=[(hook, V(vowels="aoea", people=4))])
+    s.part("1 1 1 1", bass=low, keys=["x..x..x.........", "..........x.x.x."], beat=dict(soul, p="....x.......x..."), tunes=[(riff, dict(tone="riff", echo=0, pan=0))])
+    s.part("1 1", beat=dict(k="x...x...x...x...", p="....x.......x...", j="x.x.x.x.x.x.x.x."), crash=0, tunes=[("8 8 - 8 7 - 8 - | r - - - r - - -", V(vowels="aeoa", people=1)), ("r - - - r - - - | 8 - 8 - 8 - - -", dict(scream=True, people=4, vowels="e"))])
+    s.part("3 4 1 1 5 5", gtr="X-X-X-X-X-X-X-X-", tone="crunch", bass="x-x-x-x-o-o-5-3-", keys="X---------------", beat=march, crash=1, tunes=[("10 - 10 - 10 8 10 - | 11 - - 10 - 8 - - | 8 - - - - - r - | r - 8 - 7 - 8 - | 9 - 9 - 11 - 9 - | 12 - - - - - - -", V(vowels="aoea", people=5))])
+    s.write()
+
+
+def dynamo():          # EXTRADITION: black suits, an empty street, two guitars that answer each other and a voice on one note
+    s = Band("race_23", 122, 26, 47, "minor", 933, levels=dict(gtr=-7, arp=-2, bass=0, drums=0, lead=-3, sing=-2), kit=dict(kick=56, snare=184, ring=19), room=.26)
+    pick, reply = "3.2.3.5.3.2.3.4.", ("....X-----X-....", dict(shape="top", tone="edge", pan=-.7)); run = ["x-x-x-x-x-x-x-x-", "x-x-x-x-5-5-3-2-"]
+    tight = dict(k="x.......x.x.....", s="....x.......x...", h="xxxxxxxxxxxxxxxx"); wide = dict(k="x...x...x...x...", s="....x.......x...", h="..o...o...o...o.")
+    verse = "5 5 5 5 5 - 4 - | 5 - - - r - - - | 6 6 6 6 6 - 5 - | 3 - - - r - - - | 5 5 5 5 5 - 7 - | 5 - - - r - - - | 4 4 4 4 4 - 5 - | 2 - - - r - - -"
+    hook = "8 - - 6 - 4 - - | 6 - - 8 - - - - | 7 - - 5 - 7 - - | 9 - - 7 - - r - | 8 - - 6 - 8 - - | 10 - - 8 - - - - | 8 - - 5 - 3 - - | 4 - - 2 - - - -"
+    s.part("1 1 6 7", arp=pick, atone="crunch", bass=["................", "................"] + run, beat=["none", "none", tight, tight], crash=0)
+    s.part("1 1 6 6 3 3 7 7", arp=pick, atone="crunch", gtr2=reply, bass=run, beat=tight, crash=8, tunes=[(verse, V(vowels="oeoa", people=1))])
+    s.part("4 6 3 7 4 6 1 7", gtr2=("X-X-X-X-X-X-X-X-", dict(shape="top", tone="crunch", pan=None)), bass=["x-x-x-x-o-o-5-3-", "x-x-x-x-5-5-3-2-"], beat=wide, tunes=[(hook, V(vowels="aoeo", people=1))])
+    s.part("1 1 6 6 3 7", arp=pick, atone="crunch", bass=run, beat=[tight, tight, wide, wide, wide, wide], tunes=[("12 - - - - - 10 - | 12 - - - 14 - 12 - | 13 - - - - - 12 - | 10 - - - 8 - - - | 10 - - - 12 - 14 - | 11 - - - 9 - - -", dict(echo=.35))])
+    s.write(rms=-13.4)
+
+
+def glitter():         # THE SURE SURE SURES: no bass player. A fuzz pedal, a floor tom and somebody who should not be standing on that amplifier
+    s = Band("race_24", 108, 23, 52, "minor", 934, levels=dict(gtr=0, drums=2, sing=-1), kit=dict(kick=54, snare=200, ring=16), room=.16)
+    strut = ["X--X--X-..X-X---", "X--X--X-X-X-X---"]; floor = dict(k="x.....x...x.....", s="............x...", t="3..3..2.3..3..2.", p="....x.......x...")
+    open_ = dict(k="x.....x.x.x.....", s="....x.......x...", h="c...o...o...o...")
+    verse = "8 - r 8 10 - 8 - | r - - - 7 8 r - | 8 - r 8 10 - 12 - | r - - - 10 8 r - | 8 - r 8 10 - 8 - | r - - - 7 8 r - | 11 - r 11 12 - 11 - | 10 - - 8 - - r -"
+    hook = "11 - - 13 - 11 - - | 12 - - - - - 10 - | 11 - - 13 - 15 - - | 13 - - - 14 - r - | 15 - - 13 - 11 - - | 12 - - - - - - -"
+    s.part("1 1/3 1 4/3", gtr=strut, tone="fuzz", beat=open_, crash=2)
+    s.part("1 1 1 1 1 1 4 1", gtr="x.x.x.x.x.x.x.x.", shape="1", tone="edge", ggain=.45, gpan=.4, beat=floor, crash=0, tunes=[(verse, V(vowels="eaia", people=1))])
+    s.part("4 1 4 6/7", gtr="X-X-X-X-X-X-X-X-", tone="fuzz", beat=open_, crash=1, fill=False, tunes=[(hook, V(vowels="aoia", people=1))])
+    s.part("1", gtr="X...............", tone="fuzz", beat=dict(k="x...............", t="........3.3.2.1."), crash=0, fill=False, tunes=[("r - - 12 12 - r -", V(vowels="e", people=1))])
+    s.part("4 1 4 6/7 4 1", gtr=["X-X-X-X-X-X-X-X-", "X-XXX-XXX-X-X-X-"], tone="fuzz", beat=open_, crash=1, tunes=[(hook, V(vowels="aoia", people=2))])
+    s.write()
+
+
+def leather():         # THE DOWNSTROKES: every string hit from above, dry as a bone, and a singer on the other end of a telephone
+    s = Band("race_25", 164, 35, 57, "major", 935, levels=dict(gtr=-3, bass=-1, lead=-1, sing=-1, drums=0), kit=dict(kick=64, snare=218, ring=30, dead=True), room=.03, tin=("sing",))
+    down = "xxxxxxxx"; other = ("..X-..X-..X-..X-", dict(shape="top", tone="edge", pan=.75)); clock = dict(k="x.......x.x.....", s="....x.......x...", h="x.x.x.x.x.x.x.x."); four = dict(k="x...x...x...x...", s="....x.......x...", h="x.x.x.x.x.x.x.x.")
+    walk = ["x-x-x-x-3-3-5-5-", "x-x-x-x-5-5-3-2-"]
+    verse = "r 8 8 8 - 9 8 - | 10 - 8 - r - - - | r 8 8 8 - 9 8 - | 6 - - - r - - - | r 8 8 8 - 10 8 - | 11 - 10 - 8 - r - | r 9 9 9 - 8 7 - | 5 - - - r - - -"
+    hook = "11 11 - 10 11 - 13 - | 12 - - 11 - 9 - - | 10 10 - 8 10 - 12 - | 10 - - 8 - - r - | 11 11 - 10 11 - 13 - | 14 - - 12 - 9 - - | 8 - - - - - r - | r - - - r - - -"
+    solo = "12 12 10 12 - 10 8 10 | 12 12 10 12 - 14 12 - | 13 13 11 13 - 11 8 11 | 12 - 11 9 - 7 9 - | 15 15 12 15 - 12 10 12 | 14 14 12 14 - 12 10 - | 13 - 11 13 - 15 13 11 | 14 - 12 - 11 - 9 -"
+    s.part("1 1 4 5", gtr=down, tone="crunch", gpan=-.75, bass=["................", "................"] + walk, beat=[dict(k="x...x...x...x..."), four, clock, clock], crash=0, fill=False)
+    s.part("1 1 6 6 4 4 5 5", gtr=down, tone="crunch", gpan=-.75, bass=walk, beat=clock, crash=0, fill=False, tunes=[(verse, V(up=-12, vowels="aeoa", people=1))])
+    s.part("4 5 1 6 4 5 1 1", gtr=down, tone="crunch", gpan=-.75, gtr2=other, bass="x-x-x-x-x-x-x-x-", beat=four, crash=8, fill=False, tunes=[(hook, V(up=-12, vowels="aeoae", people=1))])
+    s.part("1 3 4 5 1 3 4 5", gtr=down, tone="crunch", gpan=-.75, bass=walk, beat=clock, crash=0, tunes=[(solo, dict(tone="twang", up=0, pan=.6, echo=0))])
+    s.part("4 5 1 6 4 5 1", gtr=down, tone="crunch", gpan=-.75, gtr2=other, bass="x-x-x-x-x-x-x-x-", beat=four, crash=8, fill=False, tunes=[(hook, V(up=-12, vowels="aeoae", people=1))])
+    s.write()
+
+
+def slowroll():        # DR. DRIVETRAIN: a round synth bass, claps, and one thin high line sliding over the top of the whole street
+    s = Band("race_26", 94, 20, 57, "dorian", 936, low=45, swing=.18, levels=dict(bass=2, drums=1, keys=-9, lead=-3, gtr=-12), kit=dict(kick=47, snare=188, ring=22, boom=True), room=.08)
+    roll = ["x--x..o-x...5-7-", "x--x..o-..x-5-3-", "x--x..o-x...5-7-", "x--.x-..x--.x-7-"]; knock = [dict(k="x......xx.x.....", s="....x.......x...", p="....x.......x...", h="x.x.x.x.x.x.x.x."), dict(k="x..x....x.x....x", s="....x.......x...", p="....x.......x...", h="x.x.x.xxx.x.x.o.")]
+    line = "12 - - - - - 10 - 12 - 14 - 12 - 10 - | 8 - - - - - - - r - 7 - 8 - 10 - | 12 - - - - - 10 - 12 - 15 - 14 - 12 - | 13 - - - 11 - - - 12 - - - 9 - - -"
+    turn = "15 - - - - - 14 - 12 - - - 10 - 12 - | 14 - - - 12 - 10 - 8 - - - r - - - | 15 - - - - - 14 - 12 - 14 - 15 - 17 - | 18 - - - 15 - - - 16 - 14 - 12 - - -"; slide = lambda **k: dict(glide=True, **k)
+    s.part("1 1 1 4/5", bass=roll, btone="moog", beat=knock, crash=0, fill=False, tunes=[(line, slide())])
+    s.part("1 1 1 4/5 1 1 1 4/5", bass=roll, btone="moog", beat=knock, keys=["X-----x---X-----", "..X-----..x-x---"], ktone="rhodes", gtr=["..c...c.c.c...c.", "..c...c...c.c.cc"], gpan=.5, crash=0, fill=False, tunes=[(line, slide(gain=.8, bars=(4, 8)))])
+    s.part("4 4 1 1", bass=["x--x..o-x...5-7-", "x--x..o-..x-5-3-"], btone="moog", beat=knock, keys="X---------------", ktone="rhodes", crash=0, fill=False)
+    s.part("1 1 1 4/5", bass=roll, btone="moog", beat=knock, keys=["X-----x---X-----", "..X-----..x-x---"], ktone="rhodes", crash=0, fill=False, tunes=[(turn, slide(up=0))])
+    s.write(rms=-13.8)
+
+
+def nodoors():         # COLD SET: eighty-four beats a minute, a clean guitar with nowhere to be, every light green
+    s = Band("race_27", 84, 18, 56, "major", 937, low=44, swing=.22, levels=dict(bass=0, drums=0, keys=-4, lead=-3), kit=dict(kick=50, snare=206, ring=30, boom=True), room=.13)
+    lazy = [dict(k="x..x....x.x.....", s="....x..g....x...", h="x.x.x.x.x.x.x.x."), dict(k="x..x....x....x..", s="....x..g....x..g", h="x.x.x.x.x.xxx.o.")]
+    low = ["x-----..x-5-..3-", "x-----..x---5-..", "x-----..x-3-..5-", "x-----..x---..>-"]; warm = ["X-----..x--X----", "X-----..X-------"]
+    lick = "r - 12 - 14 15 - - 12 - - - 10 - - - | r - 10 - 12 14 - - 12 - - - - - r - | r - 13 - 15 17 - - 15 - - - 13 - - - | 11 - - 13 - - 11 - 9 - - - r - - -"
+    reply = "r - 15 - 14 12 - - 10 - 12 - 15 - - - | r - 14 - 12 10 - - 7 - - - r - - - | r - 15 - 13 11 - - 13 - 15 - 13 - - - | 11 - - 9 - - 6 - 9 - - - - - - -"
+    s.part("1 4", keys=warm, ktone="rhodes", beat=["none", dict(h="x.x.x.x.x.x.x.x.", k="........x.x.....")], crash=0, fill=False)
+    s.part("1 3 4 2 1 3 4 2", keys=warm, ktone="rhodes", bass=low, btone="moog", beat=lazy, crash=0, fill=False, tunes=[(lick + " | " + reply, dict(tone="twang", echo=.2, up=0))])
+    s.part("4 3 2 5", keys="X---------------", ktone="strings", bass=low, btone="moog", beat=lazy, crash=0, fill=False)
+    s.part("1 3 4 2", keys=warm, ktone="rhodes", bass=low, btone="moog", beat=lazy, crash=0, fill=False, tunes=[(reply, dict(tone="twang", echo=.2, up=0))])
+    s.write(rms=-14.2)
+
+
+def westside():        # COASTER BRAKE: a piano hit like a door, handclaps, and a machine that sings about the weather
+    s = Band("race_28", 102, 22, 60, "minor", 938, low=46, swing=.08, levels=dict(bass=0, drums=2, keys=-1, sing=-1), kit=dict(kick=52, snare=196, ring=20, boom=True), room=.09)
+    bang = ["x..x..x...x.x...", "x..x..x...x..xx."]; bounce = ["x-.x-.x-..x-o-..", "x-.x-.x-..o-5-3-"]; party = dict(k="x..x..x...x.....", s="....x.......x...", p="....x.......x...", h="x.xxx.x.x.xxx.x.")
+    hook = "5 - - 5 4 - 3 - | 5 - - - - - r - | 6 - - 6 5 - 3 - | 4 - - - 2 - r - | 8 - - 8 7 - 5 - | 7 - 5 - - - r - | 6 - 5 - 3 - 1 - | 2 - - - 4 - r -"; box = lambda **k: V(box=True, people=1, vowels="oaeiao", **k)
+    s.part("1 1", keys=bang, ktone="piano", beat=dict(p="....x.......x...", k="x..x..x...x....."), crash=0, fill=False)
+    s.part("1 1 6 7 1 1 6 7", keys=bang, ktone="piano", bass=bounce, btone="moog", beat=party, crash=8, fill=False, tunes=[(hook, box())])
+    s.part("4 4 1 1", bass=["x-.x-.o-..x-5-..", "x-.x-.o-..5-3-2-"], btone="moog", keys="x...............", ktone="piano", beat=dict(party, b="x..x..x..x..x.x."), crash=0)
+    s.part("1 1 6 7 1 1 6 7", keys=bang, ktone="piano", bass=bounce, btone="moog", beat=party, crash=4, fill=False, tunes=[(hook, box()), (hook, box(harm=2, gain=.5, bars=(4, 8)))])
+    s.write(rms=-13.4)
+
+
 # ---- not a race: the save slots
 def slots():           # the shop before anybody else is up: a guitar that will not sit down, a music box, somebody tapping on the bench
     s = Band("slots", 112, 20, 55, "major", 920, levels=dict(arp=0, lead=-3, bass=-3, drums=-9, keys=-11, gtr=-8), kit=dict(kick=54, snare=240, ring=44, dead=True), room=.2)
@@ -197,7 +304,8 @@ def lastcall():        # everybody still up at four in the morning, and somebody
     s.write(rms=-12.9)
 
 
-SONGS = {"slots": slots, "ending": lastcall, "race_9": tank, "race_10": grease, "race_11": rites, "race_12": headwind, "race_13": kisses, "race_14": pennies, "race_15": crash_, "race_16": avalanche, "race_17": flights, "race_18": dock, "race_19": velodrome, "race_20": elevator}
+SONGS = {"slots": slots, "ending": lastcall, "race_9": tank, "race_10": grease, "race_11": rites, "race_12": headwind, "race_13": kisses, "race_14": pennies, "race_15": crash_, "race_16": avalanche, "race_17": flights, "race_18": dock, "race_19": velodrome, "race_20": elevator,
+         "race_21": sparekey, "race_22": complaint, "race_23": dynamo, "race_24": glitter, "race_25": leather, "race_26": slowroll, "race_27": nodoors, "race_28": westside}
 if __name__ == "__main__":
     jobs = [mp.get_context("fork").Process(target=SONGS[n]) for n in sys.argv[1:] or SONGS]      # each song renders on its own core
     for j in jobs: j.start()
