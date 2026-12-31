@@ -169,6 +169,7 @@ func _process(dt: float) -> void:
 func _breathe() -> void:
 	if Time.get_ticks_msec() - _rested < LAZY: return
 	await get_tree().process_frame
+	if is_queued_for_deletion(): await get_tree().process_frame      # skipped: the map belongs to somebody else by now, and by the next picture we are gone
 	_rested = Time.get_ticks_msec()
 
 
@@ -183,13 +184,17 @@ func _load(scene: int) -> void:
 	CityMap.load_level(CityMap.LEVELS.find(city))
 	Weld.forget()
 	var streets := City.new()
-	add_child(streets)
+	var site := Node3D.new()                                 # with the sky and the sun it will have: without them it is drawn by other shaders than in the race
+	for n in [Psx.environment(CityMap.level.MOOD), Psx.sun(CityMap.level.MOOD), streets]: site.add_child(n)
+	add_child(site)
 	if OS.has_feature("movie"): streets.build()             # a recording has no clock to keep up with
 	else:
 		_rested = Time.get_ticks_msec()
 		await streets.build(_breathe)
 		await streets.rehearse()                                # drawn once before the riders come, so that is not all one wait
-	remove_child(streets)
+	if is_queued_for_deletion(): return
+	site.remove_child(streets)
+	site.free()
 	race = Race.new(true)
 	race.city = streets
 	race.mode = Race.FILM

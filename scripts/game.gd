@@ -400,6 +400,7 @@ var _music: AudioStreamPlayer
 
 func _enter_tree() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	get_tree().auto_accept_quit = false                     # see leave
 	loadout = Save.starters()
 	for a in ACTIONS:
 		InputMap.add_action(a, 0.12)
@@ -428,7 +429,16 @@ func _enter_tree() -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_CLOSE_REQUEST: save_settings()      # the window was closed on you
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:                  # the window was closed on you
+		save_settings()
+		leave()
+
+
+## Quiet first, then out: the sound card holds on to whatever is still playing for a moment.
+func leave() -> void:
+	for p: AudioStreamPlayer in get_tree().root.find_children("*", "AudioStreamPlayer", true, false): p.stop()
+	await get_tree().create_timer(0.1).timeout
+	get_tree().quit()
 
 
 func _exit_tree() -> void:                                  # drop static caches so shutdown is clean

@@ -53,7 +53,7 @@ func menu(page: String) -> void:
 	var m := Menu.new()
 	m.page = page
 	m.start.connect(race.bind(false, true))
-	m.exit.connect(get_tree().quit)
+	m.exit.connect(Game.leave)
 	m.finale.connect(ending)
 	idle = 0.0
 	_swap(m)

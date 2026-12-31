@@ -787,8 +787,8 @@ func flow() -> void:
 	check(main.screen is Menu and main.screen.page == "garage" and not get_tree().paused, "and so does the quit key")
 	var m: Menu = main.screen
 	var gone := [0]
-	check(m.exit.is_connected(get_tree().quit), "EXIT GAME quits")
-	m.exit.disconnect(get_tree().quit)                         # but not today
+	check(m.exit.is_connected(Game.leave), "EXIT GAME quits")
+	m.exit.disconnect(Game.leave)                         # but not today
 	m.exit.connect(func() -> void: gone[0] += 1)
 	await ticks(20)
 	for section in Menu.TABS.size():
@@ -1314,7 +1314,7 @@ func saves() -> void:
 	check(m.wipe < 0, "nothing to erase")
 	await key("back")
 	check(m.page == "title" and Game.tune == "menu", "Esc: back to the title")
-	m.exit.disconnect(get_tree().quit)
+	m.exit.disconnect(Game.leave)
 	var gone := [0]
 	m.exit.connect(func() -> void: gone[0] += 1)
 	await key("back")
@@ -1511,6 +1511,19 @@ func attract() -> void:
 	check(film_._building and film_.race == null and film_.card == "24 CITIES", "24 CITIES is up, and the first one is still being built")
 	await press(KEY_SPACE)
 	check(main.screen is Menu and main.screen.page == "title", "any key, even then: title")
+	main.show = 0
+	var late := []
+	var skip := func() -> void:                              # a real button comes before the film's next step, not after it like ours
+		var up: Array = main.screen.find_children("*", "MeshInstance3D", true, false) if main.screen is Film and main.screen._building else []
+		if up.is_empty(): return
+		up[0].get_parent().child_entered_tree.connect(late.append)
+		main._curtain(main.PATIENCE)
+	get_tree().process_frame.connect(skip)
+	main.attract()
+	await until(func() -> bool: return main.screen is Menu)
+	await ticks(5)
+	get_tree().process_frame.disconnect(skip)
+	check(main.screen is Menu and late.is_empty(), "  and not one piece more of a city that is off the map (%d)" % late.size())
 	main.idle = main.patience
 	await ticks(20)
 	await until(func() -> bool: return not main._busy)
