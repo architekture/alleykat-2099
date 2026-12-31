@@ -16,7 +16,7 @@ BEATS = {
     "toms": dict(k="x.......x.......", s="............x...", t="1.1.2.1.1.2.3.3."), "roll": dict(k="x.....x...x.....", s="....g.......g.g.", t="..1...2...1...3.", h="r...r...r...r..."),
     "jerk": dict(k="x..x....x.x.....", s="....x..x....x...", h="x.xxx.x.x.xxx.x."), "sway": dict(k="x.....x..x..", s="...x.....x..", h="x.xx.xx.xx.x"), "sway2": dict(k="x..x.xx..x..", s="...x.....x..", h="c.....c....."),
     "chug": dict(k="x..x..x..x..x.x.", s="........x.......", h="c.......c......."), "tick": dict(h="x...x...x...x..."), "four": dict(k="x...x...x...x..."), "none": {}}
-TONES = {"high": (3.6, .55, .95), "crunch": (1.5, .75, 1.0), "edge": (.8, 1.0, .95), "fuzz": (9., .4, .8)}      # drive, how soon it dies, how dark
+TONES = {"high": (3.6, .55, .95), "crunch": (1.5, .75, 1.0), "edge": (.8, 1.0, .95), "fuzz": (9., .4, .8), "clean": (.4, .8, 1.0), "wood": (0, 1.6, .8)}      # drive, how soon it dies, how dark
 
 
 def fade(x, a=.003, r=.02):
@@ -105,12 +105,13 @@ class Band:
             for j, n in enumerate(notes):
                 s = string(n, d, 9.0 if mute else ring, 1.25 if mute else dark, (5 if take else -5) * (1 + j * .3), 7 * take + j); i = int(j * .003 * SR); x[i:] += s[:len(x) - i]
             if mute: x = lp(x, 1600) * 1.3
-            self.cache[key] = fade(self._amp(x, drive * (.65 if mute else 1.0)) * {"crunch": 1.15, "edge": 1.4}.get(tone, 1.0), .001, .006)
+            if tone == "wood": x = hp(x, 130) + .5 * bp(x, 2200, 7000) + .5 * env(bp(np.random.default_rng(take).uniform(-1, 1, len(x)), 1800, 7000), 70); self.cache[key] = fade(np.tanh(.8 * x), .001, .02); return self.cache[key]      # no amplifier, only a pick and a box
+            self.cache[key] = fade(self._amp(x, drive * (.65 if mute else 1.0)) * {"crunch": 1.15, "edge": 1.4, "clean": 2.2}.get(tone, 1.0), .001, .006)
         return self.cache[key]
 
     def shape(self, c, shape):
         r = self.root(*c); d, acc = c; up = lambda k: self.deg(d + k, 0) - self.deg(d, 0)
-        return {"5": (r, r + 7, r + 12), "1": (r,), "oct": (r + 12, r + 24), "full": (r, r + 7, r + 12, r + 12 + up(2), r + 19), "add9": (r, r + 7, r + 12 + up(1), r + 19), "top": (r + 12, r + 12 + up(2), r + 19), "rub": (r + 12, r + 13, r + 18)}[shape]
+        return {"5": (r, r + 7, r + 12), "1": (r,), "oct": (r + 12, r + 24), "full": (r, r + 7, r + 12, r + 12 + up(2), r + 19), "add9": (r, r + 7, r + 12 + up(1), r + 19), "top": (r + 12, r + 12 + up(2), r + 19), "rub": (r + 12, r + 13, r + 18), "7": (r + 12, r + 12 + up(2), r + 19, r + 12 + up(6)), "9": (r + 12 + up(2), r + 12 + up(4), r + 12 + up(6), r + 24 + up(1))}[shape]
 
     def rhythm(self, bar, chords, pat, shape="5", tone="high", gain=1.0, pan=None, ch="gtr"):
         """X open, m palm mute, x short stab, c dead strings, - ring on, . silence. pan None: two takes, hard left and right."""
