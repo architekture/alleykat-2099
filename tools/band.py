@@ -27,13 +27,19 @@ def smooth(x, sec):
     n = max(1, int(sec * SR)); y = np.concatenate([np.full(n, x[0]), x, np.full(n, x[-1])]); c = np.cumsum(y); return (c[n:] - c[:-n])[n // 2:n // 2 + len(x)] / n
 
 
+def flange(x, turns, phase=0.0):
+    """Two tape machines, one of them dragging: the sound beside a late copy of itself, fed back. turns: sweeps in the whole length."""
+    i = np.arange(len(x)); d = SR * (.0005 + .0048 * (.5 - .5 * np.cos(2 * np.pi * (turns * i / len(x) + phase))))
+    return x + sum(.72 ** k * np.interp(i - k * d, i, x, left=0) for k in range(1, 7))
+
+
 class Band:
-    def __init__(self, name, bpm, bars, tonic, mode="major", seed=1, low=40, levels=None, kit=None, room=.12, swing=0.0, tin=()):
+    def __init__(self, name, bpm, bars, tonic, mode="major", seed=1, low=40, levels=None, kit=None, room=.12, swing=0.0, tin=(), dirt=(), swirl=()):
         """low: the lowest note of the guitars, 40 = E, 38 = drop D. levels: decibels per channel, on top of LEVELS. swing: how late every other sixteenth is, as a share of one.
-        tin: channels that come through a small speaker."""
-        self.name, self.bpm, self.bars, self.tonic, self.mode, self.low, self.room, self.swing, self.tin = name, bpm, bars, tonic, MODES[mode], low, room, swing, tin
+        tin, dirt, swirl: channels that come through a small speaker, an overdrive, a flanger."""
+        self.name, self.bpm, self.bars, self.tonic, self.mode, self.low, self.room, self.swing, self.tin, self.dirt, self.swirl = name, bpm, bars, tonic, MODES[mode], low, room, swing, tin, dirt, swirl
         self.r = np.random.default_rng(seed); self.b = 60 / bpm * 4; self.n = int(round(SR * self.b * bars)); self.ch = {}; self.bar = 0; self.cache = {}
-        self.levels = dict(gtr=0, bass=-5, drums=1, lead=-5, arp=-6, keys=-6, sing=-6, scream=-6, noise=-12); self.levels.update(levels or {}); self._kit(**(kit or {})); self.words = 0
+        self.levels = dict(gtr=0, bass=-5, drums=1, lead=-5, arp=-6, keys=-6, sing=-6, scream=-6, rap=-2, scratch=-8, crowd=-6); self.levels.update(levels or {}); self._kit(**(kit or {})); self.words = 0
 
     def noise(self, d): return self.r.uniform(-1, 1, int(SR * d))
 
@@ -52,7 +58,7 @@ class Band:
         m[:, 0] += x[:len(m)] * gain * min(1, 1 - pan); m[:, 1] += x[:len(m)] * gain * min(1, 1 + pan)
 
     # ---- drums
-    def _kit(self, kick=60, snare=196, ring=20, dead=False, boom=False):
+    def _kit(self, kick=60, snare=196, ring=20, dead=False, boom=False, dusty=False):
         t = t_(.3); n = self.noise
         self.kick = np.tanh(2.4 * np.sin(2 * np.pi * (kick * t + 4.6 * (1 - np.exp(-t * 42)))) * np.exp(-t * (20 if dead else 13))) + env(hp(n(.3), 2500), 240) * .6
         if boom: u = t_(.6); self.kick = np.tanh(2.0 * np.sin(2 * np.pi * (kick * u + 2.4 * (1 - np.exp(-u * 38)))) * np.exp(-u * 5.5)) * np.minimum(1, (.6 - u) * 12)      # a drum machine
@@ -64,6 +70,11 @@ class Band:
         c = np.zeros(int(.3 * SR))
         for d in (0, .011, .021, .03): i = int(d * SR); c[i:] += env(bp(n(.3), 900, 4500), 34 if d == .03 else 160)[:len(c) - i]
         self.clap = c; self.jingle = env(hp(n(.12), 7500), 34)
+        if dusty:                                           # sampled off a record, too loud, at twelve bits
+            u = t_(.4); crush = lambda x, top: lp(np.round(np.tanh(x) * 40) / 40, top)
+            self.kick = crush(2.8 * np.sin(2 * np.pi * (kick * u + 3.6 * (1 - np.exp(-u * 48)))) * np.exp(-u * 8.5) + .7 * env(bp(n(.4), 700, 4000), 130), 5000) * np.minimum(1, (.4 - u) * 20)
+            self.snare = crush(1.5 * (np.sin(2 * np.pi * snare * t) + .6 * np.sin(2 * np.pi * snare * 1.78 * t)) * np.exp(-t * 24) + 2.4 * env(bp(n(.3), 700, 7000), ring) + .8 * self.clap, 7500)
+            self.hat, self.open = crush(1.6 * self.hat, 8000), crush(1.6 * self.open, 8000)
 
     def drums(self, bar, beat, crash=False, fill=False):
         lanes = dict(BEATS[beat]) if isinstance(beat, str) else dict(beat); hit = lambda x, p, g, pan=0.0: self.put("drums", x, bar, p + self.r.uniform(-.0006, .0012), g * self.r.uniform(.93, 1.05), pan)
@@ -203,13 +214,13 @@ class Band:
         for ph in self.phrases(tune, i):
             L = [max(1, int(w * self.b * SR)) for _, w, _ in ph]; N = sum(L); t = np.arange(N) / SR; held = np.concatenate([np.arange(l) for l in L]) / SR
             pitch = smooth(np.repeat([float(n + up) for _, _, n in ph], L), slide) + .16 * np.sin(2 * np.pi * 5.6 * t) * np.clip((held - .18) * 5, 0, 1); ang = 2 * np.pi * np.cumsum(hz(pitch)) / SR
-            x = sum(np.sin(q * ang) / q ** 1.7 * (q * hz(pitch) < 9000) for q in range(1, 7)) * np.minimum(1, t * 60) * np.minimum(1, (N / SR - t) * 18)
+            x = sum(np.sin(q * ang) / q ** 1.15 * np.clip((10000 - q * hz(pitch)) / 2500, 0, 1) for q in range(1, 17)) * np.minimum(1, t * 60) * np.minimum(1, (N / SR - t) * 18)
             self.put("lead", x, bar, ph[0][0], gain, pan)
             if echo: self.put("lead", lp(x, 2600), bar, ph[0][0] + 3 / 16, gain * echo, -pan * 4)
 
     # ---- voices. No words, only vowels: harmonics of a gliding note, each as loud as the mouth lets it be
-    def voice(self, bar, i, tune, vowels="aoea", people=2, up=0, gain=1.0, harm=0, scream=False, ch=None, box=False):
-        """box: through a tube and a synthesizer. Every note dead on, every vowel twice as wide."""
+    def voice(self, bar, i, tune, vowels="aoea", people=2, up=0, gain=1.0, harm=0, scream=False, ch=None, box=False, grit=1.3):
+        """box: through a tube and a synthesizer. Every note dead on, every vowel twice as wide. grit: how hard the singer leans on it."""
         for ph in self.phrases(tune, i, harm):
             ph = [(p, w, n + up) for p, w, n in ph]
             L = [max(1, int(w * self.b * SR)) for _, w, _ in ph]; N = sum(L); v = [vowels[(self.words + k) % len(vowels)] for k in range(len(ph))]; self.words += len(ph); t = np.arange(N) / SR
@@ -227,13 +238,46 @@ class Band:
                     g = sum(a / (1 + ((fq - Fk) / bw) ** 2) for a, Fk, bw in zip((1.0, .62, .34), F, (110, 130, 190))) + .02; x += g * np.sin(q * ang + who * q) / q ** (.35 if scream else .25 if box else .55) * (fq < 6200)
                 if scream:                                  # torn: two periods never alike, more air than note
                     air = r.uniform(-1, 1, N); rough = .55 + .45 * np.sign(np.sin(ang / 2)) * np.sin(ang / 3 + 1); y = x * rough * .8 + bp(air, 800, 1700) * 1.5 + bp(air, 2200, 4200) * .9; x = bp(np.tanh(2.6 * y * amp), 420, 5200)
-                else: x = np.tanh(1.3 * (x + .05 * hp(r.uniform(-1, 1, N), 2500))) * amp
+                else: x = np.tanh(grit * (x + .05 * hp(r.uniform(-1, 1, N), 2500))) * amp
                 self.put(ch or ("scream" if scream else "sing"), x, bar, ph[0][0] + who * .0022 + (0 if who == 0 else r.uniform(0, .003)), gain / people ** .5, 0 if people == 1 else (who / (people - 1) - .5) * 1.1)
+
+    def rap(self, bar, i, flow, note=41, gain=1.0, people=1):
+        """Talked, not sung: x a syllable, X a leaned-on one, - hold, . breathe. Every syllable falls, and most start on a consonant."""
+        bars = flow.split("|"); pat = bars[i % len(bars)].strip(); n = len(pat); j = 0
+        while j < n:
+            k = j + 1
+            while k < n and pat[k] == "-": k += 1
+            if pat[j] in "xX":
+                self.words += 1; r = np.random.default_rng(self.words * 17); d = (k - j) / n * self.b * .94; t = t_(d); u = t / d; big = pat[j] == "X"; a, b = r.choice(list("aeoiu"), 2, p=(.3, .25, .2, .15, .1))
+                F = [.94 * (VOWELS[a][q] + (VOWELS[b][q] - VOWELS[a][q]) * .7 * np.clip(u * 1.6 - .5, 0, 1)) for q in range(3)]; start = r.choice(("stop", "hiss", "soft"), p=(.5, .2, .3)); gap = {"stop": .022, "hiss": .045, "soft": 0}[start]
+                amp = np.clip((t - gap) * 90, 0, 1) * np.minimum(1, (d - t) * 28) * np.exp(-t * 1.2); tone = note + (3.5 if big else r.uniform(-1.2, 1.2)) - 2.5 * u - 2.0 * j / n; air = r.uniform(-1, 1, len(t))
+                spit = {"stop": bp(air, 1500, 5000) * np.exp(-np.abs(t - .014) * 260) * 1.6, "hiss": hp(air, 3200) * np.clip(1 - np.abs(t - .025) / .035, 0, 1) * .9, "soft": 0 * t}[start]
+                for who in range(people):
+                    f0 = hz(tone + (0, .25, -.3, 5)[who]); ang = 2 * np.pi * np.cumsum(f0) / SR; x = np.zeros(len(t))
+                    for q in range(1, 56):
+                        fq = q * f0
+                        if fq.min() > 5200: break
+                        x += (sum(g / (1 + ((fq - Fk) / bw) ** 2) for g, Fk, bw in zip((1.0, .7, .4), F, (120, 150, 210))) + .03) * np.sin(q * ang + q * who) / q ** .4
+                    self.put("rap", fade(np.tanh(2.4 * x) * amp + spit, .002, .006), bar, j / n + who * .003, gain * (1.15 if big else .95) / people ** .5, (0, -.6, .6, 0)[who])
+            j = k
+
+    def scratch(self, bar, i, pat, gain=1.0, pan=-.25):
+        """A hand on a record: f pushes it, b pulls it back, - makes the move last longer."""
+        if "record" not in self.cache:
+            t = t_(.9); x = sum(np.sin(2 * np.pi * 165 * q * t) * (sum(1 / (1 + ((165 * q - f) / 150) ** 2) for f in VOWELS["a"]) + .04) for q in range(1, 40)); self.cache["record"] = np.tanh(1.5 * x + .5 * bp(np.random.default_rng(4).uniform(-1, 1, len(t)), 900, 5000))
+        bars = pat.split("|"); pat = bars[i % len(bars)].strip(); n = len(pat); rec = self.cache["record"]; j = 0
+        while j < n:
+            k = j + 1
+            while k < n and pat[k] == "-": k += 1
+            if pat[j] in "fb":
+                d = (k - j) / n * self.b * .95; u = t_(d) / d; at = min(1.4 * d, .6) * (.5 - .5 * np.cos(np.pi * u)); at = at if pat[j] == "f" else at[-1] - at
+                self.put("scratch", np.interp(at * SR, np.arange(len(rec)), rec) * np.sin(np.pi * u) ** .5, bar, j / n, gain, pan)
+            j = k
 
     # ---- songs
     def part(self, chords, gtr=None, shape="5", tone="high", ggain=1.0, gpan=None, gtr2=None, bass=None, grit=1.8, btone="pick", beat="none", fill=True, crash=4, arp=None, again=1.0, atone="clean", keys=None, ktone="organ", kgain=1.0, tunes=()):
         """One section. chords: a scale degree per bar, "4/5" splits it. gtr, bass, beat, arp, keys: one string, or a list to go round. gtr2: (pattern, options). tunes: (tune, options), options with
-        voice=True is sung, scream=True screamed, glide=True slid on a synth, or else played. crash: every how many bars, 0 never."""
+        voice=True is sung, scream=True screamed, glide=True slid on a synth, rap=True talked, scratch=True done with a record, or else played. crash: every how many bars, 0 never."""
         parse = lambda c: [(int(re.match(r"-?\d+", x)[0]), {"b": -1, "#": 1}.get(x[-1], 0)) for x in c.split("/")]
         ch = [parse(c) for c in chords.split()]; pick = lambda x, i: x if x is None or isinstance(x, (str, dict)) else x[i % len(x)]
         for i, c in enumerate(ch):
@@ -247,7 +291,8 @@ class Band:
             for tune, o in tunes:
                 o = dict(o); bars = o.pop("bars", None)      # (from, to) if it does not last the whole section
                 if bars and not bars[0] <= i < bars[1]: continue
-                if o.pop("glide", False): self.glide(b, i - (bars[0] if bars else 0), tune, **o)
+                own = [way for way in ("glide", "rap", "scratch") if o.pop(way, False)]
+                if own: getattr(self, own[0])(b, i - (bars[0] if bars else 0), tune, **o)
                 elif o.pop("voice", False) or o.get("scream"): self.voice(b, i - (bars[0] if bars else 0), tune, **o)
                 else: self.lead(b, i - (bars[0] if bars else 0), tune, **o)
 
@@ -260,6 +305,8 @@ class Band:
         for c, x in self.ch.items():
             if c == "drums": x = np.tanh(x * 1.1)
             if c in self.tin: x = np.stack([bp(np.tanh(2.5 * k / (np.abs(k).max() + 1e-9)), 420, 2600) for k in x.T], 1)
+            if c in self.dirt: x = np.stack([bp(np.tanh(7 * k / (np.abs(k).max() + 1e-9)), 160, 4800) for k in x.T], 1)
+            if c in self.swirl: x = np.stack([flange(k, max(1, round(self.n / SR * .28)) * len(x) / self.n, side * .12) for side, k in enumerate(x.T)], 1)
             g = 10 ** (self.levels[c] / 20) / self.loud(x); mix += x * g; wet += x * g * {"bass": 0, "drums": .7, "gtr": .5, "arp": 1.6, "sing": 1.5, "scream": 1.3, "lead": 1.2}.get(c, 1.0)
         n = int(SR * 1.1); t = np.arange(n) / SR; m = len(mix) + n; ir = [hp(lp(self.r.normal(0, 1, n), 5200), 250) * np.exp(-t * 6.5) for _ in range(2)]
         for k in range(2): mix[:, k] += np.fft.irfft(np.fft.rfft(wet[:, k], m) * np.fft.rfft(ir[k] / np.sqrt((ir[k] ** 2).sum()), m), m)[:len(mix)] * self.room * 2.2
