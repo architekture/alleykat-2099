@@ -249,17 +249,16 @@ def slowroll():        # DR. DRIVETRAIN: one chord, a round synth bass, a drum l
     s.write(rms=-13.8)
 
 
-def nodoors():         # COLD SET: a hard loop, a bass, two notes of piano and somebody with a lot to say. The strings come round once, and there is a hand on the record
-    s = Band("race_27", 88, 18, 53, "minor", 937, low=44, swing=.2, levels=dict(bass=1, drums=5, keys=-6, lead=-9, rap=0, scratch=-4), kit=dict(kick=55, snare=202, ring=19, dusty=True), room=.05)
-    hard = [dict(k="x.x....x..x.....", s="....x..g.g..x..g", h="x.x.x.x.x.x.x.x."), dict(k="x.x....x.xx...x.", s="....x..g.g..x...", h="x.x.x.x.x.x.x.o.")]
-    low = ["x-..x-.x-...3-4-", "x-..x-.x-..x7-5-"]; wander = ["x-----..x-5-..3-", "x-----..x---5-..", "x-----..x-3-..5-", "x-----..x---..>-"]; stab = ["x.....x.........", "x..............."]
-    flow = "x.xxX.xxx.xxX-.x | xxX.xx.xX-...... | x.xxX.x.xxxxX-.x | x.X.xxx.X---.... | xxx.X.xxxx.xX-.x | xxX.xx.xX-...... | X.xxX.xxX.xxX.xx | x.X.xxx.X---...."; gang = "................ | ........X-...... | ................ | ........X---...."
-    chop = "r r r r r r r r r r r r r r r r | r r r r r r r r r r r r 12 r 10 8 | r r r r r r r r r r r r r r r r | r r r r r r r r r r r r r r r r"; cut = "................ | ................ | ................ | ............fbfb"
-    talk = [(flow, dict(rap=True, note=44)), (gang, dict(rap=True, note=47, people=3, gain=.8)), (chop, dict(tone="twang", echo=0, pan=.4)), (cut, dict(scratch=True))]
-    s.part("1 1", beat=hard, bass=["................", low[1]], crash=0, fill=False, tunes=[("f-b-fbf-b-..f-b- | f-b-fbfbf---....", dict(scratch=True))])
-    s.part("1 1 1 1 1 1 1 1", keys=stab, ktone="piano", kgain=.9, bass=low, btone="moog", beat=hard, crash=0, fill=False, tunes=talk)
-    s.part("6 5 4 7", keys="X---------------", ktone="strings", bass=wander, btone="moog", beat=hard, crash=0, fill=False, tunes=[("................ | ................ | ................ | ........f-b-fbfb", dict(scratch=True))])
-    s.part("1 1 1 1", keys=stab, ktone="piano", kgain=.9, bass=low, btone="moog", beat=hard, crash=0, fill=False, tunes=talk)
+def nodoors():         # COLD SET: a hard loop, a bass, two notes of piano, a synth that speaks up every fourth bar and somebody who is good with a record. The strings come round once
+    s = Band("race_27", 88, 18, 53, "minor", 937, low=44, swing=.2, levels=dict(bass=1, drums=4, keys=-7, scratch=-6), kit=dict(kick=55, snare=202, ring=19, dusty=True), room=.05)
+    hard = [dict(k="x.x....x..x.....", s="....x..g.g..x..g", h="x.x.x.x.x.x.x.x."), dict(k="x.x....x.xx...x.", s="....x..g.g..x...", h="x.x.x.x.x.x.x.o.")]; stop = dict(k="x.x....x........", s="....x...........", h="x.x.x.x.........")
+    low = ["x-..x-.x-...3-4-", "x-..x-.x-..x7-5-"]; wander = ["x-----..x-5-..3-", "x-----..x---5-..", "x-----..x-3-..5-", "x-----..x---..>-"]
+    bed = dict(keys=["x.....x.........", "x...............", "x.....x.........", "x..x............"], ktone=["piano", "piano", "piano", "stab"], btone="moog", crash=0, fill=False); cut = lambda pat, **k: (pat, dict(scratch=True, **k))
+    s.part("1 1", beat=hard, bass=["................", low[1]], crash=0, fill=False, tunes=[cut("......c-r---c-c- | t-----.........."), cut("g-----.......... | ........d-----..", rec="chord", gain=.9)])
+    s.part("1 1 1 1 1 1 1 1", bass=low, beat=hard * 3 + [hard[0], stop], **bed, tunes=[cut("................ | ..........c-r--- | ................ | ................ | ................ | ........s-fbc-.. | ................ | ................"),
+        cut("................ | ................ | ................ | ........g-..c-c- | ................ | ................ | ................ | ........g-fbt---", rec="chord", gain=.9, echo=.4)])
+    s.part("6 5 4 7", keys="X---------------", ktone="strings", bass=wander, btone="moog", beat=hard, crash=0, fill=False, tunes=[cut("................ | ............d--- | ................ | ................", rec="chord", gain=.9), cut("................ | ................ | ................ | ........c-c-r---", echo=.4)])
+    s.part("1 1 1 1", bass=low, beat=hard + [hard[0], stop], **bed, tunes=[cut("................ | ........r---c-fb | ................ | ................"), cut("................ | ................ | ............s-g- | ........c-fbt---", rec="chord", gain=.9)])
     s.write(rms=-13.8)
 
 
