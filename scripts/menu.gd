@@ -11,6 +11,8 @@ enum {RACES, BIKE, WHO, FITS, OPTIONS}
 const TABS := ["RACES", "BIKE", "RIDER", "FITS", "OPTIONS"]
 # rows on the laptop: its desktop, and the window behind each entry (CONTROLS has a page to itself). Volumes are named after their audio bus
 const SETTINGS := {"": ["SOUND", "GAME", "CONTROLS", "STATS"], "SOUND": ["ANNOUNCER", "OPPONENTS", "DRIVERS", "AMBIENT", "MUSIC", "SUBTITLES", "SOUND TEST", "BACK"], "GAME": ["DIFFICULTY", "AERO", "BLOOD", "BACK"]}
+## The title screen: [what it says, on the tape under it, how crooked that is].
+const TITLE := [["CAREER", "WIN CUPS. EARN YOUR BIKE.", -0.020], ["ARCADE", "ALL UNLOCKED. JUST RIDE.", 0.014], ["EXIT GAME", "OUTSIDE. IT HAS BIKES TOO.", -0.012]]
 const LEAVE := {"garage": ["STAY", "TITLE SCREEN", "EXIT GAME"], "title": ["STAY", "EXIT GAME"]}      # what Esc asks, by page
 const WIPE := ["NO, KEEP IT", "YES, ERASE IT"]
 const BUY := ["BUY IT", "NOT NOW"]
@@ -98,7 +100,8 @@ var showing := false            # the bike, the rider or the outfit turns in the
 var show_t := 0.0               # how far open that is
 var turntable := GearView.new(GearView.WIDE)
 var saves := []             # what is in each slot, see Save.read
-var card := 0               # the slot you are looking at. After the last one comes ARCADE
+var first := 0              # the row of TITLE you are on
+var card := 0               # the slot you are looking at
 var wipe := -1             # selected row of WIPE, or -1: nobody is asking
 var hard := -1             # selected row of the difficulties, or -1: only somebody new is asked
 var trial := {}             # what you are trying on but do not own: {category: place}. Off again when you leave its row
@@ -159,17 +162,22 @@ class Panel_ extends PixelUI:
 			if menu.leave >= 0:
 				_leaving(pad)
 				return
+			for i in Menu.TITLE.size():
+				var it: Array = Menu.TITLE[i]
+				var on := i == menu.first
+				var box := Rect2(14, 84 + i * 45, 182, 43)
+				if on: _bar("title", box)
+				spot(box, menu._go.bind(i))
+				txt(it[0], 24, box.position.y + 2, PixelUI.YEL if on else PixelUI.INK, 3, 0, "loud")
+				var long := big_width(it[1], 1.05, "name") / 2 + 7
+				tape(it[1], Vector2(24 + long, box.position.y + 34), 1.05, it[2], 1.0, 999.0, Color("efe3bd") if on else Color("b9ab8c"))
 			var motto := ["NO BRAKES. NO MASTERS. ", "ONE U-LOCK."]
 			var from := big_width(motto[0] + motto[1], 1.6, "name") / -2
 			for k in 2:
-				big(motto[k], Vector2(W / 2, H - 56) + Vector2(from, 0).rotated(-0.015), 1.6, [PixelUI.INK, PixelUI.HOT][k], 0, "name", -0.015)
+				big(motto[k], Vector2(W / 2, H - 33) + Vector2(from, 0).rotated(-0.015), 1.6, [PixelUI.INK, PixelUI.HOT][k], 0, "name", -0.015)
 				from += big_width(motto[k], 1.6, "name")
-			if fmod(menu.t, 1.0) < 0.65: txt("PRESS ANY BUTTON", W / 2, H - 42, PixelUI.YEL, 2, 1, "loud")
-			txt("24 CITIES  *  ONE GEAR", W / 2, H - 18, PixelUI.DIM, 1, 1)
-			var out := buttons("{B} EXIT GAME" if pad else "[ESC] EXIT GAME")
-			var wide := width(out, 1)
-			txt(out, W - 10, H - 18, PixelUI.CYAN, 1, 2)
-			spot(Rect2(W - 14 - wide, H - 21, wide + 8, 14), menu.ask_exit)
+			prompts([["{D-PAD UP/DOWN} PICK" if pad else "[W][S] PICK", null], ["{A} CHOOSE" if pad else "[ENTER] CHOOSE", menu._go.bind(menu.first)]], H - 15, PixelUI.CYAN)
+			txt("24 CITIES  *  ONE GEAR", W - 10, H - 15, PixelUI.DIM, 1, 2)
 			return
 		if menu.page == "slots":
 			_slots(W, H, pad)
@@ -245,7 +253,6 @@ class Panel_ extends PixelUI:
 	func _slots(W: float, H: float, pad: bool) -> void:
 		draw_rect(Rect2(0, 0, W, H), Color(0.05, 0.02, 0.10, 0.72))
 		var it: Dictionary = menu.on_card()
-		var arcade: bool = menu.card == Save.SLOTS
 		if menu.wipe >= 0:
 			var what := "NOBODY CAN READ IT ANY MORE." if it.has("broken") else "%s, %s AND %s. GONE FOR GOOD." % [Shop.cash(it.money), _some(Save.count(it), "ITEM"), _some(int(it.wins), "WIN")]
 			ask("ERASE %s?" % _rider(it), Menu.WIPE, menu.wipe, menu._wiped, "{B} KEEP IT" if pad else "[ESC] KEEP IT")
@@ -261,11 +268,11 @@ class Panel_ extends PixelUI:
 		for i in menu.saves.size():
 			var d: Dictionary = menu.saves[i]
 			var on: bool = i == menu.card
-			var box := Rect2(8, 50 + i * 45, 214, 42)
+			var box := Rect2(8, 50 + i * 60, 214, 54)
 			panel(box, Color(0.42, 0.10, 0.32, 0.92) if on else Color(0.07, 0.03, 0.14, 0.92), PixelUI.HOT if on else PixelUI.DIM)
 			spot(box, menu._deal.bind(i))
-			txt(str(i + 1), 22, box.position.y + 6, PixelUI.YEL if on else PixelUI.DIM, 4, 1)
-			var y := box.position.y + 3
+			txt(str(i + 1), 22, box.position.y + 12, PixelUI.YEL if on else PixelUI.DIM, 4, 1)
+			var y := box.position.y + 9
 			if d.is_empty() or d.has("broken"):
 				txt(_rider(d), 46, y + 10, PixelUI.YEL if on else PixelUI.DIM, 2, 0, "name")
 				continue
@@ -275,16 +282,11 @@ class Panel_ extends PixelUI:
 			txt(_some(int(d.wins), "WIN"), 216, y + 17, PixelUI.INK, 1, 2)
 			txt(Cup.brief(d.career), 46, y + 27, PixelUI.DIM)
 			txt(d.difficulty, 216, y + 27, PixelUI.DIM, 1, 2)
-		var free := Rect2(8, 188, 214, 36)
-		panel(free, Color(0.42, 0.10, 0.32, 0.92) if arcade else Color(0.07, 0.03, 0.14, 0.92), PixelUI.HOT if arcade else PixelUI.DIM)
-		spot(free, menu._deal.bind(Save.SLOTS))
-		txt("ARCADE", 18, 191, PixelUI.YEL if arcade else PixelUI.INK, 2, 0, "loud")
-		txt("24 CITIES, EVERY PART, NO STAKES.", 18, 209, PixelUI.INK if arcade else PixelUI.DIM)
 		var glass := Rect2(230, 50, 242, 174)
 		panel(glass, Color(0.13, 0.08, 0.22, 0.92), PixelUI.HOT)
 		for k in 5: draw_rect(Rect2(glass.position.x, 183 + k * 8, glass.size.x, 8), Color(1.0, 0.23, 0.6, 0.03 + k * 0.03))
 		var mid := glass.get_center()
-		if it.is_empty() and not arcade:
+		if it.is_empty():
 			txt("?", mid.x, mid.y - 44, PixelUI.HOT, 7, 1)
 			txt("ONE BIKE. %s. NO EXCUSES." % Shop.cash(Save.CASH), mid.x, mid.y + 28, PixelUI.INK, 1, 1)
 		elif it.has("broken"):
@@ -294,8 +296,8 @@ class Panel_ extends PixelUI:
 			var tall := glass.size.x * GearView.WIDE.y / GearView.WIDE.x
 			draw_texture_rect(menu.turntable.get_texture(), Rect2(glass.position.x, glass.end.y - tall - 4, glass.size.x, tall), false)
 		var does := [["{D-PAD UP/DOWN} PICK" if pad else "[W][S] PICK", null]]
-		if not it.has("broken"): does.append([("{A} " if pad else "[ENTER] ") + ("START" if it.is_empty() and not arcade else "RIDE"), menu._ride])
-		if not it.is_empty() and not arcade: does.append(["{X} ERASE" if pad else "X ERASE", menu._ask_wipe])
+		if not it.has("broken"): does.append([("{A} " if pad else "[ENTER] ") + ("START" if it.is_empty() else "RIDE"), menu._ride])
+		if not it.is_empty(): does.append(["{X} ERASE" if pad else "X ERASE", menu._ask_wipe])
 		does.append(["{B} TITLE" if pad else "[ESC] TITLE", menu._to_title])
 		prompts(does, 236, PixelUI.CYAN)
 		if menu.cheats: txt(menu.cheats.hint(menu), W / 2, 255, PixelUI.DIM, 1, 1)
@@ -1182,8 +1184,7 @@ func _listen(dt: float) -> void:
 
 
 func _input(e: InputEvent) -> void:
-	if e is InputEventMouse and (page != "title" or leave >= 0):
-		if page == "title": get_viewport().set_input_as_handled()      # or main.gd takes the click on STAY for any button
+	if e is InputEventMouse:
 		PixelUI.watch(e)
 		if e is InputEventMouseMotion:
 			if _held != "" and e.button_mask & MOUSE_BUTTON_MASK_LEFT: _slide()
@@ -1210,7 +1211,12 @@ func _input(e: InputEvent) -> void:
 ## Polled rather than event-driven: a held analog stick sends many events but counts as one press here.
 func _navigate() -> void:
 	var on := func(a: String) -> bool: return Input.is_action_just_pressed(a)
-	if page == "title" and leave < 0 or Engine.get_process_frames() <= _entered:      # the press that got us in does nothing else
+	if Engine.get_process_frames() <= _entered: return      # the press that got us in does nothing else
+	if page == "title" and leave < 0:
+		var d := int(on.call("menu_down")) - int(on.call("menu_up"))
+		if d != 0: _pick_first(d)
+		elif on.call("accept") or on.call("go"): _go(first)
+		elif on.call("back"): ask_exit()
 		return
 	if page == "slots":
 		var d := int(on.call("menu_down")) - int(on.call("menu_up"))
@@ -1226,7 +1232,7 @@ func _navigate() -> void:
 				Game.sfx("blip", -8.0)
 			elif on.call("back"): _begin(-1)
 			elif on.call("accept"): _begin(hard)
-		elif d != 0: _deal(posmod(card + d, Save.SLOTS + 1))
+		elif d != 0: _deal(posmod(card + d, Save.SLOTS))
 		elif on.call("accept"): _ride()
 		elif on.call("erase"): _ask_wipe()
 		elif on.call("back"): _to_title()
@@ -1415,8 +1421,9 @@ func _click(button: int) -> void:
 	elif button in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and _scroll <= 0.0 and leave < 0 and buying < 0 and afresh < 0 and not showing and waiting <= 0.0:
 		_scroll = 0.08
 		var d := -1 if button == MOUSE_BUTTON_WHEEL_UP else 1
-		if page == "slots":
-			if wipe < 0 and hard < 0: _deal(posmod(card + d, Save.SLOTS + 1))
+		if page == "title": _pick_first(d)
+		elif page == "slots":
+			if wipe < 0 and hard < 0: _deal(posmod(card + d, Save.SLOTS))
 		elif pick >= 0: _browse(d)
 		elif page == "controls": crow = posmod(crow + d, Game.ACTIONS.size() + 2)
 		else: _move(d)
@@ -1643,7 +1650,21 @@ func inside() -> bool:
 	return page in ["garage", "controls"]
 
 
-## Off the title screen: main.gd calls this for any button at all.
+func _pick_first(d: int) -> void:
+	first = posmod(first + d, TITLE.size())
+	Game.sfx("blip", -8.0)
+
+
+## A row of the title screen, by Enter or a click.
+func _go(i: int) -> void:
+	first = i
+	match TITLE[i][0]:
+		"CAREER": enter()
+		"ARCADE": _just_ride()
+		"EXIT GAME": ask_exit()
+
+
+## CAREER: who is riding?
 func enter() -> void:
 	page = "slots"
 	_entered = Engine.get_process_frames() + 1
@@ -1653,7 +1674,14 @@ func enter() -> void:
 	_show_card()
 
 
-## On the title screen: main.gd calls this for Esc or B, and so does a click on the words.
+## ARCADE: straight to the races, with everything there is.
+func _just_ride() -> void:
+	_entered = Engine.get_process_frames() + 1
+	Game.sfx("select", -6.0)
+	Save.open_arcade()
+	settle()
+
+
 func ask_exit() -> void:
 	_entered = Engine.get_process_frames() + 1
 	leave = 0
@@ -1670,16 +1698,15 @@ func _look_in() -> void:
 	saves = range(1, Save.SLOTS + 1).map(Save.read)
 
 
-## What is in the picked slot, or in the file of ARCADE.
+## What is in the picked slot.
 func on_card() -> Dictionary:
-	return saves[card] if card < Save.SLOTS else Save.read(0)
+	return saves[card]
 
 
 ## The rider on the picked card gets on the turntable.
 func _show_card() -> void:
 	var it := on_card()
-	if card == Save.SLOTS and (it.is_empty() or it.has("broken")): it = Save.fresh()
-	if not it.is_empty() and not it.has("broken"): turntable.show_all("WHO", Save.outfit(it, card == Save.SLOTS))
+	if not it.is_empty() and not it.has("broken"): turntable.show_all("WHO", Save.outfit(it))
 
 
 ## Another card. The one you are on already: ride.
@@ -1693,13 +1720,12 @@ func _deal(i: int) -> void:
 
 
 func _ride() -> void:
-	if card < Save.SLOTS and saves[card].is_empty():      # somebody new says how hard they want it first
+	if saves[card].is_empty():      # somebody new says how hard they want it first
 		hard = USUAL
 		hold = 0.25
 		Game.sfx("blip", -8.0)
 		return
-	if card == Save.SLOTS: Save.open_arcade()
-	elif not Save.open(card + 1):
+	if not Save.open(card + 1):
 		_ask_wipe()
 		return
 	Game.sfx("select", -6.0)
@@ -1738,7 +1764,7 @@ func settle(where := RACES) -> void:
 
 
 func _ask_wipe() -> void:
-	if card == Save.SLOTS or saves[card].is_empty(): return
+	if saves[card].is_empty(): return
 	wipe = 0
 	Game.sfx("blip", -8.0)
 

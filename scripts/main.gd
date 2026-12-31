@@ -192,14 +192,11 @@ func _input(e: InputEvent) -> void:
 	if e is InputEventJoypadMotion and _calm > 0.0 or not Game.any_press(e): return
 	var title: bool = screen is Menu and screen.page == "title" and screen.leave < 0
 	var showing: bool = screen is Credits or screen is CupIntro or screen is Ending or screen is Race and screen.fly != null      # skipped a piece at a time
-	if _busy or not (title or showing or _attracting()): return
+	if title: idle = 0.0                                    # what it does there is up to the menu
+	if _busy or not (showing or _attracting()): return
 	if e is InputEventJoypadMotion: _calm = 0.6
 	get_viewport().set_input_as_handled()
-	if title:
-		idle = 0.0
-		if e.is_action("back"): screen.ask_exit()
-		elif not (e is InputEventMouseButton and screen.ui.click()): screen.enter()
-	elif screen is Credits: screen.skip()
+	if screen is Credits: screen.skip()
 	elif showing: screen.land()
 	else: _curtain(PATIENCE)
 

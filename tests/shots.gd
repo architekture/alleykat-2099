@@ -167,6 +167,14 @@ func menu() -> void:
 	add_child(m)
 	await frames(30)
 	await snap("menu_title")
+	for k in ["arcade", "exit"]:
+		m._pick_first(1)
+		await frames(20)
+		await snap("menu_title_" + k)
+	m.ask_exit()
+	await frames(10)
+	await snap("menu_title_leaving")
+	m.leave = -1
 	m.page = "garage"
 	await frames(90)
 	await snap("menu_races")
@@ -2503,9 +2511,6 @@ func career() -> void:
 	m.enter()
 	await frames(30)
 	await snap("slots")
-	m._deal(3)
-	await frames(30)
-	await snap("slots_arcade")
 	m._deal(1)
 	m._deal(1)
 	await frames(30)
