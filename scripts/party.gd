@@ -10,7 +10,7 @@ const SEAT := 0.36                    # from the front edge of the couch to the 
 ## Rivals are "r0" to "r8", in no particular order.
 const HOME := {
 	"gus": [-2.02, -2.41, 180, "sofa", 0.3], "sol": [-1.40, -2.41, 180, "sofa", 1.4], "mina": [-0.78, -2.41, 180, "sofa", 2.6], "vik": [-2.75, 0.10, -60, "listen", 0.8],
-	"walker": [0.28, -2.72, 180, "wall", 0.0], "odarka": [0.55, -0.55, 75, "listen", 1.7], "dave": [1.45, -1.70, 150, "talk", 0.0],
+	"walker": [0.28, -2.72, 180, "wall", 0.0], "odarka": [0.55, -0.55, 75, "listen", 1.7], "dave": [1.45, -1.70, 150, "talk", 0.0], "saba": [-3.20, -1.88, 90, "mix", 0.0],
 	"r0": [2.35, -2.35, 60, "listen", 3.1], "r1": [1.50, -3.75, -100, "talk", 1.1], "r2": [2.45, -4.05, 80, "listen", 0.5], "r3": [2.95, -3.55, 130, "dance", 2.0], "r4": [1.15, -4.75, 200, "listen", 2.2],
 	"r5": [3.25, -4.75, 160, "dance", 0.6], "r6": [2.85, 0.10, 95, "talk", 2.4], "r7": [1.85, 0.30, -80, "listen", 4.0], "r8": [-3.05, 2.10, -110, "listen", 1.0]}
 
@@ -24,7 +24,7 @@ const SCENES := {
 	"wrestle": {"odarka": [2.10, 1.10, -90, "wrestle", 1.0], "r6": [3.30, 1.10, 90, "wrestle", -1.0], "r7": [2.55, 0.05, 185, "cheer", 1.0], "vik": [1.75, 0.10, 200, "cheer", 3.0], "r0": [3.35, 0.10, 165, "cheer", 0.4], "dave": [2.10, -0.65, 180, "listen", 0.0], "r2": [2.95, -0.75, 175, "dance", 2.0]},
 	"howl": {"gus": [-2.02, -2.41, 180, "howl", 0.0], "sol": [-1.40, -2.41, 180, "howl", 1.8], "mina": [-0.78, -2.41, 180, "howl", 3.6], "vik": [-2.95, -1.30, -110, "listen", 0.8]},
 	"dance": {"mina": [1.35, -0.15, 170, "dance", 0.5], "vik": [2.20, -0.60, 195, "dance", 1.4], "dave": [0.60, -0.75, 160, "dance", 2.3], "odarka": [2.80, 0.10, 210, "dance", 3.2], "r0": [1.55, -1.50, 180, "dance", 0.0], "r6": [2.75, -1.70, 190, "cheer", 1.0], "r7": [0.30, 0.55, 140, "cheer", 3.0]},
-	"group": {"vik": [0.32, -1.30, 178, "cheer", 0.0], "walker": [0.98, -1.35, 180, "shades", 0.0], "odarka": [1.62, -1.32, 180, "peace", 0.0], "dave": [2.28, -1.30, 182, "cheer", 3.0], "gus": [0.62, -0.40, 176, "crouch", -1.0], "sol": [-0.42, -0.62, 168, "flex", 0.0], "mina": [1.98, -0.42, 186, "crouch", 1.0],
+	"group": {"vik": [0.32, -1.30, 178, "cheer", 0.0], "walker": [0.98, -1.35, 180, "shades", 0.0], "odarka": [1.62, -1.32, 180, "peace", 0.0], "dave": [2.28, -1.30, 182, "cheer", 3.0], "gus": [0.62, -0.40, 176, "crouch", -1.0], "sol": [-0.42, -0.62, 168, "flex", 0.0], "mina": [1.98, -0.42, 186, "crouch", 1.0], "saba": [2.60, -0.32, 190, "crouch", -1.0],
 		"r0": [-0.38, -1.62, 178, "lean", 1.0], "r7": [2.92, -1.42, 184, "lean", -1.0], "r6": [2.02, -2.20, 180, "cheer", 1.5], "r1": [0.66, -2.25, 180, "cheer", 0.5], "r2": [1.32, -2.30, 180, "cheer", 3.5], "r3": [2.70, -2.40, 180, "peace", 0.0], "r4": [1.20, -3.55, 180, "cheer", 1.0], "r5": [2.20, -3.60, 180, "dance", 2.0],
 		"r8": [3.02, -0.62, 176, "peace", 0.0]}}
 const DOG := {"": Vector3(-3.10, 0.34, -0.62), "group": Vector3(1.32, -0.06, -0.12)}      # where the backpack with Enzo in it has been put down: in the armchair, mostly
@@ -32,7 +32,7 @@ const PIZZA := [1.02, 2.12]           # seconds into the toss: out of Dave's han
 
 static var _told := {}
 
-var guests := {}                      # by name: "gus" to "dave", "r0" to "r8"
+var guests := {}                      # by name: "gus" to "saba", "r0" to "r8"
 var bikes: Array[BikeVisual] = []
 var scene := ""
 var pie: MeshInstance3D
@@ -84,7 +84,7 @@ static func told() -> Dictionary:
 	return _told
 
 
-## What one of the seven has on, and rides: as the file says, and otherwise anything.
+## What one of us has on, and rides: as the file says, and otherwise anything.
 static func look(id: String) -> Dictionary:
 	var say: Variant = told().RIDERS[id].LOOKS
 	if id == Game.rider and str(told().YOU) != "": say = told().YOU
@@ -220,14 +220,15 @@ func _rooms() -> void:
 ## Everybody's bike, in the hall. They lean on the wall and on each other, and two hang on it.
 func _park(looks: Dictionary) -> void:
 	var n := 0
+	var floor_ := looks.size() - 2                          # and the last two go up
 	for id: String in looks:
 		var b := BikeVisual.new()
 		add_child(b)
 		b.setup(looks[id])
 		b.crank_angle = n * 1.9
 		b.pose([0.5, -0.4, 0.3, -0.6][n % 4], 0.0)
-		if n < 5: b.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(-90.0 + (180.0 if n % 2 else 0.0))) * Basis(Vector3.BACK, -0.16 if n % 2 else 0.16), Vector3(-7.75 + n * 0.80, 0, 0.42 + 0.10 * (n % 2)))
-		else: b.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(90)) * Basis(Vector3.BACK, 0.05), Vector3(-7.2 + (n - 5) * 1.9, 1.25, 0.30))
+		if n < floor_: b.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(-90.0 + (180.0 if n % 2 else 0.0))) * Basis(Vector3.BACK, -0.16 if n % 2 else 0.16), Vector3(-7.75 + n * 3.2 / (floor_ - 1), 0, 0.42 + 0.10 * (n % 2)))
+		else: b.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(90)) * Basis(Vector3.BACK, 0.05), Vector3(-7.2 + (n - floor_) * 1.9, 1.25, 0.30))
 		bikes.append(b)
 		n += 1
 

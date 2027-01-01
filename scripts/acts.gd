@@ -10,7 +10,7 @@ const SIDE := [-1.0, 1.0]
 
 static func at(what: String, t: float, k: float) -> Dictionary:
 	return {"listen": _listen, "talk": _talk, "sofa": _sofa, "howl": _howl, "steer": _steer, "bus": _bus, "doubt": _doubt, "toss": _toss, "wall": _wall, "look_up": _look_up, "drum": _drum, "bass": _bass,
-		"dance": _dance, "cheer": _cheer, "lean": _lean, "peace": _peace, "crouch": _crouch, "point": _point, "flex": _flex, "shades": _shades, "aim": _aim, "wrestle": _wrestle}[what].call(t, k)
+		"dance": _dance, "cheer": _cheer, "lean": _lean, "peace": _peace, "crouch": _crouch, "point": _point, "flex": _flex, "shades": _shades, "aim": _aim, "wrestle": _wrestle, "mix": _mix}[what].call(t, k)
 
 
 static func _in(t: float, from: float, to: float) -> float:
@@ -143,6 +143,18 @@ static func _drum(t: float, _k: float) -> Dictionary:
 static func _bass(t: float, _k: float) -> Dictionary:
 	var a := Poses._bass(t)
 	if fmod(t, 3.0) > 1.6: a.face = "laugh"
+	return a
+
+
+## At the stereo all night: nobody else gets near it. One ear on the next record, then the drop.
+static func _mix(t: float, _k: float) -> Dictionary:
+	var a := Poses._mix(fmod(t, BEAT * 8.0) / (BEAT * 8.0) * 2.1)
+	var back := _in(fmod(t, BEAT * 8.0), BEAT * 7.0, BEAT * 8.0)                 # and down again for the next one
+	var b := Poses._mix(0.0)
+	for w: String in ["lean", "twist", "nod", "tilt", "look"]: a[w] = lerpf(a[w], b[w], back)
+	a.hip = a.hip.lerp(b.hip, back)
+	a.hands[0] = Poses._hand(a.hands[0], b.hands[0], back)
+	if fmod(t, BEAT * 8.0) > 2.0: a.face = "laugh"
 	return a
 
 

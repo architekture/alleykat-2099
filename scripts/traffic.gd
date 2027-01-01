@@ -15,6 +15,7 @@ const GREEN_CROSS := 5.0
 const CLEAR := 1.8
 const OUT := 160.0          # metres: cars going away further off than this make room for new ones
 const POP := 225.0          # metres from the camera at which a car is too small for anyone to see it come or go
+const LOOP := 9.0           # metres before the end of the mountain road where a car swings round to go back down
 const WARNING := 1.2        # seconds of horn before a rude driver will hit you
 
 class Car extends Node3D:
@@ -38,6 +39,8 @@ class Car extends Node3D:
 	var next := {}
 	var rail := false          # on the off-grid mountain road, s metres along the racing line
 	var s := 0.0
+	var swing := -1.0          # metres into turning round at the end of that road, or -1
+	var swing_from := 0.0      # how far to the right of the middle it started
 	var gone := false
 	var gap := INF
 	var waiting := 0.0         # seconds stopped for something other than a red light
@@ -58,6 +61,7 @@ class Car extends Node3D:
 		return Vector2(-facing.y, facing.x) * l.x - facing * l.y
 
 var cars: Array[Car] = []
+var _swinging: Car = null    # whose turn it is at the end of the mountain road
 var target := 40
 var city: City
 var focus := Vector2.ZERO
@@ -323,13 +327,54 @@ func _spawn_rail(rmin: float, rmax: float) -> bool:
 static func _rail_pos(s: float, dir: float, lane: float) -> Vector2:
 	var at := CityMap.line_point(s)
 	var t: Vector2 = at[1]
-	return at[0] + Vector2(-t.y, t.x) * dir * 8.0 * (0.25 + 0.48 * lane) * CityMap.side
+	return at[0] + Vector2(-t.y, t.x) * dir * _rail_lane(lane)
+
+
+## How far to the right of the middle a lane up there is.
+static func _rail_lane(lane: float) -> float:
+	return 8.0 * (0.25 + 0.48 * lane) * CityMap.side
+
+
+## Fastest we may go with the end of the road coming up: one at a time swings round, the rest stop short of it until it is their turn.
+func _dead_end(c: Car) -> float:
+	var left: float = CityMap.line_s[-1] - LOOP - c.s
+	var stop := maxf(0.0, left - c.hl - 3.0)
+	if stop < 5.0 and _swinging == null: _swinging = c
+	return 6.0 + maxf(0.0, left) * 0.4 if _swinging == c else sqrt(stop * 10.0)
+
+
+## Half a circle from our lane to the outside one on the other side.
+func _swing_round(c: Car, dt: float) -> void:
+	var to := -_rail_lane(1.0)
+	var r := absf(c.swing_from - to) / 2.0
+	c.swing += c.spd * dt
+	var u := minf(c.swing / (PI * r), 1.0) * PI
+	var at := CityMap.line_point(CityMap.line_s[-1] - LOOP)
+	var ahead: Vector2 = at[1]
+	var right := Vector2(-ahead.y, ahead.x)
+	var out := signf(c.swing_from)
+	c.s = CityMap.line_s[-1] - LOOP + r * sin(u)
+	c.pos = at[0] + ahead * r * sin(u) + right * ((c.swing_from + to) / 2.0 + out * r * cos(u))
+	c.facing = ahead * cos(u) - right * out * sin(u)
+	if u < PI: return
+	_swinging = null
+	c.swing = -1.0
+	c.dir = -1.0
+	c.lane = 1
+	c.lane_f = 1.0
 
 
 func _drive_rail(c: Car, dt: float) -> void:
+	if c.swing >= 0.0:
+		_swing_round(c, dt)
+		return
 	c.s += c.dir * c.spd * dt
-	if c.s > CityMap.line_s[-1] - 3.0:
-		c.gone = true
+	if c.dir > 0.0 and c.s > CityMap.line_s[-1] - LOOP:
+		if not _in_sight(c.pos, c.facing * c.hl): c.gone = true
+		else:
+			c.swing = 0.0
+			c.swing_from = _rail_lane(c.lane_f)
+			c.change_cd = 9.0
 		return
 	c.pos = _rail_pos(c.s, c.dir, c.lane_f)
 	c.facing = CityMap.line_point(c.s)[1] * c.dir
@@ -388,6 +433,7 @@ func _physics_process(dt: float) -> void:
 		var leaving := away.length() > OUT and away.dot(c.velocity) > 0.0
 		if away.length() > 270.0 or (leaving and not _in_sight(c.pos, c.facing * c.hl)) or c.gone or (c.next.is_empty() and c.curve.is_empty() and not c.rail):
 			cars.remove_at(i)
+			if c == _swinging: _swinging = null
 			if get_parent().tape: get_parent().tape.keep(c)
 			else: c.queue_free()
 			continue
@@ -412,7 +458,9 @@ func _drive(c: Car, dt: float) -> void:
 	var red := false
 	c.barge = maxf(0.0, c.barge - dt)
 	c.change_cd = maxf(0.0, c.change_cd - dt)
-	if c.rail or c.next.has("out"): pass
+	if c.swing >= 0.0: want = 6.0
+	elif c.rail and c.dir > 0.0: want = minf(want, _dead_end(c))
+	elif c.rail or c.next.has("out"): pass
 	elif c.curve.is_empty():
 		var t := c.pos.y if c.ns else c.pos.x
 		var stop: float = c.next.half + 4.6 + c.hl
@@ -433,7 +481,7 @@ func _drive(c: Car, dt: float) -> void:
 		c.barge = 2.5
 	c.spd = move_toward(c.spd, want, dt * ((24.0 if c.stunned > 0.0 else 11.0) if want < c.spd else 5.0))
 	var drift := 0.0
-	if c.curve.is_empty() and c.lane_f != c.lane:
+	if c.curve.is_empty() and c.swing < 0.0 and c.lane_f != c.lane:
 		drift = move_toward(c.lane_f, c.lane, dt * minf(0.9, c.spd * 0.1)) - c.lane_f
 		c.lane_f += drift
 		if not c.rail: c.pos += Vector2(-c.facing.y, c.facing.x) * drift * _list(c.ns)[c.street][4] * 0.48 * CityMap.side
@@ -466,7 +514,7 @@ func _drive(c: Car, dt: float) -> void:
 ## Put the model where the car is.
 func _show(c: Car, drift := 0.0) -> void:
 	c.position = Vector3(c.pos.x, CityMap.rail_height(c.s) if c.rail else CityMap.hill(c.pos), c.pos.y)
-	c.rotation = Vector3(atan(CityMap.rail_grade(c.s) * c.dir if c.rail else CityMap.slope(c.pos, c.facing)), atan2(-c.facing.x, -c.facing.y) - drift * 7.0 * CityMap.side, 0)
+	c.rotation = Vector3(atan(CityMap.rail_grade(c.s) * c.facing.dot(CityMap.line_point(c.s)[1]) if c.rail else CityMap.slope(c.pos, c.facing)), atan2(-c.facing.x, -c.facing.y) - drift * 7.0 * CityMap.side, 0)
 
 
 ## Don't block the box: wait at the line while crossing or turning traffic is still inside.

@@ -16,7 +16,7 @@ BEATS = {
     "toms": dict(k="x.......x.......", s="............x...", t="1.1.2.1.1.2.3.3."), "roll": dict(k="x.....x...x.....", s="....g.......g.g.", t="..1...2...1...3.", h="r...r...r...r..."),
     "jerk": dict(k="x..x....x.x.....", s="....x..x....x...", h="x.xxx.x.x.xxx.x."), "sway": dict(k="x.....x..x..", s="...x.....x..", h="x.xx.xx.xx.x"), "sway2": dict(k="x..x.xx..x..", s="...x.....x..", h="c.....c....."),
     "chug": dict(k="x..x..x..x..x.x.", s="........x.......", h="c.......c......."), "tick": dict(h="x...x...x...x..."), "four": dict(k="x...x...x...x..."), "none": {}}
-TONES = {"high": (3.6, .55, .95), "crunch": (1.5, .75, 1.0), "edge": (.8, 1.0, .95), "fuzz": (9., .4, .8)}      # drive, how soon it dies, how dark
+TONES = {"high": (3.6, .55, .95), "crunch": (1.5, .75, 1.0), "edge": (.8, 1.0, .95), "fuzz": (9., .4, .8), "clean": (.4, .8, 1.0), "wood": (0, 1.6, .8)}      # drive, how soon it dies, how dark
 
 
 def fade(x, a=.003, r=.02):
@@ -39,7 +39,7 @@ class Band:
         tin, swirl: channels that come through a small speaker, a flanger. dirt: channel -> how far its overdrive is turned up."""
         self.name, self.bpm, self.bars, self.tonic, self.mode, self.low, self.room, self.swing, self.tin, self.dirt, self.swirl = name, bpm, bars, tonic, MODES[mode], low, room, swing, tin, dirt, swirl
         self.r = np.random.default_rng(seed); self.b = 60 / bpm * 4; self.n = int(round(SR * self.b * bars)); self.ch = {}; self.bar = 0; self.cache = {}
-        self.levels = dict(gtr=0, bass=-5, drums=1, lead=-5, arp=-6, keys=-6, sing=-6, scream=-6, scratch=-8, crowd=-6); self.levels.update(levels or {}); self._kit(**(kit or {})); self.words = 0
+        self.levels = dict(gtr=0, bass=-5, drums=1, lead=-5, arp=-6, keys=-6, sing=-6, scream=-6, scratch=-8, crowd=-6, horns=-4); self.levels.update(levels or {}); self._kit(**(kit or {})); self.words = 0
 
     def noise(self, d): return self.r.uniform(-1, 1, int(SR * d))
 
@@ -105,12 +105,13 @@ class Band:
             for j, n in enumerate(notes):
                 s = string(n, d, 9.0 if mute else ring, 1.25 if mute else dark, (5 if take else -5) * (1 + j * .3), 7 * take + j); i = int(j * .003 * SR); x[i:] += s[:len(x) - i]
             if mute: x = lp(x, 1600) * 1.3
-            self.cache[key] = fade(self._amp(x, drive * (.65 if mute else 1.0)) * {"crunch": 1.15, "edge": 1.4}.get(tone, 1.0), .001, .006)
+            if tone == "wood": x = hp(x, 130) + .5 * bp(x, 2200, 7000) + .5 * env(bp(np.random.default_rng(take).uniform(-1, 1, len(x)), 1800, 7000), 70); self.cache[key] = fade(np.tanh(.8 * x), .001, .02); return self.cache[key]      # no amplifier, only a pick and a box
+            self.cache[key] = fade(self._amp(x, drive * (.65 if mute else 1.0)) * {"crunch": 1.15, "edge": 1.4, "clean": 2.2}.get(tone, 1.0), .001, .006)
         return self.cache[key]
 
     def shape(self, c, shape):
         r = self.root(*c); d, acc = c; up = lambda k: self.deg(d + k, 0) - self.deg(d, 0)
-        return {"5": (r, r + 7, r + 12), "1": (r,), "oct": (r + 12, r + 24), "full": (r, r + 7, r + 12, r + 12 + up(2), r + 19), "add9": (r, r + 7, r + 12 + up(1), r + 19), "top": (r + 12, r + 12 + up(2), r + 19), "rub": (r + 12, r + 13, r + 18)}[shape]
+        return {"5": (r, r + 7, r + 12), "1": (r,), "oct": (r + 12, r + 24), "full": (r, r + 7, r + 12, r + 12 + up(2), r + 19), "add9": (r, r + 7, r + 12 + up(1), r + 19), "top": (r + 12, r + 12 + up(2), r + 19), "rub": (r + 12, r + 13, r + 18), "7": (r + 12, r + 12 + up(2), r + 19, r + 12 + up(6)), "9": (r + 12 + up(2), r + 12 + up(4), r + 12 + up(6), r + 24 + up(1))}[shape]
 
     def rhythm(self, bar, chords, pat, shape="5", tone="high", gain=1.0, pan=None, ch="gtr"):
         """X open, m palm mute, x short stab, c dead strings, - ring on, . silence. pan None: two takes, hard left and right."""
@@ -171,6 +172,19 @@ class Band:
                 self.put(ch, x, bar, p, gain, side)
                 if echo: self.put(ch, x, bar, p + 3 / 16, gain * echo, -.6); self.put(ch, x, bar, p + 6 / 16, gain * echo * .4, .6)
 
+    def horns(self, bar, i, tune, low=None, gain=1.0):
+        """Three people who share a van: a trumpet on the tune, a trombone an octave under it, and a saxophone on `low`, a tune of its own. The harder they blow, the brighter it gets."""
+        for who, (part, up, top, pan) in enumerate(((tune, 0, 5200, .25), (tune, -12, 2600, -.35), (low, 0, 3400, -.05))):
+            for p, w, n, _, _ in self.notes(part, i) if part else ():
+                m = n + up; sec = w * self.b * (.80 if w <= .13 else .93); key = ("brass", who, m, round(sec, 3))
+                if key not in self.cache:
+                    t = t_(sec); r = np.random.default_rng(m + who * 100); held = np.clip((t - .20) * 4, 0, 1)
+                    pitch = m - 1.1 * np.exp(-t * 38) + held * .16 * np.sin(2 * np.pi * (5.1 + who * .4) * t) + (-.05, .06, .03)[who]; ang = 2 * np.pi * np.cumsum(hz(pitch)) / SR
+                    blow = np.minimum(1, t * 70) * (.70 + .30 * np.exp(-t * 9)) * np.minimum(1, (sec - t) * 32); open_ = (300 + top * blow ** 1.6)
+                    x = sum(np.sin(q * ang + q * .3) * (1.0 if who != 2 or q % 2 else .6) / q ** .75 / (1 + (q * hz(m) / open_) ** 4) ** .5 for q in range(1, 26) if q * hz(m) < 9500)
+                    x = x * blow + .10 * env(bp(r.uniform(-1, 1, len(t)), 900, 4500), 45); self.cache[key] = fade(np.tanh(.9 * x), .002, .012)
+                self.put("horns", self.cache[key], bar, p + (0, .0012, .0022)[who], gain * (1.0, .8, .75)[who], pan)
+
     def arp(self, bar, chords, pat, gain=1.0, tone="clean", up=12):
         """Digits are chord tones going up: 0 root, 1 third, 2 fifth, 3 octave, 4 ninth, 5 third above, 6 fifth above. They ring into each other."""
         n = len(pat)
@@ -220,9 +234,21 @@ class Band:
             if echo: self.put("lead", lp(x, 2600), bar, ph[0][0] + 3 / 16, gain * echo, -pan * 4)
 
     # ---- voices. No words, only vowels: harmonics of a gliding note, each as loud as the mouth lets it be
-    def voice(self, bar, i, tune, vowels="aoea", people=2, up=0, gain=1.0, harm=0, scream=False, ch=None, box=False, grit=1.3):
-        """box: through a tube and a synthesizer. Every note dead on, every vowel twice as wide. grit: how hard the singer leans on it."""
-        for ph in self.phrases(tune, i, harm):
+    def breaths(self, tune, harm=0):
+        """The same for a whole tune at once, so a note can be held over a bar line."""
+        out = []
+        for b, one in enumerate(tune.split("|")):
+            early = len(one) - len(one.lstrip(" -")); held = one[:early].count("-") / len(one.split())
+            if held and out: p, w, n = out[-1][-1]; out[-1][-1] = (p, w + held, n)
+            for k, ph in enumerate(self.phrases(one, 0, harm)):
+                ph = [(p + b, w, n) for p, w, n in ph]; tied = k == 0 and out and abs(out[-1][-1][0] + out[-1][-1][1] - ph[0][0]) < 1e-6
+                if tied: out[-1] += ph
+                else: out.append(ph)
+        return out
+
+    def voice(self, bar, i, tune, vowels="aoea", people=2, up=0, gain=1.0, harm=0, scream=False, ch=None, box=False, grit=1.3, over=False):
+        """over: notes may be held over a bar line. box: through a tube and a synthesizer. Every note dead on, every vowel twice as wide. grit: how hard the singer leans on it."""
+        for ph in ([] if i else self.breaths(tune, harm)) if over else self.phrases(tune, i, harm):
             ph = [(p, w, n + up) for p, w, n in ph]
             L = [max(1, int(w * self.b * SR)) for _, w, _ in ph]; N = sum(L); v = [vowels[(self.words + k) % len(vowels)] for k in range(len(ph))]; self.words += len(ph); t = np.arange(N) / SR
             at = np.concatenate([[0], np.cumsum(L)[:-1]]); held = np.concatenate([np.arange(l) for l in L]) / SR; f_ = [np.repeat([float(VOWELS[c][k]) * (1.12 if scream else 1.0) for c in v], L) for k in range(3)]
@@ -279,7 +305,7 @@ class Band:
     # ---- songs
     def part(self, chords, gtr=None, shape="5", tone="high", ggain=1.0, gpan=None, gtr2=None, bass=None, grit=1.8, btone="pick", beat="none", fill=True, crash=4, arp=None, again=1.0, atone="clean", keys=None, ktone="organ", kgain=1.0, tunes=()):
         """One section. chords: a scale degree per bar, "4/5" splits it. gtr, bass, beat, arp, keys, ktone: one string, or a list to go round. gtr2: (pattern, options). tunes: (tune, options), options with
-        voice=True is sung, scream=True screamed, glide=True slid on a synth, scratch=True done with a record, or else played. crash: every how many bars, 0 never."""
+        voice=True is sung, scream=True screamed, glide=True slid on a synth, horns=True blown, scratch=True done with a record, or else played. crash: every how many bars, 0 never."""
         parse = lambda c: [(int(re.match(r"-?\d+", x)[0]), {"b": -1, "#": 1}.get(x[-1], 0)) for x in c.split("/")]
         ch = [parse(c) for c in chords.split()]; pick = lambda x, i: x if x is None or isinstance(x, (str, dict)) else x[i % len(x)]
         for i, c in enumerate(ch):
@@ -293,7 +319,7 @@ class Band:
             for tune, o in tunes:
                 o = dict(o); bars = o.pop("bars", None)      # (from, to) if it does not last the whole section
                 if bars and not bars[0] <= i < bars[1]: continue
-                own = [way for way in ("glide", "scratch") if o.pop(way, False)]
+                own = [way for way in ("glide", "scratch", "horns") if o.pop(way, False)]
                 if own: getattr(self, own[0])(b, i - (bars[0] if bars else 0), tune, **o)
                 elif o.pop("voice", False) or o.get("scream"): self.voice(b, i - (bars[0] if bars else 0), tune, **o)
                 else: self.lead(b, i - (bars[0] if bars else 0), tune, **o)

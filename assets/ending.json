@@ -21,6 +21,7 @@
 		"mina": {"LOOKS": "random", "NOW": ["WROTE OFF ALL 24 CITIES.", "THE AUDITOR RIDES FIXED NOW."]},
 		"odarka": {"LOOKS": "random", "NOW": ["BACK ON THE TRACK.", "THE SCOREBOARD IS HERS NOW, TOO."]},
 		"walker": {"LOOKS": "random", "NOW": ["FINISHED HIS BREAK.", "NEEDED A BREAK AFTER THAT."]},
-		"dave": {"LOOKS": "random", "NOW": ["CAUGHT ONE BEHIND HIS BACK.", "NOBODY WAS LOOKING."]}
+		"dave": {"LOOKS": "random", "NOW": ["CAUGHT ONE BEHIND HIS BACK.", "NOBODY WAS LOOKING."]},
+		"saba": {"LOOKS": "random", "NOW": ["BUILT HER FIRST BRIDGE.", "PLAYED THE OPENING. ALL NIGHT."]}
 	}
 }

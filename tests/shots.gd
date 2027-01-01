@@ -417,6 +417,9 @@ func slots() -> void:                                       # who is riding: two
 	m._ask_wipe()
 	await frames(10)
 	await snap("slots_erase")
+	m.wipe = 1
+	await frames(20)
+	await snap("slots_erase_yes")
 	m._wiped(0)
 	var f := FileAccess.open(Save.path(3), FileAccess.WRITE)
 	f.store_string("{")
@@ -1120,6 +1123,17 @@ func ride1() -> void:
 	for i in 3:
 		await _wait(130)
 		await snap("ride1_%d" % i)
+
+## One thing out on the street: `ridden frame keirin_bend_black`.
+func ridden() -> void:
+	var cat: String = Game.args[2].to_upper()
+	Game.loadout[cat] = Save.place(cat, Game.args[3])
+	Game.level = 0
+	CityMap.load_level(0)
+	await _stage(3, Vector2(-130, -1000))
+	for i in 3:
+		await _wait(60)
+		await snap("ridden_%s_%d" % [Game.args[3].get_file(), i])
 
 func ride2() -> void:
 	Game.level = 0
@@ -2216,6 +2230,23 @@ func spins() -> void:
 		await _tap("back")
 		await frames(20)
 
+## One thing in the spin view, from ten sides, and ten pictures in a row of it turning, to see paint shimmer: `turning frame keirin_bend_black`.
+func turning() -> void:
+	var cat: String = Game.args[2].to_upper()
+	var m := _menu(Menu.BIKE if cat in Menu.CATS[Menu.BIKE] else Menu.FITS)
+	for what in Game.args.slice(3):
+		if what.begins_with("--"): continue
+		m._wear(cat, Save.place(cat, what))
+		await frames(60)
+		await _tap("spin")
+		await frames(40)
+		for i in 20:
+			m.turntable.turn = 1.5 * PI + (i * TAU / 10.0 if i < 10 else 0.2 + i * 0.01)
+			await frames(2)
+			await snap("turning_%s_%02d" % [what.get_file(), i])
+		await _tap("back")
+		await frames(30)
+
 ## Everybody pedaling on the track drops, the longest reach: a few moments of one turn of the cranks.
 func pedal() -> void:
 	Game.loadout.BARS = 2
@@ -2836,7 +2867,7 @@ func ending() -> void:
 	for i in Ending.CUTS.size():
 		var next: float = Ending.CUTS[i + 1].at if i + 1 < Ending.CUTS.size() else Ending.CREDITS
 		for k in ([0.5] if "snap" in Ending.CUTS[i] else ([0.05, 0.35, 0.65, 0.95] if i == 0 else [0.15, 0.85])): want.append([lerpf(Ending.CUTS[i].at, next, k), "%02d_%s" % [i, Ending.CUTS[i].get("do", "snap")]])
-	for i in 7: want.append([Ending.CREDITS + i * Ending.EACH + 1.7, "credits_%d" % i])
+	for i in e.order.size(): want.append([Ending.CREDITS + i * Ending.EACH + 1.7, "credits_%d" % i])
 	want.append([Ending.LAST + 2.2, "last"])
 	e.roll()
 	var n := 0

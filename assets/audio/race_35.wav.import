@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://c7lefnsd3s026"
-path="res://.godot/imported/ped_b_4.wav-db5dec65744f7224016bc36f1b1c26cc.sample"
+uid="uid://dqdfq387h5mnm"
+path="res://.godot/imported/race_35.wav-3506a88c6e4e18785b07e909c7eb7132.sample"
 
 [deps]
 
-source_file="res://assets/voice/ped_b_4.wav"
-dest_files=["res://.godot/imported/ped_b_4.wav-db5dec65744f7224016bc36f1b1c26cc.sample"]
+source_file="res://assets/audio/race_35.wav"
+dest_files=["res://.godot/imported/race_35.wav-3506a88c6e4e18785b07e909c7eb7132.sample"]
 
 [params]
 

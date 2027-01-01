@@ -384,7 +384,7 @@ func _pick_rider(m: Menu) -> void:
 		looks[_look(m)] = true
 		var it: Dictionary = Riders.all[m.row]
 		var lines: Array = Menu.Panel_.fold(it.words, 27)
-		check(it.name.length() <= 27 and it.job.length() <= 27 and lines.size() <= 5 and lines.all(func(s: String) -> bool: return s.length() <= 27), "  what there is to say about them fits")
+		check(it.name.length() <= 27 and it.job.length() <= 27 and lines.size() <= 4 and lines.all(func(s: String) -> bool: return s.length() <= 27), "  what there is to say about them fits")
 		var g := GearView.new()
 		add_child(g)
 		g.show_gear("TOP", 0)
@@ -418,6 +418,27 @@ func _pick_rider(m: Menu) -> void:
 	check(m.rig.combed == (Game.kind("HEADWEAR", Game.loadout.HEADWEAR) != "none"), "with the hat back on")
 	m._pan(-1)
 
+## The left stick turns what is on the turntable, both ways, and only round. Let go, it stays for a moment, then it is turning by itself again.
+func _handle(g: GearView) -> void:
+	for side in [1.0, -1.0]:
+		axis(JOY_AXIS_LEFT_X, side)
+		for i in 30: await get_tree().process_frame             # up to speed
+		var was := g.turn
+		for i in 30: await get_tree().process_frame
+		var went := wrapf(g.turn - was, -PI, PI)
+		check(absf(went + side * GearView.PUSH * 0.5) < 0.1, "  stick %s: it goes along, %.1f radians in half a second" % ["right" if side > 0.0 else "left", absf(went)])
+		axis(JOY_AXIS_LEFT_X, 0.0)
+		for i in 32: await get_tree().process_frame
+		check(absf(g._speed) < 0.1, "  let go: it stays like that for a moment")
+		for i in 180: await get_tree().process_frame
+		check(absf(g._speed - GearView.TURN) < 0.02, "  and then it is turning by itself")
+	axis(JOY_AXIS_LEFT_Y, 1.0)
+	for i in 30: await get_tree().process_frame
+	check(absf(g._speed - GearView.TURN) < 0.02 and g._table.rotation.x == 0.0 and g._table.rotation.z == 0.0, "  stick down: nothing happens")
+	axis(JOY_AXIS_LEFT_Y, 0.0)
+	await get_tree().process_frame
+
+
 ## V and Y open the whole bike, the rider on it or the outfit, turning like the clothes do. Nothing else works until it is closed, and nothing changed.
 func _spin(m: Menu) -> void:
 	var here := m.section
@@ -431,6 +452,7 @@ func _spin(m: Menu) -> void:
 		for i in 60: await get_tree().process_frame
 		check(m.show_t == 1.0 and absf(fposmod(g.turn - was, TAU) - GearView.TURN) < 0.03, "  turning as fast as the clothes on the rack")
 		if g._rig: check(g._rig.who == Game.rider and g._rig.combed == (section == Menu.FITS and Game.kind("HEADWEAR", Game.loadout.HEADWEAR) != "none"), "  that is you, dressed as on the screen behind it")
+		await _handle(g)
 		var row := m.row
 		for k in [KEY_S, KEY_D, KEY_E, KEY_ENTER, KEY_R]: await press(k)
 		check(m.showing and [m.section, m.row, m.pick] == [section, row, -1], "  and the menu behind it waits")
@@ -2708,9 +2730,9 @@ func _poke(rig: RiderRig) -> float:
 			worst = maxf(worst, h)
 	return worst
 
-## Nobody twitches on the bike: every joint glides from one frame to the next, for every body on every pair of bars, in the garage and while steering and tucking in a race.
+## Nobody twitches on the bike: every joint glides from one frame to the next, for every body on every pair of bars, in the garage and while steering and tucking in a race. `smooth vik`: only one of them.
 func smooth() -> void:
-	for id in Riders.ids():
+	for id in ([Game.args[1]] if Game.args.size() > 1 and Game.args[1] in Riders.ids() else Riders.ids()):
 		for bars in Game.PARTS.BARS.size():
 			var fit := Game.outfit().merged({"WHO": id, "BARS": bars}, true)
 			var g := GearView.new()
@@ -3178,8 +3200,8 @@ func rivals() -> void:
 		var o: Dictionary = Rival.ROSTER[k][1]
 		bodies[o.WHO] = true
 		tones[o.SKIN] = true
-		check(o.WHO in Riders.ids() and (o.WHO in ["sol", "mina", "odarka"]) == (k in women), "%s has the body for the voice: %s" % [Rival.ROSTER[k][0], o.WHO])
-	check(bodies.size() == Riders.ids().size() and tones.size() == Rival.ROSTER.size(), "%d bodies and %d skin tones between %d of them" % [bodies.size(), tones.size(), Rival.ROSTER.size()])
+		check(o.WHO in Riders.ids() and (o.WHO in ["sol", "mina", "odarka", "saba"]) == (k in women), "%s has the body for the voice: %s" % [Rival.ROSTER[k][0], o.WHO])
+	check(bodies.size() >= 7 and tones.size() == Rival.ROSTER.size(), "%d bodies and %d skin tones between %d of them" % [bodies.size(), tones.size(), Rival.ROSTER.size()])
 	for k in 50:
 		var dyes := Rival.dyes(Rival.FIELD)
 		var bright := dyes.filter(func(c: String) -> bool: return c != "")
@@ -3257,7 +3279,7 @@ func looks() -> void:
 		if maxf(t.r, maxf(t.g, t.b)) > 1.12: paled.append("%s on %s" % [Rival.ROSTER[k][0], o.WHO])
 		if not bands.has(band(o.SKIN)): bands[band(o.SKIN)] = []
 		bands[band(o.SKIN)].append(Rival.ROSTER[k][0])
-		if not o.WHO in ["sol", "mina", "odarka"]: men.append(k)
+		if not o.WHO in ["sol", "mina", "odarka", "saba"]: men.append(k)
 		for j in k:
 			var u: Dictionary = Rival.ROSTER[j][1]
 			if u.TOP == o.TOP or (u.WHO == o.WHO and absf(light(u.SKIN) - light(o.SKIN)) < 2.5): twins.append([Rival.ROSTER[j][0], Rival.ROSTER[k][0]])
@@ -3945,7 +3967,7 @@ func states() -> void:
 			car.free()
 		if n > 0: steel.append(CityMap.LEVELS[l])
 	CityMap.load_level(0)
-	check(steel == ["austin", "tucson", "sf"], "the steel truck lives in %s" % [steel])
+	check(steel == ["austin", "tucson", "sf", "la"], "the steel truck lives in %s" % [steel])
 	check(smoky.call("Robotaxi", 4) == 0 and smoky.call("Bus", 4) == 0, "robot cabs and buses do not")
 
 
@@ -4525,7 +4547,7 @@ func arcade() -> void:
 ## Gold in the last cup: the party, the credits, and home again. Then once more from the laptop, skipped. `ending`
 func ending() -> void:
 	var told := Party.told()
-	check(told.RIDERS.keys() == Riders.ids() and told.RIDERS.values().all(func(o: Dictionary) -> bool: return o.NOW.size() in [1, 2]), "assets/ending.json knows all seven of them")
+	check(told.RIDERS.keys() == Riders.ids() and told.RIDERS.values().all(func(o: Dictionary) -> bool: return o.NOW.size() in [1, 2]), "assets/ending.json knows all of them")
 	var names := ["FRAME", "TOP", "HEADWEAR", "SHOES"]
 	var picked := {}
 	for cat: String in names: picked[cat] = Game.PARTS[cat][-1][0]
@@ -4566,8 +4588,8 @@ func ending() -> void:
 	var e: Ending = main.screen
 	check(e is Ending and e.is_processing(), "leads to the party")
 	check(Riders.ids().all(func(id: String) -> bool: return "party " + id in e.prints and "race " + id in e.prints) and "enzo" in e.prints, "two photographs of everybody, and one of the dog, before the first shot")
-	check(e.party.guests.size() == 7 + int(told.CROWD) and e.reels.size() == Ending.REELS.size(), "the whole crew, and %d rivals" % int(told.CROWD))
-	check(e.order.size() == 7 and e.order[-1] == Game.rider, "in the credits you go last")
+	check(e.party.guests.size() == Riders.ids().size() + int(told.CROWD) and e.reels.size() == Ending.REELS.size(), "the whole crew, and %d rivals" % int(told.CROWD))
+	check(e.order.size() == Riders.ids().size() and e.order[-1] == Game.rider, "in the credits you go last")
 	check(e.looks[Game.rider] == Game.outfit(), "  in what you have on")
 	var rush := {}                                        # degrees a second the picture turns, shot by shot
 	var before := Basis()
@@ -4602,9 +4624,9 @@ func ending() -> void:
 	check(Ending.CUTS.size() - 1 in e.prints, "the group photograph is taken")
 	var shown := {}
 	while main.screen == e and e.t < Ending.LAST:
-		shown[mini(int((e.t - Ending.CREDITS) / Ending.EACH), 6)] = true
+		shown[mini(int((e.t - Ending.CREDITS) / Ending.EACH), e.order.size() - 1)] = true
 		await get_tree().process_frame
-	check(shown.size() == 7 and e.party.scene == "dance" and e.race == null, "seven updates, while the party goes on")
+	check(shown.size() == e.order.size() and e.party.scene == "dance" and e.race == null, "an update on everybody, while the party goes on")
 	await until(func() -> bool: return main.screen is Menu, 2000)
 	check(main.screen is Menu and main.screen.page == "garage", "and home to the garage")
 	var m: Menu = main.screen

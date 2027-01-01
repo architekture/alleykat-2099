@@ -53,6 +53,9 @@ traffic 1 normal jakarta
 traffic 1 normal cdmx
 traffic 1 normal tokyo
 traffic 1 normal nyc
+traffic 1 normal la
+traffic 1 normal hongkong
+traffic 1 normal seoul
 controls
 powerslide
 wheels
@@ -67,7 +70,14 @@ wreck hard
 ulock hard
 blood
 garage
-smooth
+smooth gus
+smooth vik
+smooth sol
+smooth mina
+smooth odarka
+smooth walker
+smooth dave
+smooth saba
 flow
 saves
 stats
@@ -155,6 +165,7 @@ clip mina
 clip odarka
 clip walker
 clip dave
+clip saba
 aero
 unboost
 impacts
@@ -265,7 +276,7 @@ pictures
 pieces austin sf kigali seoul hongkong valparaiso
 welded
 tubes
-stocked austin tucson sf montreal seattle tokyo barcelona london milan bogota rome
+stocked austin tucson sf montreal seattle tokyo barcelona london milan bogota rome la
 stocked melbourne jakarta cdmx paris nyc warsaw lisbon pittsburgh kigali seoul hongkong valparaiso
 folk
 trophies
