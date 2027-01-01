@@ -8,7 +8,6 @@ A group marked "keep" in lines.json was chosen by ear: it is left alone as long 
 "voices" gives single lines another voice from the list below, "gap" is the longest pause between words, in seconds,
 and "skip" cuts that many seconds off the start of single lines ({"5": 0.2}), for a click before the first word.
 "end" borrows the last consonant from another take ({"2": 3}: line 2 ends like take 3), for a word that loses its T.
-"edit" cuts pieces out of single lines or raises their pitch, see edit().
 usage: build/voices/env/bin/python tools/make_voices.py [group or line, such as driver_b or driver_b_7 ...]"""
 import hashlib, json, os, re, sys, wave, warnings
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")); OUT = os.path.join(ROOT, "assets", "voice"); WORK = os.path.join(ROOT, "build", "voices")
@@ -160,24 +159,12 @@ def borrow_end(x, other):
     x = x[:stop + n].copy(); x[-n:] *= np.linspace(1, 0, n); return np.concatenate([x, np.zeros(int(.07 * SR)), bit, np.zeros(int(.1 * SR))])
 
 
-def edit(x, steps):
-    """Cuts and lifts by hand, in seconds of the trimmed take: [from, to] takes that piece out, [from, to, 4] raises it by four semitones."""
-    x = trim(x, SR).copy()
-    for a, b, *up in sorted(steps, reverse=True):
-        a, b = int(a * SR), int(b * SR); n = 96; bit = shift(x[a:b], 2 ** (up[0] / 12)).copy() if up else np.zeros(0); l, r = x[:a].copy(), x[b:].copy(); w = np.linspace(0, 1, n)
-        if len(l) > n: l[-n:] *= w[::-1]
-        if len(r) > n: r[:n] *= w
-        if len(bit): bit[:n] *= w; bit[-n:] *= w[::-1]
-        x = np.concatenate([l, bit, r])
-    return x
-
-
-def judge(v, t, only=None, gap=None, skip=0, end=None, steps=None):
+def judge(v, t, only=None, gap=None, skip=0, end=None):
     """The best take so far: clear first, then lively and loud."""
     import mlx_whisper; best = None
     for k in range(TAKES + 5):
         if not os.path.exists(take(v, t, k)) or only not in (None, k): continue
-        raw = np.load(take(v, t, k)); raw = after_lead(raw, 2.4 if len(t) < 23 else 3.6) if v in LEAD else raw; raw = borrow_end(raw, np.load(take(v, t, end))) if end is not None else raw; raw = edit(raw, steps) if steps else raw; raw = tighten(raw, gap) if gap else raw; raw = trim(raw, SR)[int(skip * SR):] if skip else raw; x, rate = crush(raw, v); up = np.interp(np.arange(0, len(x) - 1, rate / 16000), np.arange(len(x)), x).astype("f4")
+        raw = np.load(take(v, t, k)); raw = after_lead(raw, 2.4 if len(t) < 23 else 3.6) if v in LEAD else raw; raw = borrow_end(raw, np.load(take(v, t, end))) if end is not None else raw; raw = tighten(raw, gap) if gap else raw; raw = trim(raw, SR)[int(skip * SR):] if skip else raw; x, rate = crush(raw, v); up = np.interp(np.arange(0, len(x) - 1, rate / 16000), np.arange(len(x)), x).astype("f4")
         got = mlx_whisper.transcribe(up, path_or_hf_repo="mlx-community/whisper-small.en-mlx", language="en", temperature=0., condition_on_previous_text=False)["text"].strip()
         bad = heard_wrong(t, got); live, f0 = liveliness(raw); slow = max(0., len(x) / rate - .9 - .095 * len(t)); loud = 12 * np.log2(max(f0, 60) / 150)
         lively = -.1 * abs(12 * np.log2(max(f0, 60) / PITCH[v])) if v in PITCH else .10 * min(live, 6) + .03 * min(max(loud, 0), 14)
@@ -196,7 +183,7 @@ def main():
     record([(v, t, k) for n, (v, t) in mine.items() for k in {*range(TAKES), pick(n)} - {None}]); weak = {j for n, j in mine.items() if pick(n) is None and judge(*j)[3] > .12}
     record([(v, t, k) for v, t in weak for k in range(TAKES, TAKES + 5)]); report = []                                   # mumbled every time: try again
     for n, (v, t) in mine.items():
-        d = lines[n.rsplit("_", 1)[0]]; _, x, rate, bad, live, f0, got, k = judge(v, t, pick(n), d.get("gap"), d.get("skip", {}).get(n.rsplit("_", 1)[1], 0), d.get("end", {}).get(n.rsplit("_", 1)[1]), d.get("edit", {}).get(n.rsplit("_", 1)[1])); report.append((bad, n, t, got, live, f0, len(x) / rate))
+        d = lines[n.rsplit("_", 1)[0]]; _, x, rate, bad, live, f0, got, k = judge(v, t, pick(n), d.get("gap"), d.get("skip", {}).get(n.rsplit("_", 1)[1], 0), d.get("end", {}).get(n.rsplit("_", 1)[1])); report.append((bad, n, t, got, live, f0, len(x) / rate))
         with wave.open(os.path.join(OUT, n + ".wav"), "wb") as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(rate); w.writeframes((x * 32767).astype("<i2").tobytes())
     for f in os.listdir(OUT):                       # drop recordings of lines that were removed from the list
         if f.endswith(".wav") and f[:-4] not in jobs: [os.remove(os.path.join(OUT, f + e)) for e in ("", ".import") if os.path.exists(os.path.join(OUT, f + e))]
