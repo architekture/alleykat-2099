@@ -6,6 +6,8 @@ const WIDE := Vector2i(584, 340)          # the same, for all of it
 const FIRST := {"BIKE": 1.5 * PI, "WHO": 1.5 * PI + 0.75, "FITS": -0.35}      # what you see of it first: the chain side, that with a face, the front
 const PACE := 7.0                          # metres a second on the bike: 70 turns of the pedals a minute
 const TURN := 0.49                         # radians a second: once round in thirteen seconds
+const PUSH := 4.0                          # the same with the stick all the way over
+const REST := 0.6                          # seconds it stays the way you left it before it goes back to turning
 const LIE := 0.32                          # how far round a medal lies on its table
 const HIT := 0.40                          # seconds a medal falls: to the third chord in trophy.wav
 const DUMMY := Color("57506e")
@@ -14,6 +16,9 @@ const FACING := {"HEADWEAR": 0.5, "TOP": 0.0, "BOTTOM": 0.4, "SHOES": 1.0, "SOCK
 
 var turn := 0.0
 var spin := true
+var hand := 0.0                         # somebody turning it: how far they push to the right, or to the left below zero
+var _speed := TURN
+var _rest := 0.0
 var _table := Node3D.new()
 var _cam := Camera3D.new()
 var _sun := DirectionalLight3D.new()
@@ -122,6 +127,9 @@ static func folded(i: int) -> MeshInstance3D:
 
 func _clear() -> void:
 	for c in _table.get_children(): c.free()
+	hand = 0.0
+	_speed = TURN
+	_rest = 0.0
 	_rig = null
 	_bike = null
 	_pup = null
@@ -239,6 +247,14 @@ func show_all(what: String, fit: Dictionary) -> void:
 	_table.rotation.y = PI - turn
 
 
+## Turning by itself, or by hand: it goes where it is pushed, waits a moment when it is let go, then carries on.
+func _revolve(dt: float) -> void:
+	_rest = REST if hand != 0.0 else maxf(0.0, _rest - dt)
+	var free := _rest <= 0.0
+	_speed = lerpf(_speed, TURN if free else -hand * PUSH, 1.0 - exp(-(3.0 if free else 12.0) * dt))
+	turn = fposmod(turn + _speed * dt, TAU)
+
+
 ## On the bike: riding along, as in a race. On foot: whatever people do while they wait.
 func _pose(dt: float) -> void:
 	_t += dt
@@ -264,5 +280,5 @@ func _undress(m: MeshInstance3D, live := []) -> void:
 func _process(dt: float) -> void:
 	if render_target_update_mode == SubViewport.UPDATE_DISABLED: return
 	_pose(dt)
-	if spin: turn = fposmod(turn + dt * TURN, TAU)
+	if spin: _revolve(dt)
 	_table.rotation.y = PI - turn

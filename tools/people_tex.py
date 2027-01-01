@@ -229,6 +229,15 @@ def saba():
     t = Tex(64, 32, "#ffffff", 0, seed=873)                                       # Dave's lenses, in one piece
     for x0 in (0, 32): [t.rect(x0 + 25 + k - y // 2, 4 + y, w, 1, "#dcecf4", 255) for k, w in ((0, 2), (4, 1)) for y in range(0, 8)]
     out(t, "lens_clean")
+    t = Tex(64, 64, "#dc9430", seed=874)                                          # her frames: honey with clouds in it that run into each other, nearly black in the middle. It repeats without a seam
+    fy, fx = np.meshgrid(np.fft.fftfreq(64) * 64, np.fft.fftfreq(64) * 64, indexing="ij"); wave = np.hypot(fx * .8 + fy * .5, fy * 1.25 - fx * .35)
+    f = np.fft.ifft2(np.fft.fft2(t.r.normal(size=(64, 64))) * np.exp(-(wave / 3.4) ** 2)).real; f = (f.ravel().argsort().argsort() / f.size).reshape(f.shape)      # 0 to 1, as much of each
+    shades = [(0, "#f8c468"), (.22, "#e8a03c"), (.42, "#c87826"), (.56, "#7c3c14"), (.74, "#42200e"), (1, "#220e08")]
+    for k in range(3): t.a[..., k] = np.interp(f, [at for at, _ in shades], [rgb(c)[k] for _, c in shades])
+    t.noise(5); out(t, "tortoise")
+    t = Tex(32, 16, "#f4f0ea", seed=875)                                          # mother-of-pearl: four facets, each its own shade of white
+    for k, c in enumerate(("#fdf6ee", "#f0c8dc", "#bfe6e0", "#cdc8f4")): t.rect(k * 8, 0, 8, 16, c); t.rect(k * 8, 9, 8, 2, "#ffffff", mix=.6)
+    t.noise(4); out(t, "nacre")
 
 
 def build(): vik(); sol(); mina(); odarka(); walker(); dave(); saba(); hair("hair_pale", "#c8c8c8", "#ffffff", 850)

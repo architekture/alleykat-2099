@@ -437,15 +437,22 @@ def knees():           # THE KNEECAPS: one acoustic guitar and too many words, t
 
 
 # ---- not a race: the save slots
-def slots():           # the shop before anybody else is up: a guitar that will not sit down, a music box, somebody tapping on the bench
-    s = Band("slots", 112, 20, 55, "major", 920, levels=dict(arp=0, lead=-3, bass=-3, drums=-9, keys=-11, gtr=-8), kit=dict(kick=54, snare=240, ring=44, dead=True), room=.2)
-    pick = ["0.2.31.2", "0.2.3.12", "0.2.31.2", "0.2.3.5."]; walk = ["x-----5---x-3---", "x-----5---3-2---"]
-    tap = dict(k="x.......x.......", s="....g.......g..g", j="..x...x...x...x."); skip = dict(k="x.....x.x.......", p="....x.......x...", s="..g....g..g....g", j="..x...x...x...x.")
-    box = "5 - 8 - r 7 8 - | 10 - - 9 8 - r - | 6 - 8 - r 7 8 - | 9 - - - r - - -"; tune = "5 5 6 5 r 3 5 - | 8 - 7 5 r 3 - - | 4 4 6 4 r 6 8 - | 7 - 5 - r - 2 - | 5 5 6 5 r 8 10 - | 9 - 8 7 r 5 - - | 6 - 8 - 7 - 6 - | 5 - - - r - - -"
-    s.part("1 6 4 5", arp=pick, crash=0, fill=False, tunes=[(box, dict(tone="bell", up=12, gain=.8))])
-    s.part("1 3 4 5 1 6 4 1", arp=pick, bass=walk, beat=tap, crash=0, fill=False, tunes=[(tune, dict(tone="twang", up=0, echo=.2))])
-    s.part("6 3 4 1 6 3 4 5", arp=pick, bass=walk, beat=skip, keys="..x...x...x...x.", crash=0, fill=False, tunes=[(box, dict(tone="bell", up=12, gain=.7, bars=(0, 4))), (tune, dict(tone="twang", up=0, echo=.2, bars=(4, 8)))])
-    s.write(drive=1.2, rms=-17.5)
+def slots():           # everybody in the van, and the van has a horn section: ska punk, chops on the off-beat, a bass out for a walk, then all of it at once
+    s = Band("slots", 172, 32, 58, "major", 920, low=40, levels=dict(gtr=-2, bass=-3, drums=1, horns=-1, keys=-13), kit=dict(kick=60, snare=230, ring=24), room=.10)
+    chop, organ = "..x...x...x...x.", "..x...x...x...x."
+    walk = ["x---3---5---6---", "o---6---5---3---", "x---3---5---3---", "x---2---3---5---"]; run = ["x-x-3-3-5-5-6-5-", "x-x-3-3-5-5-3-2-"]
+    steady = dict(k="x.......x.......", s="....x.......x...", h="..o...o...o...o."); lift = dict(k="x...x...x...x...", s="....x.......x...", h="..o...o...o...o.", j="x.x.x.x.x.x.x.x.")
+    jump = dict(k="x...x.x...x.x...", s="....x.......x...", h="o...o...o...o..."); race = dict(k="x...x...x...x...", s="..x...x...x...x.", h="c...o...o...o...")
+    call = "8 r 8 10 - 8 10 12 | 13 - - 11 - - 8 - | 12 r 12 10 - 12 10 8 | 9 - 9 - 9 - r -"; under = "5 r 5 8 - 5 8 10 | 11 - - 8 - - 6 - | 10 r 10 8 - 10 8 5 | 7 - 7 - 7 - r -"
+    hook = "12 12 r 10 r 12 13 - | 12 - 10 - 8 - r - | 11 11 r 9 r 11 13 - | 12 - 11 - 9 - r - | 12 12 r 10 r 12 15 - | 13 - 12 - 10 - 8 - | 11 - 13 - r 13 11 - | 9 r 9 11 12 - - -"
+    below = "10 10 r 8 r 10 10 - | 10 - 8 - 6 - r - | 9 9 r 6 r 9 11 - | 9 - 9 - 7 - r - | 10 10 r 8 r 10 12 - | 10 - 10 - 8 - 6 - | 8 - 11 - r 11 8 - | 7 r 7 9 9 - - -"
+    lazy = "10 - - 8 - - 5 - | r - 5 6 8 - r - | 11 - - 8 - - 6 - | r - 6 8 11 - r - | 10 - - 12 - - 10 - | 8 - 6 - r - - - | 9 - - 11 - - 9 - | 7 - 5 - r - - -"
+    s.part("1 4 1 5", gtr=["X-------X-------", "X-------X-------", "X-------X-------", "X---X---X-------"], bass=["x-x-x-x-x-x-5-5-", "x-x-x-x-x-x-5-3-"], beat=jump, crash=2, tunes=[(call, dict(horns=True, low=under))])
+    s.part("1 1 4 4 1 6 2 5", gtr=chop, shape="top", tone="edge", gpan=.45, ggain=.9, keys=organ, bass=walk, beat=steady, crash=8, tunes=[(lazy, dict(tone="twang", up=-12, echo=.12))])
+    s.part("1 6 2 5 1 6 4 5", gtr=EIGHTHS, bass=run, beat=jump, crash=2, tunes=[(hook, dict(horns=True, low=below))])
+    s.part("6 4 2 5", gtr=chop, shape="top", tone="edge", gpan=.45, ggain=.9, keys=organ, bass=["o-o-5-5-3-3-5-5-", "x-x-3-3-5-5-6-6-", "o-o-5-5-3-3-2-2-", "x-x-2-2-3-3-5-5-"], beat=lift, crash=0, tunes=[("r - - - - - 8 - | r - - - - - 8 - | r - - - - - 9 - | 5 - 7 - 9 - 11 -", dict(horns=True, low="r - - - - - 6 - | r - - - - - 6 - | r - - - - - 6 - | 2 - 5 - 7 - 9 -"))])
+    s.part("1 6 2 5 1 6 4 5", gtr=EIGHTHS, gtr2=(chop, dict(shape="top", tone="edge", gain=.5, pan=0)), bass=run, beat=[race, race, race, race, jump, jump, jump, jump], crash=2, tunes=[(hook, dict(horns=True, low=below))])
+    s.write(drive=1.5, rms=-14.5)
 
 
 # ---- not a race either: the ending. scripts/ending.gd cuts to these 44 bars of 1.4 seconds: 18 of party, 21 of credits with a new face every 3, 4 for the last card, one to let it ring out

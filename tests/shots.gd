@@ -417,6 +417,9 @@ func slots() -> void:                                       # who is riding: two
 	m._ask_wipe()
 	await frames(10)
 	await snap("slots_erase")
+	m.wipe = 1
+	await frames(20)
+	await snap("slots_erase_yes")
 	m._wiped(0)
 	var f := FileAccess.open(Save.path(3), FileAccess.WRITE)
 	f.store_string("{")

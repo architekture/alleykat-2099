@@ -341,16 +341,21 @@ func meter(r: Rect2, v: float, col: Color, cells := 0) -> void:
 
 
 ## A question over everything else: a title and a short list, up and down to pick. `choose` gets the number of the one that is clicked, or -1 for back.
-func ask(title: String, items: Array, row: int, choose: Callable, back := "") -> void:
+func ask(title: String, items: Array, row: int, choose: Callable, back := "", veil := Color(0.03, 0.01, 0.06, 0.7)) -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), veil)
+	txt(title, size.x / 2, 70, YEL, 4, 1)
+	choices(items, row, choose, back, 122)
+
+
+## The list on its own, from y down.
+func choices(items: Array, row: int, choose: Callable, back: String, y: float) -> void:
 	var mid := size.x / 2
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.03, 0.01, 0.06, 0.7))
-	txt(title, mid, 70, YEL, 4, 1)
 	for i in items.size():
-		if i == row: draw_rect(Rect2(mid - 88, 122 + i * 24, 176, 22), HOT)
-		spot(Rect2(mid - 88, 122 + i * 24, 176, 22), choose.bind(i))
-		txt(items[i], mid, 125 + i * 24, YEL if i == row else INK, 2, 1, "loud")
-	prompts([["{D-PAD UP/DOWN} PICK", null], ["{A} CHOOSE", choose.bind(row)]] if Game.has_pad() else [["[W][S] PICK", null], ["[ENTER] CHOOSE", choose.bind(row)]], 136 + items.size() * 24, CYAN)
-	if back != "": prompts([[back, choose.bind(-1)]], 152 + items.size() * 24, CYAN)
+		if i == row: draw_rect(Rect2(mid - 88, y + i * 24, 176, 22), HOT)
+		spot(Rect2(mid - 88, y + i * 24, 176, 22), choose.bind(i))
+		txt(items[i], mid, y + 3 + i * 24, YEL if i == row else INK, 2, 1, "loud")
+	prompts([["{D-PAD UP/DOWN} PICK", null], ["{A} CHOOSE", choose.bind(row)]] if Game.has_pad() else [["[W][S] PICK", null], ["[ENTER] CHOOSE", choose.bind(row)]], y + 14 + items.size() * 24, CYAN)
+	if back != "": prompts([[back, choose.bind(-1)]], y + 30 + items.size() * 24, CYAN)
 
 
 ## A sunburst behind something you won.

@@ -15,6 +15,7 @@ const VIEW := 520.0
 const LIT := 2000.0
 const TREES := ["SkyPalm", "SkyPalm2", "ParkingSign", "SkyPalm"]
 const BUS := {"ad_0": "ad_64"}
+const WEDGE := true
 const CARS := {"Bus": "MetroLocal", "Robotaxi": "PinkRagtop"}
 const ART := {
 	"upper": {"beach": ["f_dingbat", "f_mission", "f_dingbat"], "wilshire": ["f_deco", "f_office", "f_deco", "f_glass"], "holly": ["f_deco", "f_mission", "f_mission"], "flats": ["f_dingbat", "f_mission", "f_dingbat"]},

@@ -418,6 +418,27 @@ func _pick_rider(m: Menu) -> void:
 	check(m.rig.combed == (Game.kind("HEADWEAR", Game.loadout.HEADWEAR) != "none"), "with the hat back on")
 	m._pan(-1)
 
+## The left stick turns what is on the turntable, both ways, and only round. Let go, it stays for a moment, then it is turning by itself again.
+func _handle(g: GearView) -> void:
+	for side in [1.0, -1.0]:
+		axis(JOY_AXIS_LEFT_X, side)
+		for i in 30: await get_tree().process_frame             # up to speed
+		var was := g.turn
+		for i in 30: await get_tree().process_frame
+		var went := wrapf(g.turn - was, -PI, PI)
+		check(absf(went + side * GearView.PUSH * 0.5) < 0.1, "  stick %s: it goes along, %.1f radians in half a second" % ["right" if side > 0.0 else "left", absf(went)])
+		axis(JOY_AXIS_LEFT_X, 0.0)
+		for i in 32: await get_tree().process_frame
+		check(absf(g._speed) < 0.1, "  let go: it stays like that for a moment")
+		for i in 180: await get_tree().process_frame
+		check(absf(g._speed - GearView.TURN) < 0.02, "  and then it is turning by itself")
+	axis(JOY_AXIS_LEFT_Y, 1.0)
+	for i in 30: await get_tree().process_frame
+	check(absf(g._speed - GearView.TURN) < 0.02 and g._table.rotation.x == 0.0 and g._table.rotation.z == 0.0, "  stick down: nothing happens")
+	axis(JOY_AXIS_LEFT_Y, 0.0)
+	await get_tree().process_frame
+
+
 ## V and Y open the whole bike, the rider on it or the outfit, turning like the clothes do. Nothing else works until it is closed, and nothing changed.
 func _spin(m: Menu) -> void:
 	var here := m.section
@@ -431,6 +452,7 @@ func _spin(m: Menu) -> void:
 		for i in 60: await get_tree().process_frame
 		check(m.show_t == 1.0 and absf(fposmod(g.turn - was, TAU) - GearView.TURN) < 0.03, "  turning as fast as the clothes on the rack")
 		if g._rig: check(g._rig.who == Game.rider and g._rig.combed == (section == Menu.FITS and Game.kind("HEADWEAR", Game.loadout.HEADWEAR) != "none"), "  that is you, dressed as on the screen behind it")
+		await _handle(g)
 		var row := m.row
 		for k in [KEY_S, KEY_D, KEY_E, KEY_ENTER, KEY_R]: await press(k)
 		check(m.showing and [m.section, m.row, m.pick] == [section, row, -1], "  and the menu behind it waits")
@@ -3945,7 +3967,7 @@ func states() -> void:
 			car.free()
 		if n > 0: steel.append(CityMap.LEVELS[l])
 	CityMap.load_level(0)
-	check(steel == ["austin", "tucson", "sf"], "the steel truck lives in %s" % [steel])
+	check(steel == ["austin", "tucson", "sf", "la"], "the steel truck lives in %s" % [steel])
 	check(smoky.call("Robotaxi", 4) == 0 and smoky.call("Bus", 4) == 0, "robot cabs and buses do not")
 
 

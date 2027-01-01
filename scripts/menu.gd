@@ -16,6 +16,7 @@ const TITLE := [["CAREER", "WIN CUPS. EARN YOUR BIKE.", -0.020], ["ARCADE", "ALL
 const LEAVE := {"garage": ["STAY", "TITLE SCREEN", "EXIT GAME"], "title": ["STAY", "EXIT GAME"]}      # what Esc asks, by page
 const QUIET := 0.3                            # seconds without a press, and whoever skipped the film has stopped hammering the button
 const MASH := 1.5                             # after this many it counts whether they have or not
+const DUSK := ["f2a024", "f0704e", "e2448a"]   # the save menu, from top to bottom: the cards are cut out of one evening sky
 const WIPE := ["NO, KEEP IT", "YES, ERASE IT"]
 const BUY := ["BUY IT", "NOT NOW"]
 const USUAL := 1                              # the difficulty somebody new is offered first, as a place in Game.DIFFICULTY
@@ -123,6 +124,7 @@ var _placed := false
 
 
 class Panel_ extends PixelUI:
+	const VEIL := Color(0.46, 0.12, 0.40, 0.60)            # over the save menu while it asks something
 	var menu: Menu
 	var _scraps := {}                                      # texture name -> texture, for the variants
 	var _slid := {}                                        # what slides from place to place: name -> [where it is, when it was last drawn]
@@ -231,7 +233,7 @@ class Panel_ extends PixelUI:
 	## What you can press here, and click.
 	func _hints(pad: bool) -> Array:
 		var k := func(button: String, key: String, says: String, does: Variant = null) -> Array: return [(button if pad else key) + " " + says, does]
-		if menu.showing: return [k.call("{Y} OR {B}", "[V] OR [ESC]", "CLOSE", menu._close)]
+		if menu.showing: return [k.call("{L-STICK}", "[A][D]", "TURN IT"), k.call("{Y} OR {B}", "[V] OR [ESC]", "CLOSE", menu._close)]
 		if menu.pick >= 0:
 			var it: int = menu.rack[menu.pick]
 			var racked := [k.call("{D-PAD}", "[W][A][S][D]", "BROWSE"), k.call("{Y}", "[V]", "THE WHOLE BIKE" if menu.section == Menu.BIKE else "THE WHOLE FIT", menu._look_round), k.call("{B}", "[ESC]", "BACK", menu._close)]
@@ -255,56 +257,127 @@ class Panel_ extends PixelUI:
 
 	## Who is riding: a card for each slot, and whoever is in it on their bike.
 	func _slots(W: float, H: float, pad: bool) -> void:
-		draw_rect(Rect2(0, 0, W, H), Color(0.05, 0.02, 0.10, 0.72))
+		_fade(Rect2(0, 0, W, H * 0.45), Color("4cc8e4", 0.62), Color("ffc08c", 0.60))
+		_fade(Rect2(0, H * 0.45, W, H * 0.55), Color("ffc08c", 0.60), Color("f25c9e", 0.60))
 		var it: Dictionary = menu.on_card()
 		if menu.wipe >= 0:
-			var what := "NOBODY CAN READ IT ANY MORE." if it.has("broken") else "%s, %s AND %s. GONE FOR GOOD." % [Shop.cash(it.money), _some(Save.count(it), "ITEM"), _some(int(it.wins), "WIN")]
-			ask("ERASE %s?" % _rider(it), Menu.WIPE, menu.wipe, menu._wiped, "{B} KEEP IT" if pad else "[ESC] KEEP IT")
-			txt(what, W / 2, 107, PixelUI.INK, 1, 1)
+			_erase(it, pad)
 			return
 		if menu.hard >= 0:
-			ask("HOW HARD?", Game.DIFFICULTY.map(func(o: Array) -> String: return o[0]), menu.hard, menu._begin, "{B} BACK" if pad else "[ESC] BACK")
+			ask("HOW HARD?", Game.DIFFICULTY.map(func(o: Array) -> String: return o[0]), menu.hard, menu._begin, "{B} BACK" if pad else "[ESC] BACK", VEIL)
 			txt("%s %d CONTINUES A CUP." % [Game.DIFFICULTY[menu.hard][2], Cup.CONTINUES[Game.DIFFICULTY[menu.hard][0]]], W / 2, 107, PixelUI.INK, 1, 1)
 			txt("NOT A PROMISE. CHANGE IT ANY TIME IN THE GARAGE: OPTIONS, THEN GAME.", W / 2, 246, PixelUI.YEL, 1, 1)
 			return
+		_checks(Rect2(0, H - 16, W, 16), Color(PixelUI.INK, 0.16), menu.t * 5.0)
 		txt("WHO'S RIDING?", W / 2, 6, PixelUI.YEL, 4, 1)
-		txt("CAREER", 10, 38, PixelUI.CYAN, 1, 0)
+		txt("CAREER", 10, 38, PixelUI.INK, 1, 0)
 		for i in menu.saves.size():
 			var d: Dictionary = menu.saves[i]
 			var on: bool = i == menu.card
 			var box := Rect2(8, 50 + i * 60, 214, 54)
-			panel(box, Color(0.42, 0.10, 0.32, 0.92) if on else Color(0.07, 0.03, 0.14, 0.92), PixelUI.HOT if on else PixelUI.DIM)
+			var faint := 0.0 if on else 0.30
+			draw_rect(Rect2(box.position + Vector2(3, 3), box.size), Color(0.25, 0.05, 0.25, 0.45))
+			_fade(box, _dusk(i / 3.0).lerp(Color("8c4a78"), faint), _dusk((i + 1) / 3.0).lerp(Color("8c4a78"), faint))
+			_checks(box, Color(PixelUI.INK, 0.15 if on else 0.07), menu.t * 5.0 if on else 0.0)
+			if on: draw_rect(box, PixelUI.INK, false, 2.0)
 			spot(box, menu._deal.bind(i))
-			txt(str(i + 1), 22, box.position.y + 12, PixelUI.YEL if on else PixelUI.DIM, 4, 1)
+			txt(str(i + 1), 22, box.position.y + 12, PixelUI.INK, 4, 1)
 			var y := box.position.y + 9
 			if d.is_empty() or d.has("broken"):
-				txt(_rider(d), 46, y + 10, PixelUI.YEL if on else PixelUI.DIM, 2, 0, "name")
+				txt(_rider(d), 46, y + 10, PixelUI.INK, 2, 0, "name")
 				continue
-			txt(_rider(d), 46, y, PixelUI.YEL if on else PixelUI.INK, 2, 0, "name")
+			txt(_rider(d), 46, y, PixelUI.INK, 2, 0, "name")
 			txt(Shop.cash(d.money), 216, y, PixelUI.CYAN, 2, 2, "loud")
 			txt("%d/%d ITEMS" % [Save.count(d), Save.total()], 46, y + 17)
 			txt(_some(int(d.wins), "WIN"), 216, y + 17, PixelUI.INK, 1, 2)
-			txt(Cup.brief(d.career), 46, y + 27, PixelUI.DIM)
-			txt(d.difficulty, 216, y + 27, PixelUI.DIM, 1, 2)
+			txt(Cup.brief(d.career), 46, y + 27)
+			txt(d.difficulty, 216, y + 27, PixelUI.INK, 1, 2)
 		var glass := Rect2(230, 50, 242, 174)
-		panel(glass, Color(0.13, 0.08, 0.22, 0.92), PixelUI.HOT)
-		for k in 5: draw_rect(Rect2(glass.position.x, 183 + k * 8, glass.size.x, 8), Color(1.0, 0.23, 0.6, 0.03 + k * 0.03))
 		var mid := glass.get_center()
+		draw_rect(Rect2(glass.position + Vector2(3, 3), glass.size), Color(0.25, 0.05, 0.25, 0.45))
+		_seaside(glass)
 		if it.is_empty():
-			txt("?", mid.x, mid.y - 44, PixelUI.HOT, 7, 1)
-			txt("ONE BIKE. %s. NO EXCUSES." % Shop.cash(Save.CASH), mid.x, mid.y + 28, PixelUI.INK, 1, 1)
+			txt("?", mid.x, mid.y - 52, PixelUI.INK, 7, 1)
+			txt("ONE BIKE. %s. NO EXCUSES." % Shop.cash(Save.CASH), mid.x, mid.y + 50, PixelUI.INK, 1, 1)
 		elif it.has("broken"):
-			txt("THIS FILE IS DAMAGED, AND SO IS", mid.x, mid.y - 8, PixelUI.INK, 1, 1)
-			txt("ITS BACKUP. ERASE IT TO START OVER.", mid.x, mid.y + 4, PixelUI.INK, 1, 1)
-		else:
-			var tall := glass.size.x * GearView.WIDE.y / GearView.WIDE.x
-			draw_texture_rect(menu.turntable.get_texture(), Rect2(glass.position.x, glass.end.y - tall - 4, glass.size.x, tall), false)
+			txt("THIS FILE IS DAMAGED, AND SO IS", mid.x, mid.y + 43, PixelUI.INK, 1, 1)
+			txt("ITS BACKUP. ERASE IT TO START OVER.", mid.x, mid.y + 55, PixelUI.INK, 1, 1)
+		else: _on_bike(glass)
+		draw_rect(glass, PixelUI.INK, false, 2.0)
 		var does := [["{D-PAD UP/DOWN} PICK" if pad else "[W][S] PICK", null]]
 		if not it.has("broken"): does.append([("{A} " if pad else "[ENTER] ") + ("START" if it.is_empty() else "RIDE"), menu._ride])
-		if not it.is_empty(): does.append(["{X} ERASE" if pad else "X ERASE", menu._ask_wipe])
+		if not it.is_empty(): does.append(["{X} ERASE" if pad else "[X] ERASE", menu._ask_wipe])
 		does.append(["{B} TITLE" if pad else "[ESC] TITLE", menu._to_title])
 		prompts(does, 236, PixelUI.CYAN)
 		if menu.cheats: txt(menu.cheats.hint(menu), W / 2, 255, PixelUI.DIM, 1, 1)
+
+	## Everything that goes with a save, one thing to a card. With YES picked it is all crossed out already.
+	func _erase(it: Dictionary, pad: bool) -> void:
+		var back := "{B} KEEP IT" if pad else "[ESC] KEEP IT"
+		if it.has("broken"):
+			ask("ERASE %s?" % _rider(it), Menu.WIPE, menu.wipe, menu._wiped, back, VEIL)
+			txt("NOBODY CAN READ IT ANY MORE.", size.x / 2, 107, PixelUI.INK, 1, 1)
+			return
+		draw_rect(Rect2(Vector2.ZERO, size), VEIL)
+		txt("ERASE %s?" % _rider(it), size.x / 2, 6, PixelUI.YEL, 4, 1)
+		var yes := menu.wipe == 1
+		var cross: float = _slide("cross", 1.0 if yes else 0.0)
+		var glass := Rect2(24, 48, 150, 116)
+		_seaside(glass)
+		_on_bike(glass)
+		draw_rect(glass, Color(0.10, 0.03, 0.14, 0.6 * cross))
+		draw_rect(glass, PixelUI.HOT if yes else PixelUI.INK, false, 2.0)
+		txt("YOU LOSE ALL OF THIS, FOR GOOD:", 184, 47, PixelUI.INK, 1, 0)
+		var medals: int = it.career.medals.size()
+		var all := [[Shop.cash(it.money), "CASH"], [str(Save.count(it)), "ITEM" if Save.count(it) == 1 else "ITEMS"], [str(int(it.wins)), "WIN" if int(it.wins) == 1 else "WINS"],
+			[str(it.trophies.size()), "TROPHY" if it.trophies.size() == 1 else "TROPHIES"], [str(medals), "CUP MEDAL" if medals == 1 else "CUP MEDALS"], [Cup.brief(it.career).get_slice("  ", 1) if it.career.cup != "" else "-", "THIS CUP"]]
+		for i in all.size():
+			var box := Rect2(184 + i % 3 * 92, 60 + i / 3 * 54, 88, 50)
+			_fade(box, _dusk(i / 3 * 0.5), _dusk(i / 3 * 0.5 + 0.5))
+			_checks(box, Color(PixelUI.INK, 0.10), 0.0)
+			var at := box.get_center()
+			big(all[i][0], at - Vector2(0, 7), minf(3.0, 3.0 * 78.0 / big_width(all[i][0], 3.0)), PixelUI.INK)
+			txt(all[i][1], at.x, box.end.y - 14, PixelUI.INK, 1, 1)
+			if cross > 0.02:
+				draw_rect(box, Color(0.10, 0.03, 0.14, 0.45 * cross))
+				var from := box.position + Vector2(7, box.size.y - 9 - i % 2 * 4)
+				var to := from.lerp(Vector2(box.end.x - 7, box.position.y + 9 + i % 3 * 3), cross)
+				draw_line(from + Vector2(1.5, 1.5), to + Vector2(1.5, 1.5), Color(0.03, 0.01, 0.06, 0.8), 4.0)
+				draw_line(from, to, PixelUI.HOT, 4.0)
+		choices(Menu.WIPE, menu.wipe, menu._wiped, back, 176)
+
+	## The rider on the turntable, as big as `r` is tall, and only the sides of the picture, where nobody is, cut off.
+	func _on_bike(r: Rect2) -> void:
+		var all := Vector2(GearView.WIDE)
+		var wide := minf(all.x, all.y * r.size.x / (r.size.y - 4.0))
+		draw_texture_rect_region(menu.turntable.get_texture(), Rect2(r.position + Vector2(0, 2), Vector2(r.size.x, r.size.x * all.y / wide)), Rect2((all.x - wide) / 2, 0, wide, all.y))
+
+	## What is behind them: a sun going down over warm asphalt.
+	func _seaside(r: Rect2) -> void:
+		var floor_ := r.position.y + r.size.y * 0.72
+		_fade(Rect2(r.position, Vector2(r.size.x, floor_ - r.position.y)), Color("3cb4d2"), Color("ffcf96"))
+		var wide := r.size.y * 0.40
+		var mid := Vector2(r.get_center().x, floor_ - wide * 0.55)
+		for y in range(-int(wide), int(wide * 0.55), 2):
+			if y > 0 and (y / 2) % 5 == 0: continue
+			var half := sqrt(maxf(0.0, wide * wide - y * y))
+			draw_rect(Rect2(mid.x - half, mid.y + y, half * 2, 2), Color("fff07a").lerp(Color("ff7a72"), (y + wide) / (wide * 1.55)))
+		_fade(Rect2(r.position.x, floor_, r.size.x, r.end.y - floor_), Color("f4807c"), Color("c8488c"))
+		_checks(Rect2(r.position.x, r.end.y - 16, r.size.x, 16), Color(PixelUI.INK, 0.16), 0.0)
+
+	static func _dusk(k: float) -> Color:
+		return Color(Menu.DUSK[0]).lerp(Color(Menu.DUSK[1]), k * 2.0) if k < 0.5 else Color(Menu.DUSK[1]).lerp(Color(Menu.DUSK[2]), k * 2.0 - 1.0)
+
+	func _fade(r: Rect2, top: Color, low: Color) -> void:
+		draw_polygon(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]), PackedColorArray([top, top, low, low]))
+
+	## Checkers all over `r`, `along` pixels further to the right, cut off at its edges.
+	func _checks(r: Rect2, c: Color, along: float) -> void:
+		for row in ceili(r.size.y / 8.0):
+			var x := fposmod(along, 16.0) - 16.0 + row % 2 * 8.0
+			while x < r.size.x:
+				draw_rect(Rect2(r.position + Vector2(x, row * 8.0), Vector2(8, 8)).intersection(r), c)
+				x += 16.0
 
 	static func _rider(d: Dictionary) -> String:
 		return "NEW RIDER" if d.is_empty() else "DAMAGED" if d.has("broken") else String(Riders.of(d.rider).name).get_slice(" ", 0)
@@ -1075,6 +1148,7 @@ func _process(dt: float) -> void:
 		_navigate()
 	open_t = move_toward(open_t, 1.0 if pick >= 0 else 0.0, dt * (3.2 if pick >= 0 else 6.0))
 	window.render_target_update_mode = SubViewport.UPDATE_ALWAYS if open_t > 0.0 else SubViewport.UPDATE_DISABLED
+	turntable.hand = Input.get_axis("opt_prev", "opt_next") if showing else 0.0
 	show_t = move_toward(show_t, 1.0 if showing else 0.0, dt * (4.0 if showing else 7.0))
 	turntable.render_target_update_mode = SubViewport.UPDATE_ALWAYS if show_t > 0.0 or page == "slots" else SubViewport.UPDATE_DISABLED
 	_aim(dt)

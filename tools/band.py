@@ -39,7 +39,7 @@ class Band:
         tin, swirl: channels that come through a small speaker, a flanger. dirt: channel -> how far its overdrive is turned up."""
         self.name, self.bpm, self.bars, self.tonic, self.mode, self.low, self.room, self.swing, self.tin, self.dirt, self.swirl = name, bpm, bars, tonic, MODES[mode], low, room, swing, tin, dirt, swirl
         self.r = np.random.default_rng(seed); self.b = 60 / bpm * 4; self.n = int(round(SR * self.b * bars)); self.ch = {}; self.bar = 0; self.cache = {}
-        self.levels = dict(gtr=0, bass=-5, drums=1, lead=-5, arp=-6, keys=-6, sing=-6, scream=-6, scratch=-8, crowd=-6); self.levels.update(levels or {}); self._kit(**(kit or {})); self.words = 0
+        self.levels = dict(gtr=0, bass=-5, drums=1, lead=-5, arp=-6, keys=-6, sing=-6, scream=-6, scratch=-8, crowd=-6, horns=-4); self.levels.update(levels or {}); self._kit(**(kit or {})); self.words = 0
 
     def noise(self, d): return self.r.uniform(-1, 1, int(SR * d))
 
@@ -172,6 +172,19 @@ class Band:
                 self.put(ch, x, bar, p, gain, side)
                 if echo: self.put(ch, x, bar, p + 3 / 16, gain * echo, -.6); self.put(ch, x, bar, p + 6 / 16, gain * echo * .4, .6)
 
+    def horns(self, bar, i, tune, low=None, gain=1.0):
+        """Three people who share a van: a trumpet on the tune, a trombone an octave under it, and a saxophone on `low`, a tune of its own. The harder they blow, the brighter it gets."""
+        for who, (part, up, top, pan) in enumerate(((tune, 0, 5200, .25), (tune, -12, 2600, -.35), (low, 0, 3400, -.05))):
+            for p, w, n, _, _ in self.notes(part, i) if part else ():
+                m = n + up; sec = w * self.b * (.80 if w <= .13 else .93); key = ("brass", who, m, round(sec, 3))
+                if key not in self.cache:
+                    t = t_(sec); r = np.random.default_rng(m + who * 100); held = np.clip((t - .20) * 4, 0, 1)
+                    pitch = m - 1.1 * np.exp(-t * 38) + held * .16 * np.sin(2 * np.pi * (5.1 + who * .4) * t) + (-.05, .06, .03)[who]; ang = 2 * np.pi * np.cumsum(hz(pitch)) / SR
+                    blow = np.minimum(1, t * 70) * (.70 + .30 * np.exp(-t * 9)) * np.minimum(1, (sec - t) * 32); open_ = (300 + top * blow ** 1.6)
+                    x = sum(np.sin(q * ang + q * .3) * (1.0 if who != 2 or q % 2 else .6) / q ** .75 / (1 + (q * hz(m) / open_) ** 4) ** .5 for q in range(1, 26) if q * hz(m) < 9500)
+                    x = x * blow + .10 * env(bp(r.uniform(-1, 1, len(t)), 900, 4500), 45); self.cache[key] = fade(np.tanh(.9 * x), .002, .012)
+                self.put("horns", self.cache[key], bar, p + (0, .0012, .0022)[who], gain * (1.0, .8, .75)[who], pan)
+
     def arp(self, bar, chords, pat, gain=1.0, tone="clean", up=12):
         """Digits are chord tones going up: 0 root, 1 third, 2 fifth, 3 octave, 4 ninth, 5 third above, 6 fifth above. They ring into each other."""
         n = len(pat)
@@ -292,7 +305,7 @@ class Band:
     # ---- songs
     def part(self, chords, gtr=None, shape="5", tone="high", ggain=1.0, gpan=None, gtr2=None, bass=None, grit=1.8, btone="pick", beat="none", fill=True, crash=4, arp=None, again=1.0, atone="clean", keys=None, ktone="organ", kgain=1.0, tunes=()):
         """One section. chords: a scale degree per bar, "4/5" splits it. gtr, bass, beat, arp, keys, ktone: one string, or a list to go round. gtr2: (pattern, options). tunes: (tune, options), options with
-        voice=True is sung, scream=True screamed, glide=True slid on a synth, scratch=True done with a record, or else played. crash: every how many bars, 0 never."""
+        voice=True is sung, scream=True screamed, glide=True slid on a synth, horns=True blown, scratch=True done with a record, or else played. crash: every how many bars, 0 never."""
         parse = lambda c: [(int(re.match(r"-?\d+", x)[0]), {"b": -1, "#": 1}.get(x[-1], 0)) for x in c.split("/")]
         ch = [parse(c) for c in chords.split()]; pick = lambda x, i: x if x is None or isinstance(x, (str, dict)) else x[i % len(x)]
         for i, c in enumerate(ch):
@@ -306,7 +319,7 @@ class Band:
             for tune, o in tunes:
                 o = dict(o); bars = o.pop("bars", None)      # (from, to) if it does not last the whole section
                 if bars and not bars[0] <= i < bars[1]: continue
-                own = [way for way in ("glide", "scratch") if o.pop(way, False)]
+                own = [way for way in ("glide", "scratch", "horns") if o.pop(way, False)]
                 if own: getattr(self, own[0])(b, i - (bars[0] if bars else 0), tune, **o)
                 elif o.pop("voice", False) or o.get("scream"): self.voice(b, i - (bars[0] if bars else 0), tune, **o)
                 else: self.lead(b, i - (bars[0] if bars else 0), tune, **o)

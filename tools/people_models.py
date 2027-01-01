@@ -210,7 +210,7 @@ def dave(h):
 
 def saba(h):
     """Cornrows, straight back from the hairline all the way round, gathered at the back of the head into a bun that has had enough of being told what to do. Under a hat the bun is worn low."""
-    H = "hair_saba"; m = h.m; bun, size = (on(270, .176, .052), .072) if not h.hat else (on(270, .074, .040), .046); knot = on(270, .174, .004) if not h.hat else on(270, .084, .006)
+    H = "hair_saba"; m = h.m; bun, size = (on(270, .176, .0535), .0742) if not h.hat else (on(270, .074, .0410), .0474); knot = on(270, .174, .004) if not h.hat else on(270, .084, .006)
     def skull(p, off):
         """The place on the head nearest to p, and a little off it."""
         x, y, z = p
@@ -228,31 +228,34 @@ def saba(h):
     out = (bun - knot).normalized(); s = size / .056                              # the bun: a ball of it, frizz round that, and whatever got away altogether
     m.tube(knot - out * .004, knot + out * .014, size * .52, "noise#d8902c", size * .48, 10, caps=True)
     N, K = 14, 8; L = h.r.uniform(-.0075, .0075, (N, K + 1)) * s; F = h.r.uniform(-.004, .006, (4, N, K + 1)) * s
-    for g, (mat, more) in enumerate((("fro", 0), ("fro_fuzz", .005 * s), ("fro_fuzz", .010 * s), ("fro_fuzz", .0155 * s))):
+    for g, (mat, more) in enumerate((("fro", 0), ("fro_fuzz", .005 * s), ("fro_fuzz", .010 * s), ("fro_fuzz", .0160 * s))):
         def at(i, k): b = pi * k / K; r = size + more + (L[i % N, k] + (F[g, i % N, k] if g else 0) if 0 < k < K else 0); a = tau * i / N; return bun + Vector((cos(a) * sin(b) * r * 1.08, sin(a) * sin(b) * r * .90, cos(b) * r * .96))
         for i in range(N):
             for k in range(K): m.face([at(i, k + 1), at(i + 1, k + 1), at(i + 1, k), at(i, k)], [(4 * u / N + g * .37, 2 * (1 - v / K) + g * .23) for u, v in ((i, k + 1), (i + 1, k + 1), (i + 1, k), (i, k))], mat, True)
-    for _ in range(46):                                                           # single curls, standing off it
+    for _ in range(48):                                                           # single curls, standing off it
         d = Vector(h.r.normal(size=3)).normalized()
         if d.dot(out) < -.35: continue
         side = d.cross(Vector(h.r.normal(size=3))).normalized(); p = bun + Vector((d.x * 1.08, d.y * .90, d.z * .96)) * size * .97; far = h.r.uniform(.014, .026) * s; w = side.cross(d).normalized() * .0022 * s; q = p + d * far * .6 + side * .004 * s; e = p + d * far + side * .012 * s
         for a, b, wa, wb in ((p, q, w * 1.3, w), (q, e, w, w * .25)): m.quad(a - wa, a + wa, b + wb, b - wb, "fro", (.1, .1, .2, .3), double=True)
 
 def glasses(who):
-    """Dave's: black, thick, bought once. The lenses are nearly nothing: a shine on each, and a crack in the right one. Saba's: about 1958, swept up at the corners, the color of honey, and looked after."""
-    m = Mesh(); cat = who == "saba"; INK = "noise#d08a2c" if cat else "noise#1a191e"
+    """Dave's: black, thick, bought once. The lenses are nearly nothing: a shine on each, and a crack in the right one. Saba's: about 1958, tortoiseshell, swept up at the corners with a diamond of mother-of-pearl in each, and looked after."""
+    m = Mesh(); cat = who == "saba"; INK = "tortoise" if cat else "noise#1a191e"; SHELL = .046      # one picture of tortoiseshell covers this much of the rim
     if cat: rim = [(-.0215, .0150), (.0, .0180), (.0265, .0195), (.0285, .0090), (.0220, -.0095), (.0095, -.0170), (-.0085, -.0160), (-.0190, -.0065)]; wide = [(-.0045, .0045), (0, .0055), (.0125, .0085), (.0058, .0010), (.0040, -.0025), (.0020, -.0040), (-.0025, -.0040), (-.0042, -.0010)]
     else: rim = [(-.0235, .0150), (.0, .0185), (.0265, .0195), (.0275, .0080), (.0215, -.0100), (.0110, -.0180), (-.0080, -.0180), (-.0185, -.0090)]; wide = [(-.0050, .0060), (0, .0070), (.0085, .0065), (.0060, .0010), (.0045, -.0025), (.0025, -.0048), (-.0025, -.0048), (-.0045, -.0015)]
     for s in (-1, 1):
         O = Vector((s * .0365, .1055, .1355)); X = Vector((s * .93, -.37, 0)).normalized(); N = Vector((s * .37, .93, .06)).normalized(); Z = Vector((0, -.06, 1)).normalized()
         P = lambda u, v, d: O + X * u + Z * v + N * d; n = len(rim); a = [(u, v) for u, v in rim]; b = [(u + x, v + y) for (u, v), (x, y) in zip(rim, wide)]
-        def quad(*q): m.face(q if s > 0 else q[::-1], [(0, 0), (1, 0), (1, 1), (0, 1)], INK)
+        def quad(*q): w = [((p - O).dot(X) / SHELL + s * .21, (p - O).dot(Z) / SHELL) for p in q] if cat else [(0, 0), (1, 0), (1, 1), (0, 1)]; m.face(q if s > 0 else q[::-1], w if s > 0 else w[::-1], INK)
         for i in range(n):
             j = (i + 1) % n; quad(P(*b[i], .004), P(*b[j], .004), P(*a[j], .004), P(*a[i], .004)); quad(P(*b[j], -.004), P(*b[i], -.004), P(*a[i], -.004), P(*a[j], -.004)); quad(P(*b[j], .004), P(*b[i], .004), P(*b[i], -.004), P(*b[j], -.004)); quad(P(*a[i], .004), P(*a[j], .004), P(*a[j], -.004), P(*a[i], -.004))
         uv = lambda u, v: ((.5 + u / .058 * (1 if s > 0 else -1)) * .5 + (.5 if s < 0 else 0), .5 + v / .042); g = [P(u, v, 0) for u, v in rim]; w = [uv(u, v) for u, v in rim]; m.face(g if s > 0 else g[::-1], w if s > 0 else w[::-1], "lens_clean" if cat else "lens")
-        hinge = P(.0330, .0165, -.002); m.path([hinge, Vector((s * .0830, .046, .1420)), Vector((s * .0920, -.004, .1360)), Vector((s * .0930, -.030, .1130))], .0042, INK, 5); m.box(hinge, (.010, .010, .012), INK)
-        m.tube(P(.0290, .0155, .0045), P(.0290, .0155, .0060), .0022, "metal", n=6, caps=True)
-    m.box((0, .1165, .1430), (.026, .008, .0085), INK); m.build("Glasses")
+        hinge = P(.0330, .0165, -.002); m.path([hinge, Vector((s * .0830, .046, .1420)), Vector((s * .0920, -.004, .1360)), Vector((s * .0930, -.030, .1130))], .0042, INK, 5); m.box(hinge, (.010, .010, .012), INK, (.3, .5, .52, .76))
+        if cat:                                                                   # the stud, four sides up to a point, each catching its own light
+            c = Vector((.0325, .0230)); far = Vector((.86, .51)); side = Vector((-.51, .86)); tip = P(*c, .0072); q = [P(*(c + d), .0042) for d in (far * .0062, side * .0036, -far * .0062, -side * .0036)]
+            for k in range(4): f = (q[k], q[(k + 1) % 4], tip); w = [(k / 4 + .02, .05), (k / 4 + .23, .05), (k / 4 + .125, .95)]; m.face(f if s < 0 else f[::-1], w if s < 0 else w[::-1], "nacre")
+        else: m.tube(P(.0290, .0155, .0045), P(.0290, .0155, .0060), .0022, "metal", n=6, caps=True)
+    m.box((0, .1165, .1430), (.026, .008, .0085), INK, (.1, .55, .66, .74)); m.build("Glasses")
 
 
 J = SKULL
