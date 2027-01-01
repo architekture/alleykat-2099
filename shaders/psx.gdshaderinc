@@ -171,6 +171,12 @@ void fragment() {
 		c = mix(c, c * mix(0.45, 0.74, light) + oil * mix(0.6, 0.36, light), FILM * mix(0.36, 1.0, smoothstep(0.0, 0.7, slant)));
 		float lit = fract(fract(sin(dot(floor(spot * 125.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453) + slant * 5.0 + high * 3.0);
 		vec3 glint = mix(oil, vec3(1.0), 0.5) * FLAKE * smoothstep(0.91, 1.0, lit) * (1.0 - smoothstep(1.2, 2.6, dots));
+		if (FLAKE * BRUSHED > 0.0) {      // metallic paint: flakes too fine to see one by one, so the light spreads out along the tube, with a little grain in it up close
+			float grain = fract(sin(dot(floor(spot * 210.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453);      // stays put: it moves with the bike and never blinks
+			grain = mix(grain, 0.5, smoothstep(0.5, 1.6, dots));
+			float wide = 0.95 * pow(max(dot(r, sun), 0.0), 3.5) + 0.6 * pow(max(dot(r, normalize(-sun + up * 1.4)), 0.0), 3.0) + 0.13 * (1.0 - slant);
+			glint = vec3(0.62, 0.62, 0.76) * FLAKE * wide * (0.35 + 0.3 * grain) + mix(glint, vec3(dot(glint, vec3(0.333))), 0.5) * (0.6 + 0.8 * wide) * 1.15;      // and a few big flakes that do catch the light
+		}
 		c *= mix(1.0, sky, POLISH);
 		EMISSION = (c * 0.35 + mix(c, vec3(1.0), 0.65) * spark * 1.1) * POLISH + glint;
 	}
