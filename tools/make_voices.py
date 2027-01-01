@@ -37,7 +37,6 @@ VOICES = {
     "r13_sharp": ("ff_siwis", 1.12, .72, .95, .4, .8, 1.0, 11025, 8, 3.0, 0),                             # a second voice for him, higher, in the alternates
     "r14": ("am_eric,am_fenrir", 1.18, 1.0, 1.2, .35, .85, 1.0, 11025, 8, 3.4, 0), "r15": ("bm_lewis,am_onyx", 1.0, .92, .9, .4, .8, .94, 11025, 8, 3.2, 0),
     "r14_calm": ("am_eric,am_fenrir", 1.18, 1.0, .8, .4, .8, 1.0, 11025, 8, 3.4, 0),                       # FLATBUSH GORDON, for words that run together
-    "r15_up": ("bm_lewis,am_onyx", 1.0, .92, 1.2, .35, .8, .94, 11025, 8, 3.2, 0),                         # POLE POSITION with the volume up
     "r16": ("pf_dora,af_heart", 1.12, .97, 1.05, .4, .8, 1.0, 11025, 8, 3.0, 0), "r17": ("am_echo,am_onyx", 1.1, .94, 1.15, .35, .85, .97, 11025, 8, 3.4, 0),
     "r18": ("af_kore,bf_alice", 1.1, .93, 1.05, .4, .8, .98, 11025, 8, 3.0, 0), "r19": ("af_sky,af_nova", 1.2, 1.06, 1.1, .4, .82, 1.04, 11025, 8, 3.0, 0),
     "r20": ("bf_emma,af_sky", 1.15, 1.02, 1.1, .4, .82, 1.0, 11025, 8, 3.0, 0), "r21": ("ef_dora,af_bella", 1.15, .96, 1.15, .4, .82, .98, 11025, 8, 3.0, 0),
