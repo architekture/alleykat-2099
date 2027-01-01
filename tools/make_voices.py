@@ -40,6 +40,8 @@ VOICES = {
     "r16": ("pf_dora,pf_dora,ff_siwis", 1.1, .97, .95, .7, .8, 1.0, 11025, 8, 3.0, 0),                    # her sample is spoken in Portuguese: see PORTUGUESE
     "r16_clear": ("pf_dora", 1.1, 1.0, .95, .7, .8, 1.0, 11025, 8, 3.0, 0),                               # a second voice for her, with less of an accent, in the alternates
     "r17": ("am_echo,am_onyx", 1.1, .94, 1.15, .35, .85, .97, 11025, 8, 3.4, 0),
+    "r17_calm": ("am_echo,am_onyx", 1.1, .94, .75, .45, .8, .97, 11025, 8, 3.4, 0),                       # STEEL THE SHOW, for a line that breaks into pieces
+    "r17_dry": ("am_echo,am_onyx", 1.1, .94, .55, .25, .8, .97, 11025, 8, 3.4, 0),                        # and slow and unimpressed, for sarcasm
     "r18": ("af_kore,bf_alice", 1.1, .93, 1.05, .4, .8, .98, 11025, 8, 3.0, 0), "r19": ("af_sky,af_nova", 1.2, 1.06, 1.1, .4, .82, 1.04, 11025, 8, 3.0, 0),
     "r20": ("bf_emma,af_sky", 1.15, 1.02, 1.1, .4, .82, 1.0, 11025, 8, 3.0, 0), "r21": ("ef_dora,af_bella", 1.15, .96, 1.15, .4, .82, .98, 11025, 8, 3.0, 0),
     "r22": ("am_puck,am_michael", 1.12, .97, 1.1, .35, .85, 1.0, 11025, 8, 3.2, 0), "r23": ("im_nicola,bm_george", 1.0, .92, 1.1, .4, .8, .96, 11025, 8, 3.2, 0),
