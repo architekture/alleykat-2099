@@ -37,7 +37,9 @@ VOICES = {
     "r13_sharp": ("ff_siwis", 1.12, .72, .95, .4, .8, 1.0, 11025, 8, 3.0, 0),                             # a second voice for him, higher, in the alternates
     "r14": ("am_eric,am_fenrir", 1.18, 1.0, 1.2, .35, .85, 1.0, 11025, 8, 3.4, 0), "r15": ("bm_lewis,am_onyx", 1.0, .92, .9, .4, .8, .94, 11025, 8, 3.2, 0),
     "r14_calm": ("am_eric,am_fenrir", 1.18, 1.0, .8, .4, .8, 1.0, 11025, 8, 3.4, 0),                       # FLATBUSH GORDON, for words that run together
-    "r16": ("pf_dora,af_heart", 1.12, .97, 1.05, .4, .8, 1.0, 11025, 8, 3.0, 0), "r17": ("am_echo,am_onyx", 1.1, .94, 1.15, .35, .85, .97, 11025, 8, 3.4, 0),
+    "r16": ("pf_dora,pf_dora,ff_siwis", 1.1, .97, .95, .7, .8, 1.0, 11025, 8, 3.0, 0),                    # her sample is spoken in Portuguese: see PORTUGUESE
+    "r16_clear": ("pf_dora", 1.1, 1.0, .95, .7, .8, 1.0, 11025, 8, 3.0, 0),                               # a second voice for her, with less of an accent, in the alternates
+    "r17": ("am_echo,am_onyx", 1.1, .94, 1.15, .35, .85, .97, 11025, 8, 3.4, 0),
     "r18": ("af_kore,bf_alice", 1.1, .93, 1.05, .4, .8, .98, 11025, 8, 3.0, 0), "r19": ("af_sky,af_nova", 1.2, 1.06, 1.1, .4, .82, 1.04, 11025, 8, 3.0, 0),
     "r20": ("bf_emma,af_sky", 1.15, 1.02, 1.1, .4, .82, 1.0, 11025, 8, 3.0, 0), "r21": ("ef_dora,af_bella", 1.15, .96, 1.15, .4, .82, .98, 11025, 8, 3.0, 0),
     "r22": ("am_puck,am_michael", 1.12, .97, 1.1, .35, .85, 1.0, 11025, 8, 3.2, 0), "r23": ("im_nicola,bm_george", 1.0, .92, 1.1, .4, .8, .96, 11025, 8, 3.2, 0),
@@ -50,6 +52,9 @@ ROOMY = ("city", "logo", "ann_led")                                             
 SAMPLE = "Hey! Look out! Are you serious right now? Come on, come on, move it! That was unbelievable! I have never seen anything like it in my entire life! Go, go, go! Oh, you have got to be kidding me!"
 FRENCH = ("r13", "r13_sharp")                                                     # whose sample is in French, so the accent is a real one: the lines themselves stay English
 SAMPLE_FR = "Hé ! Attention ! Mais c'est pas vrai ! Allez, allez, avance un peu ! C'était incroyable ! Je n'ai jamais vu une chose pareille de toute ma vie ! Oh, non, mais tu te moques de moi !"
+PORTUGUESE = ("r16", "r16_clear")                                                 # the same in Portuguese, written in sounds, because Kokoro only reads it the Brazilian way and she is from Lisbon:
+# Ei! Cuidado! Estás a brincar comigo? Vá lá, vá lá, despacha-te! Que coisa incrível! Nunca vi uma coisa destas em toda a minha vida! Anda, anda, anda! Ai, não acredito nisto!
+SAMPLE_PT = "ˈɐj! kwidˈadu! ʃtˈaz ɐ bɾĩkˈaɾ kumˈiɡu? vˈa lˈa, vˈa lˈa, dɨʃpˈaʃɐtɨ! kɨ kˈojzɐ ĩkɾˈivɛl! nˈũkɐ vˈi ˈumɐ kˈojzɐ dˈɛʃtɐʃ ɐ̃j tˈodɐ ɐ mˈiɲɐ vˈidɐ! ˈɐ̃dɐ, ˈɐ̃dɐ, ˈɐ̃dɐ! ˈaj, nˈɐ̃w ɐkɾɨdˈitu nˈiʃtu!"
 
 
 def spoken(t):
@@ -113,14 +118,14 @@ def liveliness(x):
 def samples():
     todo = [v for v in VOICES if not os.path.exists(ref(v))]
     if not todo: return
-    from kokoro import KPipeline; import soundfile as sf; speaks = lambda v: "f" if v in FRENCH else VOICES[v][0][0] if VOICES[v][0][0] in "ab" else "a"                   # English for everybody else
+    from kokoro import KPipeline; import soundfile as sf; speaks = lambda v: "f" if v in FRENCH else "p" if v in PORTUGUESE else VOICES[v][0][0] if VOICES[v][0][0] in "ab" else "a"                   # English for everybody else
     pipe = {c: KPipeline(lang_code=c, repo_id="hexgrad/Kokoro-82M") for c in {speaks(v) for v in todo}}
     for v in todo:
-        name, speed, pitch = VOICES[v][:3]; x = np.concatenate([np.asarray(r.audio) for r in pipe[speaks(v)](sample(v), voice=name, speed=speed)]); os.makedirs(os.path.dirname(ref(v)), exist_ok=True); sf.write(ref(v), shift(x, pitch), SR)
+        name, speed, pitch = VOICES[v][:3]; x = np.concatenate([np.asarray(r.audio) for r in (pipe["p"].generate_from_tokens if v in PORTUGUESE else pipe[speaks(v)])(sample(v), voice=name, speed=speed)]); os.makedirs(os.path.dirname(ref(v)), exist_ok=True); sf.write(ref(v), shift(x, pitch), SR)
 
 
 def key(*a): return hashlib.sha1(json.dumps(a).encode()).hexdigest()[:14]
-def sample(v): return SAMPLE_FR if v in FRENCH else SAMPLE
+def sample(v): return SAMPLE_FR if v in FRENCH else SAMPLE_PT if v in PORTUGUESE else SAMPLE
 def ref(v): return GIVEN[v] if v in GIVEN else os.path.join(WORK, "samples", "%s_%s.wav" % (v, key(sample(v), *VOICES[v][:3])))
 def take(v, text, k): return os.path.join(WORK, "takes", "%s_%s.npy" % (v, key(text, k, *VOICES[v][:6])))
 
