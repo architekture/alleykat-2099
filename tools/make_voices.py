@@ -4,8 +4,9 @@ Kokoro makes a short sample of an invented person, Chatterbox performs the lines
 still be understood after crushing, and the liveliest clear take wins. No real person's voice is used.
 Takes are cached in build/voices/takes, so editing one line only re-records that line. Set up once with tools/setup_voices.sh.
 A group marked "keep" in lines.json was chosen by ear: it is left alone as long as its recordings exist. Name the group to record it anyway.
-"take" says which take of a group to use instead of the one that scores best, and "gap" the longest pause between words, in seconds.
-usage: build/voices/env/bin/python tools/make_voices.py [group ...]"""
+"take" says which take of a group to use instead of the one that scores best, "takes" the same for single lines ({"7": 4} is line 7, take 4),
+"voices" gives single lines another voice from the list below, and "gap" is the longest pause between words, in seconds.
+usage: build/voices/env/bin/python tools/make_voices.py [group or line, such as driver_b or driver_b_7 ...]"""
 import hashlib, json, os, re, sys, wave, warnings
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")); OUT = os.path.join(ROOT, "assets", "voice"); WORK = os.path.join(ROOT, "build", "voices")
 os.environ.setdefault("HF_HOME", os.path.join(WORK, "models")); os.environ.setdefault("PYTORCH_ENABLE_MPS_FALLBACK", "1"); os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
@@ -18,6 +19,7 @@ VOICES = {
     "city": ("", 1, 1, .8, .4, .8, .93, 16000, 8, 3.0, .30),                                               # the announcer naming a city, evenly keen: follows tools/voice_city.wav
     "logo": ("am_fenrir,am_onyx", 1.12, 1.02, 1.5, .35, .85, .88, 16000, 8, 4.5, .45),                    # the announcer's big brother, for the company name
     "driver_a": ("am_onyx,am_santa", 1.05, 1.00, 1.3, .35, .85, .98, 11025, 7, 3.6, 0), "driver_b": ("af_bella,af_kore", 1.1, 1.04, 1.3, .35, .85, 1.02, 11025, 7, 3.4, 0), "driver_c": ("am_adam,am_eric", 1.1, 1.06, 1.3, .35, .85, 1.02, 11025, 7, 3.6, 0),
+    "driver_b_calm": ("af_bella,af_kore", 1.1, 1.04, .75, .5, .75, 1.02, 11025, 7, 3.4, 0),               # driver_b without the shouting, which punches every word on its own
     "r0": ("am_michael", 1.05, .98, .95, .4, .8, 1.0, 11025, 8, 3.0, 0), "r1": ("af_heart,af_nova", 1.1, 1.0, .95, .4, .8, 1.0, 11025, 8, 3.0, 0), "r2": ("bm_george,am_onyx", 1.0, .90, 1.05, .35, .85, .95, 11025, 8, 3.4, 0),
     "r3": ("am_liam,am_puck", 1.15, 1.12, 1.05, .4, .85, 1.06, 11025, 8, 3.0, 0), "r4": ("bf_emma", 1.05, .98, .9, .4, .8, 1.0, 11025, 8, 3.0, 0),
     # from elsewhere: Kokoro's French, Japanese, Spanish and Italian voices speaking English, so everyone sounds like they are from somewhere
@@ -155,14 +157,15 @@ def judge(v, t, only=None, gap=None):
 
 def main():
     lines = json.load(open(os.path.join(OUT, "lines.json"))); only = sys.argv[1:]
-    jobs = {"%s_%d" % (g, i): (d["voice"], spoken(t)) for g, d in lines.items() if g[0] != "_" for i, t in enumerate(d["lines"])}
+    jobs = {"%s_%d" % (g, i): (d.get("voices", {}).get(str(i), d["voice"]), spoken(t)) for g, d in lines.items() if g[0] != "_" for i, t in enumerate(d["lines"])}
+    pick = lambda n: lines[n.rsplit("_", 1)[0]].get("takes", {}).get(n.rsplit("_", 1)[1], lines[n.rsplit("_", 1)[0]].get("take"))
     kept = lambda n: lines[n.rsplit("_", 1)[0]].get("keep") and os.path.exists(os.path.join(OUT, n + ".wav"))
-    mine = {n: j for n, j in jobs.items() if (n.rsplit("_", 1)[0] in only if only else not kept(n))}
+    mine = {n: j for n, j in jobs.items() if (n in only or n.rsplit("_", 1)[0] in only if only else not kept(n))}
     os.makedirs(os.path.join(WORK, "takes"), exist_ok=True); samples()
-    record([(v, t, k) for v, t in mine.values() for k in range(TAKES)]); weak = {j for j in mine.values() if judge(*j)[3] > .12}
+    record([(v, t, k) for n, (v, t) in mine.items() for k in {*range(TAKES), pick(n)} - {None}]); weak = {j for n, j in mine.items() if pick(n) is None and judge(*j)[3] > .12}
     record([(v, t, k) for v, t in weak for k in range(TAKES, TAKES + 5)]); report = []                                   # mumbled every time: try again
     for n, (v, t) in mine.items():
-        d = lines[n.rsplit("_", 1)[0]]; _, x, rate, bad, live, f0, got, k = judge(v, t, d.get("take"), d.get("gap")); report.append((bad, n, t, got, live, f0, len(x) / rate))
+        d = lines[n.rsplit("_", 1)[0]]; _, x, rate, bad, live, f0, got, k = judge(v, t, pick(n), d.get("gap")); report.append((bad, n, t, got, live, f0, len(x) / rate))
         with wave.open(os.path.join(OUT, n + ".wav"), "wb") as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(rate); w.writeframes((x * 32767).astype("<i2").tobytes())
     for f in os.listdir(OUT):                       # drop recordings of lines that were removed from the list
         if f.endswith(".wav") and f[:-4] not in jobs: [os.remove(os.path.join(OUT, f + e)) for e in ("", ".import") if os.path.exists(os.path.join(OUT, f + e))]
