@@ -7,7 +7,8 @@ A group marked "keep" in lines.json was chosen by ear: it is left alone as long 
 "take" says which take of a group to use instead of the one that scores best, "takes" the same for single lines ({"7": 4} is line 7, take 4),
 "voices" gives single lines another voice from the list below, "gap" is the longest pause between words, in seconds,
 and "skip" cuts that many seconds off the start of single lines ({"5": 0.2}), for a click before the first word.
-"end" borrows the last consonant from another take ({"2": 3}: line 2 ends like take 3), for a word that loses its T.
+"end" borrows the last consonant from another take ({"2": 3}: line 2 ends like take 3), for a word that loses its T,
+and "tail" keeps that many seconds after the last loud sound instead of 0.07 ({"0": 0.24}), and lifts them a little, for a word that ends in a soft F or S.
 usage: build/voices/env/bin/python tools/make_voices.py [group or line, such as driver_b or driver_b_7 ...]"""
 import hashlib, json, os, re, sys, wave, warnings
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")); OUT = os.path.join(ROOT, "assets", "voice"); WORK = os.path.join(ROOT, "build", "voices")
@@ -32,7 +33,11 @@ VOICES = {
     "r5": ("ff_siwis", 1.1, .95, 1.05, .4, .8, 1.0, 11025, 8, 3.0, 0), "r6": ("jm_kumo", 1.12, 1.03, 1.05, .4, .8, 1.02, 11025, 8, 3.0, 0), "r7": ("ef_dora", 1.1, 1.0, 1.1, .4, .8, 1.0, 11025, 8, 3.0, 0),
     "r8": ("im_nicola", 1.08, 1.0, 1.05, .4, .8, 1.0, 11025, 8, 3.0, 0), "r9": ("ef_dora,af_sarah", 1.12, 1.02, 1.0, .4, .8, 1.0, 11025, 8, 3.0, 0),
     "r10": ("bm_daniel,bf_alice", 1.12, .94, 1.1, .4, .82, 1.0, 11025, 8, 3.0, 0), "r11": ("am_liam,bm_fable", 1.18, 1.0, 1.1, .4, .82, 1.0, 11025, 8, 3.0, 0), "r12": ("em_santa,em_alex", 1.12, .92, 1.15, .4, .82, .97, 11025, 8, 3.2, 0),
-    "r13": ("ff_siwis,bm_fable", 1.05, .88, 1.0, .4, .8, .98, 11025, 8, 3.0, 0), "r14": ("am_eric,am_fenrir", 1.18, 1.0, 1.2, .35, .85, 1.0, 11025, 8, 3.4, 0), "r15": ("bm_lewis,am_onyx", 1.0, .92, .9, .4, .8, .94, 11025, 8, 3.2, 0),
+    "r13": ("ff_siwis,ff_siwis,im_nicola", 1.08, .82, .95, .4, .8, 1.0, 11025, 8, 3.0, 0),                # his sample is spoken in French: see FRENCH
+    "r13_sharp": ("ff_siwis", 1.12, .72, .95, .4, .8, 1.0, 11025, 8, 3.0, 0),                             # a second voice for him, higher, in the alternates
+    "r14": ("am_eric,am_fenrir", 1.18, 1.0, 1.2, .35, .85, 1.0, 11025, 8, 3.4, 0), "r15": ("bm_lewis,am_onyx", 1.0, .92, .9, .4, .8, .94, 11025, 8, 3.2, 0),
+    "r14_calm": ("am_eric,am_fenrir", 1.18, 1.0, .8, .4, .8, 1.0, 11025, 8, 3.4, 0),                       # FLATBUSH GORDON, for words that run together
+    "r15_up": ("bm_lewis,am_onyx", 1.0, .92, 1.2, .35, .8, .94, 11025, 8, 3.2, 0),                         # POLE POSITION with the volume up
     "r16": ("pf_dora,af_heart", 1.12, .97, 1.05, .4, .8, 1.0, 11025, 8, 3.0, 0), "r17": ("am_echo,am_onyx", 1.1, .94, 1.15, .35, .85, .97, 11025, 8, 3.4, 0),
     "r18": ("af_kore,bf_alice", 1.1, .93, 1.05, .4, .8, .98, 11025, 8, 3.0, 0), "r19": ("af_sky,af_nova", 1.2, 1.06, 1.1, .4, .82, 1.04, 11025, 8, 3.0, 0),
     "r20": ("bf_emma,af_sky", 1.15, 1.02, 1.1, .4, .82, 1.0, 11025, 8, 3.0, 0), "r21": ("ef_dora,af_bella", 1.15, .96, 1.15, .4, .82, .98, 11025, 8, 3.0, 0),
@@ -44,6 +49,8 @@ LEAD = {"city": "Ladies and gentlemen! ", "ann_led": "Ladies and gentlemen! ", "
 PITCH = {"city": 290}                                                 # Hz to stay close to, for a voice that must not get carried away
 ROOMY = ("city", "logo", "ann_led")                                              # keep the quiet end of the last sound
 SAMPLE = "Hey! Look out! Are you serious right now? Come on, come on, move it! That was unbelievable! I have never seen anything like it in my entire life! Go, go, go! Oh, you have got to be kidding me!"
+FRENCH = ("r13", "r13_sharp")                                                     # whose sample is in French, so the accent is a real one: the lines themselves stay English
+SAMPLE_FR = "Hé ! Attention ! Mais c'est pas vrai ! Allez, allez, avance un peu ! C'était incroyable ! Je n'ai jamais vu une chose pareille de toute ma vie ! Oh, non, mais tu te moques de moi !"
 
 
 def spoken(t):
@@ -59,8 +66,10 @@ def band(x, sr, lo, hi):
     f = np.fft.rfft(x); q = np.fft.rfftfreq(len(x), 1 / sr); return np.fft.irfft(f * (q > lo) / (1 + (q / hi) ** 8) ** .5, len(x))
 
 
-def trim(x, sr, roomy=False):
-    e = np.sqrt(np.convolve(x ** 2, np.ones(480) / 480, "same")); on = np.nonzero(e > e.max() * (.012 if roomy else .04))[0]; return x[max(0, on[0] - int(.02 * sr)):on[-1] + int((.12 if roomy else .07) * sr)]
+def trim(x, sr, roomy=False, tail=None, lift=2.5):
+    e = np.sqrt(np.convolve(x ** 2, np.ones(480) / 480, "same")); on = np.nonzero(e > e.max() * (.012 if roomy else .04))[0]
+    if tail: x = x * np.interp(np.arange(len(x)), [on[-1], on[-1] + .03 * sr], [1, lift])                            # the arcade sound takes most of an F away: give some back
+    return x[max(0, on[0] - int(.02 * sr)):on[-1] + int((tail or (.12 if roomy else .07)) * sr)]
 
 
 def after_lead(x, most=2.4):
@@ -79,16 +88,16 @@ def tighten(x, gap):
     return x[keep]
 
 
-def crush(x, v):
+def crush(x, v, tail=None):
     _, _, _, _, _, _, pitch, rate, bits, drive, echo = VOICES[v]
-    x = trim(np.asarray(x, float), SR, v in ROOMY); x = shift(x, pitch); x = band(x, SR, 130, rate * .47)
+    x = trim(np.asarray(x, float), SR, v in ROOMY, tail); x = shift(x, pitch); x = band(x, SR, 130, rate * .47)
     e = np.sqrt(np.convolve(x ** 2, np.ones(1200) / 1200, "same")); x = x / (e + e.max() * .18)                      # level it, so no word gets lost in traffic
     x = np.tanh(x / np.abs(x).max() * drive)
     if echo:
         dry = np.concatenate([x, np.zeros(int(SR * .5))]); x = dry.copy()
         for k, d in enumerate((.10, .21, .33)): i = int(d * SR); x[i:] += band(dry, SR, 250, 3000)[:-i] * echo * .55 ** k
     x = np.interp(np.arange(0, len(x) - 1, SR / rate), np.arange(len(x)), x); x /= np.abs(x).max(); q = 2 ** (bits - 1); x = np.round(x * q) / q
-    n = min(len(x), int(rate * .02)); x[-n:] *= np.linspace(1, 0, n); return x * .88, rate
+    n = min(len(x), int(rate * (.06 if tail else .02))); x[-n:] *= np.linspace(1, 0, n); return x * .88, rate
 
 
 def liveliness(x):
@@ -105,14 +114,15 @@ def liveliness(x):
 def samples():
     todo = [v for v in VOICES if not os.path.exists(ref(v))]
     if not todo: return
-    from kokoro import KPipeline; import soundfile as sf; speaks = lambda v: VOICES[v][0][0] if VOICES[v][0][0] in "ab" else "a"                   # English either way
+    from kokoro import KPipeline; import soundfile as sf; speaks = lambda v: "f" if v in FRENCH else VOICES[v][0][0] if VOICES[v][0][0] in "ab" else "a"                   # English for everybody else
     pipe = {c: KPipeline(lang_code=c, repo_id="hexgrad/Kokoro-82M") for c in {speaks(v) for v in todo}}
     for v in todo:
-        name, speed, pitch = VOICES[v][:3]; x = np.concatenate([np.asarray(r.audio) for r in pipe[speaks(v)](SAMPLE, voice=name, speed=speed)]); os.makedirs(os.path.dirname(ref(v)), exist_ok=True); sf.write(ref(v), shift(x, pitch), SR)
+        name, speed, pitch = VOICES[v][:3]; x = np.concatenate([np.asarray(r.audio) for r in pipe[speaks(v)](sample(v), voice=name, speed=speed)]); os.makedirs(os.path.dirname(ref(v)), exist_ok=True); sf.write(ref(v), shift(x, pitch), SR)
 
 
 def key(*a): return hashlib.sha1(json.dumps(a).encode()).hexdigest()[:14]
-def ref(v): return GIVEN[v] if v in GIVEN else os.path.join(WORK, "samples", "%s_%s.wav" % (v, key(SAMPLE, *VOICES[v][:3])))
+def sample(v): return SAMPLE_FR if v in FRENCH else SAMPLE
+def ref(v): return GIVEN[v] if v in GIVEN else os.path.join(WORK, "samples", "%s_%s.wav" % (v, key(sample(v), *VOICES[v][:3])))
 def take(v, text, k): return os.path.join(WORK, "takes", "%s_%s.npy" % (v, key(text, k, *VOICES[v][:6])))
 
 
@@ -159,12 +169,12 @@ def borrow_end(x, other):
     x = x[:stop + n].copy(); x[-n:] *= np.linspace(1, 0, n); return np.concatenate([x, np.zeros(int(.07 * SR)), bit, np.zeros(int(.1 * SR))])
 
 
-def judge(v, t, only=None, gap=None, skip=0, end=None):
+def judge(v, t, only=None, gap=None, skip=0, end=None, tail=None):
     """The best take so far: clear first, then lively and loud."""
     import mlx_whisper; best = None
     for k in range(TAKES + 5):
         if not os.path.exists(take(v, t, k)) or only not in (None, k): continue
-        raw = np.load(take(v, t, k)); raw = after_lead(raw, 2.4 if len(t) < 23 else 3.6) if v in LEAD else raw; raw = borrow_end(raw, np.load(take(v, t, end))) if end is not None else raw; raw = tighten(raw, gap) if gap else raw; raw = trim(raw, SR)[int(skip * SR):] if skip else raw; x, rate = crush(raw, v); up = np.interp(np.arange(0, len(x) - 1, rate / 16000), np.arange(len(x)), x).astype("f4")
+        raw = np.load(take(v, t, k)); raw = after_lead(raw, 2.4 if len(t) < 23 else 3.6) if v in LEAD else raw; raw = borrow_end(raw, np.load(take(v, t, end))) if end is not None else raw; raw = tighten(raw, gap) if gap else raw; raw = trim(raw, SR, tail=tail)[int(skip * SR):] if skip else raw; x, rate = crush(raw, v, tail); up = np.interp(np.arange(0, len(x) - 1, rate / 16000), np.arange(len(x)), x).astype("f4")
         got = mlx_whisper.transcribe(up, path_or_hf_repo="mlx-community/whisper-small.en-mlx", language="en", temperature=0., condition_on_previous_text=False)["text"].strip()
         bad = heard_wrong(t, got); live, f0 = liveliness(raw); slow = max(0., len(x) / rate - .9 - .095 * len(t)); loud = 12 * np.log2(max(f0, 60) / 150)
         lively = -.1 * abs(12 * np.log2(max(f0, 60) / PITCH[v])) if v in PITCH else .10 * min(live, 6) + .03 * min(max(loud, 0), 14)
@@ -183,7 +193,7 @@ def main():
     record([(v, t, k) for n, (v, t) in mine.items() for k in {*range(TAKES), pick(n)} - {None}]); weak = {j for n, j in mine.items() if pick(n) is None and judge(*j)[3] > .12}
     record([(v, t, k) for v, t in weak for k in range(TAKES, TAKES + 5)]); report = []                                   # mumbled every time: try again
     for n, (v, t) in mine.items():
-        d = lines[n.rsplit("_", 1)[0]]; _, x, rate, bad, live, f0, got, k = judge(v, t, pick(n), d.get("gap"), d.get("skip", {}).get(n.rsplit("_", 1)[1], 0), d.get("end", {}).get(n.rsplit("_", 1)[1])); report.append((bad, n, t, got, live, f0, len(x) / rate))
+        d = lines[n.rsplit("_", 1)[0]]; _, x, rate, bad, live, f0, got, k = judge(v, t, pick(n), d.get("gap"), d.get("skip", {}).get(n.rsplit("_", 1)[1], 0), d.get("end", {}).get(n.rsplit("_", 1)[1]), d.get("tail", {}).get(n.rsplit("_", 1)[1])); report.append((bad, n, t, got, live, f0, len(x) / rate))
         with wave.open(os.path.join(OUT, n + ".wav"), "wb") as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(rate); w.writeframes((x * 32767).astype("<i2").tobytes())
     for f in os.listdir(OUT):                       # drop recordings of lines that were removed from the list
         if f.endswith(".wav") and f[:-4] not in jobs: [os.remove(os.path.join(OUT, f + e)) for e in ("", ".import") if os.path.exists(os.path.join(OUT, f + e))]
