@@ -9,15 +9,38 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets")
 INK = "#17171c"
 
 
-def wrap(t, name, cuts, share, h):
-    """cuts: rows of the painting where the cloth bends, top to bottom. share: how much of the texture each stretch gets."""
+def wrap(t, name, cuts, share, h, side=None):
+    """cuts: rows of the painting where the cloth bends, top to bottom. share: how much of the texture each stretch gets. side(t): paints over the bottom left corner afterwards, which is what the sides show."""
     at = np.concatenate([[0], np.cumsum(share)]); rows = np.interp((np.arange(h) + .5) / h, at / at[-1], cuts).astype(int).clip(0, t.h - 1)
-    t.a = t.a[rows]; t.h = h; t.save(os.path.join(ROOT, "textures", name + ".png"))
+    t.a = t.a[rows]; t.h = h
+    if side: side(t)
+    t.save(os.path.join(ROOT, "textures", name + ".png"))
 
-def messenger(t, name): wrap(t, name, (0, 49, 132, 166), (1, 1, 1), 252)       # 256 x 166. Leaning over the bars shows mostly the underside, from row 132. The lid also shows rows 7 to 37, the sides the bottom left corner
-def sling(t, name): wrap(t, name, (0, 24, 66, 87), (1, 1, 1), 126)              # 128 x 87
+def messenger(t, name, side=None): wrap(t, name, (0, 49, 132, 166), (1, 1, 1), 252, side)       # 256 x 166. Leaning over the bars shows mostly the underside, from row 132. The lid also shows rows 7 to 37, the sides the bottom left corner: 5-51, 176-227 once wrapped
+def sling(t, name, side=None): wrap(t, name, (0, 24, 66, 87), (1, 1, 1), 126, side)      # 128 x 87. The sides: 3-25, 88-113 once wrapped
 def rolltop(t, name): wrap(t, name, (0, 48, 165, 196), (.28, .62, .10), 190)    # 128 x 196. The roll shows the top 22
 
+
+def worn(t, x, y, w, h, seed, k=1.0, grease="#2a2422", bare="#ffffff"):
+    """Years of use on part of a painting: weave, shadows in the folds, grease where hands and walls have been, and threads rubbed pale."""
+    r = np.random.default_rng(seed); yy, xx = np.mgrid[0:h, 0:w]; s = t.a[y:y + h, x:x + w, :3]; fold = np.zeros((h, w))
+    for _ in range(6): fx, fy, p = r.uniform(.08, .5), r.uniform(.08, .5), r.uniform(0, 6); fold += np.sin(xx * fx * r.choice((-1, 1)) + yy * fy + p)
+    s *= (1 + k * (.035 * fold + .07 * ((xx + yy) % 2 - .5) + r.normal(0, .035, (h, w))))[..., None]
+    for c, n, lo, hi, m in ((grease, int(w * h / 90), .8, 4.5, .20), (bare, int(w * h / 200), .6, 2.2, .18)):
+        for _ in range(n):
+            cx, cy, rx, ry, a = r.uniform(0, w), r.uniform(0, h), r.uniform(lo, hi), r.uniform(lo, hi) * .5, r.uniform(-.8, .8); u, v = xx - cx, yy - cy; co, si = np.cos(a), np.sin(a)
+            q = ((u * co + v * si) / rx) ** 2 + ((v * co - u * si) / ry) ** 2 <= 1; s[q] = s[q] * (1 - m * k) + rgb(c) * m * k
+    for _ in range(int(w * h / 160 * k)):                                          # scratches, short ones
+        cx, cy, a, n = r.integers(0, w), r.integers(0, h), r.uniform(-.7, .7), r.integers(3, 9); c = rgb(grease if r.uniform() < .55 else bare)
+        for q in range(n):
+            i, j = int(cx + q * np.cos(a)), int(cy + q * np.sin(a))
+            if 0 <= i < w and 0 <= j < h: s[j, i] = s[j, i] * .68 + c * .32
+
+def sewn(t, cx, cy, turn, P):
+    """Puts the painting P on t, its middle at cx, cy, turned (radians). What is clear in P stays clear."""
+    c, s = np.cos(turn), np.sin(turn); yy, xx = np.mgrid[0:t.h, 0:t.w]; u, v = xx + .5 - cx, yy + .5 - cy
+    i, j = np.floor(u * c + v * s + P.w / 2).astype(int), np.floor(v * c - u * s + P.h / 2).astype(int); on = (i >= 0) & (i < P.w) & (j >= 0) & (j < P.h); on[on] &= P.a[j[on], i[on], 3] > 0
+    t.a[on, :3] = P.a[j[on], i[on], :3]; return on
 
 def cloth(w, h, color, seed, weave=7): return Tex(w, h, color, seed=seed).noise(weave).noise(5, 2)
 
@@ -71,7 +94,7 @@ def grape():
     pin(t, 114, 34, 15, "#17171c"); poly(t, [(118, 21), (106, 36), (113, 36), (109, 48), (123, 31), (115, 31)], "#38e8ff")                                                                  # bolt
     pin(t, 143, 58, 13, "#2ac86a"); t.text("99", 143, 55, "#ffffff", center=True)
     pin(t, 34, 52, 13, "#ff7a1e"); [t.line(34 + s * 5, 47, 34 - s * 5, 57, "#ffffff", 2) for s in (-1, 1)]
-    t.scratches(12, ["#9a58dc", "#d4a4ff"]); t.rect(0, 144, 256, 5, "#ffffff"); t.rect(0, 153, 256, 2, "#ffffff"); messenger(t, "bag_grape")
+    t.scratches(12, ["#9a58dc", "#d4a4ff"]); t.rect(0, 144, 256, 5, "#ffffff"); t.rect(0, 153, 256, 2, "#ffffff"); worn(t, 0, 0, 256, 132, 35, .3); messenger(t, "bag_grape", lambda t: worn(t, 0, 168, 256, 84, 36, .42))
 
 def pigeon():
     """Yellow under a blue flap. The patch: a pigeon in a racing cap with an opinion about your driving."""
@@ -98,7 +121,7 @@ def pigeon():
     t.text("COO YOU", 128, 112, "#ffffff", 2, center=True); stitch(t, [(80, 111), (176, 111)], "#8ab4ff", 3, 2)
     t.rect(208, 74, 30, 26, "#ff5a9a"); stitch(t, [(206, 72), (239, 72), (239, 101), (206, 101), (206, 72)], INK, 5, 3, 2); [t.rect(x, y, 2, 26 if y == 74 else 2, "#ffffff", mix=.5) for x, y in ((214, 74), (223, 74), (232, 74))]     # mended, by hand
     [t.line(x, 88, x + 9, 97, "#d8203a", 2) or t.line(x + 9, 88, x, 97, "#d8203a", 2) for x in (18, 33)]; t.line(14, 92, 46, 93, "#6a5a10")
-    t.rect(0, 150, 256, 16, "#4ca7fc"); stitch(t, [(0, 153), (255, 153)], "#d8ecff", 5, 3); messenger(t, "bag_pigeon")
+    t.rect(0, 150, 256, 16, "#4ca7fc"); stitch(t, [(0, 153), (255, 153)], "#d8ecff", 5, 3); worn(t, 0, 0, 256, 132, 37, .3); messenger(t, "bag_pigeon", lambda t: worn(t, 0, 168, 256, 84, 38, .42))
 
 def house():
     """The logo's colours and the logo itself."""
@@ -112,7 +135,13 @@ def house():
         poly(t, [(cx - 29 - g, cy - 26 - g), (cx - 6, cy - 12 - g), (cx - 24 - g, cy + 6)], c); poly(t, [(cx + 29 + g, cy - 26 - g), (cx + 6, cy - 12 - g), (cx + 24 + g, cy + 6)], c); blob(t, cx, cy + 1, 28 + g, 19 + g, c)
     for s in (-1, 1): x = cx + s * 12; t.circle(x, cy, 8.5, D); t.circle(x, cy, 7, "#ffffff"); t.circle(x, cy, 5.5, D); [t.line(x, cy, x + np.cos(a) * 5, cy + np.sin(a) * 5, "#38e8ff") for a in np.arange(0, 6.2, np.pi / 3)]
     poly(t, [(cx - 3, cy + 9), (cx + 3, cy + 9), (cx, cy + 13)], D); [t.line(cx + s * 15, cy + 9 + k * 4, cx + s * 33, cy + 7 + k * 6, D) for s in (-1, 1) for k in (0, 1)]
-    t.scratches(8, ["#a8f8ff", "#18b8d8"]); t.rect(0, 144, 256, 11, H); t.rect(0, 158, 256, 3, H); messenger(t, "bag_house")
+    t.scratches(8, ["#a8f8ff", "#18b8d8"]); t.rect(0, 144, 256, 11, H); t.rect(0, 158, 256, 3, H)
+    worn(t, 0, 0, 256, 132, 30, .18)
+    def side(t):
+        """The stripes off the front, carried round, with a seam to hold them."""
+        x, y, w = 0, 168, 56; t.rect(x, y, w, 84, H); t.rect(x, 194, w, 11, "#38e8ff"); [t.rect(x, q, w, 2, "#38e8ff") for q in (190, 207)]; [stitch(t, [(x, q), (w - 1, q)], "#ff6cb4", 3, 2) for q in (184, 213)]
+        t.rect(50, y, 1, 84, "#d82a80"); worn(t, 0, y, 256, 84, 31, .22)
+    messenger(t, "bag_house", side)
 
 
 # ------------------------------------------------------------ slings
@@ -133,10 +162,27 @@ def filthy():
     blob(t, 21, 38, 9, 6, "#2a2420", 0, .55); sling(t, "bag_mud")
 
 def office():
-    t = cloth(128, 87, "#cfd2d6", 412, 5); t.rect(0, 0, 128, 2, "#ff7a1e"); t.rect(56, 0, 14, 87, "#5a6068"); t.rect(57, 57, 12, 7, "#ff7a1e")
-    t.rect(8, 34, 112, 2, "#8a9098"); [t.rect(x, 32, 1, 6, "#ff7a1e") for x in range(8, 120, 3)]; t.rect(112, 30, 5, 16, "#ff7a1e")                             # fat orange zip
-    poly(t, [(0, 87), (0, 66), (56, 52), (56, 73), (30, 87)], "#ff7a1e"); poly(t, [(0, 61), (56, 47), (56, 49), (0, 63)], "#ff7a1e"); t.rect(80, 10, 34, 12, "#f4f6f8"); t.text("NO.1", 97, 13, "#5a6068", center=True)
-    sling(t, "bag_grey")
+    """Somebody's work bag, until they stopped going to work."""
+    O, G = "#ff7a1e", "#5a6068"; t = cloth(128, 87, "#cfd2d6", 412, 5); t.rect(0, 0, 128, 2, O)
+    poly(t, [(0, 87), (0, 66), (56, 52), (56, 73), (30, 87)], O); poly(t, [(0, 61), (56, 47), (56, 49), (0, 63)], O)
+    t.rect(4, 25, 120, 1, "#9aa0a8"); t.rect(4, 26, 120, 6, "#a8aeb6"); t.rect(4, 32, 120, 1, "#858b94"); t.rect(6, 28, 116, 2, "#3a3e46"); [t.rect(x, 28 + x // 2 % 2, 1, 1, "#d8dde4") for x in range(6, 122, 2)]      # the zip, in its tape, right under the bend
+    t.rect(56, 0, 14, 87, G); t.rect(57, 57, 12, 7, O); [t.rect(x, 0, 1, 87, "#4a5058") for x in (58, 67)]                                                       # the strap goes over it
+    t.rect(12, 27, 6, 4, "#c6ccd4"); t.rect(12, 30, 6, 1, "#7a828c"); t.rect(14, 31, 2, 3, "#3a3e46"); t.rect(13, 34, 4, 9, O); t.rect(13, 42, 4, 1, "#a8480c")      # slider, cord, pull: zipped shut, at the far end
+    t.rect(78, 9, 34, 12, "#f4f6f8"); t.text("NO.1", 95, 12, G, center=True); worn(t, 0, 0, 128, 87, 33, .25)
+    P = Tex(56, 35, "#26406e", alpha=0, seed=413); r = P.r; P.rect(5, 5, 46, 25, "#26406e", 255); P.a[5:30, 5:51, :3] += np.where((np.add.outer(np.arange(25), np.arange(46)) % 3 == 0)[..., None], 22, 0); P.noise(7)      # old jeans, cut with the wrong scissors
+    frayed = lambda: ("#a8bcd8", "#e8eef6", "#5a78a8")[r.integers(3)]
+    for k in range(5, 51):
+        for y, d in ((5, -1), (29, 1)): n = r.integers(0, 4); c = frayed(); [P.rect(k + (q > 1) * r.integers(-1, 2), y + d * (q + 1), 1, 1, c, 255) for q in range(n)]
+    for k in range(5, 30):
+        for x, d in ((5, -1), (50, 1)): n = r.integers(0, 4); c = frayed(); [P.rect(x + d * (q + 1), k, 1, 1, c, 255) for q in range(n)]
+    P.text("OUT OF", 28, 9, "#fff4dc", center=True); P.text("OFFICE", 28, 19, "#fff4dc", center=True); shade = Tex(56, 35, "#4a4e56", alpha=0); shade.a[..., 3] = P.a[..., 3]
+    for k in range(9, 50, 7): [P.line(k + r.integers(-1, 2), y - 2, k + r.integers(-1, 2), y + 1, O, 1, 255) for y in (5, 30)]                                # by hand, in whatever thread there was
+    for k in range(10, 28, 6): [P.line(x - 2, k + r.integers(-1, 2), x + 1, k + r.integers(-1, 2), O, 1, 255) for x in (5, 50)]
+    sewn(t, 99, 52, -.12, shade); sewn(t, 98, 50, -.12, P)
+    def side(t):
+        x, y, w, h = 0, 84, 28, 42; t.rect(x, y, w, h, O); t.rect(x, 95, w, 7, G); [t.rect(x, q, w, 1, "#3e434a") for q in (94, 102)]; stitch(t, [(x, 98), (w - 1, 98)], "#aab0b8", 2, 2)
+        t.rect(21, y, 1, h, "#a8480c"); stitch(t, [(19, y), (19, 125)], "#ffd0a0", 2, 2); worn(t, x, y, w, h, 34, .35)
+    sling(t, "bag_grey", side)
 
 
 # ------------------------------------------------------------ rolltops

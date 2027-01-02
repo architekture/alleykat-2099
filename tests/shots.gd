@@ -1935,6 +1935,8 @@ func asks() -> void:
 func wardrobe() -> void:                                    # or `wardrobe bag` for one slot, `wardrobe headwear racer` for one type
 	var wanted: String = "" if Game.args.size() < 3 or Game.args[2].begins_with("--") else Game.args[2]
 	var only: String = "" if Game.args.size() < 4 or Game.args[3].begins_with("--") else Game.args[3]
+	var turn := 0.0                                        # `wardrobe bag sling turn=90` looks at it from the side
+	for g in Game.args: if g.begins_with("turn="): turn = deg_to_rad(float(g.substr(5)))
 	const VIEWS := {"HEADWEAR": [1.73, 0.92, 0.5], "TOP": [1.20, 1.15, 0.0], "BOTTOM": [0.62, 1.45, 0.4], "SHOES": [0.10, 0.62, 0.9], "BAG": [1.22, 1.15, 0.0], "GLOVES": [0.86, 0.95, 0.35], "SOCKS": [0.22, 0.72, 0.6],
 		"FRAME": [0.47, 1.30, 1.5 * PI + 0.12], "RIMS": [0.47, 1.30, 1.5 * PI + 0.12], "CRANKS": [0.30, 0.50, 1.5 * PI + 0.25], "TIRES": [0.47, 1.30, 1.5 * PI + 0.12], "CHAIN": [0.42, 0.80, 1.5 * PI + 0.12], "BARS": [0.86, 0.66, 0.6], "GRIPS": [0.86, 0.66, 0.6]}      # height, how much fits in, turn
 	get_viewport().scaling_3d_scale = 1.0
@@ -1985,7 +1987,7 @@ func wardrobe() -> void:                                    # or `wardrobe bag` 
 				r.parts.Bag.visible = false
 				r.lock_bag.visible = false
 			for back in 2:
-				var a: float = VIEWS[cat][2] + PI * back
+				var a: float = VIEWS[cat][2] + turn + PI * back
 				var at := Vector3(0, VIEWS[cat][0], -0.45 if cat in ["BARS", "GRIPS"] else 0.0)
 				cam.position = at + Vector3(sin(a), 0.12, -cos(a)) * VIEWS[cat][1] / 2.0 / tan(deg_to_rad(10.0))
 				cam.look_at(at)

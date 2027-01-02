@@ -4,7 +4,7 @@ A cap is 128 x 64: rows 37-63 are the upright side, where words go, twice as tal
 import os
 import numpy as np
 from texlib import Tex, rgb
-from bags_tex import blob, stitch
+from bags_tex import blob, stitch, worn
 from tops_tex import say, dark, UCI, CREAM
 from bottoms_tex import tiger
 
@@ -161,11 +161,31 @@ def cones():
     cone("wreck", "#c85a28", "#b8b0a0", 761, wreck)
 
 
+def knocked(t, seed, h, chip, dark="#2a2422", k=1.0, n=26):
+    """A hard shell after a few winters: light from above, a film of road, hairlines, and chips down to what is underneath. The top h rows."""
+    r = np.random.default_rng(seed); yy, xx = np.mgrid[0:h, 0:t.w]; s = t.a[:h, :, :3]; W = 2 * np.pi / t.w
+    film = sum(np.sin(xx * W * r.integers(1, 7) + yy * r.uniform(.05, .35) + r.uniform(0, 6)) for _ in range(7)) / 7
+    s *= (1 + k * (.13 * film + r.normal(0, .025, (h, t.w))))[..., None]
+    for _ in range(int(n * 1.6)): x, y = r.integers(0, t.w), h - abs(r.normal(0, h * .35)); blob(t, x, y, r.uniform(2, 9), r.uniform(1, 3), dark, r.uniform(-.3, .3), .09 * k)
+    for _ in range(n): x, y, a, L = r.integers(0, t.w), r.integers(2, h), r.uniform(-.6, .6), r.integers(4, 13); c = rgb(dark if r.uniform() < .5 else "#ffffff"); [s.__setitem__((min(h - 1, max(0, int(y + q * np.sin(a)))), int(x + q * np.cos(a)) % t.w), s[min(h - 1, max(0, int(y + q * np.sin(a)))), int(x + q * np.cos(a)) % t.w] * .68 + c * .32) for q in range(L)]
+    for _ in range(n // 2): x, y = r.integers(0, t.w - 3), r.integers(3, h - 2); t.rect(x, y, r.integers(1, 4), r.integers(1, 3), chip, mix=.8); t.rect(x, y + 1, 1, 1, dark, mix=.5)
+
+def nicked(t, seed, h, chip, dark, n):
+    """Looked after, but ridden: clean paint with a few hairlines and a nick or two. Nothing near the ends, where the sheet is gathered to a point and a dot becomes a streak."""
+    r = np.random.default_rng(seed); s = t.a[:h, :, :3]
+    for k in range(n):
+        x, y, a, L = r.integers(18, t.w - 30), r.integers(h // 2 + 6, h - 4), r.uniform(-.5, .5), r.integers(4, 10); c = rgb("#ffffff" if k % 3 else dark)
+        for q in range(L): i, j = int(x + q * np.cos(a)), min(h - 1, int(y + q * np.sin(a))); s[j, i] = s[j, i] * .76 + c * .24
+    for _ in range(n // 2): x, y = r.integers(18, t.w - 20), r.integers(h // 2 + 6, h - 3); t.rect(x, y, r.integers(1, 3), 1, chip, mix=.65)
+
+
 # ------------------------------------------------------------ helmets. The visor shows the bottom three rows
-def helmet(name, color, seed, paint=None, vent="#1c1e22", edge="#26282c", after=None):
+def helmet(name, color, seed, paint=None, vent="#1c1e22", edge="#26282c", after=None, wear=None):
     t = Tex(128, 64, color, seed=seed).noise(3)
     if paint: paint(t)
+    if wear: knocked(t, seed, 58, **wear)
     if vent: [(t.rect(x, 18, 6, 12, vent), t.rect(x, 16, 6, 2, "#ffffff", mix=.35)) for x in range(4, 128, 16)]
+    if vent and wear: [(t.rect(x - 1, 18, 1, 12, "#000000", mix=.3), t.rect(x + 1, 30, 4, 5, "#2a2422", mix=.14), t.rect(x + 2, 35, 2, 4, "#2a2422", mix=.1)) for x in range(4, 128, 16)]      # what runs out of them in the rain
     t.rect(0, 58, 128, 6, edge)
     if after: after(t)
     out(t, "helmet_" + name)
@@ -175,31 +195,51 @@ def helmets():
     W = "#e8e6de"
     def tape(t):
         for a, b in (((36, 14), (52, 30)), ((52, 30), (46, 44)), ((46, 44), (60, 56)), ((112, 20), (122, 40))): t.line(*a, *b, "#2a2a2c", 2)
-        for x, y, w, h in ((34, 24, 34, 10), (42, 40, 26, 8), (106, 26, 22, 10)): t.rect(x, y, w, h, "#a4a8ae"); [t.rect(x, y + k, w, 1, "#8a8e96") for k in range(1, h, 3)]; t.rect(x, y, 1, h, "#c4c8ce")
+        for x, y, w, h in ((34, 24, 34, 10), (42, 40, 26, 8), (106, 26, 22, 10)): 
+            r = np.random.default_rng(x); t.rect(x - 1, y + 1, w + 2, h, "#3a3630", mix=.6); t.rect(x, y, w, h, "#8c9098")
+            for k in range(h): t.rect(x, y + k, w, 1, ("#9aa0a8", "#7e848e", "#8c929a")[k % 3]); [t.rect(x + q, y + k, 1, 1, "#6c727c", mix=.5) for q in range(k % 2, w, 2)]      # the cloth in it
+            for _ in range(w // 5): q = r.integers(1, w - 3); a = r.integers(0, h - 2); t.line(x + q, y + a, x + q + r.integers(-2, 3), min(y + h - 1, y + a + r.integers(2, 6)), ("#c4cad2", "#626872")[r.integers(2)])      # creases, going round a corner it was not made for
+            for k in range(h): q = r.integers(0, 3); t.rect(x, y + k, q, 1, W, mix=.8); t.rect(x + w - r.integers(0, 3), y + k, 3, 1, "#c8c2b0", mix=.8)                         # torn, not cut
         dirt(t, 50, 9)
-    helmet("tape", W, 781, after=tape)
+    helmet("tape", W, 781, after=tape, wear=dict(chip="#b8b0a0", k=.75, n=24))
     def stuck(t):
         r = np.random.default_rng(31)
         for k, s in enumerate(("SKID", "ATX", "NO", "99", "U-LOCK", "HOT", "DOOM", "FREE", "TUBES", "LATE", "POLO", "SF")):
             x, y = (k * 31) % 128, 8 + (k * 17) % 42; w = len(s) * 6 + 3; c, i = (("#ff3a8c", "#ffffff"), ("#ffd21e", "#17171c"), ("#f4f0e6", "#c8281e"), ("#18a8a0", "#ffffff"), ("#17171c", "#ffd21e"), ("#e8641c", "#17171c"))[k % 6]
             for q in range(w): t.rect((x + q) % 128, y, 1, 11, c)
-            say(t, s, (x + w // 2) % 128, y + 2, i)
+            say(t, s, (x + w // 2) % 128, y + 2, i); t.rect((x + 1) % 128, y + 11, w - 1, 1, "#000000", mix=.35)
+            for q, u in ((0, 0), (w - 1, 0), (0, 10), (w - 1, 10)):                # corners that somebody has picked at
+                if r.uniform() < .6: n = r.integers(1, 4); [t.rect((x + q - (m if q else -m)) % 128, y + u, 1, 1, "#d8d4c8") or t.rect((x + q) % 128, y + u + (-m if u else m), 1, 1, "#d8d4c8") for m in range(n)]
+            for _ in range(w // 4): t.rect((x + r.integers(1, w - 1)) % 128, y + r.integers(0, 11), r.integers(1, 3), 1, "#e8e4d8" if r.uniform() < .5 else "#2a2422", mix=.45)
         t.scratches(8, ["#c8c8c0"], 6)
-    helmet("stickers", "#3a4a5c", 782, after=stuck)
+    helmet("stickers", "#3a4a5c", 782, after=stuck, wear=dict(chip="#8a98a8", k=1.3, n=34))
     def melon(t):
         for k in range(10):
             for y in range(64): s = 2.4 * np.sin(y * .5 + k) + 1.4 * np.sin(y * 1.1 + k * 2); t.rect((k * 12.8 + s) % 128, y, 5, 1, "#1c4a24")
     helmet("melon", "#5ca03c", 783, melon, None, "#e83a4a")
-    helmet("pylon", "#ff6418", 784, lambda t: t.rect(0, 40, 128, 7, "#dfe6ee"), edge="#3a3f46")
+    def site(t):
+        r = np.random.default_rng(8); t.rect(0, 40, 128, 7, "#dfe6ee"); [t.rect(x + y % 2, 40 + y, 1, 1, "#b4bec8") for y in range(7) for x in range(0, 128, 2)]; t.rect(0, 47, 128, 1, "#a83c08", mix=.7)      # the stripe is made of little mirrors
+        for _ in range(9): x, w = r.integers(0, 124), r.integers(2, 6); t.rect(x, 40 + r.integers(0, 6), w, r.integers(1, 3), "#ff6418" if r.uniform() < .6 else "#8a8478", mix=.75)                      # where it has come off
+        for x in (34, 98): t.line(x, 6, x + 9, 15, "#a83c08"); t.line(x + 1, 6, x + 10, 15, "#ffb080")                                                                                                  # met a door
+    helmet("pylon", "#ff6418", 784, site, edge="#3a3f46", wear=dict(chip="#ffd8b8", dark="#3a2018", k=1.2, n=34))
     t = Tex(64, 32, "#5e3820", seed=785).noise(9); [t.rect(x, 0, 1, 32, "#3a2010") for x in range(0, 64, 16)]; [t.rect(0, y, 64, 1, "#8a5a34", mix=.6) for y in (6, 25)]; t.scratches(8, ["#8a6240", "#2c180c"], 5); out(t, "leather")
 
 
 # ------------------------------------------------------------ race helmets, 128 x 128. Left to right is back to front. Rows 0-111 go over the head: 111 is the edge over the right ear, 56 the crown.
 # paint(t) does the right half and the left one mirrors it; words go on afterwards, so they can be read on both sides. Rows 112-119 are the foam you see in the thickness of a vent, 120-127 the edge
-def racer(name, color, liner, edge, seed, paint=None, word=None):
+def gloss(t, deep, seed):
+    """Clear coat over colour, like a boiled sweet: lighter on the crown, deeper toward the ear, pearl in it, a seam where the two halves of the mould met, and a bar of light that was in the paint, not in the sky."""
+    r = np.random.default_rng(seed + 50); yy = np.arange(56, 112); k = ((yy - 56) / 56)[:, None, None]; s = t.a[56:112, :, :3]; s *= 1.06 - .10 * k; s[:] = s * (1 - .34 * k ** 2) + rgb(deep) * .34 * k ** 2
+    s[r.uniform(size=s.shape[:2]) < .05] *= 1.06
+    for x in range(128): y = 96 - 9 * np.sin(x / 127 * np.pi); t.rect(x, y, 1, 1, deep, mix=.45); t.rect(x, y + 1, 1, 1, "#ffffff", mix=.18)      # the seam
+    for x in range(20, 104): y = 78 - 5 * np.sin((x - 20) / 84 * np.pi); t.rect(x, y, 1, 2, "#ffffff", mix=.16)
+
+def racer(name, color, liner, edge, seed, paint=None, word=None, candy=None, nicks=5, chip="#e8e6de"):
     """word: what it says, how far along (0 is the back), which row, its colour"""
     t = Tex(128, 128, color, seed=seed).noise(2.5)
     if paint: paint(t)
+    nicked(t, seed, 112, chip, "#2a2422", nicks)
+    if candy: gloss(t, candy, seed)
     t.a[0:56] = t.a[56:112][::-1]
     if word:
         s, x, y, c = word; say(t, s, x, y, c); left = Tex(128, 128); left.a = t.a[::-1, ::-1]; say(left, s, 127 - x, y + 16, c)      # the other ear, seen the right way up
@@ -215,8 +255,8 @@ def racers():
     racer("racer_white", W, "#c9ced4", "#2a2c32", 790, low("#dfe3e6", lambda x: .16), ("ORBITAL", 62, 97, K))
     racer("racer_night", "#26282e", "#d8341e", K, 791, low(K, lambda x: .16), ("ORBITAL", 62, 97, "#d8341e"))
     racer("racer_plunge", "#1f7f96", "#f0c83c", "#143c4c", 792, low("#175c74", lambda x: .16 + .5 * max(0, .4 - x)), ("ORBITAL", 62, 97, W))
-    for k, (name, c, shade, word) in enumerate((("gum", "#ff7ab8", "#ff5aa4", W), ("apple", "#a6ec3a", "#86d420", "#1f5a1c"), ("soda", "#ff8a1e", "#f86a0c", W), ("razz", "#38b4ff", "#1a8cf0", W))):
-        racer("racer_" + name, c, "#f7f4ee", "#f7f4ee", 793 + k, low(shade, lambda x: .20 + .12 * np.sin(x * 3)), ("YUM", 60, 98, word))
+    for k, (name, c, shade, word, deep) in enumerate((("gum", "#ff7ab8", "#ff5aa4", W, "#c42a74"), ("apple", "#a6ec3a", "#86d420", "#1f5a1c", "#4a9a10"), ("soda", "#ff8a1e", "#f86a0c", W, "#b83c04"), ("razz", "#38b4ff", "#1a8cf0", W, "#0c50b8"))):
+        racer("racer_" + name, c, "#f7f4ee", "#f7f4ee", 793 + k, low(shade, lambda x: .20 + .12 * np.sin(x * 3)), ("YUM", 60, 100, word), candy=deep, nicks=8)
     def folds(hi, lo, line): return lambda t: (sweep(t, hi, lambda x: .72 - .45 * x), sweep(t, line, lambda x: .47 - .34 * x), sweep(t, lo, lambda x: .42 - .34 * x))
     racer("racer_fjord", "#7d93a4", "#1c2026", K, 797, folds("#6a8092", "#2b3a48", "#f2f4f0"))
     racer("racer_oslo", "#2c2d31", "#17181c", "#b98a3a", 798, folds("#242529", "#18191c", "#d8a64a"))
