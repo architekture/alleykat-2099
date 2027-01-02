@@ -65,6 +65,7 @@ drivers
 nudge
 voices easy
 voices hard
+sounds
 stall
 wreck hard
 ulock hard

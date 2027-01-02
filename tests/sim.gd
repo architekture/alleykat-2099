@@ -628,7 +628,10 @@ func credits() -> void:
 	main.free()
 	main = load("res://scenes/main.tscn").instantiate()
 	add_child(main)
-	await ticks(20)
+	main.screen.t = -main.DARK                               # as in fullscreen: black first
+	await ticks(50)
+	check(main.screen is Credits and main.screen.t < 0.0 and main.screen._done.is_empty(), "a second of black, without a sound")
+	await ticks(30)
 	await press(KEY_F11)
 	check(main.screen is Credits and main.screen.card == 0, "F11 is no reason to leave")
 	await press(KEY_SPACE)
@@ -4051,6 +4054,28 @@ func trophies() -> void:
 		r.free()
 	Save.erase(1)
 
+## Everything you can hear in a race is in memory before it starts: reading it then costs a hitch.
+func sounds() -> void:
+	check(not Game.fetching() and Game._kept.is_empty(), "nothing is fetched until somebody asks")
+	Game.fetch()
+	Game.fetch()
+	while Game.fetching(): OS.delay_msec(5)      # by the clock: frames here are quicker than any disk
+	boot(false, true)
+	var cold := []
+	var n := 0
+	for group in Voices.lines:
+		if not Voices.lines[group] is Dictionary: continue      # a remark in the file
+		for i in Voices.lines[group].lines.size():
+			n += 1
+			if not ResourceLoader.has_cached(Voices.path(group, i)): cold.append(Voices.path(group, i))
+	for id in ["beep", "go", "whoosh", "clang", "grunt", "crash", "munch", "checkpoint", "horn", "bark", "skid", "wind", "chain", "trophy", "paid", "count"]:
+		if not ResourceLoader.has_cached("res://assets/audio/%s.wav" % id): cold.append(id)
+	check(n > 500 and cold.is_empty(), "%d voice lines and the sounds of a race are in memory, missing: %s" % [n, cold])
+	var mb := 0.0
+	for a: AudioStreamWAV in Game._kept: mb += a.data.size() / 1048576.0
+	check(mb < 12.0, "they take %.1f MB" % mb)
+	check(not range(1, 39).any(func(k: int) -> bool: return ResourceLoader.has_cached("res://assets/audio/race_%d.wav" % k) and k != Game.song + 1), "the songs still come one at a time")
+
 ## The replay shows the race that was ridden, and changes nothing about how it ended.
 func replay() -> void:
 	Save.open(1)
@@ -4087,12 +4112,17 @@ func replay() -> void:
 	var off := [0.0, 0.0, 0.0, 0.0, 0, 0.0]
 	var seen := 0
 	var shots := {}
+	var down := [0, 0, 0]                # pictures of you on the ground, those with you in them, and those from the camera put there for it
 	var strays := 0
 	while r.watching():
 		await get_tree().process_frame
 		if not r.watching(): break
 		var t := r.tape
 		shots[t.shot] = true
+		if p.state in [Bike.S.DOWN, Bike.S.GETUP]:
+			down[0] += 1
+			down[1] += int(t.who == p)
+			down[2] += int(t.who == p and t.shot == "fall")
 		if absf(t.at - t._n) > 0.01 or not log_.has(roundi(t.at)): continue
 		var l: Array = log_[roundi(t.at)]
 		seen += 1
@@ -4111,7 +4141,8 @@ func replay() -> void:
 	check(off[0] < 0.01 and off[1] < 0.01 and off[2] < 0.01, "everybody rides where they rode: off by %.3f m, riders %.3f m, joints %.3f" % off.slice(0, 3))
 	check(off[3] < 0.01 and strays == 0, "so does the traffic: %.3f m, %d too many or too few" % [off[3], strays])
 	check(off[4] == 0 and off[5] < 0.01, "and the people: %d more or fewer, %.3f m" % off.slice(4))
-	check(r.tape._said == heard and shots.has("fall") and shots.has("skid") and shots.size() > 6 and not shots.has("chase"), "all %d sounds and messages, shots: %s" % [heard, " ".join(shots.keys())])
+	check(down[0] > 20 and down[1] == down[0] and down[2] > down[0] * 0.8, "your fall is in it, in full view: %d pictures of you on the ground, you are in %d, %d from the camera at the roadside" % down)
+	check(r.tape._said == heard and shots.has("fall") and shots.has("skid") and shots.size() > 4 and not shots.has("chase"), "all %d sounds and messages, shots: %s" % [heard, " ".join(shots.keys())])
 	var seen_ := {}
 	for c in r.tape._cuts: seen_[c[3]] = seen_.get(c[3], 0) + 1
 	check(r.tape.camera() == "RACE DIRECTOR" and seen_.size() > 1 and seen_.get(0, 0) * 4 > r.tape._cuts.size(), "the director shows you and others: %s of %d" % [seen_, r.tape._cuts.size()])

@@ -59,6 +59,8 @@ func air() -> void:
 func rehearse() -> void:
 	var before := get_viewport().get_camera_3d()
 	var ends := {}
+	var flocks := find_children("*", "CPUParticles3D", true, false)
+	for p in flocks: p.process_mode = Node.PROCESS_MODE_ALWAYS      # the game is paused meanwhile, and what does not move yet is not drawn: Austin's bats cost 100 ms at the first corner
 	for n in get_children():
 		if n is GeometryInstance3D:
 			ends[n] = n.visibility_range_end
@@ -71,6 +73,7 @@ func rehearse() -> void:
 	add_child(eye)
 	eye.make_current()
 	for k in 2: await get_tree().process_frame
+	for p in flocks: p.process_mode = Node.PROCESS_MODE_INHERIT
 	for n in ends: n.visibility_range_end = ends[n]
 	eye.free()
 	if before: before.make_current()
