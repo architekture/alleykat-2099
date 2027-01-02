@@ -6,6 +6,7 @@ const SHOW := ["film", "demo", "demo"]     # what the title screen gives way to,
 const PATIENCE := 30.0                     # seconds on the title before it does
 const LOOPING := 15.0                      # the same, once a demo has come and gone and nobody is there
 const DEMO := 45.0                         # seconds of demo race
+const DARK := 1.0                          # seconds of black before the credits in fullscreen: Windows may blink while it hands over the screen, and on black nobody sees it
 
 var screen: Node
 var show := 0
@@ -29,10 +30,12 @@ func _ready() -> void:
 	layer.add_child(r)
 	add_child(layer)
 	Game.open_window()
+	if not "--test" in Game.args: Game.fetch()
 	if "--race" in Game.args: race.call_deferred("--autopilot" in Game.args)
 	elif show == 0:                                               # switched on: whose game it is, then the film
 		var c := Credits.new()
 		c.finished.connect(attract)
+		if Game.filled(): c.t = -DARK
 		_swap(c)
 	else: attract()
 
@@ -96,7 +99,7 @@ func _open_cup(cup: String) -> void:
 	var i := CupIntro.new(cup)
 	_swap(i)
 	await i.build(card.breathe)
-	while card.showing(): await get_tree().process_frame
+	while card.showing() or Game.fetching(): await get_tree().process_frame
 	card.queue_free()
 	i.finished.connect(_first_race.bind(cup))
 	i.roll()
@@ -112,7 +115,7 @@ func ending() -> void:
 	var e := Ending.new()
 	_swap(e)
 	await e.build(card.breathe)
-	while card.showing(): await get_tree().process_frame
+	while card.showing() or Game.fetching(): await get_tree().process_frame
 	card.queue_free()
 	e.finished.connect(menu.bind("garage"))
 	e.roll()
@@ -148,7 +151,7 @@ func _open(r: Race) -> void:
 	_swap(r)
 	get_tree().paused = true
 	await city.rehearse()
-	while card.showing(): await get_tree().process_frame
+	while card.showing() or Game.fetching(): await get_tree().process_frame
 	get_tree().paused = false
 	card.queue_free()
 	_busy = false

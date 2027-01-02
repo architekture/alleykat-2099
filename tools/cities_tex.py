@@ -40,7 +40,50 @@ def neon(name, w, h, bg, rows, edge=None, noise=0):
     for s, y, c, k in rows: t.text(s, w // 2, y, c, k, GLOW, True)
     out(t, name)
 
+def lights():
+    """Lit windows and doors for the landmarks, one picture each, so that nothing big is a single colour. `headlight` is for lamps."""
+    was = _seed[0]; _seed[0] = 300                                               # its own dice: everything painted after this stays as it was
+    def rose(name, glass, rim, seed):                                           # a round church window, 64 across: an eye, twelve petals, twelve roundels, and lead between all the pieces
+        t = new(64, 64, "#3a3634"); r = np.random.default_rng(seed); yy, xx = np.mgrid[0:64, 0:64] + .5; x, y = xx - 32, yy - 32; d = np.hypot(x, y); a = np.arctan2(y, x) % (2 * np.pi); k = (a / (np.pi / 6)).astype(int) % 12; off = np.abs(a % (np.pi / 6) - np.pi / 12)
+        def pane(m, pick, lo=.72, hi=1.12):
+            t.a[m, :3] = np.array([[int(c[i:i + 2], 16) for i in (1, 3, 5)] for c in glass])[pick[m] % len(glass)] * r.uniform(lo, hi, m.sum())[:, None]; t.a[m, 3] = GLOW + 30
+        pane(d < 6, (d * 0).astype(int) + 3); pane((d > 7.5) & (d < 20) & (off * d < d * .26 - 1.1), k % 2); pane((d > 13) & (d < 14.5) & (off * d < 2), k * 0 + 3)
+        for i in range(12):
+            b = (i + .5) * np.pi / 6; q = np.hypot(x - 24.5 * np.cos(b), y - 24.5 * np.sin(b)); pane(q < 4.2, k * 0 + 2 + i % 2); pane(q < 1.6, k * 0 + 3)
+            c = i * np.pi / 6; pane(np.hypot(x - 26.5 * np.cos(c), y - 26.5 * np.sin(c)) < 1.8, k * 0 + i % 2)
+        m = d > 29.3; t.a[m, :3] = [int(rim[i:i + 2], 16) for i in (1, 3, 5)]; t.a[m, :3] *= (1 - .25 * (y[m] / 32))[:, None]; t.a[m, 3] = 255; t.a[d > 31.6, :3] *= .6
+        m = (d > 20.2) & (d < 21.4); t.a[m, :3] = [int(rim[i:i + 2], 16) * .8 for i in (1, 3, 5)]; t.a[m, 3] = 255; out(t, name)
+    rose("rose_blue", ["#3a6af0", "#58b8ff", "#8a4ae8", "#ffce5a", "#e8405a"], "#b8a898", 61); rose("rose_gold", ["#ffb83a", "#ffdc7a", "#e8602a", "#fff0b0", "#c83a3a"], "#d8c4a0", 62)
+    def warm(t, x, y, w, h, top="#ffe6a8", low="#f0a048"):                       # light comes from a lamp under the ceiling
+        for j in range(h): k = j / h; t.rect(x, y + j, w, 1, "#%02x%02x%02x" % tuple(int(int(top[i:i + 2], 16) * (1 - k) + int(low[i:i + 2], 16) * k) for i in (1, 3, 5)), GLOW + 15)
+    D, S = "#4a3626", "#7a5236"                                                  # wood, and what stands in front of the lamp
+    t = new(32, 32, D); warm(t, 2, 2, 28, 28); [t.rect(x, 2, 4 - q, 28 - 9 * q, "#c87a4a", GLOW + 70) for q in (0, 1) for x in ((2, 26) if q == 0 else (6, 23))]; t.rect(12, 4, 8, 5, "#fff8dc", GLOW); t.rect(20, 22, 4, 6, S, 255); t.circle(22, 20, 3, "#4a7a3a", alpha=255)      # curtains, a lamp, a plant
+    t.rect(15, 2, 2, 28, D, 255); t.rect(2, 13, 28, 1, D, 255); t.rect(0, 30, 32, 2, "#8a7460", 255); out(t, "litpane")
+    t = new(32, 64, D); warm(t, 2, 2, 28, 60, "#fff0c0", "#e89440")              # a tall door, mostly glass
+    for x in (9, 15, 16, 22): t.rect(x, 2, 1, 60, D, 255)
+    for y in (16, 28, 40): t.rect(2, y, 28, 1, D, 255)
+    t.rect(0, 14, 32, 3, "#6a4e34", 255); t.rect(2, 50, 28, 12, "#6a4430", 255); [t.rect(x, 52, 9, 8, "#543422", 255) for x in (4, 19)]; t.rect(13, 42, 1, 5, "#ffe08a", 255); t.rect(18, 42, 1, 5, "#ffe08a", 255); t.circle(8, 36, 2.4, S, alpha=255); t.rect(5, 38, 6, 12, S, 255); out(t, "litdoor")
+    t = new(128, 64, D); warm(t, 0, 0, 128, 64, "#ffe8a8", "#e08a3c"); r = t.r   # a market hall, or a stall: shelves, hams, crates, people
+    for y in (20, 33): t.rect(0, y, 128, 2, "#6a4630", 255); [t.rect(x, y - h, w, h, c, GLOW + 90) for x in range(1, 126, 6) for w, h, c in [(int(r.integers(3, 6)), int(r.integers(4, 9)), ("#c8402a", "#4a9a4a", "#3a7ab8", "#f4ecd8", "#e8a82a", "#8a4a9a")[r.integers(6)])]]
+    t.rect(0, 0, 128, 3, "#3a2a20", 255); [(t.rect(x, 3, 1, 4, "#3a2a20", 255), t.rect(x - 3, 7, 7, 3, "#fffae0", 0)) for x in (18, 50, 82, 114)]; [(t.rect(x, 3, 1, 3, "#3a2a20", 255), t.rect(x - 1, 6, 4, 7, "#a8402a", 255)) for x in (32, 38, 98, 104)]
+    for x in (26, 60, 72, 108): t.circle(x, 37, 3.4, "#3a2824", alpha=255); t.rect(x - 5, 40, 11, 12, ("#4a3a4a", "#2a4a5a", "#6a3a2a", "#3a4a3a")[x // 8 % 4], 255)
+    for x in range(0, 128, 16): t.rect(x, 48, 15, 9, "#7a5230", 255); t.rect(x, 56, 15, 1, "#4a3020", 255); c = ("#e8402a", "#ffb02a", "#6ab83a", "#f0e04a", "#b83a6a")[x // 16 % 5]; [t.circle(x + 2 + k * 2.7, 48 + k % 2, 2, c, alpha=GLOW + 130) for k in range(5)]
+    t.rect(0, 57, 128, 7, "#5a3c28", 255); [t.rect(x, 57, 1, 7, "#3a2418", 255) for x in range(0, 128, 8)]; out(t, "litstall")
+    t = new(64, 56, "#5a1c14"); warm(t, 3, 0, 58, 56, "#f0a040", "#8a2a18"); t.rect(20, 12, 24, 30, "#ffd070", GLOW); t.rect(22, 14, 20, 28, "#a83020", GLOW + 90); t.circle(32, 22, 4, "#ffd070", alpha=GLOW); t.rect(27, 26, 11, 14, "#ffc050", GLOW + 20)      # a temple: whoever it is for, gold on red, candles, and smoke coils hanging from the beams
+    [(t.rect(x, 0, 1, 5, "#3a1410", 255), [t.rect(x - w, 4 + q * 2, 2 * w + 1, 1, "#4a3a20", 255) for q, w in enumerate((1, 3, 4, 6))]) for x in (10, 54, 20, 44)]; t.rect(8, 42, 48, 14, "#6a1c14", 255); t.rect(8, 42, 48, 2, "#ffc050", GLOW + 60); [(t.rect(x, 36, 2, 6, "#c82a1e", 255), t.rect(x, 33, 2, 3, "#fff6c8", 0)) for x in (11, 16, 46, 51)]; t.rect(28, 38, 8, 4, "#c8983a", 255)
+    [t.rect(x, 0, 3, 56, "#8a2418", 255) for x in (0, 61)]; out(t, "littemple")
+    def fan(name, glass, seed):                                                  # a half round of glass over a door, its middle at the bottom
+        t = new(128, 64, "#3a322c"); r = np.random.default_rng(seed); yy, xx = np.mgrid[0:64, 0:128] + .5; x, y = (xx - 64), 64 - yy; d = np.hypot(x, y); a = np.arctan2(y, x); k = (a / (np.pi / 12)).astype(int).clip(0, 11); off = np.minimum(a % (np.pi / 12), np.pi / 12 - a % (np.pi / 12)) * d
+        for lo, hi, turn in ((0, 9, 3), (11, 27, 0), (29, 45, 2), (47, 61, 1)):
+            m = (d > lo) & (d < hi) & ((off > 1) | (lo == 0)); g = np.array([[int(c[i:i + 2], 16) for i in (1, 3, 5)] for c in glass]); t.a[m, :3] = g[((k if lo else k * 0) + turn) % len(glass)][m] * r.uniform(.80, 1.10, m.sum())[:, None] * (1.08 - .30 * (d[m] / 64))[:, None]; t.a[m, 3] = GLOW + 25
+        out(t, name)
+    fan("fan_glass", ["#ffc83a", "#e8502a", "#3ab89a", "#5a6ae8"], 63); fan("fan_gold", ["#ffdc8a", "#ffc860", "#ffe8b0", "#f0a848"], 64)
+    t = new(64, 64, "#5a8ea8").noise(3); r = np.random.default_rng(65); yy, xx = np.mgrid[0:64, 0:64]; u, v = (xx + yy) % 64, (xx - yy) % 64; p = r.uniform(size=(4, 4))[u // 16, v // 16]      # the pyramids: diamonds of glass, each with its own piece of the sky, and light from below
+    t.a[..., :3] = t.a[..., :3] * (.62 + .62 * p)[..., None] + np.array([40, 30, 8]) * ((p > .82) * 1.0)[..., None]; t.a[..., :3] += (((u % 16) + (v % 16)) < 9)[..., None] * 16; t.a[..., 3] = np.where(p > .45, GLOW + 90, 175)
+    bar = (u % 16 == 0) | (v % 16 == 0); t.a[bar, :3] = [214, 230, 238]; t.a[bar, 3] = 200; out(t, "pyramidglass"); _seed[0] = was
+
 def common():
+    lights()
     t = new(64, 64, "#efece6").noise(5)                                         # carved stone, for anything with pinnacles. Tinted by the model
     for x in (0, 16, 32, 48): t.rect(x, 0, 2, 64, "#ffffff"); t.rect(x + 2, 0, 1, 64, "#a49c94"); t.rect(x + 5, 14, 8, 38, "#4a4650"); t.circle(x + 9, 14, 4, "#4a4650"); t.rect(x + 8, 10, 2, 42, "#c8c0b4"); t.rect(x + 5, 30, 8, 1, "#c8c0b4")
     for x in (21, 53): t.rect(x, 16, 3, 34, "#ffd890", GLOW + 60); t.rect(x + 3, 16, 2, 34, "#c8c0b4", 255)

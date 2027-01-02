@@ -399,6 +399,9 @@ var save_path := "user://garage.cfg"
 var args := OS.get_cmdline_user_args()
 var tape: Replay               # writes down what is heard
 var _pool: Array[AudioStreamPlayer] = []
+var _kept := []                # every voice and every sound but the songs, see fetch
+var _fetcher: Thread
+var _enough := false
 var _music: AudioStreamPlayer
 
 
@@ -445,7 +448,33 @@ func leave() -> void:
 	get_tree().quit()
 
 
+## Every voice and sound, from disk to memory, while the credits are on: 5 MB. load() forgets what nobody holds, so each line used to be read at the moment it was said,
+## and that can take longer than a picture is on screen.
+func fetch() -> void:
+	if _fetcher or not _kept.is_empty(): return
+	_fetcher = Thread.new()
+	_fetcher.start(func() -> Array:
+		var all := []
+		for dir in ["res://assets/audio/", "res://assets/voice/"]:
+			for f in ResourceLoader.list_directory(dir):
+				if _enough: return all
+				if f.ends_with(".wav") and not f.begins_with("race_"): all.append(load(dir + f))
+		return all, Thread.PRIORITY_LOW)
+
+
+## Is it still at it?
+func fetching() -> bool:
+	if _fetcher == null: return false
+	if _fetcher.is_alive(): return true
+	_kept = _fetcher.wait_to_finish()
+	_fetcher = null
+	return false
+
+
 func _exit_tree() -> void:                                  # drop static caches so shutdown is clean
+	_enough = true
+	if _fetcher: _fetcher.wait_to_finish()
+	_kept.clear()
 	Psx._mats.clear()
 	Psx._scenes.clear()
 	Voices.lines = {}
@@ -516,16 +545,20 @@ func open_window() -> void:
 
 ## F11.
 func toggle_fullscreen() -> void:
-	var on := not DisplayServer.window_get_mode() in [DisplayServer.WINDOW_MODE_FULLSCREEN, DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]
+	var on := not filled()
 	fullscreen = int(on)
 	_fill(on)
 	save_settings()
 
 
-## Not the exclusive kind: there Windows hands the screen over to the game a moment after it opens, and depending on the driver that is one black picture.
-## This kind used to leave a line of pixels round the edge. Since Godot 4.5 the window is two pixels larger than the screen instead, and nobody sees those.
+## The exclusive kind: with the other one Windows puts the picture together itself, as it does for any window, and now and then one comes late (0.6.8 to 0.6.10).
+## The price: it hands the screen over a moment after the game opens, and depending on the driver that is one black picture. So the credits start with a black screen, see Main.
 func _fill(on: bool) -> void:
-	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if on else DisplayServer.WINDOW_MODE_WINDOWED)
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN if on else DisplayServer.WINDOW_MODE_WINDOWED)
+
+
+func filled() -> bool:
+	return DisplayServer.window_get_mode() in [DisplayServer.WINDOW_MODE_FULLSCREEN, DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]
 
 
 # ---------------------------------------------------------------- controls

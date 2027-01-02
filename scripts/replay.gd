@@ -16,6 +16,8 @@ const CREW := {"heli": [3.5, 5.0, 3.0], "drone": [3.0, 5.0, 3.0], "flank": [3.0,
 	"dolly": [2.5, 3.5, 2.0], "orbit": [3.5, 5.0, 2.0], "curb": [3.0, 4.0, 2.0], "top": [2.5, 3.5, 1.0], "bars": [2.0, 3.0, 1.5], "drop": [2.0, 3.0, 1.0], "fork": [2.0, 3.0, 1.0], "face": [1.8, 2.5, 0.6], "lead": [2.0, 3.0, 0.6]}
 const TUMBLE := ["fall", "fall", "flank", "heli", "orbit"]      # somebody else goes down
 const SAFE := ["drone", "heli", "high"]      # when something is in the way of any other
+## Where the camera may stand for a fall: metres further along, on which gutter, how high. The first with nothing in the way all the time it lasts, or else the one with the least.
+const STANDS := [[6.0, 1.0, 1.1], [-6.0, 1.0, 1.1], [6.0, -1.0, 1.1], [-6.0, -1.0, 1.1], [5.0, 1.0, 2.9], [-5.0, 1.0, 2.9], [5.0, -1.0, 2.9], [-5.0, -1.0, 2.9], [0.0, 1.0, 4.2]]
 const TALL := {"Bus": 3.1, "Van": 2.5}       # metres. All other cars: 1.5
 const BIKE := ["pos", "vel", "heading", "state", "skidding", "steer", "tuck", "boost", "fuel", "hop", "_up"]      # what play() changes, to be put back:
 const RACE := ["over", "over_time", "time", "countdown", "rush", "shake", "_hero", "_cam_yaw", "_trails"]
@@ -50,6 +52,7 @@ var _n := -1                         # the picture that is up
 var _plans := {}                     # for each view its cuts, made when it is first wanted
 var _cuts := []                      # the ones in use: [first picture, shot, side, who]
 var _cut := -1
+var _stay := false                   # this spot was looked over beforehand: a car that drives through does not matter
 var _hidden := 0.0                   # seconds a car has been between the camera and them
 var _saved := []
 var _parked := []                    # who was on the sidewalk when the race stopped
@@ -503,11 +506,16 @@ func _plan(i: int, crew: Array) -> Array:
 func _direct() -> Array:
 	var go := _off_the_grid() + int(1.2 * RATE)
 	var found := _highlights(go)
-	found.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	found.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0] or a[0] == b[0] and a[1] < b[1])      # hit twice: from the first one on
 	var in_ := []
 	for f in found:
 		f[1] = maxi(f[1], go)
 		f[2] = mini(f[2], _end)
+		if f[0] == 100:                                      # down again before the last time was over: on from there
+			for g in in_:
+				if g[0] != 100 or f[1] >= g[2] or f[2] <= g[1]: continue
+				if f[2] - g[2] < int(1.2 * RATE): g[2] = maxi(g[2], f[2])
+				f[1] = maxi(f[1], g[2])
 		var breath := int(6.0 * RATE) if f[0] < 80 and f[3] == TUMBLE else 0      # one pile-up at a time, unless you had a hand in it
 		if f[2] - f[1] < int(1.2 * RATE) or in_.any(func(g: Array) -> bool: return f[1] < g[2] and f[2] > g[1] or breath > 0 and g[3] == TUMBLE and absi(f[1] - g[1]) < breath): continue
 		in_.append(f)
@@ -612,6 +620,7 @@ func _film(dt: float) -> void:
 		_near = -1
 		_follow(0.0)
 		_near = maxi(_near, 0)
+		_stay = false
 		if shot in ["curb", "fall", "jib", "long", "line"]: _set_down(now)
 		if shot == "chase": race._camera(1.0, true)
 	if shot == "chase":
@@ -623,7 +632,7 @@ func _film(dt: float) -> void:
 	var until: float = _cuts[now + 1][0] if now + 1 < _cuts.size() else float(last())
 	var k := clampf((at - _cuts[now][0]) / maxf(until - _cuts[now][0], 1.0), 0.0, 1.0)
 	_shoot(k)
-	if view > _order.size() or shot in GOPRO: return
+	if view > _order.size() or shot in GOPRO or _stay: return
 	_hidden = _hidden + maxf(dt, 0.001) if _behind_a_car() else 0.0
 	if fresh and _hidden > 0.0 or _hidden > 0.3: _hidden = 1.0      # one that only drives through the picture may stay
 	for s in SAFE:
@@ -652,34 +661,80 @@ func _set_down(now: int) -> void:
 	var leg := 0
 	while leg < CityMap.LEG_HALF.size() - 1 and CityMap.gate_s[leg + 1] < s: leg += 1
 	_side = CityMap.side
-	_spot = _over(s + (6.0 if shot == "fall" else (-9.0 if shot == "long" else 0.0)), _side * (CityMap.LEG_HALF[leg] - 0.4), {"curb": 0.45, "fall": 1.1, "jib": 0.5, "long": 1.7}[shot])
+	var lat: float = CityMap.LEG_HALF[leg] - 0.4
+	if shot == "fall":
+		var least := INF
+		var about: Array[Traffic.Car] = []                   # only they can be in the way
+		for c in _cars:
+			for k in range(maxi(from, c.from), mini(until, c.from + c.went.size() / 2), 6):
+				if c.went[(k - c.from) * 2].distance_squared_to(p) > 900.0: continue
+				about.append(c)
+				break
+		for st in STANDS:
+			var eye := _over(s + st[0], CityMap.side * st[1] * lat, st[2])
+			var bad := _spoiled(eye, i, from, until, about)
+			if bad >= least: continue
+			least = bad
+			_spot = eye
+			_side = CityMap.side * st[1]
+			if bad == 0.0: break
+		_stay = least < 0.35
+		return
+	_spot = _over(s + (-9.0 if shot == "long" else 0.0), _side * lat, {"curb": 0.45, "jib": 0.5, "long": 1.7}[shot])
+
+
+## How much of the time from one picture to another somebody can not be seen from here. It is all on the tape, so a camera need not find out the hard way.
+func _spoiled(eye: Vector3, i: int, from: int, until: int, about: Array[Traffic.Car]) -> float:
+	var bad := 0
+	var all := 0
+	for n in range(from, mini(until, from + int(8.0 * RATE)), 3):
+		all += 1
+		var them := _where(i, n) + Vector3.UP
+		if _walled(eye, them):
+			bad += 1
+			continue
+		for c in about:
+			var k := (n - c.from) * 2
+			if k < 0 or k + 1 >= c.went.size(): continue
+			var there := Transform3D(Basis.from_euler(c.went[k + 1]), c.went[k])
+			if _inside(c, there, eye) or _between_us(c, there, eye, them):
+				bad += 1
+				break
+	return float(bad) / maxi(all, 1)
 
 
 ## Is the camera inside something, or is a house between it and them?
 func _in_the_way() -> bool:
 	var eye := race.cam.position
 	var them := _at(who).origin + Vector3.UP
+	return _walled(eye, them) or _driving.any(func(c: Traffic.Car) -> bool: return _inside(c, c.transform, eye))
+
+
+func _walled(eye: Vector3, them: Vector3) -> bool:
 	for f in [0.0, 0.2, 0.4, 0.6, 0.8]:
 		var q := eye.lerp(them, f)
 		if q.y < CityMap.height(Vector2(q.x, q.z)) + 25.0 and race.city.map.blocked(Vector2(q.x, q.z)): return true
-	for c: Traffic.Car in _driving:
-		if c.position.distance_squared_to(eye) > 64.0: continue
-		var d := c.transform.affine_inverse() * eye
-		if absf(d.x) < c.hw + 0.35 and absf(d.z) < c.hl + 0.35 and d.y < TALL.get(c.kind, 1.5) + 1.2: return true      # there may be a sofa on it
 	return false
+
+
+## The camera, in or on a car that stands `there`.
+func _inside(c: Traffic.Car, there: Transform3D, eye: Vector3) -> bool:
+	if there.origin.distance_squared_to(eye) > 64.0: return false
+	var d := there.affine_inverse() * eye
+	return absf(d.x) < c.hw + 0.35 and absf(d.z) < c.hl + 0.35 and d.y < TALL.get(c.kind, 1.5) + 1.2      # there may be a sofa on it
 
 
 func _behind_a_car() -> bool:
 	var eye := race.cam.position
 	var them := _at(who).origin + Vector3.UP
-	var mid := (eye + them) / 2.0
-	var reach := eye.distance_to(them) / 2.0
-	them = them.move_toward(eye, 0.8)
-	for c: Traffic.Car in _driving:
-		if c.position.distance_to(mid) > reach + c.hl: continue
-		var in_ := c.transform.affine_inverse()
-		if AABB(Vector3(-c.hw, 0.3, -c.hl), Vector3(c.hw * 2.0, TALL.get(c.kind, 1.5) - 0.4, c.hl * 2.0)).intersects_segment(in_ * eye, in_ * them): return true
-	return false
+	return _driving.any(func(c: Traffic.Car) -> bool: return _between_us(c, c.transform, eye, them))
+
+
+## Does a car that stands `there` hide them?
+func _between_us(c: Traffic.Car, there: Transform3D, eye: Vector3, them: Vector3) -> bool:
+	if there.origin.distance_to((eye + them) / 2.0) > eye.distance_to(them) / 2.0 + c.hl: return false
+	var in_ := there.affine_inverse()
+	return AABB(Vector3(-c.hw, 0.3, -c.hl), Vector3(c.hw * 2.0, TALL.get(c.kind, 1.5) - 0.4, c.hl * 2.0)).intersects_segment(in_ * eye, in_ * them.move_toward(eye, 0.8)) != null
 
 
 func _shoot(k: float) -> void:

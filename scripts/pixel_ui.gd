@@ -7,6 +7,7 @@ const DIM := Color("8a7fa0")
 const HOT := Color("ff3a9a")
 const CYAN := Color("38e8ff")
 const YEL := Color("ffe83a")
+const DUSK := ["f2a024", "f0704e", "e2448a"]   # the save menu and the standings, from top to bottom: everything on them is cut out of one evening sky
 
 ## The fonts, by what they are for: [file in assets/fonts, size compared with the space the text has]. Text of scale 1 and 2 is "small", 3 and up is "loud"
 ## (numbers alone are "number"); the logo asks for "logo", the film for "card" and "name", and "name" is also anything written by hand.
@@ -15,6 +16,7 @@ const YEL := Color("ffe83a")
 const FACES := {"number": ["Bangers", 1.15], "loud": ["Bangers", 1.15], "card": ["RubikGlitch", 1.0], "name": ["PermanentMarker", 1.1], "logo": ["FasterOne", 1.1],
 	"small": ["Nunito700", 0.94], "accent": ["Sono", 0.96]}
 static var plain := false            # our own letters for all small text: the laptop has too few pixels for any others
+const CHUNKY := ["loud", "number", "logo", "card"]      # these get the gradient, above scale 2, see `_dotted`: yellow on a pink bar needs all of its yellow. Signs painted on something have no shadow and stay flat
 const FINE := 4
 const DETAIL := {"small": 4, "accent": 4, "number": 2, "loud": 2, "card": 4, "name": 4, "logo": 4}      # pixels of text to a pixel of the world
 var fine := FINE                     # 1 for a screen inside the world: the laptop
@@ -42,6 +44,8 @@ func _init(p_fine := FINE) -> void:
 	anchor_bottom = 1.0 / fine
 	scale = Vector2.ONE * fine
 	mouse_filter = MOUSE_FILTER_IGNORE
+	material = ShaderMaterial.new()
+	material.shader = preload("res://shaders/chunky.gdshader")
 
 
 ## "PRESS {A}" or "PRESS [ENTER]" with the button or the key in it instead of its name.
@@ -166,7 +170,7 @@ func txt(s: String, x: float, y: float, col := INK, scale_ := 1, align := 0, rol
 		elif kind in ["small", "accent"]: _typeset(s, at, f, scale_, d, ink, pass_ == 0)
 		else:
 			draw_set_transform(at + Vector2(0, 8 * scale_), 0, Vector2.ONE / d)
-			draw_string(f[0], Vector2.ZERO, s, HORIZONTAL_ALIGNMENT_LEFT, -1, f[1], ink)
+			draw_string(f[0], Vector2.ZERO, s, HORIZONTAL_ALIGNMENT_LEFT, -1, f[1], ink if pass_ == 0 else _dotted(ink, kind, scale_, f[1]))
 	draw_set_transform(Vector2.ZERO)
 
 
@@ -178,9 +182,15 @@ func big(s: String, at: Vector2, scale_: float, col := INK, align := 1, role := 
 	var foot := Vector2(big_width(s, scale_, role) * -0.5 * align, 3.5 * scale_)
 	for pass_ in 2 if shadow else 1:
 		var under := shadow and pass_ == 0
-		draw_set_transform(at + (Vector2.ONE * _drop(maxi(roundi(scale_), 1), d) if under else Vector2.ZERO), tilt, Vector2.ONE / d)
-		draw_string(face(f[0])[0], foot * d, s, HORIZONTAL_ALIGNMENT_LEFT, -1, tall, Color(0.03, 0.01, 0.06, col.a * 0.9) if under else col)
+		draw_set_transform(at + foot.rotated(tilt) + (Vector2.ONE * _drop(maxi(roundi(scale_), 1), d) if under else Vector2.ZERO), tilt, Vector2.ONE / d)
+		draw_string(face(f[0])[0], Vector2.ZERO, s, HORIZONTAL_ALIGNMENT_LEFT, -1, tall, Color(0.03, 0.01, 0.06, col.a * 0.9) if under else (_dotted(col, role, scale_, tall) if shadow else col))
 	draw_set_transform(Vector2.ZERO)
+
+
+## The ink for something big: darker towards its feet, in printed dots. The shader does that to whatever says how tall it is, and it says so in its alpha, which is never above 1 otherwise.
+func _dotted(c: Color, role: String, scale_: float, size_: int) -> Color:
+	if fine == 1 or scale_ < 2.2 or not role in CHUNKY: return c
+	return Color(c.r, c.g, c.b, 10.0 + roundf(size_ * face(FACES[role][0])[1]) + clampf(c.a, 0.0, 1.0) * 0.5)
 
 
 static func _points(scale_: float, f: Array, d: int) -> int:
@@ -356,6 +366,37 @@ func choices(items: Array, row: int, choose: Callable, back: String, y: float) -
 		txt(items[i], mid, y + 3 + i * 24, YEL if i == row else INK, 2, 1, "loud")
 	prompts([["{D-PAD UP/DOWN} PICK", null], ["{A} CHOOSE", choose.bind(row)]] if Game.has_pad() else [["[W][S] PICK", null], ["[ENTER] CHOOSE", choose.bind(row)]], y + 14 + items.size() * 24, CYAN)
 	if back != "": prompts([[back, choose.bind(-1)]], y + 30 + items.size() * 24, CYAN)
+
+
+## What is behind them: a sun going down over warm asphalt.
+func seaside(r: Rect2) -> void:
+	var floor_ := r.position.y + r.size.y * 0.72
+	fade(Rect2(r.position, Vector2(r.size.x, floor_ - r.position.y)), Color("3cb4d2"), Color("ffcf96"))
+	var wide := minf(r.size.y * 0.40, r.size.x * 0.36)          # never wider than what it is in
+	var mid := Vector2(r.get_center().x, floor_ - wide * 0.55)
+	for y in range(-int(wide), int(wide * 0.55), 2):
+		if y > 0 and (y / 2) % 5 == 0: continue
+		var half := sqrt(maxf(0.0, wide * wide - y * y))
+		draw_rect(Rect2(mid.x - half, mid.y + y, half * 2, 2), Color("fff07a").lerp(Color("ff7a72"), (y + wide) / (wide * 1.55)))
+	fade(Rect2(r.position.x, floor_, r.size.x, r.end.y - floor_), Color("f4807c"), Color("c8488c"))
+	checks(Rect2(r.position.x, r.end.y - 16, r.size.x, 16), Color(INK, 0.16), 0.0)
+
+
+static func dusk(k: float) -> Color:
+	return Color(DUSK[0]).lerp(Color(DUSK[1]), k * 2.0) if k < 0.5 else Color(DUSK[1]).lerp(Color(DUSK[2]), k * 2.0 - 1.0)
+
+
+func fade(r: Rect2, top: Color, low: Color) -> void:
+	draw_polygon(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]), PackedColorArray([top, top, low, low]))
+
+
+## Checkers all over `r`, `along` pixels further to the right, cut off at its edges.
+func checks(r: Rect2, c: Color, along: float) -> void:
+	for row in ceili(r.size.y / 8.0):
+		var x := fposmod(along, 16.0) - 16.0 + row % 2 * 8.0
+		while x < r.size.x:
+			draw_rect(Rect2(r.position + Vector2(x, row * 8.0), Vector2(8, 8)).intersection(r), c)
+			x += 16.0
 
 
 ## A sunburst behind something you won.

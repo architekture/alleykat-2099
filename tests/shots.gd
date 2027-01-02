@@ -396,6 +396,50 @@ func riders() -> void:
 	await frames(120)
 	await snap("rider_title")
 
+## The title, the standings of every cup and the loud messages in a race.
+func loud() -> void:
+	var m := _menu()
+	m.page = "title"
+	await frames(120)
+	await snap("title")
+	m._ask_leave()
+	await frames(5)
+	await snap("title_leave")
+	m.free()
+	Save.open(1)
+	for k in [["rolling", [1, 5, 2], 11], ["flat", [1, 1, 2, 5, 1, 3], 0], ["hills", [4, 9], 4], ["grime", [4, 9, 5, 7, 8, 6], 4], ["flat", [7], 2]]:
+		Cup.drop(k[0])
+		_cup(k[0], k[1], k[2])
+		var s := Standings.new(k[0])
+		add_child(s)
+		for n in 2:
+			await frames(50 if n == 0 else 60)
+			await snap("standings_%s_%d_%d" % [k[0], k[1].size(), n])
+		if k[0] == "grime":
+			s.go()
+			await frames(30)
+			await snap("standings_nothing")
+		s.queue_free()
+		await frames(3)
+	Save.erase(1)
+	post()
+	for c in ["paris", "tucson"]:
+		var r := Film.demo(c)
+		r.mode = Race.PLAY
+		add_child(r)
+		while r.age < 3.0: await get_tree().process_frame
+		for words in [["SLIDE BOOST", Color("38e8ff")], ["CARBO-LOAD!", Color("ffb03a")], [CityMap.LEG_NAMES[1], Color("ffe83a")], ["DOORED!", Color("ff4a4a")]]:
+			r.hud.flash(words[0], 9.0, words[1])
+			r.hud.ui.hurt = 0.0                                # no red over the colors
+			await frames(4)
+			r.hud.ui.hurt = 0.0
+			await frames(1)
+			await snap("loud_%s_%s" % [c, words[0].get_slice("!", 0).replace(" ", "_").to_lower()])
+		r.countdown = 2.5
+		await frames(2)
+		await snap("loud_%s_countdown" % c)
+		r.free()
+
 func slots() -> void:                                       # who is riding: two riders with something to show for it, and room for a third
 	for k in [["odarka", 28445, 31, 9, "jakarta", "HARD", {"FRAME": 14, "RIMS": 8, "TOP": 24, "HEADWEAR": 27, "BOTTOM": 14, "BAG": 6}], ["mina", 35, 2, 1, "tokyo", "NORMAL", {}]]:
 		Save.open(2 if k[0] == "mina" else 1)
@@ -1391,7 +1435,7 @@ func fonts() -> void:
 	get_tree().paused = false
 	r.voices.captions = {"ann": ["RIDER DOWN! RIDER DOWN!", PixelUI.YEL, 99.0, true], "street": ["DRIVER: GET ON THE SIDEWALK!", Color("ffb03a"), 99.0, true]}
 	r.player.balance = 40.0
-	for words in [["DOORED!", Color("ff3a3a")], ["NUTRITION!", Color("ffb03a")], ["WRONG WAY", PixelUI.HOT], ["SEINE LANGUAGE TAKEN DOWN!", Color("a8ff48")], ["SEINE LANGUAGE DOWN! +1 BAR", Color("a8ff48")]]:
+	for words in [["DOORED!", Color("ff3a3a")], ["CARBO-LOAD!", Color("ffb03a")], ["WRONG WAY", PixelUI.HOT], ["SEINE LANGUAGE TAKEN DOWN!", Color("a8ff48")], ["SEINE LANGUAGE DOWN! +1 BAR", Color("a8ff48")]]:
 		r.hud.flash(words[0], 9.0, words[1])
 		await each.call("popup_" + words[0].get_slice("!", 0).replace(" ", "_").to_lower())
 
@@ -1891,6 +1935,8 @@ func asks() -> void:
 func wardrobe() -> void:                                    # or `wardrobe bag` for one slot, `wardrobe headwear racer` for one type
 	var wanted: String = "" if Game.args.size() < 3 or Game.args[2].begins_with("--") else Game.args[2]
 	var only: String = "" if Game.args.size() < 4 or Game.args[3].begins_with("--") else Game.args[3]
+	var turn := 0.0                                        # `wardrobe bag sling turn=90` looks at it from the side
+	for g in Game.args: if g.begins_with("turn="): turn = deg_to_rad(float(g.substr(5)))
 	const VIEWS := {"HEADWEAR": [1.73, 0.92, 0.5], "TOP": [1.20, 1.15, 0.0], "BOTTOM": [0.62, 1.45, 0.4], "SHOES": [0.10, 0.62, 0.9], "BAG": [1.22, 1.15, 0.0], "GLOVES": [0.86, 0.95, 0.35], "SOCKS": [0.22, 0.72, 0.6],
 		"FRAME": [0.47, 1.30, 1.5 * PI + 0.12], "RIMS": [0.47, 1.30, 1.5 * PI + 0.12], "CRANKS": [0.30, 0.50, 1.5 * PI + 0.25], "TIRES": [0.47, 1.30, 1.5 * PI + 0.12], "CHAIN": [0.42, 0.80, 1.5 * PI + 0.12], "BARS": [0.86, 0.66, 0.6], "GRIPS": [0.86, 0.66, 0.6]}      # height, how much fits in, turn
 	get_viewport().scaling_3d_scale = 1.0
@@ -1941,7 +1987,7 @@ func wardrobe() -> void:                                    # or `wardrobe bag` 
 				r.parts.Bag.visible = false
 				r.lock_bag.visible = false
 			for back in 2:
-				var a: float = VIEWS[cat][2] + PI * back
+				var a: float = VIEWS[cat][2] + turn + PI * back
 				var at := Vector3(0, VIEWS[cat][0], -0.45 if cat in ["BARS", "GRIPS"] else 0.0)
 				cam.position = at + Vector3(sin(a), 0.12, -cos(a)) * VIEWS[cat][1] / 2.0 / tan(deg_to_rad(10.0))
 				cam.look_at(at)

@@ -99,8 +99,11 @@ func rider(b: Bike, mood: String, importance := 1) -> void:
 	if b.voice != "": street(b.voice + "_" + mood, b.racer + ": ", PixelUI.CYAN, b.pos.distance_to(race.player.pos), 1.0, importance)
 
 
+## Somebody at the wheel. Whoever drives the steel truck is always the same kind of person.
 func driver(car: Variant, mood := "", importance := 1) -> void:
-	if is_instance_valid(car): street("driver_" + mood + "abc"[hash(car.get_instance_id()) % 3], "DRIVER: ", Color("ffb03a"), minf(12.0, car.pos.distance_to(race.player.pos)), 0.92 + (hash(car.get_instance_id()) / 7 % 17) * 0.01, importance)
+	if not is_instance_valid(car): return
+	var who := hash(car.get_instance_id())
+	street("driver_" + mood + ("steel" if car.steel else "abc"[who % 3]), "DRIVER: ", Color("ffb03a"), minf(12.0, car.pos.distance_to(race.player.pos)), 1.0 if car.steel else 0.92 + (who / 7 % 17) * 0.01, importance)
 
 
 ## Somebody on the sidewalk. Women and men, old and young: Crowd.KINDS says who has which voice.

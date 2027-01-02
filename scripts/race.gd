@@ -363,7 +363,7 @@ func _on_event(kind: String, data: Dictionary, b: Bike) -> void:
 		"eat":
 			if b == player:
 				Game.sfx("munch", -3.0)
-				hud.flash("NUTRITION!", 0.9, Color("ffb03a"))
+				hud.flash("CARBO-LOAD!", 0.9, Color("ffb03a"))
 		"gate":
 			if b == player and mode != FILM:
 				if b.gate <= CityMap.FINISH and CityMap.LEG_NAMES[b.gate - 1] != CityMap.LEG_NAMES[b.gate - 2]: 

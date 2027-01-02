@@ -215,7 +215,7 @@ class Sheet extends PixelUI:
 		_photo(on.prints.enzo, Vector2(W / 2 + 104, 106), 104.0, 0.07, age - 0.40, "ENZO")
 		if age > 0.8:
 			big("THANKS FOR RIDING.", Vector2(W / 2, 208), 3.0, PixelUI.YEL, 1, "loud", -0.02)
-			txt("© 2026 CRITERIUM GAMES. ALL RIGHTS RESERVED.", W / 2, 240, PixelUI.INK, 1, 1)
+			txt("© 2027 CRITERIUM GAMES. ALL RIGHTS RESERVED.", W / 2, 240, PixelUI.INK, 1, 1)
 
 
 func _ready() -> void:
