@@ -10,7 +10,8 @@ and "skip" cuts that many seconds off the start of single lines ({"5": 0.2}), fo
 "end" borrows the last consonant from another take ({"2": 3}: line 2 ends like take 3), for a word that loses its T,
 and "tail" keeps that many seconds after the last loud sound instead of 0.07 ({"0": 0.24}), and lifts them a little, for a word that ends in a soft F or S;
 [0.2, 0.5] is 0.2 seconds at half the volume, for a P that would pop.
-"low" cuts everything below that many Hz ({"0": 170}), for a line that rumbles.
+"low" cuts everything below that many Hz ({"0": 170}), for a line that rumbles,
+and "slow" makes a good take that much longer without changing its pitch ({"3": 1.12}), or only its first so many seconds ({"0": [1.3, 0.6]}).
 usage: build/voices/env/bin/python tools/make_voices.py [group or line, such as driver_b or driver_b_7 ...]"""
 import hashlib, json, os, re, sys, wave, warnings
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")); OUT = os.path.join(ROOT, "assets", "voice"); WORK = os.path.join(ROOT, "build", "voices")
@@ -25,6 +26,8 @@ VOICES = {
     "city": ("", 1, 1, .8, .4, .8, .93, 16000, 8, 3.0, .30),                                               # the announcer naming a city, evenly keen: follows tools/voice_city.wav
     "logo": ("am_fenrir,am_onyx", 1.12, 1.02, 1.5, .35, .85, .88, 16000, 8, 4.5, .45),                    # the announcer's big brother, for the company name
     "driver_a": ("am_onyx,am_santa", 1.05, 1.00, 1.3, .35, .85, .98, 11025, 7, 3.6, 0), "driver_b": ("af_bella,af_kore", 1.1, 1.04, 1.3, .35, .85, 1.02, 11025, 7, 3.4, 0), "driver_c": ("am_adam,am_eric", 1.1, 1.06, 1.3, .35, .85, 1.02, 11025, 7, 3.6, 0),
+    "steel": ("am_puck,am_liam", 1.11, 1.06, .96, .36, .79, 1.03, 11025, 7, 3.4, 0),                         # whoever drives the steel truck, half sorry for himself and half sorry for you: see FOUNDER
+    "steel_slow": ("am_puck,am_liam", 1.11, 1.06, .9, .2, .79, 1.03, 11025, 7, 3.4, 0),                     # taking his time
     "driver_b_calm": ("af_bella,af_kore", 1.1, 1.04, .75, .5, .75, 1.02, 11025, 7, 3.4, 0),               # driver_b without the shouting, which punches every word on its own
     "r1_calm": ("af_heart,af_nova", 1.1, 1.0, .65, .5, .75, 1.0, 11025, 8, 3.0, 0),                       # r1 the same way
     "r11_loud": ("am_liam,bm_fable", 1.18, 1.0, 1.5, .3, .85, 1.0, 11025, 8, 3.0, 0),                     # r11 with his temper up
@@ -77,6 +80,9 @@ SAMPLE_KO = "jˈa! pikʰjˈʌ! ʨiɡˈɯm ʨaŋnˈanhɛ? pˈalli pˈalli ʨom k�
 STOKED = ("r22",)                                                                 # whose sample is the happiest guy on the beach: the attitude comes from what he says in it, spelling the accent out in sounds only made him flat
 SAMPLE_STOKED = "Whoa, dude! Check this out! Oh, man, this is gonna be so awesome! Hey, hey, hey, wait for me, guys! Ha! Did you see that? That was totally radical! Aw, come on, dude, lighten up! It's party time!"
 
+FOUNDER = ("steel", "steel_slow")                                                              # the same trick: smug and whiny, because his sample is
+SAMPLE_FOUNDER = "Oh my God, seriously? No, that's not fair! Okay, so, actually? I'm a founder. You can't do this to a founder! Ugh, why does this always happen to me? Honestly, this is so embarrassing for you. I'm telling everybody about this!"
+
 
 def spoken(t):
     """'I'M ON IT!' -> 'I'm on it!'"""
@@ -113,6 +119,17 @@ def tighten(x, gap):
     return x[keep]
 
 
+def stretch(x, k, until=None):
+    """k times as long, in the same voice: short pieces laid over each other, each one where it fits the last best."""
+    if until: m = int(until * SR); return np.concatenate([stretch(x[:m], k), x[m:]])
+    n, hop, near = int(.03 * SR), int(.015 * SR), int(.008 * SR); x = np.concatenate([np.zeros(near), x, np.zeros(n + 2 * near)]); w = np.hanning(n + 1)[:n]; out = np.zeros(int((len(x) - n) * k) + 2 * n); at = near
+    for i in range(int((len(x) - 2 * n - 2 * near) * k / hop)):
+        want = near + int(i * hop / k)
+        if i: last = x[at + hop:at + hop + n]; at = want - near + int(np.argmax([np.dot(x[j:j + n], last) / (np.linalg.norm(x[j:j + n]) + 1e-6) for j in range(want - near, want + near)])) if len(last) == n else want
+        out[i * hop:i * hop + n] += x[at:at + n] * w
+    return out[:int((len(x) - n - 3 * near) * k)]
+
+
 def crush(x, v, tail=None, low=0):
     tail, lift = tail if isinstance(tail, list) else (tail, 2.5)
     _, _, _, _, _, _, pitch, rate, bits, drive, echo = VOICES[v]
@@ -147,7 +164,7 @@ def samples():
 
 
 def key(*a): return hashlib.sha1(json.dumps(a).encode()).hexdigest()[:14]
-def sample(v): return SAMPLE_FR if v in FRENCH else SAMPLE_PT if v in PORTUGUESE else SAMPLE_KO if v in KOREAN else SAMPLE_STOKED if v in STOKED else SAMPLE
+def sample(v): return SAMPLE_FR if v in FRENCH else SAMPLE_PT if v in PORTUGUESE else SAMPLE_KO if v in KOREAN else SAMPLE_STOKED if v in STOKED else SAMPLE_FOUNDER if v in FOUNDER else SAMPLE
 def ref(v): return GIVEN[v] if v in GIVEN else os.path.join(WORK, "samples", "%s_%s.wav" % (v, key(sample(v), *VOICES[v][:3])))
 def take(v, text, k): return os.path.join(WORK, "takes", "%s_%s.npy" % (v, key(text, k, *VOICES[v][:6])))
 
@@ -195,12 +212,12 @@ def borrow_end(x, other):
     x = x[:stop + n].copy(); x[-n:] *= np.linspace(1, 0, n); return np.concatenate([x, np.zeros(int(.07 * SR)), bit, np.zeros(int(.1 * SR))])
 
 
-def judge(v, t, only=None, gap=None, skip=0, end=None, tail=None, low=0):
+def judge(v, t, only=None, gap=None, skip=0, end=None, tail=None, low=0, slow_=None):
     """The best take so far: clear first, then lively and loud."""
     import mlx_whisper; best = None
     for k in range(TAKES + 5):
         if not os.path.exists(take(v, t, k)) or only not in (None, k): continue
-        raw = np.load(take(v, t, k)); raw = after_lead(raw, 2.4 if len(t) < 23 else 3.6) if v in LEAD else raw; raw = borrow_end(raw, np.load(take(v, t, end))) if end is not None else raw; raw = tighten(raw, gap) if gap else raw; raw = trim(raw, SR, tail=tail)[int(skip * SR):] if skip else raw; x, rate = crush(raw, v, tail, low); up = np.interp(np.arange(0, len(x) - 1, rate / 16000), np.arange(len(x)), x).astype("f4")
+        raw = np.load(take(v, t, k)); raw = after_lead(raw, 2.4 if len(t) < 23 else 3.6) if v in LEAD else raw; raw = borrow_end(raw, np.load(take(v, t, end))) if end is not None else raw; raw = tighten(raw, gap) if gap else raw; raw = trim(raw, SR, tail=tail)[int(skip * SR):] if skip else raw; raw = stretch(raw, *(slow_ if isinstance(slow_, list) else [slow_])) if slow_ else raw; x, rate = crush(raw, v, tail, low); up = np.interp(np.arange(0, len(x) - 1, rate / 16000), np.arange(len(x)), x).astype("f4")
         got = mlx_whisper.transcribe(up, path_or_hf_repo="mlx-community/whisper-small.en-mlx", language="en", temperature=0., condition_on_previous_text=False)["text"].strip()
         bad = heard_wrong(t, got); live, f0 = liveliness(raw); slow = max(0., len(x) / rate - .9 - .095 * len(t)); loud = 12 * np.log2(max(f0, 60) / 150)
         lively = -.1 * abs(12 * np.log2(max(f0, 60) / PITCH[v])) if v in PITCH else .10 * min(live, 6) + .03 * min(max(loud, 0), 14)
@@ -219,7 +236,7 @@ def main():
     record([(v, t, k) for n, (v, t) in mine.items() for k in {*range(TAKES), pick(n)} - {None}]); weak = {j for n, j in mine.items() if pick(n) is None and judge(*j)[3] > .12}
     record([(v, t, k) for v, t in weak for k in range(TAKES, TAKES + 5)]); report = []                                   # mumbled every time: try again
     for n, (v, t) in mine.items():
-        d = lines[n.rsplit("_", 1)[0]]; _, x, rate, bad, live, f0, got, k = judge(v, t, pick(n), d.get("gap"), d.get("skip", {}).get(n.rsplit("_", 1)[1], 0), d.get("end", {}).get(n.rsplit("_", 1)[1]), d.get("tail", {}).get(n.rsplit("_", 1)[1]), d.get("low", {}).get(n.rsplit("_", 1)[1], 0)); report.append((bad, n, t, got, live, f0, len(x) / rate))
+        d = lines[n.rsplit("_", 1)[0]]; _, x, rate, bad, live, f0, got, k = judge(v, t, pick(n), d.get("gap"), d.get("skip", {}).get(n.rsplit("_", 1)[1], 0), d.get("end", {}).get(n.rsplit("_", 1)[1]), d.get("tail", {}).get(n.rsplit("_", 1)[1]), d.get("low", {}).get(n.rsplit("_", 1)[1], 0), d.get("slow", {}).get(n.rsplit("_", 1)[1])); report.append((bad, n, t, got, live, f0, len(x) / rate))
         with wave.open(os.path.join(OUT, n + ".wav"), "wb") as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(rate); w.writeframes((x * 32767).astype("<i2").tobytes())
     for f in os.listdir(OUT):                       # drop recordings of lines that were removed from the list
         if f.endswith(".wav") and f[:-4] not in jobs: [os.remove(os.path.join(OUT, f + e)) for e in ("", ".import") if os.path.exists(os.path.join(OUT, f + e))]

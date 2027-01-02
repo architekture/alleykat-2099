@@ -1926,6 +1926,16 @@ func voices() -> void:
 	check(v.captions.has("ann"), "announcer on your crash: %s" % v.captions.get("ann", ["-"])[0])
 	await until(func() -> bool: return v.captions.get("street", ["-"])[0].begins_with("DRIVER"), 150)
 	check(v.captions.get("street", ["-"])[0].begins_with("DRIVER: "), "driver after you hit them: %s" % v.captions.get("street", ["-"])[0])
+	var at_wheel := car_at(Vector2(-134, -700), Vector2.DOWN)
+	for steel in [true, false]: for mood in ["", "hit_"]:
+		at_wheel.steel = steel
+		var theirs: Array = v.lines["driver_%ssteel" % mood].lines.map(func(s: String) -> String: return "DRIVER: " + s.get_slice("|", 0))
+		var own := 0
+		for k in 20:
+			v.captions.erase("street")
+			v.driver(at_wheel, mood, 3)
+			own += int(v.captions.street[0] in theirs)
+		check(own == (20 if steel else 0), "%s: %d of 20 lines are the steel truck's%s" % ["in the steel truck" if steel else "in any other car", own, ", after a crash" if mood else ""])
 	await until(func() -> bool: return v.captions.is_empty(), 400)
 	var back := await until(func() -> bool: return v.captions.is_empty() and absf(Game._music.volume_db - Game.MUSIC_DB) < 0.05, 300)      # it fades up over a few frames
 	check(back >= 0, "music comes back to full volume afterwards (%d frames)" % back)
@@ -3968,6 +3978,12 @@ func states() -> void:
 		if n > 0: steel.append(CityMap.LEVELS[l])
 	CityMap.load_level(0)
 	check(steel == ["austin", "tucson", "sf", "la"], "the steel truck lives in %s" % [steel])
+	var told := 0
+	for k in 60:
+		var car := Traffic.dressed("Pickup", -1, true)
+		told += int(car.has_meta("steel"))
+		car.free()
+	check(told > 5 and told < 40, "%d of 60 pickups in Austin are one, and its driver knows" % told)
 	check(smoky.call("Robotaxi", 4) == 0 and smoky.call("Bus", 4) == 0, "robot cabs and buses do not")
 
 

@@ -20,6 +20,7 @@ const WARNING := 1.2        # seconds of horn before a rude driver will hit you
 
 class Car extends Node3D:
 	var kind: String
+	var steel := false         # the steel truck: its driver has lines of their own
 	var hw: float
 	var hl: float
 	var cruise: float
@@ -204,6 +205,7 @@ static func dressed(kind: String, how := -1, whole := false) -> MeshInstance3D:
 	if randf() < 0.7: swap["ad_0"] = "vansign_%d%s" % [randi() % 6, "_t" if how > 2 or randf() < 0.3 else ""]
 	var paint := randi() % PAINT.size()
 	var mi := Psx.neon(Psx.part(model, object, swap, _colors(paint, how)))
+	if object == "Wedge": mi.set_meta("steel", true)
 	if LOADS.has(object) and randf() < 0.25:
 		var load_: Array = LOADS[object]
 		var tied := Psx.part("vehicles", load_[randi() % (load_.size() - 1) + 1])
@@ -282,7 +284,9 @@ func _make(kind: String) -> Car:
 	c.cruise = k[2] * randf_range(0.93, 1.12)
 	c.rude = randf() < get_parent().rules.rude
 	c.spd = c.cruise
-	c.add_child(dressed(kind, -1, true))
+	var body := dressed(kind, -1, true)
+	c.steel = body.has_meta("steel")
+	c.add_child(body)
 	c.add_child(Psx.blob(Vector2(c.hw * 2.6, c.hl * 2.4)))
 	c.physics_interpolation_mode = PHYSICS_INTERPOLATION_MODE_ON
 	add_child(c)

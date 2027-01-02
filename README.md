@@ -120,6 +120,7 @@ These are the defaults. Remap them in the game under **Options > Controls** in t
 | Top speed, acceleration | `setup()` in `scripts/bike.gd` |
 | Blood: how much, how big, how long it stays | `scripts/blood.gd` |
 | Songs | 1 to 8: `tools/make_audio.py`. 9 to 38, and `slots` for the save screen: `tools/make_songs.py`, played by `tools/band.py` and, for the electronic ones, `tools/machines.py` (name songs to render only those). List in `SONGS` in `scripts/game.gd` |
+| The dotted gradient on big letters | `shaders/chunky.gdshader` for where it starts, how many steps and the color at the bottom (`shade`), `_dotted()` and `CHUNKY` in `scripts/pixel_ui.gd` for which letters get it |
 | Controller button pictures | `tools/pads_tex.py`, in text as `{A}`, `{LB}`, `{D-PAD UP}` (`buttons()` in `scripts/pixel_ui.gd`) |
 | Prices and payouts | `scripts/shop.gd`. Every race and purchase is noted in the save, with the date |
 | Test shortcuts: M is $1,000 in the garage, T and Y fill an empty save slot | `tests/stock.gd`. Exported builds do not have them |

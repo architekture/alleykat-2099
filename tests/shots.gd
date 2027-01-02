@@ -396,6 +396,50 @@ func riders() -> void:
 	await frames(120)
 	await snap("rider_title")
 
+## The title, the standings of every cup and the loud messages in a race.
+func loud() -> void:
+	var m := _menu()
+	m.page = "title"
+	await frames(120)
+	await snap("title")
+	m._ask_leave()
+	await frames(5)
+	await snap("title_leave")
+	m.free()
+	Save.open(1)
+	for k in [["rolling", [1, 5, 2], 11], ["flat", [1, 1, 2, 5, 1, 3], 0], ["hills", [4, 9], 4], ["grime", [4, 9, 5, 7, 8, 6], 4], ["flat", [7], 2]]:
+		Cup.drop(k[0])
+		_cup(k[0], k[1], k[2])
+		var s := Standings.new(k[0])
+		add_child(s)
+		for n in 2:
+			await frames(50 if n == 0 else 60)
+			await snap("standings_%s_%d_%d" % [k[0], k[1].size(), n])
+		if k[0] == "grime":
+			s.go()
+			await frames(30)
+			await snap("standings_nothing")
+		s.queue_free()
+		await frames(3)
+	Save.erase(1)
+	post()
+	for c in ["paris", "tucson"]:
+		var r := Film.demo(c)
+		r.mode = Race.PLAY
+		add_child(r)
+		while r.age < 3.0: await get_tree().process_frame
+		for words in [["SLIDE BOOST", Color("38e8ff")], ["CARBO-LOAD!", Color("ffb03a")], [CityMap.LEG_NAMES[1], Color("ffe83a")], ["DOORED!", Color("ff4a4a")]]:
+			r.hud.flash(words[0], 9.0, words[1])
+			r.hud.ui.hurt = 0.0                                # no red over the colors
+			await frames(4)
+			r.hud.ui.hurt = 0.0
+			await frames(1)
+			await snap("loud_%s_%s" % [c, words[0].get_slice("!", 0).replace(" ", "_").to_lower()])
+		r.countdown = 2.5
+		await frames(2)
+		await snap("loud_%s_countdown" % c)
+		r.free()
+
 func slots() -> void:                                       # who is riding: two riders with something to show for it, and room for a third
 	for k in [["odarka", 28445, 31, 9, "jakarta", "HARD", {"FRAME": 14, "RIMS": 8, "TOP": 24, "HEADWEAR": 27, "BOTTOM": 14, "BAG": 6}], ["mina", 35, 2, 1, "tokyo", "NORMAL", {}]]:
 		Save.open(2 if k[0] == "mina" else 1)
@@ -1391,7 +1435,7 @@ func fonts() -> void:
 	get_tree().paused = false
 	r.voices.captions = {"ann": ["RIDER DOWN! RIDER DOWN!", PixelUI.YEL, 99.0, true], "street": ["DRIVER: GET ON THE SIDEWALK!", Color("ffb03a"), 99.0, true]}
 	r.player.balance = 40.0
-	for words in [["DOORED!", Color("ff3a3a")], ["NUTRITION!", Color("ffb03a")], ["WRONG WAY", PixelUI.HOT], ["SEINE LANGUAGE TAKEN DOWN!", Color("a8ff48")], ["SEINE LANGUAGE DOWN! +1 BAR", Color("a8ff48")]]:
+	for words in [["DOORED!", Color("ff3a3a")], ["CARBO-LOAD!", Color("ffb03a")], ["WRONG WAY", PixelUI.HOT], ["SEINE LANGUAGE TAKEN DOWN!", Color("a8ff48")], ["SEINE LANGUAGE DOWN! +1 BAR", Color("a8ff48")]]:
 		r.hud.flash(words[0], 9.0, words[1])
 		await each.call("popup_" + words[0].get_slice("!", 0).replace(" ", "_").to_lower())
 
